@@ -955,6 +955,34 @@ random phases with classes A, B and C, solved exactly.
   - the residual third-order terms.
   The survival lemmas S3\* and S4 cover the rest.
 
+## 14. Structural explanation of the switching barrier near √n (iteration 17)
+
+* *Doubles per vertex.* In the configuration model, the number of double edges is
+  i ≈ (d−1)²/4, and the number k_w at a vertex is ≈ Poisson(λ) with λ = 2i/n ≈ d²/(2n).
+  - For d ≪ √n (the McKay–Wormald / GW regime), double edges are vertex-disjoint whp, so
+    q = Σ_w C(k_w, 2) = 0 typically.
+  - For d ≫ √n, every vertex carries ≈ λ ≫ 1 doubles and q ≈ 2i²/n ≫ i.
+* *Where q enters.* In every first-order (relative d²/n²) term of the f- and b-counts of a
+  d-switching, q enters with a slope that no deterministic bound can absorb, because q ranges
+  over [0, ≈ iλ] within a stratum. This holds on the f-side (triple creation) and on the b-side
+  (the overlap through Σ_w k_w² = 2i + 2q in the count of all-single 2-paths).
+* *Remedies tried, and why each fails* (notes/reg2_spec.md §7–§9):
+  - complementation boosters affine in disjoint double pairs need frequency ≈ d²/(2n), so they
+    fail for d > √(2n);
+  - mixed-2-path boosters deliver class-B (lateral) arrivals, and merging A and B is infeasible;
+  - (i, q)-strata hit the equalising obstruction (option A);
+  - hard windows on q create edge strata with a Θ(1) deficit;
+  - localising an edge booster needs exact-Δ types, which add Θ(1/d) fluctuation losses through
+    the k-histogram;
+  - forbidding double adjacency (q ≡ 0) costs e^{−Θ(d⁴/n)} in initial acceptance, or ≈ d⁴/n
+    switching steps to remove adjacencies first.
+* *Reading.* The √n·polylog barrier of switching-based exact samplers (PC-b) coincides with the
+  onset of *vertex-sharing* among double edges. Going beyond it needs a way to handle the
+  double-adjacency statistic q at first order. This is a sharper problem statement for route 1′
+  than "more switching classes". It is not a proof that route 1′ is blocked: other designs (for
+  example a different initial model with fewer doubles, or a phase structure that tracks the full
+  k-histogram) are not excluded.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
