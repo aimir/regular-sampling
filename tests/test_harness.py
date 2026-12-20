@@ -510,3 +510,22 @@ def test_overlap_bound_K2():
             kap = Ev[u] + Ev[w] - E(mask(n, star(u) + star(w)))
             M = Ev[u] @ Ev[w] + Ev[w] @ Ev[u] - Ev[w] @ Ev[u] @ Ev[w]
             assert la.eigvalsh((M + M.T) / 2 - kap).min() >= -1e-9
+
+
+def test_reg_framework_exact_uniformity():
+    """REG switching framework (phases 1 and 3, exact UB/LB) has an exactly uniform output law
+    (notes/exact_sampling.md section 9.4)."""
+    from collections import Counter
+
+    from regsamp.reg_framework import reg_exact_law
+
+    for n in (5, 6):
+        S, _, out3, _ = reg_exact_law(n, 2)
+        simple = [k for k in range(len(S.P)) if S.is_simple(k)]
+        p = np.array([out3.get(k, 0.0) for k in simple])
+        assert p.min() > 0 and (p.max() - p.min()) / p.mean() < 1e-9
+        graphs = Counter()
+        for k in simple:
+            graphs[S.graph_of(k)] += out3.get(k, 0.0)
+        g = np.array(list(graphs.values()))
+        assert (g.max() - g.min()) / g.mean() < 1e-9

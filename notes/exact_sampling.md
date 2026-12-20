@@ -371,17 +371,46 @@ Moreover, f̄_{IA}/UB_I ≥ 1 − δ_f − φ_B, where:
 
 *Limits of the method.* The bound is driven by the d⁴/n² term, which is ε, i.e. booster
 switchings, times the i₁ ≈ d²/4 strata. The argument gives no improvement past
-d = √n·(log n)^{1/4}. Going to d = n^{1/2+δ} would need per-stratum losses o(n^{−4δ}·n^{−0}) far below
-d²/n². That is a genuinely different switching design, not a re-analysis.
+d = √n·(log n)^{1/4}. Going to d = n^{1/2+δ} would need the total loss Σ over the ≈ d²/4 strata to be O(log n), i.e.
+per-stratum losses O(log n/d²) = O(n^{−1−2δ}·log n), far below the d²/n² = n^{2δ−1} of booster
+switchings. That needs a genuinely different switching design, not a re-analysis.
 
 *Remaining before claiming PC-b as final.*
-1. Implement REG⁺ (or at least the framework with phases 0–3) and test exact uniformity at tiny
+1. (Partly done, §9.4.) Implement REG⁺ (or at least the framework with phases 0–3) and test exact uniformity at tiny
    n in the harness. At tiny n the paper's UB/LB formulas are negative, so use exact max f and
    min b computed by enumeration. This tests the uniformity mechanism, including Lemma S3's
    cycling phase.
 2. Re-read their Lemma `1edge` and Lemma `2double` proofs in the i₁ > n regime, where vertices
    carry several double edges, to confirm that no step silently uses i = o(n). (Checked so far:
    the excommunication counts lose O(i·d + d³) out of M₂, which is fine.)
+
+### 9.4 Exact uniformity check of the framework (harness)
+
+`regsamp/reg_framework.py` implements phase 1 (type L) and phase 3 (type I d-switchings, classes A
+and B) of REG on all pairings for tiny n, with UB = max f and LB = min b computed by enumeration.
+It solves each phase's absorbing chain exactly; there is no sampling.
+
+Results (`experiments/reg_exact_check.py`, `results/reg_exact_check.txt`; d = 2):
+
+| n | graphs | P(a run outputs) | relative spread of output law over graphs |
+|---|---|---|---|
+| 5 | 12 | 0.406 | 0 |
+| 6 | 70 | 0.512 | 9e-16 |
+| 7 | 465 | 0.518 | 2e-16 |
+
+Exactly uniform, as the framework predicts. The test is
+`tests/test_harness.py::test_reg_framework_exact_uniformity`.
+
+Lemmas S1 and S3 checked against the exact phase-success probabilities
+(`experiments/reg_survival_check.py`, `results/reg_survival_check.txt`): the bound holds in all six
+cases, and is tight when the best J is 0.
+
+*Limitations of the check.*
+* At d = 2, LB_B = 0 in every stratum, so class-B (cycling) switchings are always b-rejected.
+  The cycling branch of Lemma S3 (β_j > 0) is therefore not exercised.
+* Type II switchings need d ≥ 4, and phase 0 needs d ≥ 4 and n ≥ 10. Neither is enumerable.
+* So the phase-0 switchings and the booster branch rest on the general framework lemma
+  (`l:equalised`), not on a direct check.
 
 ## Progress log
 
@@ -412,3 +441,6 @@ d²/n². That is a genuinely different switching design, not a re-analysis.
     d ≤ C√n(log n)^{1/4};
   - remaining: implementation and uniformity test, and a re-check of Lemmas `1edge`/`2double` for
     i₁ > n.
+  - Exact-law implementation of REG phases 1 and 3: the output is exactly uniform at n = 5, 6, 7
+    (d = 2), and Lemmas S1/S3 hold against exact survival. Cycling, booster and phase-0 branches
+    are not enumerable.

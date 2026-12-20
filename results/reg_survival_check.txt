@@ -1,0 +1,6 @@
+n=5 d=2 phase 1: exact success 0.575661  Lemma-S bound 0.575661  holds=True
+n=5 d=2 phase 3: exact success 0.705882  Lemma-S bound 0.705882  holds=True
+n=6 d=2 phase 1: exact success 0.581049  Lemma-S bound 0.581049  holds=True
+n=6 d=2 phase 3: exact success 0.880795  Lemma-S bound 0.741722  holds=True
+n=7 d=2 phase 1: exact success 0.584660  Lemma-S bound 0.584660  holds=True
+n=7 d=2 phase 3: exact success 0.885176  Lemma-S bound 0.753341  holds=True

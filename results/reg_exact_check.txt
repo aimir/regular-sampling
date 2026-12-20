@@ -1,0 +1,15 @@
+n=5 d=2: pairings 945, simple pairings 384, graphs 12
+  phase-3 UB {1: 0}  LB {(1, 'A'): 0, (1, 'B'): 0, (0, 'A'): 0, (0, 'B'): 0}
+  P(output) = 0.406349
+  per-pairing output prob: min 1.058e-03 max 1.058e-03  rel.spread 0.00e+00
+  per-graph output prob:   min 3.386e-02 max 3.386e-02  rel.spread 0.00e+00
+n=6 d=2: pairings 10395, simple pairings 4480, graphs 70
+  phase-3 UB {3: 0, 1: 64}  LB {(3, 'A'): 0, (3, 'B'): 0, (1, 'A'): 0, (1, 'B'): 0, (0, 'A'): 12, (0, 'B'): 0}
+  P(output) = 0.511785
+  per-pairing output prob: min 1.142e-04 max 1.142e-04  rel.spread 3.56e-16
+  per-graph output prob:   min 7.311e-03 max 7.311e-03  rel.spread 9.49e-16
+n=7 d=2: pairings 135135, simple pairings 59520, graphs 465
+  phase-3 UB {2: 0, 1: 160}  LB {(2, 'A'): 0, (2, 'B'): 0, (1, 'A'): 0, (1, 'B'): 0, (0, 'A'): 28, (0, 'B'): 0}
+  P(output) = 0.517527
+  per-pairing output prob: min 8.695e-06 max 8.695e-06  rel.spread 7.79e-16
+  per-graph output prob:   min 1.113e-03 max 1.113e-03  rel.spread 1.95e-16
