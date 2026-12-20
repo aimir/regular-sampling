@@ -187,6 +187,22 @@ d⁴ ≲ n^{3/2}, i.e. d ≲ n^{3/8} < √n.
 * The needed change in σ is only the relative spread of UB_A across q, which is Θ(d²/n²). So these
   boosters need frequency O(d²/n²), which is feasible. Their own losses are second order.
 
+**Correction: the obstruction above is narrower than stated (iteration 13b).** It covers
+complementation counts affine in the number of *disjoint* double pairs, whose constant part is
+≈ i²/2 times the slope. More local counts escape it.
+* The number of *mixed* 2-paths through a vertex (one pair in a double edge, one single pair) is
+  Σ_w 2k_w(d − 2k_w) = 4id − 4Σ_w k_w². It decreases in Σk_w² (hence in q) with slope −4, and its
+  constant part, 4id, is only ≈ d times the slope.
+* A booster type delivering class-A arrivals whose reverse configuration is a mixed 2-path at u₁
+  plus a free 2-path at v₁ has arrival count ≈ 4M₂(4id − 4Σk_w²). Its slope can be matched to
+  b_IA's +16M₂ per unit of Σk_w². Its constant part is then ≈ 16idM₂, a relative share
+  ≈ 16id/M₂² ≈ 4d/n, so its frequency O(d/n) is feasible.
+* These are exactly the reverse configurations of GW's class B (a 2-path containing one double
+  edge), now used as a *separate type* feeding class A. Under the design rule of §3 that is
+  allowed (different type, own ρ).
+* So complementing the q-slack inside class A looks feasible beyond √n. The (i, q)-stratification
+  plus σ-tuning route is an alternative.
+
 So the second layer should combine (i, q)-stratification, which removes the b-side q-slack, with
 σ-tuning boosters, which remove the t-rejection that stratification causes, plus classes C, D and T
 for the f-side terms. Whether a σ-tuning booster with the right arrival pattern exists is the next

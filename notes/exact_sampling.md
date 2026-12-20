@@ -1048,3 +1048,6 @@ random phases with classes A, B and C, solved exactly.
   - Heuristic obstruction: complementation boosters for q need frequency d²/(2n), so they fail
     beyond √n; restricting to a q-window only reaches n^{3/8}.
   - Proposed hybrid: (i, q)-strata plus σ-tuning boosters of frequency O(d²/n²). Open.
+  - Correction (13b): the complementation obstruction applies only to counts affine in disjoint
+    double pairs. Mixed-2-path counts (4id − 4Σk²) complement q with share O(d/n), which is
+    feasible.
