@@ -39,40 +39,41 @@ edges. Triples created from existing doubles move t.
 * B′: one new triple;
 * further classes for each remaining combination with at most two new multi-edges.
 
-## 3. The design constraint from equalising (proved in notes §13, option A)
+## 3. The design constraint from equalising
 
 GW's (equaliseclass) requires, for every (target stratum, class),
+q_α(target) = σ(s′)·ρ_τ(s′)/UB_τ(s′) for every source (s′, τ) of that class.
 
-  q_α(target) = σ(s′)·ρ_τ(s′)/UB_τ(s′)  for *every* source (s′, τ) of that class.
+**Design rule (corrected, iteration 11b).** For each (type, target, class) there must be at most
+one source stratum.
+* Several sources of *different* types are allowed. Each type has its own ρ, exactly as GW's class
+  B is fed by type I from S_j and type II from S_{j−1}.
+* The option-A obstruction arises only when one *type* reaches the same (target, class) from
+  several strata.
+* (An earlier version of this section required one source per (target, class) and concluded
+  that complementary labels could not be merged. That was too strict and is withdrawn.)
 
-* If one type τ, from several source strata, feeds the same (target, class), then ρ_τ is forced
-  to be proportional to UB_τ/σ across those strata. The t-rejection then reproduces the spread
-  of UB_τ (option-A obstruction).
-* **Design rule.** Every (target stratum, class) pair must have at most one source (type, offset).
-  Different sources must be *different types* with their own ρ, which is the GW type I / type II
-  pattern.
+**Check for REG².** Class-C arrivals into (j, 0) come from:
+* type I at (j−1, 0);
+* I_D at (j, 0) (u₂ ~ v₂ or u₃ ~ v₃ in the target);
+* I_DD at (j+1, 0) (both);
+* I_T at (j−2, 1) (u₁ ~ v₁);
+* mixed types for combined failures.
 
-Checking the rule for the table above:
-* A class-C arrival into (j, 0) comes from type I at (j−1, 0) (the standard d-switching). Its
-  complementary reverse configurations, in which one of the conditions u₂ ≁ v₂, u₃ ≁ v₃,
-  u₁ ≁ v₁ fails, come from I_D at (j, 0) or (j+1, 0) and from I_T at (j−2, 1).
-* These are different types, so the rule holds *provided* each complementary configuration is
-  assigned its own class label (C₁, C₂, C₃, …) rather than being merged into C.
-* The complementation needed for Lemma S4 then applies to the *sum* over the C-labels. So Lemma
-  S4 must be applied per label, with the deficiency of each label measured separately.
+These are all distinct types, so they can be merged into one class C, whose total count is the
+unconstrained count and is therefore flat up to O(d/j + 1/n) (notes §13).
 
-**Open point (the next thing to settle).** Whether per-label deficiencies are small. Each label
-on its own is a constrained count (for example "u₂ ~ v₂" configurations), which fluctuates like the
-quantity it complements. Complementation only works for the *sum*.
-* If the labels must be separate (design rule) but only their sum is flat, the scheme fails in
-  the same way as option A.
-* The way out would be a single type whose ρ can still vary by target. That is impossible in GW's
-  framework, because ρ depends on the source only.
-* So either (i) a generalisation of the framework in which ρ may depend on the chosen switching's
-  class, decided before the b-rejection, is needed; or (ii) the second layer is blocked within GW's
-  framework.
+**Consistency of the linked q-values.** A type feeds several classes, and each class may have
+several typed sources, so the q-values are linked. For example, I_D from (j, 0) produces both
+class-A arrivals into (j−2, 0) (the "u₂ ~ v₂" complement of GW's b_A terms (d)/(e)) and
+class-C arrivals into (j, 0). Type I from (j−1, 0) produces class A into (j−2, 0), class B into
+(j−1, 0) and class C into (j, 0). So all these classes carry the common value
+Q(ℓ) := σρ_I/UB_I at level ℓ = j−1, and I_D(j) must take that same value. The links are
+consistent: each class's q equals Q of the level of the standard type-I source that would
+produce it. Hence ρ_τ(s) = Q(ℓ(s) + offset_τ)·UB_τ(s)/σ(s), as in GW's (recrho). Feasibility
+(ρ ≥ 0, Σ_τ ρ_τ ≤ 1) and the t-rejection 1 − Σ_τ ρ_τ remain to be estimated.
 
-## 4. Generalised framework (to examine next)
+## 4. Generalised framework (not needed after the correction in §3; kept for reference)
 
 Let the acceptance in step (iii) depend on the class: accept with probability
 LB_α(j)/b_α(P′)·κ_α, with class-dependent factors κ_α ≤ 1 chosen to equalise.
@@ -84,7 +85,8 @@ LB_α(j)/b_α(P′)·κ_α, with class-dependent factors κ_α ≤ 1 chosen to e
   required κ's are close to 1, i.e. if σ·ρ/UB is already nearly constant across a class's sources.
   That is the same quantitative question as before, moved one level down.
 
-Status: specification incomplete. The decisive question is whether the complementary labels can be
-equalised at cost O((d²/n²)²) per level. Section 3 shows that GW's framework as stated cannot do
-this when labels must be separate. Section 4's generalisation can enforce exactness, but its cost
-equals the spread of σρ/UB across sources, and that still has to be estimated.
+Status: specification incomplete. Next:
+(a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
+(b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the
+    booster-like types (I_D, I_DD, I_T) have ρ = O(d²/n²);
+(c) the per-class deficiency bounds and Lemma S4 per level.

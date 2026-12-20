@@ -1030,3 +1030,6 @@ random phases with classes A, B and C, solved exactly.
     rule forces the labels to stay separate.
   - A class-dependent acceptance factor κ_α would restore exactness, at a cost equal to the
     spread of σρ/UB across sources. That cost is to be estimated next.
+  - Correction (11b): the tension was not real. Several sources of *different types* may feed
+    one class (as in GW's class B), so complementary configurations can be merged. Linked
+    q-values are consistent level by level. The κ generalisation is not needed.
