@@ -133,6 +133,24 @@ hundreds, with counts computed through adjacency-matrix identities rather than b
 * For j ≈ d² and d ≤ n^{2/3} this is O(d/n + log n/d). Multiplied by the class-C share d²/n², it
   gives a per-level loss O(d³/n³ + d log n/n²), still second order.
 
+*Large-n check* (`experiments/reg2_flatness_large.py`, `results/reg2_flatness_large.txt`).
+* Setup: n = 300, d = 15, 120 random pairings, loops allowed and excluded from the single-point
+  counts. The merged count b^tot(P) = Σ_{u₁≠v₁} G(a, b, c) uses the closed form
+  G = c(c−1)(b−2)(b−3) + 2c(a−c)(b−1)(b−2) + (a−c)(a−c−1)·b(b−1), with a, b the single-neighbour
+  counts excluding the partner and c the common single neighbours.
+* Residual spread after regressing on (i, L): b^tot 8.3e-4; the adjacency term of GW's b_A
+  6.8e-5 (both relative to mean b^tot).
+* So the sample-to-sample variation of the merged count is dominated by vertex-level terms (the
+  placement of doubles and loops), not by the adjacency term that merging removes.
+
+*What this does and does not show.* The losses in Lemmas S3/S3\*/S4 depend on the gap between the
+mean count and a lower bound valid on the *whole* stratum, not on the spread among random pairings.
+GW's lower bounds are first-order inclusion–exclusion bounds (M₂² minus a bound for each exclusion
+type), so overlaps and clustering only *increase* b above LB. The random-sample spread is therefore
+not the deciding quantity. The deciding computation is a worst-case-vs-mean analysis of the merged
+counts' lower bounds under the per-vertex cap K, done the way GW prove Lemma `drejb`. This check
+neither confirms nor refutes REG².
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the

@@ -1,0 +1,2 @@
+n=300 d=15: b^tot: residual std after regressing on (i, L) = 8.29e-04 of mean b^tot (120 samples)
+n=300 d=15: adjacency term: residual std after regressing on (i, L) = 6.76e-05 of mean b^tot (120 samples)

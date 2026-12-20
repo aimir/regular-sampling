@@ -1040,3 +1040,6 @@ random phases with classes A, B and C, solved exactly.
     vertex terms.
   - Worst-case gap in class C (clustered doubles give s_w ≈ 0); fixed by capping doubles per
     vertex at K = O(d²/n + log n) in the state space.
+  - Large-n check (n = 300): the merged count's random spread is dominated by vertex terms. That
+    spread is not the quantity the survival lemmas use (mean minus worst-case LB), so the check is
+    neutral. The deciding computation is a GW-style worst-case LB analysis. Recorded.
