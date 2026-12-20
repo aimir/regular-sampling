@@ -700,6 +700,38 @@ O(log n/n) for row-by-row reduction.
   which is itself an exact-sampling problem on a k × n slab. With k = n^{1−b}, that slab is
   nearly as hard as the original. Open.
 
+## 13. Route 1′, second layer: design sketch (in progress)
+
+Goal: cut phase-3 per-stratum losses from Θ(d²/n²) to Θ((d²/n²)²), which would reach
+d = n^{2/3−o(1)} heuristically.
+
+**Option A: refine the strata.** Stratify phase 3 by (i, q), where i is the number of double
+edges and q the number of *double-adjacent pairs*, i.e. vertices incident to two double edges,
+counted as Σ_w C(k_w, 2).
+* Term (c) of the f-count, triple creation, is then 4·(number of labelled choices with u₁ or v₁
+  in a double-adjacent pair)·M₁, which is a deterministic function of (i, q) up to O(i·d·q/n).
+  So (c) is absorbed into UB(i, q).
+* The d-switching changes q by O(1) per step. The transitions (i, q) → (i−1, q + δ),
+  δ ∈ {−2, …, +2}, give a 2-D equalising system of the GW kind; their Lemma `l:equalised` is
+  stated for arbitrary strata.
+* The 4-cycle term (b2) needs a further statistic c₄ = the number of 4-cycles through a double
+  edge, or a new switching class C that makes those choices valid (net +1 double) plus a type III
+  booster that makes the class-C targets reachable.
+
+**Option B: new classes (the GW pattern).**
+* Class C (the d-switching creates two new doubles): S_i → S_{i+1}.
+* Class T (creates a triple edge): needs states with triples in phase 3, so 2-D strata (i, t).
+* Each new class needs a booster whose b-count lower bound is Θ of the typical value.
+
+**What has to be checked for either option.**
+1. The new UB and LB have residual fluctuation O((d²/n²)²), relative, per stratum.
+2. The equalising system has a solution with t-rejection O((d²/n²)²).
+3. Lemma S3 generalises to 2-D strata: the survival is a product over a monotone path of strata,
+   with the same double-counting identities.
+
+None of this is done. Item 3 is the first piece that can be proved independently of the
+switching details.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
