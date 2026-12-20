@@ -625,6 +625,51 @@ i, up to O(i²/n) corrections, and are absorbed by sharper UB and LB.
 * Not every route is blocked, so the goal is not finished. The open, potentially full-range
   routes are H (dense end) and 1′ (from the sparse end).
 
+## 12. Route H′: self-reducible bound on a typical domain, exact fallback outside (plan)
+
+Lemma ES needs U to be super-additive only at the nodes where it is used, and
+U(x) ≥ Σ_y U(y) can mix two kinds of children. Split the tree (bipartite warm-up, rows revealed
+one at a time) into:
+
+* *Typical states* T: at most n/log n columns with p_j = c_j/m′ ∈ {0, 1}; the column-sum spread
+  satisfies Σ_j (c_j − c̄)² ≤ K·n·m′; and m′ ≥ m₀ = ⌈log n⌉. Here U = Π_j C(m′, c_j)·F(m′, c), with
+  F an explicit local-CLT formula.
+* *Atypical states and the end game* (m′ < m₀): U = the exact number of completions, computed by
+  the Miller–Harrison column DP ([arXiv:1301.6635](https://arxiv.org/abs/1301.6635)) in time
+  n^{O(m′)} for m′ rows. This is polynomial when m′ = O(1). For m′ ≤ log n it is n^{O(log n)}, so
+  the end game must be shortened to m₀ = O(1) or handled by another exact method.
+
+Sampling a child of a typical node x:
+* with probability U_typ-children/U(x), a typical child, chosen proportionally to U;
+* with probability U_at(x)/U(x), the atypical branch, where U_at(x) is a cheap upper bound on the
+  atypical children's exact counts;
+* otherwise restart.
+
+The expected cost of the atypical branch is P(enter)·(exact-count cost). It is polynomial if
+U_at(x)/U(x) ≤ e^{−Ω(n log n)} whenever the counting cost is e^{O(n log n)}.
+
+**What must be proved.**
+1. *Typical one-step inequality.* For x ∈ T,
+   E_{S∼Bern(p)}[1{|S| = d}·F(m′−1, c − 1_S)] ≤ (1 + η_{m′})·F(m′, c) − (atypical mass), with
+   Σ_{m′} η_{m′} = O(log n).
+   - Candidate: the multivariate local CLT for R = Σ_j X_j, where X_j is a uniform c_j-subset of
+     the m′ rows. That gives F(m′, c) ≈ √m′·(2π s m′/(m′−1))^{−(m′−1)/2}·exp(κ(c)), with
+     s = Σ_j p_j(1−p_j) and κ a spread correction, the analogue of the Canfield–Greenhill–McKay
+     exponential factor.
+   - Since s′ fluctuates with S, the inequality is a second-order (Edgeworth) statement. The
+     O(1/n)-per-row terms must cancel exactly, which fixes κ, and the remainder must be
+     O(n^{−1−c}) per row, or O(1/n) with a summable constant.
+2. *Atypical mass.* Under U-proportional sampling, the probability of ever leaving T is
+   ≤ e^{−Ω(n log n)}. This needs large-deviation bounds for the column process.
+3. *End game.* m₀ = O(1) rows remain, or an exact method for m′ ≤ log n rows that is polynomial
+   in n.
+4. *Graphs (symmetric case).* Redo with vertex-by-vertex rows, and independent pairs as the
+   reference measure.
+
+**Status.** Plan only. Item 1 is the analytic core. It is a quantitative local CLT with an
+explicit, uniform error term along a Markov chain of margins. Items 2 and 3 are standard in
+principle but need care. Nothing is proved yet.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -666,3 +711,6 @@ i, up to O(i²/n) corrections, and are absorbed by sharper UB and LB.
   - Exact check of the cycling and booster framework and Lemma S3 on 400 abstract instances;
   - phase-0 switchings implemented, with explicit UB/LB proofs (Lemmas P0a-1/2, P0b-1/2) and
     bijection checks.
+  - Consolidated proof of PC-b: notes/pc_b_theorem.md.
+  - Route 1′ next layer scoped (classes creating two doubles or a triple, 2-D strata, boosters).
+  - Route H′ formulated (§12).
