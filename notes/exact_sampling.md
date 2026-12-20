@@ -1023,3 +1023,10 @@ random phases with classes A, B and C, solved exactly.
     in S4).
   - Second layer = closure of the switchings under using double or triple pairs as free pairs
     (classes C, D, T on strata (i, t)), with class-C worst-case deficiency O(d/j). Plan; not proved.
+* Iteration 11 (2026-12-20):
+  - REG² specification started (notes/reg2_spec.md).
+  - Design rule from equalising: one source (type, offset) per (target, class).
+  - Found a tension: complementation flattens only the *sum* over complementary labels, but the
+    rule forces the labels to stay separate.
+  - A class-dependent acceptance factor κ_α would restore exactness, at a cost equal to the
+    spread of σρ/UB across sources. That cost is to be estimated next.
