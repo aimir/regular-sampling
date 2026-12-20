@@ -282,6 +282,24 @@ equalising constraint must be consistent. Whether such an "edge booster" exists 
 question. If it does, windows plus edge boosters could reach d ≈ n^{2/3} with only GW's switching
 types.
 
+**Candidate edge booster (iteration 15b).**
+* *Definition.* Type V is the d-switching restricted to removing a double edge u₁v₁ with
+  k_{u₁} + k_{v₁} ≥ κ, for a threshold κ ≈ 2λ + c√λ, where λ = 2i/n. It has its own UB_V and ρ_V.
+  Such a switching lowers q by ≈ k_{u₁} + k_{v₁} − 2 ≥ κ − 2, more than the typical 2λ, so from
+  in-window states of level i+1 just above q_low(i+1) it lands on the edge strata of level i.
+* *Requirement.* The arrivals in an edge stratum must restore its σ to the smooth profile
+  c_{i+1}·LB_A(i, q). This is a consistency condition on ρ_V(i+1, q′) for the edge-adjacent
+  source strata only, and there are O(1/√λ) of them per level.
+* *Cost.* The booster flow is concentrated on states within O(1) of the window edge, which carry
+  stratum mass e^{−Θ(log n)}. So ρ_V can be large on those sources at negligible global cost.
+* *What must be checked:*
+  - (a) the equalising system with type V is solvable with ρ_V ≤ 1 on the edge-adjacent sources;
+  - (b) the type-V arrivals hit the *edge* strata and not interior ones, or the interior σ is
+    perturbed only at lower order;
+  - (c) the type-V switchings' own f/b deficiencies;
+  - (d) windows for C4D, which create their own edge strata in a second dimension.
+* Status: candidate only.
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the
