@@ -1,0 +1,7 @@
+n=5 d=2 N=12: off-star eigenvalues [np.float64(2.0), np.float64(3.0)] (predicted l(m+1-l)/2: [2.0, 3.0]); max row-sum eigenvalue 2.0000 (<= 3); single-row R' min eig 3.0000 (>= 0)
+n=6 d=2 N=70: off-star eigenvalues [np.float64(2.5), np.float64(4.0)] (predicted l(m+1-l)/2: [2.5, 4.0]); max row-sum eigenvalue 1.7347 (<= 3); single-row R' min eig 4.2653 (>= 0)
+n=6 d=3 N=70: off-star eigenvalues [np.float64(2.5), np.float64(4.0)] (predicted l(m+1-l)/2: [2.5, 4.0]); max row-sum eigenvalue 1.7347 (<= 3); single-row R' min eig 4.2653 (>= 0)
+n=7 d=2 N=465: off-star eigenvalues [np.float64(3.0), np.float64(5.0)] (predicted l(m+1-l)/2: [3.0, 5.0]); max row-sum eigenvalue 1.5234 (<= 3); single-row R' min eig 5.4766 (>= 0)
+n=7 d=4 N=465: off-star eigenvalues [np.float64(3.0), np.float64(5.0)] (predicted l(m+1-l)/2: [3.0, 5.0]); max row-sum eigenvalue 1.5234 (<= 3); single-row R' min eig 5.4766 (>= 0)
+n=8 d=2 N=3507: off-star eigenvalues [np.float64(3.5), np.float64(6.0)] (predicted l(m+1-l)/2: [3.5, 6.0]); max row-sum eigenvalue 1.4108 (<= 3); single-row R' min eig 6.5892 (>= 0)
+n=8 d=3 N=19355: off-star eigenvalues [np.float64(3.5), np.float64(6.0), np.float64(7.5)] (predicted l(m+1-l)/2: [3.5, 6.0, 7.5]); max row-sum eigenvalue 1.4031 (<= 3); single-row R' min eig 6.5969 (>= 0)

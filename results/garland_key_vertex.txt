@@ -1,0 +1,4 @@
+n<=4: every-vertex (np.float64(-0.0), ('2211', 2))  some-vertex (np.float64(-0.0), ('2211', 2))  summed (np.float64(-0.0), ('2211', 2))
+n<=5: every-vertex (np.float64(-0.0), ('22110', 2))  some-vertex (np.float64(-0.0), ('22110', 2))  summed (np.float64(-0.0), ('22110', 2))
+n<=6: every-vertex (np.float64(-0.0), ('211110', 6))  some-vertex (np.float64(-0.0), ('221100', 2))  summed (np.float64(-0.0), ('221100', 2))
+n<=7: every-vertex (np.float64(-0.0), ('1111110', 15))  some-vertex (np.float64(-0.0), ('2211000', 2))  summed (np.float64(-0.0), ('2211000', 2))

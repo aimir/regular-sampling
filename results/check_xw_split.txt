@@ -1,0 +1,4 @@
+33222 7 max relative error of the split identity: 4.1506753199158655e-16
+222222 70 max relative error of the split identity: 4.326807377721229e-16
+433222 27 max relative error of the split identity: 4.400020723830516e-16
+333221 27 max relative error of the split identity: 6.158665021523929e-16

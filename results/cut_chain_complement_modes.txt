@@ -1,0 +1,6 @@
+222222: N=70  gapPerp=0.3966  top complement mode: 0.941 in V2path, 0.941 in V2match, 0.941 in V2;  best Rayleigh gap: V2path 0.4039, V2match 0.4039, V2 0.4039
+2222222: N=465  gapPerp=0.4649  top complement mode: 0.982 in V2path, 0.982 in V2match, 0.982 in V2;  best Rayleigh gap: V2path 0.4679, V2match 0.4679, V2 0.4679
+3333332: N=810  gapPerp=0.4710  top complement mode: 0.976 in V2path, 0.976 in V2match, 0.976 in V2;  best Rayleigh gap: V2path 0.4741, V2match 0.4741, V2 0.4741
+4442211: N=15  gapPerp=0.2448  top complement mode: 1.000 in V2path, 1.000 in V2match, 1.000 in V2;  best Rayleigh gap: V2path 0.2448, V2match 0.2448, V2 0.2448
+5544422: N=33  gapPerp=0.3342  top complement mode: 1.000 in V2path, 1.000 in V2match, 1.000 in V2;  best Rayleigh gap: V2path 0.3342, V2match 0.3342, V2 0.3342
+use N <= 3000

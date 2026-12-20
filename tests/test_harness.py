@@ -1,0 +1,512 @@
+import sys
+from itertools import combinations
+from math import comb
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from regsamp.chains import (StateSpace, graph_pair_blocks, graph_switch_matrix,  # noqa: E402
+                            graph_switch_neighbours, heat_bath_matrix)
+from regsamp.enumerate import (binary_matrices, edges_of, graphical_sequences,  # noqa: E402
+                               realizations, regular_graphs)
+from regsamp.samplers import (circulant_regular, configuration_rejection, curveball_chain,  # noqa: E402
+                              from_bitmask, havel_hakimi, switch_chain, switch_jump_chain,
+                              to_bitmask)
+from regsamp.spectral import spectral_gap  # noqa: E402
+from regsamp.uniformity import (exact_distance_curve, four_cycles, full_report,  # noqa: E402
+                                one_step_test, triangles)
+
+ALPHA = 1e-4  # significance level for randomized tests (seeds are fixed anyway)
+
+
+# ---------------------------------------------------------------- enumeration
+
+
+@pytest.mark.parametrize("n,d,count", [
+    (4, 3, 1), (5, 2, 12), (6, 2, 70), (7, 2, 465), (8, 2, 3507),
+    (6, 3, 70), (8, 3, 19355), (7, 4, 465),
+])
+def test_labelled_regular_counts(n, d, count):
+    # OEIS A001205 (2-regular), A002829 (3-regular); 4-regular on 7 = complement of 2-regular
+    assert len(regular_graphs(n, d)) == count
+
+
+def test_enumeration_against_brute_force():
+    for n in (4, 5, 6):
+        allg = range(1 << comb(n, 2))
+        for seq in graphical_sequences(n):
+            brute = sorted(g for g in allg if _deg(n, g) == seq)
+            assert sorted(realizations(seq)) == brute
+
+
+def _deg(n, g):
+    deg = [0] * n
+    for i, j in edges_of(n, g):
+        deg[i] += 1
+        deg[j] += 1
+    return tuple(deg)
+
+
+def test_binary_matrix_counts():
+    # 3x3 with all margins 1: the 6 permutation matrices; margins 2: complements, also 6
+    assert len(binary_matrices((1, 1, 1), (1, 1, 1))) == 6
+    assert len(binary_matrices((2, 2, 2), (2, 2, 2))) == 6
+
+
+# ---------------------------------------------------------------- chains
+
+
+def test_switch_matrix_symmetric_stochastic_connected():
+    n, d = 6, 3
+    S = StateSpace(regular_graphs(n, d))
+    P = graph_switch_matrix(n, S).toarray()
+    assert np.allclose(P, P.T)
+    assert np.allclose(P.sum(1), 1)
+    assert (P >= -1e-15).all()
+    assert spectral_gap(P) > 1e-6
+
+
+def test_heat_bath_edge_indicator_eigenfunction():
+    """Lemma 4 of notes/fqw_port.md: Q x_uv = (n-1) x_uv - d for d-regular graphs."""
+    for n, d in ((6, 2), (6, 3), (7, 2), (8, 3)):
+        S = StateSpace(regular_graphs(n, d))
+        P_H = heat_bath_matrix(graph_pair_blocks(n, S), len(S))
+        A = from_bitmask(n, S.states)
+        f = A[:, 0, 1].astype(float) - d / (n - 1)
+        Qf = comb(n, 2) * (f - P_H @ f)
+        assert np.allclose(Qf, (n - 1) * f)
+        assert np.isclose(spectral_gap(P_H) * comb(n, 2), n - 1)
+
+
+# ---------------------------------------------------------------- statistics
+
+
+def test_cycle_counts_against_brute_force():
+    rng = np.random.default_rng(1)
+    n = 7
+    states = regular_graphs(n, 2) + regular_graphs(n, 4)
+    adj = from_bitmask(n, rng.choice(states, 200))
+    for A in adj:
+        t = sum(A[i, j] and A[j, k] and A[i, k] for i, j, k in combinations(range(n), 3))
+        c4 = 0
+        for q in combinations(range(n), 4):
+            for a, b, c, dd in ((q[0], q[1], q[2], q[3]), (q[0], q[1], q[3], q[2]),
+                                (q[0], q[2], q[1], q[3])):
+                c4 += A[a, b] and A[b, c] and A[c, dd] and A[dd, a]
+        assert triangles(A[None])[0] == t
+        assert four_cycles(A[None])[0] == c4
+
+
+# ---------------------------------------------------------------- samplers
+
+
+def _exact_row(n, code, kind):
+    S = StateSpace(realizations(tuple(int(x) for x in from_bitmask(n, [code])[0].sum(1))))
+    if kind == "switch":
+        m = bin(code).count("1")
+        nb = graph_switch_neighbours(n, code)
+        p = 1.0 / (2 * comb(m, 2))
+        row = {t: p for t in nb}
+        row[code] = 1 - p * len(nb)
+        return row
+    B = graph_pair_blocks(n, S)
+    P = heat_bath_matrix(B, len(S)).toarray()
+    k = S.index[code]
+    return {S.states[j]: P[k, j] for j in np.flatnonzero(P[k] > 0)}
+
+
+@pytest.mark.parametrize("kind", ["switch", "curveball"])
+def test_one_step_laws_match_exact_matrices(kind):
+    rng = np.random.default_rng(2)
+    n = 6
+    for seq in ((3,) * 6, (2,) * 6, (4, 3, 3, 2, 2, 2)):
+        start = int(to_bitmask(havel_hakimi(seq)[None])[0])
+        row = _exact_row(n, start, kind)
+        step = ((lambda A0, K, r: switch_chain(A0, 1, K, r)) if kind == "switch"
+                else (lambda A0, K, r: curveball_chain(A0, 1, K, r)))
+        res = one_step_test(step, start, row, n, 40000, rng)
+        assert res.pvalue > ALPHA, res
+
+
+def test_fixed_steps_switch_chain_is_uniform_jump_chain_is_not():
+    """The 6-vertex, 2-regular example: two triangles should have probability 1/7."""
+    rng = np.random.default_rng(3)
+    n, d, K = 6, 2, 40000
+    states = regular_graphs(n, d)
+    A0 = circulant_regular(n, d)
+    good = switch_chain(A0, 200, K, rng)
+    bad = switch_jump_chain(A0, 60, K, rng)
+    p_good = (triangles(good) == 2).mean()
+    p_bad = (triangles(bad) == 2).mean()
+    assert abs(p_good - 1 / 7) < 0.01
+    assert abs(p_bad - 1 / 5) < 0.01
+    assert all(r.pvalue > ALPHA for r in full_report(good, states, n))
+    assert any(r.pvalue < 1e-10 for r in full_report(bad, states, n))
+
+
+def test_curveball_and_exact_samplers_are_uniform():
+    rng = np.random.default_rng(4)
+    n, d, K = 7, 2, 20000
+    states = regular_graphs(n, d)
+    A0 = circulant_regular(n, d) if n * d % 2 == 0 else havel_hakimi((d,) * n)
+    for name, adj in (("curveball", curveball_chain(A0, 150, K, rng)),
+                      ("config", configuration_rejection(n, d, K, rng))):
+        for r in full_report(adj, states, n):
+            assert r.pvalue > ALPHA, (name, r)
+
+
+def test_exact_distance_curve_decreases_to_zero():
+    n, d = 6, 3
+    S = StateSpace(regular_graphs(n, d))
+    P = graph_switch_matrix(n, S)
+    curve = exact_distance_curve(P, 0, [0, 10, 100, 1000, 5000])
+    vals = [curve[t] for t in sorted(curve)]
+    assert all(a >= b - 1e-12 for a, b in zip(vals, vals[1:]))
+    assert vals[0] > 0.9 and vals[-1] < 1e-3
+
+
+def test_three_vertex_model_is_an_fqw_model():
+    """Proposition T in notes/fqw_port.md: identical K3 spectra, so FQW Thm 5.1 applies."""
+    from itertools import combinations_with_replacement
+
+    import scipy.linalg as la
+
+    from regsamp.three_vertex import fqw_equivalent, three_vertex_blocks, three_vertex_states
+
+    def spec(p, q, D, tri):
+        S = three_vertex_states(p, q, D, tri)
+        K = sum(B.dense() for B in three_vertex_blocks(S)) / 3 if S else np.zeros((0, 0))
+        return np.sort(la.eigvalsh(K)) if S else np.array([])
+
+    seen_e = set()
+    for tot in range(5):
+        for p in range(tot + 1):
+            q = tot - p
+            for D in combinations_with_replacement(range(p + q + 3), 3):
+                g = spec(p, q, D, True)
+                if len(g) == 0:
+                    continue
+                b = spec(*fqw_equivalent(p, q, D), False)
+                assert np.allclose(g, b, atol=1e-12)
+                if len(g) > 1:
+                    assert 1 - g[-2] >= 1 / 3 - 1e-12
+                seen_e.add((sum(D) - p - 2 * q) // 2)
+    assert seen_e == {0, 1, 2, 3}
+
+
+def test_cut_reduction_theorem_C():
+    """Theorem C: Q - 4(I - M) is positive semidefinite; gap(M) >= 1/8 on these cases."""
+    import scipy.linalg as la
+
+    from regsamp.chains import cut_blocks
+
+    for seq in ((2, 2, 1, 1), (3, 3, 2, 2, 2), (2,) * 6, (4, 3, 3, 2, 2, 2), (3, 3, 3, 2, 2, 1)):
+        n = len(seq)
+        S = StateSpace(realizations(seq))
+        N = len(S)
+        I = np.eye(N)
+        M = sum(B.dense() for B in cut_blocks(n, S)) / 2 ** (n - 1)
+        Q = sum(I - B.dense() for B in graph_pair_blocks(n, S).values())
+        assert la.eigvalsh(Q - 4 * (I - M)).min() > -1e-10
+        assert 1 - np.sort(la.eigvalsh(M))[-2] >= 1 / 8 - 1e-12
+
+
+def test_level1_scalar_and_local_bound():
+    """Lemmas S1-S2: dim V1 = n(n-3)/2 and the local bound L1 <= exact level-1 gap."""
+    import importlib.util
+
+    import scipy.linalg as la
+
+    from regsamp.chains import cut_blocks, cut_chain_apply
+    from regsamp.enumerate import pair_list
+
+    spec = importlib.util.spec_from_file_location(
+        "level1_bound", Path(__file__).resolve().parents[1] / "experiments" / "level1_bound.py")
+    lb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lb)
+    n, d = 6, 2
+    S = StateSpace(regular_graphs(n, d))
+    A = from_bitmask(n, S.states)
+    X = np.stack([A[:, i, j] for i, j in pair_list(n)], axis=1).astype(float)
+    X -= X.mean(0)
+    U, s, _ = la.svd(X, full_matrices=False)
+    U = U[:, s > 1e-8 * s.max()]
+    assert U.shape[1] == n * (n - 3) // 2
+    blocks = cut_blocks(n, S)
+    MU = np.stack([cut_chain_apply(blocks, U[:, k]) for k in range(U.shape[1])], axis=1)
+    C = U.T @ MU
+    assert np.allclose(C, C[0, 0] * np.eye(len(C)), atol=1e-10)   # scalar (Schur)
+    p = d / (n - 1)
+    acc = 0.0
+    for m in range(1 << n):
+        L = [i for i in range(n) if m >> i & 1]
+        R = [i for i in range(n) if not m >> i & 1]
+        if (0 in L) == (1 in L):
+            continue
+        if 0 not in L:
+            L, R = R, L
+        acc += max(lb.side_term(A, 0, 1, L, R), lb.side_term(A, 1, 0, R, L))
+    L1 = acc / 2 ** n / (p * (1 - p))
+    assert 0.2 < L1 <= 1 - C[0, 0] + 1e-12
+
+
+def test_lemma_I_leave_one_out():
+    """Lemma I (notes section 8): (n-2) Q >= lambda_{n-1} (n I - S) on mean-zero functions,
+    and s(d) = 4 exactly for the rigid sequence (2,2,1,1,0)."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list
+
+    def star(n, v):
+        return sum(1 << i for i, (a, b) in enumerate(pair_list(n)) if v in (a, b))
+
+    for seq in ((2, 2, 1, 1, 0), (2, 2, 2, 2, 2), (3, 3, 2, 2, 2), (3, 3, 2, 2, 1, 1), (2,) * 6):
+        n = len(seq)
+        S = StateSpace(realizations(seq))
+        N = len(S)
+        I = np.eye(N)
+        P0 = I - np.ones((N, N)) / N
+        Q = sum(I - B.dense() for B in graph_pair_blocks(n, S).values())
+        Ssum = sum(BlockOp(group_labels(S, star(n, v))).dense() for v in range(n))
+        D = P0 @ ((n - 2) * Q - 2.0 * (n * I - Ssum)) @ P0       # lambda_{n-1} = 2 for n-1 <= 5
+        assert la.eigvalsh((D + D.T) / 2).min() > -1e-9
+        if seq == (2, 2, 1, 1, 0):
+            assert np.isclose(la.eigvalsh(P0 @ Ssum @ P0).max(), 4.0)
+
+
+def test_hypothesis_R_prime_small_cases_and_equality():
+    """S <= 2I + Q on mean-zero functions (notes section 8.5); equality at a 2-state sequence."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list
+
+    def star(n, v):
+        return sum(1 << i for i, (a, b) in enumerate(pair_list(n)) if v in (a, b))
+
+    for seq in ((2, 2, 1, 1, 0), (2, 2, 2, 2, 2), (3, 3, 2, 2, 2), (2,) * 6, (4, 3, 3, 2, 2, 2)):
+        n = len(seq)
+        S = StateSpace(realizations(seq))
+        N = len(S)
+        I = np.eye(N)
+        U = la.null_space(np.ones((1, N)))
+        Q = sum(I - B.dense() for B in graph_pair_blocks(n, S).values())
+        Sm = sum(BlockOp(group_labels(S, star(n, v))).dense() for v in range(n))
+        D = U.T @ (2 * I + Q - Sm) @ U
+        ev = la.eigvalsh((D + D.T) / 2)
+        assert ev.min() > -1e-9
+        if seq == (2, 2, 1, 1, 0):
+            assert abs(ev.min()) < 1e-9          # equality
+
+
+def test_garland_vertex_form_and_split_identity():
+    """Notes section 8.8: X_w >= 0 on small cases, and the exact m/h split identity."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list, pidx
+
+    def mask(n, pairs):
+        m = 0
+        for a, b in pairs:
+            m |= 1 << pidx(n, a, b)
+        return m
+
+    rng = np.random.default_rng(5)
+    for seq in ((2, 2, 1, 1, 0), (3, 3, 2, 2, 2), (2,) * 6):
+        n = len(seq)
+        S_ = StateSpace(realizations(seq))
+        N = len(S_)
+        P = pair_list(n)
+        E = lambda keep: BlockOp(group_labels(S_, keep)).dense()
+        star = lambda v: [p for p in P if v in p]
+        off = lambda th: [p for p in P if not set(p) & set(th)]
+        I = np.eye(N)
+        U = la.null_space(np.ones((1, N)))
+        Ev = {v: E(mask(n, star(v))) for v in range(n)}
+        Eth = {th: E(mask(n, off(th))) for th in combinations(range(n), 2)}
+        S = sum(Ev.values())
+        Q = sum(I - M for M in Eth.values())
+        for w in range(n):
+            Euw = {u: E(mask(n, star(u) + star(w))) for u in range(n) if u != w}
+            Et = {th: E(mask(n, off(th) + [(w, th[0]), (w, th[1])]))
+                  for th in combinations(range(n), 2) if w not in th}
+            Xw = (Ev[w] + sum(I - Eth[th] for th in Eth if w in th)
+                  + sum(Et[th] - Eth[th] for th in Et)
+                  - sum(Ev[u] + Ev[w] - Euw[u] for u in Euw))
+            assert la.eigvalsh(U.T @ ((Xw + Xw.T) / 2) @ U).min() > -1e-9
+            Qw = sum(I - Et[th] for th in Et)
+            f = rng.standard_normal(N)
+            f -= f.mean()
+            m = Ev[w] @ f
+            h = f - m
+            H = h @ (Q - Qw) @ h + sum(np.sum(((I - Ev[u]) @ (Euw[u] @ h)) ** 2) for u in Euw)
+            rhs = 2 * m @ m + m @ (Q - S) @ m + H + 2 * ((Q - S) @ m) @ h
+            assert np.isclose(f @ Xw @ f, rhs)
+
+
+def test_single_row_regular_theorem():
+    """Theorem SR-reg (notes section 8.9) on 2-regular graphs with 6 vertices."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list, pidx
+
+    def mask(n, pairs):
+        m = 0
+        for a, b in pairs:
+            m |= 1 << pidx(n, a, b)
+        return m
+
+    n, d, z = 6, 2, 0
+    S_ = StateSpace(regular_graphs(n, d))
+    N = len(S_)
+    P = pair_list(n)
+    E = lambda keep: BlockOp(group_labels(S_, keep)).dense()
+    star = lambda v: [p for p in P if v in p]
+    off = lambda th: [p for p in P if not set(p) & set(th)]
+    I = np.eye(N)
+    w, V = la.eigh(E(mask(n, star(z))) - np.ones((N, N)) / N)
+    B = V[:, w > 0.5]
+    R = {th: I - E(mask(n, off(th))) for th in combinations(range(n), 2)}
+    off_star = B.T @ sum(R[th] for th in R if z not in th) @ B
+    m = n - 1
+    assert np.allclose(sorted(set(np.round(la.eigvalsh(off_star), 8))),
+                       [l * (m + 1 - l) / 2 for l in range(1, min(d, m - d) + 1)])
+    rows = B.T @ sum(E(mask(n, star(u))) for u in range(n) if u != z) @ B
+    assert la.eigvalsh(rows).max() <= 3 + 1e-9
+    Q = sum(R.values())
+    assert la.eigvalsh(B.T @ (I + Q) @ B - rows).min() >= -1e-9
+
+
+def test_single_row_lemma_D_general_sequences():
+    """Lemma D (notes section 8.10): for every vertex z, every theta = {a,b} not containing z and
+    every g in L^2_0(N(z)),  sum_{u != z} |E_u g|^2 <= m|g|^2 - (m-3)|R_theta g|^2,  m = n-1.
+    Checked on non-regular sequences."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list, pidx, realizations
+
+    def mask(n, pairs):
+        m = 0
+        for a, b in pairs:
+            m |= 1 << pidx(n, a, b)
+        return m
+
+    for seq in [(3, 2, 2, 2, 1, 0), (2, 2, 2, 1, 1, 0), (3, 3, 2, 2, 1, 1)]:
+        n = len(seq)
+        S_ = StateSpace(realizations(seq))
+        N = len(S_)
+        P = pair_list(n)
+        E = lambda keep: BlockOp(group_labels(S_, keep)).dense()
+        star = lambda v: [p for p in P if v in p]
+        off = lambda th: [p for p in P if not set(p) & set(th)]
+        I = np.eye(N)
+        Ev = [E(mask(n, star(v))) for v in range(n)]
+        m = n - 1
+        for z in range(n):
+            w, V = la.eigh(Ev[z] - np.ones((N, N)) / N)
+            B = V[:, w > 0.5]
+            if B.shape[1] == 0:
+                continue
+            rows = B.T @ sum(Ev[u] for u in range(n) if u != z) @ B
+            for th in combinations([v for v in range(n) if v != z], 2):
+                Rt = B.T @ (I - E(mask(n, off(th)))) @ B
+                gap = m * np.eye(B.shape[1]) - (m - 3) * Rt - rows
+                assert la.eigvalsh(gap).min() >= -1e-9
+
+
+def test_single_row_degree_class_decomposition():
+    """Theorem SR-class (notes section 8.12) on non-regular sequences: H0 (class-count functions)
+    and its complement are invariant under A = sum_{u != z} E_u and Q; A <= 3 on the complement;
+    single-row R' holds on both."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list, pidx, realizations
+
+    def mask(n, pairs):
+        m = 0
+        for a, b in pairs:
+            m |= 1 << pidx(n, a, b)
+        return m
+
+    def lab(keys):
+        d = {}
+        return np.array([d.setdefault(k, len(d)) for k in keys])
+
+    def basis(X):
+        w, V = la.eigh(X)
+        return V[:, w > 0.5]
+
+    for seq in [(3, 2, 2, 2, 1, 0), (2, 2, 1, 1), (3, 3, 2, 2, 1, 1), (3, 2, 1, 1, 1, 0)]:
+        n = len(seq)
+        reals = realizations(seq)
+        S_ = StateSpace(reals)
+        N = len(S_)
+        P = pair_list(n)
+        I, J = np.eye(N), np.ones((N, N)) / N
+        off = lambda th: [p for p in P if not set(p) & set(th)]
+        Q = sum(I - BlockOp(group_labels(S_, mask(n, off(th)))).dense()
+                for th in combinations(range(n), 2))
+        nb = [[frozenset(w for w in range(n) if w != v and s >> pidx(n, v, w) & 1)
+               for v in range(n)] for s in reals]
+        Ev = [BlockOp(lab([nb[k][v] for k in range(N)])).dense() for v in range(n)]
+        for z in range(n):
+            C = [[v for v in range(n) if v != z and seq[v] == c]
+                 for c in sorted({seq[v] for v in range(n) if v != z})]
+            Ek = BlockOp(lab([tuple(len(nb[k][z] & set(c)) for c in C) for k in range(N)])).dense()
+            B0, Bp = basis(Ek - J), basis(Ev[z] - Ek)
+            A = sum(Ev[u] for u in range(n) if u != z)
+            for X in (A, Q):
+                if B0.shape[1] and Bp.shape[1]:
+                    assert np.abs(B0.T @ X @ Bp).max() < 1e-9
+            for B in (B0, Bp):
+                if B.shape[1]:
+                    assert la.eigvalsh(B.T @ (I + Q - A) @ B).min() >= -1e-9
+            if Bp.shape[1]:
+                assert la.eigvalsh(Bp.T @ A @ Bp).max() <= 3 + 1e-9
+
+
+def test_star_flip_and_sharp_lemma_D():
+    """Lemma SF and the sharp Lemma D (notes section 8.13) on the tight cases and a generic one."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    out = subprocess.run([sys.executable, str(root / "experiments/check_star_flip.py"), "4", "6", "60"],
+                         capture_output=True, text=True, check=True).stdout.strip().splitlines()[-1]
+    worst = eval(out.split(": ", 1)[1].replace("np.float64", ""))
+    assert worst["i"][0] >= -1e-9 and worst["ii"][0] >= -1e-9
+
+
+def test_overlap_bound_K2():
+    """Lemma K2 (notes section 8.17): kappa_uw(f) <= 2<E_u f, E_w f> - |E_u E_w f|^2, for all f."""
+    import scipy.linalg as la
+
+    from regsamp.chains import BlockOp, group_labels
+    from regsamp.enumerate import pair_list, pidx, realizations
+
+    def mask(n, pairs):
+        m = 0
+        for a, b in pairs:
+            m |= 1 << pidx(n, a, b)
+        return m
+
+    for seq in [(3, 2, 2, 2, 1, 0), (2, 2, 1, 1), (3, 3, 2, 2, 1, 1)]:
+        n = len(seq)
+        S_ = StateSpace(realizations(seq))
+        P = pair_list(n)
+        E = lambda keep: BlockOp(group_labels(S_, keep)).dense()
+        star = lambda v: [p for p in P if v in p]
+        Ev = [E(mask(n, star(v))) for v in range(n)]
+        for u, w in combinations(range(n), 2):
+            kap = Ev[u] + Ev[w] - E(mask(n, star(u) + star(w)))
+            M = Ev[u] @ Ev[w] + Ev[w] @ Ev[u] - Ev[w] @ Ev[u] @ Ev[w]
+            assert la.eigvalsh((M + M.T) / 2 - kap).min() >= -1e-9

@@ -1,0 +1,40 @@
+n=8 d=3: 19355 labelled realizations; sampler=switch steps=300 samples=100000
+sampled in 5.6s
+  labelled: chi2=19545.4 dof=19354 p=0.165 TV~0.1755
+  triangles: chi2=6.5 dof=4 p=0.167 TV~0.0035
+  four_cycles: chi2=5.8 dof=3 p=0.122 TV~0.0035
+  components: chi2=0.8 dof=1 p=0.365 TV~0.0001
+PASS (alpha=0.001)
+
+n=8 d=3: 19355 labelled realizations; sampler=curveball steps=60 samples=100000
+sampled in 2.6s
+  labelled: chi2=19279.4 dof=19354 p=0.647 TV~0.1755
+  triangles: chi2=3.4 dof=4 p=0.489 TV~0.0021
+  four_cycles: chi2=4.3 dof=3 p=0.234 TV~0.0026
+  components: chi2=0.0 dof=1 p=0.951 TV~0.0000
+PASS (alpha=0.001)
+
+n=8 d=3: 19355 labelled realizations; sampler=config steps=500 samples=100000
+sampled in 3.5s
+  labelled: chi2=19457.9 dof=19354 p=0.298 TV~0.1756
+  triangles: chi2=5.5 dof=4 p=0.238 TV~0.0014
+  four_cycles: chi2=1.6 dof=3 p=0.65 TV~0.0016
+  components: chi2=4.6 dof=1 p=0.0319 TV~0.0003
+PASS (alpha=0.001)
+
+n=8 d=3: 19355 labelled realizations; sampler=jump steps=100 samples=100000
+sampled in 6.9s
+  labelled: chi2=19694.0 dof=19354 p=0.0426 TV~0.1767
+  triangles: chi2=259.2 dof=4 p=6.92e-55 TV~0.0150   <-- REJECT
+  four_cycles: chi2=140.8 dof=3 p=2.57e-30 TV~0.0164   <-- REJECT
+  components: chi2=50.2 dof=1 p=1.41e-12 TV~0.0010   <-- REJECT
+FAIL (alpha=0.001)
+
+n=8 d=3: 19355 labelled realizations; sampler=switch steps=5 samples=100000
+sampled in 0.1s
+  labelled: chi2=42764308.0 dof=19354 p=0 TV~0.8261   <-- REJECT
+  triangles: chi2=36149.8 dof=4 p=0 TV~0.2508   <-- REJECT
+  four_cycles: chi2=39894.3 dof=3 p=0 TV~0.2493   <-- REJECT
+  components: chi2=124.4 dof=1 p=6.99e-29 TV~0.0015   <-- REJECT
+FAIL (alpha=0.001)
+

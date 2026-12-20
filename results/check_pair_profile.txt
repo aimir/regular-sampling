@@ -1,0 +1,4 @@
+n<=4: min eig of |g|^2 + Qoff - sum E_K  = (0.0, ('2211', 2, 0))
+n<=5: min eig of |g|^2 + Qoff - sum E_K  = (-1.0, ('43322', 2, 1))
+n<=6: min eig of |g|^2 + Qoff - sum E_K  = (-2.0, ('554433', 2, 2))
+n<=7: min eig of |g|^2 + Qoff - sum E_K  = (-3.0, ('6665544', 2, 3))

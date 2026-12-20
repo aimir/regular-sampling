@@ -1,0 +1,1 @@
+361 sequences; min eigenvalue of (n-2)Q - lambda_{n-1}(nI - S) on mean-zero functions: -1.172395514004191e-13

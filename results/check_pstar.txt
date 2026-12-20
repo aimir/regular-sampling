@@ -1,0 +1,4 @@
+n<=4: P* min found (np.float64(-0.0), ('2211', 2, 3))   Lemma D min eig (np.float64(-0.0), ('1111', 3, (1, 2)))
+n<=5: P* min found (np.float64(-0.0), ('22110', 2, 3))   Lemma D min eig (np.float64(-0.0), ('11110', 3, (1, 2)))
+n<=6: P* min found (np.float64(-0.444444), ('322210', 6, 4))   Lemma D min eig (np.float64(-0.0), ('111100', 3, (1, 2)))
+n<=7: P* min found (np.float64(-1.458333), ('5433311', 15, 1))   Lemma D min eig (np.float64(-0.0), ('1111000', 3, (1, 2)))

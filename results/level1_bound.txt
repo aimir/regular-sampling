@@ -1,0 +1,6 @@
+222222: N=70  level-1 local bound L1 = 0.2455   exact gapV1 = 0.2917   ratio 0.842
+333333: N=70  level-1 local bound L1 = 0.2455   exact gapV1 = 0.2917   ratio 0.842
+2222222: N=465  level-1 local bound L1 = 0.2525   exact gapV1 = 0.3203   ratio 0.788
+22222222: N=3507  level-1 local bound L1 = 0.2443   exact gapV1 = 0.3428   ratio 0.713
+33333333: N=19355  level-1 local bound L1 = 0.2520   exact gapV1 = 0.3500   ratio 0.720
+222222222: N=30016  level-1 local bound L1 = 0.2427   exact gapV1 = 0.3606   ratio 0.673
