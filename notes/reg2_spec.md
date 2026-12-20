@@ -151,6 +151,47 @@ not the deciding quantity. The deciding computation is a worst-case-vs-mean anal
 counts' lower bounds under the per-vertex cap K, done the way GW prove Lemma `drejb`. This check
 neither confirms nor refutes REG².
 
+
+## 7. The double-adjacency term q: an obstruction to complementation, and a hybrid (iteration 13)
+
+Let q = Σ_w C(k_w, 2), the number of pairs of double edges sharing a vertex. In S_i, E q ≈ 2i²/n,
+while min q = 0 (doubles vertex-disjoint).
+
+**The b-side dependence on q is first order.** The number of labelled all-single 2-paths is
+Σ_w s_w(s_w−1) with s_w = d − 2k_w. This equals nd(d−1) − 2i(4d−2) + 4Σ_w k_w², and
+Σ_w k_w² = 2i + 2q. So b_IA(P′) ≈ base(i) + α·q with α ≈ 16M₂. GW's LB_A must be valid at q = 0,
+so mean − LB ≈ α·E q, which relative to M₂² is Θ(d²/n²). This is a genuine first-order b-side
+loss: part of the d⁴/n² barrier of PC-b. It is distinct from the f-side triple-creation term.
+
+**Heuristic obstruction: complementation boosters fail beyond √n.**
+* To cancel the slope α by complementation, a booster's arrival count must *decrease* in q with
+  slope −α. Natural counts with this property are linear in the number of vertex-disjoint pairs
+  of doubles, b_V = c·(i² − i − 2q), which forces c = α/2.
+* Its constant part is then ≈ (α/2)·i² ≈ 8M₂i². Relative to b_IA ≈ M₂² that is 8i²/M₂ ≈ d²/(2n).
+* Equalising makes the booster's frequency proportional to this share, so ρ_V ≈ d²/(2n), which
+  exceeds 1 once d > √(2n): infeasible.
+* A count cannot be a difference of counts, so this argument covers every complementation booster
+  whose count is affine in the number of disjoint double pairs. It does not cover more exotic
+  counts.
+
+**Restricting the state space to a window |q − E q| ≤ Δ is too coarse.** Δ must be at least
+√(Var q)·polylog ≈ (d²/√n)·polylog. The resulting deficiency per level is
+≈ αΔ/M₂² ≈ d²·polylog/n^{3/2}, and polynomial time needs per-level loss O(log n/d²), so
+d⁴ ≲ n^{3/2}, i.e. d ≲ n^{3/8} < √n.
+
+**Hybrid that avoids both obstructions (heuristic).**
+* Stratify by (i, q). The q-slack disappears, because LB_A(i, q) is exact in q.
+* The option-A obstruction (§3, ρ_A ∝ UB_A/σ, t-rejection = spread of UB_A/σ within a level) is
+  countered by *σ-tuning boosters*: extra arrivals into the strata where UB_A/σ is too large,
+  raising σ there.
+* The needed change in σ is only the relative spread of UB_A across q, which is Θ(d²/n²). So these
+  boosters need frequency O(d²/n²), which is feasible. Their own losses are second order.
+
+So the second layer should combine (i, q)-stratification, which removes the b-side q-slack, with
+σ-tuning boosters, which remove the t-rejection that stratification causes, plus classes C, D and T
+for the f-side terms. Whether a σ-tuning booster with the right arrival pattern exists is the next
+question.
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the

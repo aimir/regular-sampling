@@ -1043,3 +1043,8 @@ random phases with classes A, B and C, solved exactly.
   - Large-n check (n = 300): the merged count's random spread is dominated by vertex terms. That
     spread is not the quantity the survival lemmas use (mean minus worst-case LB), so the check is
     neutral. The deciding computation is a GW-style worst-case LB analysis. Recorded.
+* Iteration 13 (2026-12-20):
+  - Identified the q (double-adjacency) b-side slack as a genuine first-order term.
+  - Heuristic obstruction: complementation boosters for q need frequency d²/(2n), so they fail
+    beyond √n; restricting to a q-window only reaches n^{3/8}.
+  - Proposed hybrid: (i, q)-strata plus σ-tuning boosters of frequency O(d²/n²). Open.
