@@ -1062,3 +1062,7 @@ random phases with classes A, B and C, solved exactly.
     window edge lose a constant fraction of their arrivals (Θ(1) deficiency, or Θ(1) t-rejection
     if stratified).
   - Possible repair: edge boosters. Open.
+* Iteration 16 (2026-12-20):
+  - The edge booster cannot be localized (same-type multi-source equalising).
+  - Δ-splitting restores per-target freedom but adds Θ(1/d) fluctuation losses via the k-histogram.
+  - Windows judged not viable as stated. Route 1′ falls back to the class-based design.

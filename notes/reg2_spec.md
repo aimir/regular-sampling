@@ -300,6 +300,28 @@ types.
   - (d) windows for C4D, which create their own edge strata in a second dimension.
 * Status: candidate only.
 
+**Why the edge booster cannot be localized, and the Δ-splitting trade-off (iteration 16).**
+* Type V's moves from one source stratum land in several target strata, because the q-drop
+  Δ = k_{u₁} + k_{v₁} − 2 varies by switching. So each target is fed by type V from several
+  source strata. By the design rule of §3, σρ_V/UB_V must then be one constant per level, and
+  V raises σ uniformly across q instead of only at the edge. The edge deficit, which consists
+  of the type-I pre-images with small Δ that fall outside the window, remains.
+* *Fix:* split type I (and V) by the exact q-drop Δ, giving types I_Δ. Each (type, target) then
+  has a unique source, and q_A(t) is a free variable per target stratum. Zero t-rejection then
+  reads Σ_Δ q_A(s − Δ)·UB_{I_Δ}(s)/σ(s) = 1 for every source s, together with
+  σ(t) = 1/|Φ| + q_A(t)·LB_A(t) + …. This is a square linear (convolution-type) system that can
+  give the edge targets larger q_A, so it repairs the equalising side.
+* *New cost:* f_{I_Δ}(P) is proportional to the number of double edges whose endpoint sum
+  k_u + k_v equals Δ + 2. Within a stratum (i, q), that count fluctuates by a relative
+  ≈ 1/√(i·P(k-sum = Δ+2)), about 1/d for typical Δ, and min-versus-max over the stratum is worse.
+  So UB_{I_Δ} − f̄_{I_Δ} is a relative Θ(1/d) or more, a per-step loss far above the
+  O(log n/d²) budget.
+* *Conclusion for windows.* Hard windows create edge deficits. Localizing a repair needs exact-Δ
+  types, and those reintroduce first-order (even larger) fluctuation losses through the
+  k-histogram. Neither variant is viable as stated. The remaining hope inside route 1′ is the
+  class-based design (§2–§8, mixed-2-path booster, classes C/D/T), which keeps Δ aggregated. This
+  is recorded as the current best plan.
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the
