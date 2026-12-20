@@ -1006,6 +1006,36 @@ random phases with classes A, B and C, solved exactly.
   - So the recycler inherits route H′'s obstruction: no explicit enumeration with that accuracy
     is known (Lemma H′-1). Not independent of route H.
 
+## 16. Route 1′: removing double adjacency first (phase 2.5), cost analysis (iteration 19)
+
+*Design.*
+* Insert a phase 2.5 before phase 3. It reduces q to 0 by d-switchings that remove a double edge
+  at a vertex carrying ≥ 2 doubles.
+* Phase 3 then runs on Φ₃ ∩ {q = 0}. Moves that would create a double adjacency are invalid.
+
+*Phase 3 gains.*
+* With q ≡ 0, Σ_w k_w² = 2i exactly. The q-slack (b-side) and the triple-creation term (f-side)
+  vanish.
+* The f-loss from invalid adjacency-creating moves has a leading part that is deterministic given
+  i: the 2i double-vertices form a fixed-size set. It can be absorbed into UB, leaving a
+  second-order residual.
+* Remaining first-order terms: C4D, which needs class C, and tr A⁶, handled by Lemma Sp.
+
+*Phase 2.5 costs.*
+* Its number of steps is the initial q ≈ 2i₁²/n ≈ d⁴/(8n).
+* Each step is a d-switching, so its own first-order losses are ≈ d²/n², unless phase 2.5 gets
+  its own second layer.
+* Total ≈ d⁶/n³, which is polynomial only for d ≤ √n·(log n)^{1/6}.
+* That is *worse* than PC-b's (log n)^{1/4}. Phase ordering moves the q-problem into a phase with
+  more steps.
+
+*Verdict.*
+* Phase ordering helps only if phase 2.5's per-step losses are second order. That is the same
+  first-order problem, one phase earlier, with more steps.
+* Not a solution. Recorded as a design tried.
+* What would be needed overall: per-step losses of order (d²/n²)² in *every* phase with ≈ d⁴/n
+  or ≈ d² steps.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1127,3 +1157,5 @@ random phases with classes A, B and C, solved exactly.
   - Partial rejection sampling blocked (degree constraints have unbounded dependency, so it
     degenerates to rejection from G(n,p)).
   - The randomness recycler reduces to route H′ (needs completion counts to relative O(log n/n)).
+* Iteration 19: phase 2.5 (remove double adjacency first) analysed. It costs ≈ d⁶/n³, worse than
+  PC-b. Not a solution.
