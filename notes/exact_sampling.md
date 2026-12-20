@@ -113,6 +113,65 @@ probability at the mean residual degree. To do after the bipartite case.
 * (3)/(4) Rejection or self-reducible sampling: reduced to Lemma ES. Obstructions in §3. Active
   route: H, Lemma V.
 
+## 6. Route (2): CFTP with a bounding chain for Curveball
+
+**Structure of a Curveball move (from Lemma 1, fqw_port.md §2).** Take θ = {a,b}. For each
+v ∉ θ, write r_v = x_va + x_vb ∈ {0,1,2}. A move on θ keeps every r_v, keeps x_ab, keeps
+k = |N(a) ∩ T| with T = {v : r_v = 1}, and replaces N(a) ∩ T by a uniform k-subset of T.
+
+*Grand coupling.* Draw a uniform random order σ of V and let S be the first k elements of T in
+order σ. This is a valid update, the same randomness for every starting state.
+
+*Bounding chain.* Each pair is either known (same value in every copy) or unknown ("?").
+* After a move on θ, the pairs at θ are known exactly when the classification
+  v ∈ T, v ∈ U = {r_v = 2}, or neither is known for every v ∉ θ, i.e. when every sum
+  x_va + x_vb is known.
+* In that case k = d_a − x_ab − |U| and x_ab = (d_a + d_b − |T|)/2 − |U| (Lemma 1) are known,
+  and so is S.
+* Otherwise the moved pairs at any v of unknown class stay unknown.
+
+**Obstruction O2 (proved for this bounding chain).** Let 1 ≤ d_v ≤ n−2 for all v, and start
+from the all-unknown state. Then no pair ever becomes known, so this bounding chain never
+coalesces.
+
+*Proof.* Induction on time. A pair becomes known only through a move on a block θ containing
+it, and only if every sum x_va + x_vb (v ∉ θ) is known beforehand. With all pairs unknown, a sum
+is known only if it is forced. The values 0 and 2 are excluded for some realisations because
+1 ≤ d_v ≤ n−2 leaves both possible for a suitable state; formally, the bounding chain must
+contain every realisation, and the move preserves the all-unknown state, since some realisations
+have v ∈ T and others do not. ∎
+
+So route (2) needs a bounding chain that carries more than per-pair knowledge, for example the
+known sums r_v^θ or degree-forced information. None is known for fixed-degree graphs. Until one
+is found, route (2) is blocked at its first step.
+
+## 7. Route H: why the uniform validity requirement is the whole difficulty
+
+**Observation H2 (proved).** In the bipartite row-by-row tree, suppose a state (m′, c) has every
+c_j ∈ {0, m′}. Then the next row is forced, P(PB(p) = d) = 1, and π(m′, c) = π(m′−1, c′).
+So any valid V satisfies V(m′, c) ≥ V(m′−1, c′) along such forced steps. A V that depends on c
+only through a bounded factor, i.e. V = A(m′)·e^{−Ψ(c)} with Ψ bounded, is forced to
+A(m′) ≥ e^{−O(1)}·A(m′−1). Iterating, it is no better than the trivial column-independent
+bound, which has ratio (2πλ(1−λ)n)^{n/2} at the root (§3). Hence V must depend on the
+degeneracy of c in an unbounded way. Near-degenerate states must receive bounds close to 1
+times the column binomials, while typical states receive the full Π_rows (2πσ²)^{−1/2}
+discount.
+
+The natural form is the maximum-entropy (Barvinok–Hartigan) approximation, with entropy e^{H(c)}
+and Gaussian determinant det(Q(c))^{−1/2}, which interpolates correctly between these regimes.
+Proving one-step super-additivity of that formula, uniformly over all margins and with relative
+error O(1/n) per row, is the open core of route H. It is a research problem of its own; I have
+no proof.
+
+## 8. Next steps (iteration 3 onward)
+
+1. Route (1): read Gao–Wormald (arXiv:1511.01175) and Arman–Gao–Wormald (arXiv:1905.03446) for
+   the exact reason the method stops at o(√n). Decide whether d = Θ(√n), which already earns
+   partial credit, is within reach of a sharper switching analysis.
+2. Route H: look for an existing rigorous one-sided local-limit inequality for Poisson-binomial
+   point probabilities, of the form P(X = μ) ≤ (2πσ²)^{−1/2}(1 + C/σ²) with explicit C. It is
+   the building block for Lemma V at typical states.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -121,3 +180,8 @@ probability at the mean residual degree. To do after the bipartite case.
   - three obstructions: G(n,p) rejection, Shearer/product bounds, gadget + Bregman;
   - identity H1;
   - target Lemma V for dense bipartite, then graphs.
+* Iteration 2 (2026-12-20):
+  - route (2): a natural CFTP bounding chain for Curveball provably never coalesces (O2);
+  - route H: any valid bound must treat degenerate states specially (H2), so the open core is
+    uniform super-additivity of a maximum-entropy formula;
+  - next: the √n barrier of the switching method (route 1).
