@@ -777,6 +777,30 @@ where L_J is the union of the level-J strata.
   t-rejection of the same order. That is item 3 of the second-layer checklist, now done.
 
 
+*Check of S3\** (`experiments/framework_2d_check.py`, `results/framework_2d_check.txt`).
+* Setup: 400 random abstract phases with up to 3 strata per level, a level-down class-A map, and a
+  lateral class-B cycle. Exact solve.
+* Visits are constant on strata (relative spread ≤ 1e-15), and S3\* holds in every instance
+  (minimum success/bound = 1.02).
+* A first version of the test let several source strata feed one class-A target, with ρ chosen
+  freely. Visits were then *not* uniform (spread 0.75), as GW's equalising conditions predict.
+  That observation is the next item.
+
+**Obstruction for option A (refined strata), proved modulo the size of the spread.**
+* Suppose class-A switchings from a level-(k+1) stratum can land in several level-k strata, as
+  with (i, q) → (i−1, q+δ), δ ∈ {−2, …, 2}. GW's (equaliseclass) needs σ(s′)ρ_A(s′)/UB_A(s′) to
+  be equal for all sources s′ of each target. When the source–target graph within a level is
+  connected, as it is for δ-shifts of q, this forces ρ_A(s′) = c_{k+1}·UB_A(s′)/σ(s′) for one
+  constant per level.
+* Since ρ_A ≤ 1, the t-rejection at s′ is at least 1 − ρ_A(s′) − ρ_B(s′). Its average over the level
+  is at least the relative spread of UB_A/σ across the level, minus the share taken by ρ_B.
+* For q (adjacent double edges), UB_A(i, q) varies across the typical q-range by a relative
+  Θ(q·d·M₁/UB_A) = Θ(i/n²) = Θ(d²/n²), while σ(i, q) ≈ c·LB_A(i, q) varies only at lower order.
+* So the triple-creation loss reappears as t-rejection of the same order Θ(d²/n²): refining the
+  strata alone gains nothing.
+* Option B (new switching classes with boosters that tune σ, the GW mechanism) is not affected by
+  this argument and remains open.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -826,3 +850,6 @@ where L_J is the union of the level-J strata.
     O(log n/n) is needed, and the constants are not explicit.
   - Lemma S3* (level-aggregated survival bound for multi-dimensional strata) proved; item 3 of
     the route-1′ checklist.
+  - Lemma S3* checked exactly on 400 random 2-D phases.
+  - Option A for route 1′ (refined strata) blocked: equalising forces ρ_A ∝ UB_A/σ, so the
+    loss reappears as t-rejection. Option B remains open.

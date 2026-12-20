@@ -1,0 +1,1 @@
+instances 400: max relative spread of visits within strata 1.00e-15; S3* violations 0; min success/bound 1.0195

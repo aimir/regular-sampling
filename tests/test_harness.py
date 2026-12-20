@@ -551,3 +551,18 @@ def test_switching_framework_cycling_and_lemma_S3():
         assert spread < 1e-9 and best <= success + 1e-12
         done += 1
     assert done >= 30
+
+
+def test_lemma_S3_star_two_dimensional_strata():
+    """Lemma S3* on random abstract phases with several strata per level (notes section 13)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "experiments" / "framework_2d_check.py"
+    spec = importlib.util.spec_from_file_location("f2d", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rng = np.random.default_rng(17)
+    for _ in range(60):
+        spread, success, best = mod.run(rng)
+        assert spread < 1e-9 and best <= success + 1e-12
