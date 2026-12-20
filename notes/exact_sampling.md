@@ -287,7 +287,40 @@ with probability exp(−O(d²/n + d⁴/n² + d log² n/n)). For d ≤ C√n·(lo
 n^{−K(C)}. So REG would run in expected polynomial time for **d = O(√n·(log n)^{1/4})**, which is
 beyond the √n boundary.
 
+**Audit of the phase-3 per-stratum averages for large d²/n (done, their lines 1000–1105).**
+* Their bound E b_A(P) − LB_A(i) = O(d⁶ + M₂d²) and the bound b_B(P) − LB_B(i) ≤ 16id(8id + 9d² + 3d³)
+  are counting bounds that use only i ≤ i₁ = O(d²).
+* The normalisations hold as follows:
+  - LB_A(i) ≥ M₂²/2 ⟸ d(16i + 3d² + 9d) ≤ M₂/2 ⟸ d ≤ n/21 (with γ < 1);
+  - LB_B(i) ≥ 8i(d−2)M₂ ⟸ 8id + 9d² + 3d³ ≤ (d−2)M₂/(2d) ⟸ d ≤ n/C.
+* Hence the b-rejection contribution per step is O((d⁶ + M₂d²)/M₂² + (d/n)·id⁴/(idM₂)) = O(1/n + d²/n²)
+  for all d ≤ n/C. There is no hidden use of d² = o(n).
+* The f-rejection (line 968) and t-rejection (ε ≈ 4(1+γ)d²/n²) bounds per step are likewise
+  O(1/n + d²/n²), and Lemma `steps` holds for d ≤ n/C.
+
+**Design change for PC-b: a phase 0 instead of a lower bound on P(Y = 0).**
+* For d⁴/n² ≈ log n the configuration model has Θ(log n) quadruple edges and
+  Θ(√(log n)) double loops in expectation, and REG's initial set A_γ excludes both.
+* Instead of lower-bounding P(none) by n^{−K}, enlarge the initial set to allow
+  Q₄ ≤ B₄ quadruple edges and L₂ ≤ B_{L2} double loops, and add phase 0 before phase 1:
+  - phase 0a switches away double loops;
+  - phase 0b switches away quadruple edges.
+* Each is a single-type, class-A phase in the same framework as phase 2, so it is uniform within
+  strata by the same lemma.
+* Phase 0b switching: take a quadruple edge uv with pairs {1,2},…,{7,8} (odd points in u) and four
+  single-edge pairs {a_j, b_j}, and rewire to {u a_j}, {v b_j}. It is valid if all ten vertices
+  are distinct and no new multi-edge or loop is created.
+  - UB = 4!·2⁴·i·M₁⁴ (a crude labelled count);
+  - LB = M₄² minus the counts of 4-stars that meet a multi-edge or each other, or have an
+    adjacency v_{2j−1} ~ v_{2j};
+  - per-step f- and b-rejection O(d/n);
+  - O(log n) steps.
+* With generous bounds B₄ = max(⌈log n⌉, ⌈20·E Q₄⌉) and B_{L2} likewise, initial acceptance is a
+  positive constant by Markov. The remaining excluded structures (multiplicity ≥ 5, triple
+  loops) have expectation O(d⁵/n³ + d³/n²) = o(1).
+
 **Remaining steps for PC-b.**
+0. Write out phase 0a and 0b with explicit UB and LB, and prove the per-step bounds.
 1. *Re-verify the per-stratum averages for 1 ≪ d²/n ≤ √(log n).* Here i₁ ≈ d²/4 can exceed n, so
    vertices carry many double edges. The checks so far: line 968 still gives O(i/n²) per step;
    LB_B > 0 needs i < nd/8, which holds; LB_A > 0 needs 7d² < nd, which holds. Still unread:
@@ -321,3 +354,5 @@ beyond the √n boundary.
     the d = Θ(√n) level, small constant);
   - Lemma J (survival product bound);
   - plan for PC-b, d = O(√n·(log n)^{1/4}).
+  - Audited the phase-3 b-rejection analysis: per-step averages are O(1/n + d²/n²) for all d ≤ n/C.
+  - PC-b now reduces to designing phase 0 (quadruple edges and double loops) plus Lemma J.
