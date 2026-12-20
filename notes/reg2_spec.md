@@ -235,6 +235,9 @@ W − (degenerate terms with coincident vertices), and the degenerate terms are 
   for every P in the stratum.
 * For a random pairing, tr(A⁶) = Σ_k λ_k⁶ ≈ s̄⁶ + O(n·(2√d)⁶) = s̄⁶(1 + O(n/d³)). So the slack
   S₂ − S₂,min relative to b is O(d²/n² · n/d³) = O(1/(nd)), which is negligible.
+* *Check* (`results/lemma_sp_check.txt`, random pairings): tr(A⁶)/s̄⁶ = 1.268, 1.058, 1.034, 1.017
+  for (n, d) = (400, 20), (400, 40), (800, 60), (1000, 100). That is consistent with
+  1 + Θ(n/d³); the semicircle moment C₃ = 5 suggests ≈ 5n/d³.
 * *Caveat.* This needs the mean of tr(A⁶) over a stratum, not just for a random pairing. The bulk
   eigenvalues of a random d-regular multigraph are O(√d) whp (Kahn–Szemerédi / Friedman-type
   bounds), and the tail contribution to the mean must be checked. Not done.
