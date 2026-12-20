@@ -7,8 +7,10 @@ Experiments on sampling uniformly random d-regular graphs (dense regime), in two
 2. **A test harness** for candidate samplers. It has exact enumeration for tiny n, a
    fixed-step switch chain as the baseline, Curveball, exact reference samplers, and
    chi-square and exact total-variation checks.
+3. **Exact sampling** (current goal): an exactly uniform expected-polynomial-time sampler for all d.
+   Route assessment and progress log: [`notes/exact_sampling.md`](notes/exact_sampling.md).
 
-Not a git repository yet.
+Repository: `aimir/regular-sampling` (private).
 
 ## Setup
 
