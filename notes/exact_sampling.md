@@ -253,87 +253,135 @@ to initialise plus O(d⁴) for the steps. ∎
   test can enumerate, REG degenerates (n < Cd forces i₁ = 0), so the check needs an
   implementation of REG and statistic-based tests at moderate n.
 
-### 9.3 Towards Theorem PC-b: beyond √n via a product bound
+### 9.3 Theorem PC-b: exact sampling beyond √n
 
-The union bound wastes the structure. Rejection probabilities per step are tiny, so survival is
-a product, not 1 minus a sum.
+**Theorem PC-b.** For every constant C > 0 there are K = K(C) and n₀ = n₀(C) such that for all
+n ≥ n₀ and 1 ≤ d ≤ C·√n·(log n)^{1/4}, the algorithm **REG⁺** below generates an exactly uniform
+random d-regular graph on n vertices in expected time n^{K}. So exact sampling in expected
+polynomial time holds beyond the d = o(√n) boundary, by a factor (log n)^{1/4}.
 
-**Lemma J (survival product bound; proved).** Consider one phase of REG started uniformly in
-some stratum. Let
+REG⁺ is REG with γ = 0.99 and two changes.
+1. *Enlarged initial set.*
+   A′ = {L ≤ B_L, L₂ ≤ B_{L2}, Q₄ ≤ B₄, T ≤ B_T, D ≤ B_D; no loop of multiplicity ≥ 3; no edge of
+   multiplicity ≥ 5}.
+   Here L₂ counts double loops and Q₄ counts quadruple edges, with
+   B_{L2} = max(⌈log n⌉, 20⌈E L₂⌉) and B₄ = max(⌈log n⌉, 20⌈E Q₄⌉).
+   B_L, B_T and B_D are as in REG.
+2. *Phase 0*, run before REG's phases 1–3:
+   - phase 0a switches away double loops;
+   - phase 0b switches away quadruple edges.
+   Each is a single-type, class-A phase of the framework in their §3, with ρ = 1.
 
-  r̄(i) = P(the next step is t-, f- or b-rejected | P_t uniform in S_i),
+*Phase 0a switching (double loop at v, points p₁,…,p₄ with pairs {p₁,p₂}, {p₃,p₄}).*
+* Choose four ordered single non-loop pairs {a_j, b_j}, j = 1,…,4.
+* Replace them by {p_j, a_j} (j = 1,…,4), {b₁, b₂} and {b₃, b₄}.
+* Valid iff:
+  - the nine vertices v, V(a_j), V(b_j) are distinct;
+  - v ≁ V(a_j) for each j;
+  - V(b₁) ≁ V(b₂) and V(b₃) ≁ V(b₄).
+* It removes exactly one double loop and creates no loop or multi-edge.
+* Parameters: UB(i) = 8iM₁⁴ and LB(i) = M₄M₁² − X_max, where X_max is the deterministic count of
+  the excluded reverse configurations listed below.
 
-and suppose r̄(i) ≤ r ≤ 1/2 for all i. Suppose also that the number of steps of the phase
-exceeds T with probability at most η. Then
+*Phase 0b switching (quadruple edge uv, pairs {u_k, v_k}).*
+* Choose four ordered single non-loop pairs {a_j, b_j}.
+* Replace them by {u_j, a_j} and {v_j, b_j}.
+* Valid iff:
+  - the ten vertices are distinct;
+  - u ≁ V(a_j) and v ≁ V(b_j).
+* Parameters: UB(i) = 48iM₁⁴ and LB(i) = M₄² − X′_max.
 
-  P(no rejection in the phase) ≥ (1 − r)^T − η ≥ e^{−2rT} − η.
+In both phases every excluded configuration is one of:
+* a chosen pair lies in a loop or multi-edge: at most (2B_L + 4B_{L2} + 4B_D + 6B_T + 8B₄)·d³ choices
+  per remaining factor;
+* a coincidence of vertices: O(d) per remaining factor;
+* a forbidden adjacency: O(d²) per remaining factor.
+
+Relative to the free factor M₁ (or n·d⁴ for a star), each is O((B_D + d²)/M₁) = O(d/n). So
+deterministically, 1 − f/UB = O(d/n) and 1 − LB/b = O(d/n), for d ≤ n/C₀.
+
+#### Survival lemmas (proved)
+
+Write f̄(i) and b̄(i) for averages over a uniform P ∈ S_i.
+
+**Lemma S1 (single-class phases).** Let a phase have strata S₀, …, S_m, ρ = 1 and class-A
+switchings S_{i+1} → S_i, and let it start uniform on Φ = ∪S_i. Then for every J ≤ m,
+
+  P(phase succeeds) ≥ (|S_J|/|Φ|)·Π_{j<J} (f̄(j+1)/UB(j+1))·(LB(j)/b̄(j)).
 
 *Proof.*
-* By the paper's uniformity invariant (Lemma `equalised` and Lemma `lunif`/`tunif`), conditional
-  on no rejection up to step t and on i_t = i, P_t is uniform on S_i.
-* So the conditional rejection probability at step t is r̄(i_t) ≤ r, and P(no rejection in the
-  first min(T, end) steps) ≥ (1 − r)^T by induction.
-* The event "no rejection in the phase" contains "no rejection in the first T steps, and the
-  phase ends by step T". The second part fails with probability ≤ η. ∎
+* Their Remark after Lemma `equalised` gives σ(j) = 1/|Φ| + σ(j+1)·LB(j)/UB(j+1)
+  ≥ σ(j+1)·LB(j)/UB(j+1), and σ(J) ≥ 1/|Φ|.
+* Double-counting switchings between S_{j+1} and S_j gives |S_j|·b̄(j) = |S_{j+1}|·f̄(j+1).
+* Every P ∈ S₀ is reached at most once, so success = |S₀|σ(0)
+  ≥ |S_J|σ(J)·Π_{j<J} (|S_j|/|S_{j+1}|)·LB(j)/UB(j+1), which is the claim. ∎
 
-For phase 3 the b-rejection part of r̄(i) is exactly the per-stratum average that the paper
-bounds. Given P_t uniform in S_i, the arrival probability at P is proportional to b_α(P). So
-P(b-rejection) = ρ|S_{i′}|/(|S_i|·UB)·E_{unif S_{i′}}(b − LB), which is the summand of their
-display at line 1103.
+**Lemma S3 (phase 3 with cycling).** With x_j = σ(j)|Φ₁|, ε = 1 − ρ_I and
+β_j = (1−ε)·LB_B(j)/UB_I(j) < 1, for every J ≤ i₁,
 
-**Consequence (conditional).** Suppose the paper's per-stratum averages
-r̄(i) = O(1/n + d²/n² + log²n/(dn)) remain valid when d²/n → ∞ slowly. Then each phase survives
-with probability exp(−O(d²/n + d⁴/n² + d log² n/n)). For d ≤ C√n·(log n)^{1/4} that is at least
-n^{−K(C)}. So REG would run in expected polynomial time for **d = O(√n·(log n)^{1/4})**, which is
-beyond the √n boundary.
+  P(phase 3 succeeds) ≥ (|S_J|/|Φ₁|)·Π_{j<J} (1−ε)·(LB_A(j)/b̄_A(j))·(f̄_{IA}(j+1)/UB_I(j+1))/(1 − β_j).
 
-**Audit of the phase-3 per-stratum averages for large d²/n (done, their lines 1000–1105).**
-* Their bound E b_A(P) − LB_A(i) = O(d⁶ + M₂d²) and the bound b_B(P) − LB_B(i) ≤ 16id(8id + 9d² + 3d³)
-  are counting bounds that use only i ≤ i₁ = O(d²).
-* The normalisations hold as follows:
-  - LB_A(i) ≥ M₂²/2 ⟸ d(16i + 3d² + 9d) ≤ M₂/2 ⟸ d ≤ n/21 (with γ < 1);
-  - LB_B(i) ≥ 8i(d−2)M₂ ⟸ 8id + 9d² + 3d³ ≤ (d−2)M₂/(2d) ⟸ d ≤ n/C.
-* Hence the b-rejection contribution per step is O((d⁶ + M₂d²)/M₂² + (d/n)·id⁴/(idM₂)) = O(1/n + d²/n²)
-  for all d ≤ n/C. There is no hidden use of d² = o(n).
-* The f-rejection (line 968) and t-rejection (ε ≈ 4(1+γ)d²/n²) bounds per step are likewise
-  O(1/n + d²/n²), and Lemma `steps` holds for d ≤ n/C.
+Moreover, f̄_{IA}/UB_I ≥ 1 − δ_f − φ_B, where:
+* δ_f(i) = E(1 − f_I/UB_I);
+* φ_B = f̄_{IB}/UB_I;
+* φ_B − β_j ≤ (b̄_B(j) − LB_B(j))/UB_I(j) + ε.
 
-**Design change for PC-b: a phase 0 instead of a lower bound on P(Y = 0).**
-* For d⁴/n² ≈ log n the configuration model has Θ(log n) quadruple edges and
-  Θ(√(log n)) double loops in expectation, and REG's initial set A_γ excludes both.
-* Instead of lower-bounding P(none) by n^{−K}, enlarge the initial set to allow
-  Q₄ ≤ B₄ quadruple edges and L₂ ≤ B_{L2} double loops, and add phase 0 before phase 1:
-  - phase 0a switches away double loops;
-  - phase 0b switches away quadruple edges.
-* Each is a single-type, class-A phase in the same framework as phase 2, so it is uniform within
-  strata by the same lemma.
-* Phase 0b switching: take a quadruple edge uv with pairs {1,2},…,{7,8} (odd points in u) and four
-  single-edge pairs {a_j, b_j}, and rewire to {u a_j}, {v b_j}. It is valid if all ten vertices
-  are distinct and no new multi-edge or loop is created.
-  - UB = 4!·2⁴·i·M₁⁴ (a crude labelled count);
-  - LB = M₄² minus the counts of 4-stars that meet a multi-edge or each other, or have an
-    adjacency v_{2j−1} ~ v_{2j};
-  - per-step f- and b-rejection O(d/n);
-  - O(log n) steps.
-* With generous bounds B₄ = max(⌈log n⌉, ⌈20·E Q₄⌉) and B_{L2} likewise, initial acceptance is a
-  positive constant by Markov. The remaining excluded structures (multiplicity ≥ 5, triple
-  loops) have expectation O(d⁵/n³ + d³/n²) = o(1).
+*Proof.*
+* (recx), as read off their display, is x_j(1 − β_j) = 1 + x_{j+1}(1−ε)·LB_A(j)/UB_I(j+1). Hence
+  x_j ≥ x_{j+1}(1−ε)·LB_A(j)/((1−β_j)·UB_I(j+1)).
+* The paper proves LB_B < UB_I, so 1 − β_j > 0.
+* Success = |S₀|x₀/|Φ₁|. Combine with |S_j|·b̄_A(j) = |S_{j+1}|·f̄_{IA}(j+1) (class-A double counting)
+  and x_J ≥ 1.
+* For φ_B: type-I class-B switchings map S_j to S_j, so double counting inside S_j gives
+  f̄_{IB} = b̄_{IB} ≤ b̄_B. Hence φ_B − β_j ≤ (b̄_B − (1−ε)·LB_B)/UB_I. ∎
 
-**Remaining steps for PC-b.**
-0. Write out phase 0a and 0b with explicit UB and LB, and prove the per-step bounds.
-1. *Re-verify the per-stratum averages for 1 ≪ d²/n ≤ √(log n).* Here i₁ ≈ d²/4 can exceed n, so
-   vertices carry many double edges. The checks so far: line 968 still gives O(i/n²) per step;
-   LB_B > 0 needs i < nd/8, which holds; LB_A > 0 needs 7d² < nd, which holds. Still unread:
-   their lines 1000–1100 (b-rejection) and the general framework (their §3), to be checked in full.
-2. *Initial acceptance ≥ n^{−K}.* Markov is no longer enough: we need P(no edge of multiplicity
-   ≥ 4 and no double loop) ≥ n^{−K} when E[#] ≈ d⁴/(48n²) = O(log n). We also need upper tails for
-   D, L and T: concentration of Lipschitz functions of a random pairing (McDiarmid's inequality for
-   random matchings) gives P(D > 2·E D) ≤ exp(−Ω(d³/n)). For the lower bound, plan to prove
-   P(Y = 0) ≥ exp(−(1+o(1))·E Y) by a switching argument on Y, the number of bad multi-edges.
-   Alternatively, add a phase that switches away quadruple edges and double loops, in the style
-   of phase 2.
-3. Lemma 8 already gives #steps ≤ 17i₁ with probability 1 − O(n^{−2}). Its proof gives tails
-   ≤ 2^t O(d/n)^{(t−i₁)/2}, so η ≤ n^{−K−1} for T = C′i₁.
+#### Per-stratum averages in the range d ≤ C√n(log n)^{1/4} (audit, §9.1–9.2)
+
+* **Phases 0a, 0b, 1, 2.** Deterministically, 1 − f/UB = O(d/n) and 1 − LB/b = O(d/n) per
+  stratum:
+  - phase 1: their bounds (4i₁ + 8B_D + …)/M₁ and 4(3i₁ + 6B_D + …)/((d−1)n);
+  - phase 2: 6(2B_D + …)/M₁ and 8d²(6B_D + …)/M₃;
+  - phase 0: above.
+  The number of strata is B_{L2}, B₄ = O(log n), B_L = O(d), and B_T = O(log n + d³/n).
+* **Phase 3.** Their Lemmas `drejf` and `drejb` and Lemma 9 give, per stratum:
+  - δ_f(i) = O(1/n + d²/n²);
+  - (b̄_A − LB_A)/LB_A = O((d⁶ + M₂d²)/M₂²) = O(1/n + d²/n²);
+  - (b̄_B − LB_B)/UB_I = O(id⁴/(iM₁²)) = O(d²/n²);
+  - ε = O(d²/n²).
+  Each of these uses only i ≤ i₁ = O(d²) and d ≤ n/C₀ (§9.3 audit of their lines 966–1105).
+
+#### Proof of Theorem PC-b
+
+* *Initial acceptance.* By Markov's inequality as in PC-a, plus
+  E[loops of multiplicity ≥ 3] = O(d³/n²) and E[edges of multiplicity ≥ 5] = O(d⁵/n³), we get
+  P(A′) ≥ 1 − 1/1.99 − 1/8 − 1/10 − 1/20 − 1/20 − o(1) ≥ 0.17.
+* *Phase survival.* Each phase starts uniform on its Φ (their uniformity lemmas and Lemma
+  `l:equalised`). Choose J to be the largest stratum, so |S_J|/|Φ| ≥ 1/(m+1). Using
+  1 − x ≥ e^{−2x} for x ≤ ½, Lemmas S1 and S3 with the averages above give:
+  - phase 0: ≥ exp(−O(d·log n/n))/O(log n);
+  - phase 1: ≥ exp(−O(d²/n))/O(d);
+  - phase 2: ≥ exp(−O(d·B_T/n))/O(B_T), where d·B_T/n = O(d⁴/n² + d log n/n);
+  - phase 3: ≥ exp(−O(i₁·(1/n + d²/n²)))/O(d²) = exp(−O(d²/n + d⁴/n²))/O(d²).
+* *Total.* Hence P(a run outputs) ≥ n^{−O(1)}·exp(−K₀(d²/n + d⁴/n²)). For d ≤ C√n(log n)^{1/4}
+  we have d⁴/n² ≤ C⁴ log n and d²/n ≤ C²√(log n), so this is ≥ n^{−O(1) − K₀C⁴ − o(1)}.
+* *Cost of a run.* A run costs poly(n): every f(P) and b(P′) can be computed by brute force in
+  O(n³d⁸) time, and there are O(d² + log n) steps.
+* *Correctness.* Exactness is their Theorem 1 argument, which needs only the parameter
+  conditions (§9.1), together with the single-class uniformity lemma for phases 0a and 0b. ∎
+
+*Limits of the method.* The bound is driven by the d⁴/n² term, which is ε, i.e. booster
+switchings, times the i₁ ≈ d²/4 strata. The argument gives no improvement past
+d = √n·(log n)^{1/4}. Going to d = n^{1/2+δ} would need per-stratum losses o(n^{−4δ}·n^{−0}) far below
+d²/n². That is a genuinely different switching design, not a re-analysis.
+
+*Remaining before claiming PC-b as final.*
+1. Implement REG⁺ (or at least the framework with phases 0–3) and test exact uniformity at tiny
+   n in the harness. At tiny n the paper's UB/LB formulas are negative, so use exact max f and
+   min b computed by enumeration. This tests the uniformity mechanism, including Lemma S3's
+   cycling phase.
+2. Re-read their Lemma `1edge` and Lemma `2double` proofs in the i₁ > n regime, where vertices
+   carry several double edges, to confirm that no step silently uses i = o(n). (Checked so far:
+   the excommunication counts lose O(i·d + d³) out of M₂, which is fine.)
 
 ## Progress log
 
@@ -356,3 +404,11 @@ beyond the √n boundary.
   - plan for PC-b, d = O(√n·(log n)^{1/4}).
   - Audited the phase-3 b-rejection analysis: per-step averages are O(1/n + d²/n²) for all d ≤ n/C.
   - PC-b now reduces to designing phase 0 (quadruple edges and double loops) plus Lemma J.
+* Iteration 4 (2026-12-20):
+  - Lemma J replaced by exact survival bounds: Lemma S1 for single-class phases, Lemma S3 for the
+    cycling phase 3;
+  - phase-0 switchings designed;
+  - Theorem PC-b written: REG⁺ is exact and runs in expected polynomial time for
+    d ≤ C√n(log n)^{1/4};
+  - remaining: implementation and uniformity test, and a re-check of Lemmas `1edge`/`2double` for
+    i₁ > n.
