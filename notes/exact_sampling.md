@@ -801,6 +801,37 @@ where L_J is the union of the level-J strata.
 * Option B (new switching classes with boosters that tune σ, the GW mechanism) is not affected by
   this argument and remains open.
 
+**Option B: what the second layer needs, term by term (analysis; no obstruction found).**
+
+Why the option-A argument does not apply. In GW's (equaliseclass), q_α(s) must be equal across
+sources. In option A, ρ_A ∝ UB_A/σ and σ ≈ c·LB_A is fixed, so nothing absorbs the spread. In
+option B, the boosters add arrivals that raise σ on exactly the deficient targets: a booster type
+τ′ from S_{j−1} into S_j with rate ρ_{τ′} tunes q_B(j) = σ(j−1)ρ_{τ′}(j−1)/UB_{τ′}(j−1) (GW
+(recrho)). So the freedom that option A lacks is present.
+
+The second layer, for each genuine Θ(d²/n²) term of the §10 inventory:
+
+| Term | New switching | Booster needed so that its target LB is Θ(typical) | Residual order |
+|---|---|---|---|
+| f (b2): 4-cycle through a double edge | class C: d-switching creating 2 doubles, S_i → S_{i+1} | type III: creates the "two doubles at the ends of a 2-path" pattern, from S_i | (d²/n²)² |
+| f (c): triple creation | class T: into states with a triple edge; strata (i, t) with t ≤ 1 | type IV: creates a triple from a double, from (i, 0) to (i, 1)-type states; plus a phase-3′ switching removing the triple | (d²/n²)² |
+| b_A (d), (e): adjacency coincidences in reverse 2-paths | — (LB-side) | arrivals from class C/T reversals raise min b_A | (d²/n²)² |
+| b_B worst case | — | GW type II already; a second-order booster for 2-paths whose second edge is double | (d²/n²)² |
+
+Each new booster has frequency ρ ≈ UB_booster/LB_target ≈ (d²/n²) per step. It never rejects,
+because ρ_I = 1 − Σ ρ_boosters is chosen exactly, but it adds O(d²/n²) extra steps per step,
+which is harmless. The new switchings' own coincidence losses are their relative share,
+Θ(d²/n²), times their internal coincidence rate, Θ(d²/n²).
+
+Remaining checks, each a GW-scale computation:
+1. Explicit UB and LB for classes C and T and boosters III and IV.
+2. A proof that every target in every stratum is reached by some booster with LB = Θ(typical b).
+3. Solvability of the multi-class (recx)-type system with ρ ∈ [0, 1].
+4. Then Lemma S3\* with per-level loss O((d²/n²)² + 1/n²), which gives polynomial time up to
+   d ≈ n^{2/3}/polylog.
+
+Status: open. No obstruction found.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -853,3 +884,5 @@ where L_J is the union of the level-J strata.
   - Lemma S3* checked exactly on 400 random 2-D phases.
   - Option A for route 1′ (refined strata) blocked: equalising forces ρ_A ∝ UB_A/σ, so the
     loss reappears as t-rejection. Option B remains open.
+  - Option B analysed term by term: no obstruction; the requirements of the second layer are
+    listed. Open.
