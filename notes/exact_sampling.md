@@ -474,6 +474,32 @@ loses:
   ρ system, b-counts by inclusion–exclusion). The first target would be k = 2: switchings that
   create two new double edges (4-cycle through a double edge), plus a type III booster.
 
+**Inventory of the genuine Θ(d²/n²) loss terms (targets for a second layer).** "Genuine" means
+the count fluctuates across S_i, with its minimum far below its mean, so no deterministic bound
+absorbs it.
+
+| Source | Configuration | Mean per stratum (relative) | Minimum over S_i |
+|---|---|---|---|
+| f-rejection (b2) | chosen pair u₃v₃ closes a 4-cycle u₁u₃v₃v₁ with the double edge (Lemma `1edge`) | Θ(d²/n²) | 0 |
+| f-rejection (c) | u₁ already joined to u₂ by a double edge, so a triple would be created; driven by Σ_w k_w² − 2i | Θ(i/n²) = Θ(d²/n²) | 0, when doubles are vertex-disjoint |
+| b_A (d), (e) | reverse 2-paths with u_i ~ v_i for two i, or containing a double edge and an adjacency | Θ(d²/n²) | — |
+| b_B | the worst-case subtraction 16id(8id + 3d³) in LB_B against its mean | Θ(d²/n²) | can be ≈ the worst case |
+| boosters | ρ_II ≈ i/n², harmless once the t-rejection is removed | — | — |
+
+The vertex-coincidence terms and the leading parts of (b1), b_A(b), b_A(c) are deterministic given
+i, up to O(i²/n) corrections, and are absorbed by sharper UB and LB.
+
+**Dense end via degree-correcting switchings from G(n,p): blocked (heuristic count).**
+* Start from G(n, d/(n−1)), which is uniform given its degree sequence. Switch away degree
+  deviations by moving an edge end from a vertex of excess degree to one of deficit degree.
+* The defects number Θ(n^{3/2}), the total deviation, so polynomial time needs per-step losses
+  O(log n/n^{3/2}).
+* But the forward count f(P) = Σ_{h excess} Σ_{l deficit} |N(h) ∖ N[l]| fluctuates by a relative
+  Θ(1/n) across graphs with the same degree sequence, through codegree fluctuations. That gives
+  survival e^{−Θ(√n)}.
+* Same diagnosis as route 1: one layer of switchings tolerates about (relative fluctuation)^{−1}
+  steps, and the dense end has far more defects than that.
+
 ## 11. State of the goal after iteration 5
 
 * **Best partial-credit result proved:** Theorem PC-b. REG⁺ is an exact uniform sampler with
