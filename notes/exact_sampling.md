@@ -670,6 +670,36 @@ U_at(x)/U(x) ≤ e^{−Ω(n log n)} whenever the counting cost is e^{O(n log n)}
 explicit, uniform error term along a Markov chain of margins. Items 2 and 3 are standard in
 principle but need care. Nothing is proved yet.
 
+**Lemma H′-1 (what an enumeration theorem gives; proved).** Let F be an explicit formula with
+|F(x)/N(x) − 1| ≤ δ ≤ 1/10 at every state x of an r-step self-reduction tree, where N(x) is the
+exact number of completions. Then U(x) = F(x)·(1+3δ)^{r(x)} is super-additive, where r(x) is the
+number of remaining steps, and U(root)/N(root) ≤ (1+δ)(1+3δ)^r ≤ e^{4δr}.
+
+*Proof.* Write r = r(x). Then
+Σ_y U(y) = (1+3δ)^{r−1}·Σ_y F(y) ≤ (1+3δ)^{r−1}(1+δ)·Σ_y N(y) = (1+3δ)^{r−1}(1+δ)·N(x)
+≤ (1+3δ)^{r−1}·(1+δ)/(1−δ)·F(x) ≤ (1+3δ)^r·F(x). ∎
+
+So a polynomial-time exact sampler follows from an explicit F with δ = O(log n/r), i.e.
+O(log n/n) for row-by-row reduction.
+
+**Obstruction for H′ via existing asymptotic enumeration (precise).**
+* Canfield–Greenhill–McKay, dense 0-1 matrices ([math/0606496](https://arxiv.org/abs/math/0606496),
+  Theorem 1): relative error O(n^{−b}) with a + b < ½, so b < ½, with non-explicit constants.
+* Liebenau–Wormald, graphs by degree sequence
+  ([1702.08373](https://arxiv.org/abs/1702.08373), Theorem 1.4): relative error
+  O(log²n/√n + d^{5α−3}) with 1/2 < α < 3/5, non-explicit constants, and μ ≤ μ₀ small.
+* Both give δ ≈ n^{−1/2}, hence overcount e^{Θ(√n)} by Lemma H′-1. The non-explicit constants also
+  mean U cannot even be written down.
+* What would suffice: an asymptotic expansion carried to second order, including the 1/n
+  corrections, with an explicit remainder O(n^{−1−c}). It must hold uniformly over all residual
+  margins reachable on a typical domain (row-sum deviations up to ~√(n log n), all densities in
+  [δ₀, 1−δ₀]). No such result is known to me. Producing one is a substantial analytic project
+  (saddle-point integral with explicit third and fourth cumulant bounds).
+* A way to reduce the required accuracy: reveal blocks of k rows per step, so r = n/k and the
+  needed δ is O(k log n/n). But then each step must sample a k-row block in proportion to F,
+  which is itself an exact-sampling problem on a k × n slab. With k = n^{1−b}, that slab is
+  nearly as hard as the original. Open.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -714,3 +744,6 @@ principle but need care. Nothing is proved yet.
   - Consolidated proof of PC-b: notes/pc_b_theorem.md.
   - Route 1′ next layer scoped (classes creating two doubles or a triple, 2-D strata, boosters).
   - Route H′ formulated (§12).
+  - Lemma H′-1 (proved).
+  - Route H′ via existing enumeration theorems blocked: the error is ≈ n^{−1/2}, while
+    O(log n/n) is needed, and the constants are not explicit.
