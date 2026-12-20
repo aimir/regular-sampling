@@ -1066,3 +1066,9 @@ random phases with classes A, B and C, solved exactly.
   - The edge booster cannot be localized (same-type multi-source equalising).
   - Δ-splitting restores per-target freedom but adds Θ(1/d) fluctuation losses via the k-histogram.
   - Windows judged not viable as stated. Route 1′ falls back to the class-based design.
+* Iteration 17 (2026-12-20):
+  - Withdrew the mixed-2-path booster: its configurations are class-B (lateral) arrivals, and
+    merging A and B is infeasible.
+  - The b-side first-order term driven by q (double adjacency) has no known remedy. Route 1′'s
+    second layer therefore has one unresolved first-order term, in addition to the outstanding
+    explicit bounds.

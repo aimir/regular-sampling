@@ -202,6 +202,17 @@ complementation counts affine in the number of *disjoint* double pairs, whose co
   allowed (different type, own ρ).
 * So complementing the q-slack inside class A looks feasible beyond √n. The (i, q)-stratification
   plus σ-tuning route is an alternative.
+* **CORRECTION (iteration 17): the mixed-2-path booster does not exist as described.**
+  - A mixed 2-path at u₁ plus a 2-path at v₁ is the reverse configuration of GW's *class B*.
+    Reversing it removes one double (the pair taken from u₁x) and recreates one (u₁v₁), so the
+    pre-image lies in the *same* stratum: a lateral move, not a class-A arrival from S_{i+1}.
+  - Merging classes A and B is infeasible. Type I would feed one class from two source levels,
+    so equalising forces σ(i)ρ_I(i)/UB_I(i) to be one global constant. But σ(i) varies
+    geometrically in i while UB_I(i) ∝ i, so ρ_I would be far below 1 at most levels.
+  - Keeping u₁'s other double and reversing with single pairs only gives the standard d-switching
+    restricted to vertices carrying another double. Its arrival count does not decrease in q in
+    the required way.
+  - So no remedy for the b-side q-slack within the class-based design is currently known.
 
 So the second layer should combine (i, q)-stratification, which removes the b-side q-slack, with
 σ-tuning boosters, which remove the t-rejection that stratification causes, plus classes C, D and T
@@ -316,6 +327,8 @@ types.
   ≈ 1/√(i·P(k-sum = Δ+2)), about 1/d for typical Δ, and min-versus-max over the stratum is worse.
   So UB_{I_Δ} − f̄_{I_Δ} is a relative Θ(1/d) or more, a per-step loss far above the
   O(log n/d²) budget.
+* *Note.* With §7's mixed booster withdrawn (iteration 17), the b-side q-slack has *no* remedy at
+  present, in either the class-based or the window design.
 * *Conclusion for windows.* Hard windows create edge deficits. Localizing a repair needs exact-Δ
   types, and those reintroduce first-order (even larger) fluctuation losses through the
   k-histogram. Neither variant is viable as stated. The remaining hope inside route 1′ is the
