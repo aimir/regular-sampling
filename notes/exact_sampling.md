@@ -439,19 +439,40 @@ cases, and is tight when the best J is 0.
   Bregman's per-vertex factor (r!)^{1/r} ≈ r/e overcounts by a constant per cell. Any gadget with
   Θ(n²) cell vertices of bounded "excess" degree has this defect.
 
-**Route 1 beyond √n(log n)^{1/4}: where exactly it stops.** In phase 3 the per-stratum loss
-terms are:
-* (a) vertex coincidences, (UB_I − f̄_I)/UB_I = Θ(1/n);
-* (b), (c) and b-rejection adjacency coincidences, Θ(d²/n²);
-* the t-rejection ε − ρ_II.
+**Route 1 beyond √n(log n)^{1/4}: where exactly it stops (corrected).** Per stratum, phase 3
+loses:
 
-There are i₁ ≈ d²/4 strata, so survival is exp(−Θ(d²/n + d⁴/n²)). The t-rejection can be removed:
-choose ρ_I(j) = 1 − ρ_II(j) and solve (recx)–(recrho) backwards from i₁, where ρ_II(i₁) = 0. But
-the Θ(1/n) vertex-coincidence term is the fluctuation of f_I(P) across S_i, and removing it
-would need those configurations to become valid switchings of new classes, with their own
-boosters. So for d = n^{1/2+δ} the loss is e^{−Θ(n^{2δ})} even before the d⁴/n² term. Pushing
-past √n·polylog needs a hierarchy of switching classes that flattens f and b to relative accuracy
-O(log n/d²). That is a new research programme (route 1′), not a re-analysis.
+* *Vertex coincidences* ((a) in f, (b)/(c) "shared vertex" in b_A): Θ(1/n) in the paper's crude
+  bounds, but **not intrinsic**.
+  - Given i, the number of non-distinct choices is a fixed function of Σ_w s_w², where
+    s_w = d − 2k_w is the number of single-edge points at w and Σ_w k_w = 2i.
+  - Σ_w s_w² = nd² − 8di + 4Σ_w k_w², and only Σ_w k_w² ∈ [2i, 2i + O(i²/n)] varies.
+  - So a sharper UB_I(i) that subtracts the deterministic part (and similarly for LB_A) cuts this
+    loss to O(1/n² + d²/n³) per stratum. That removes the e^{−d²/n} factor.
+* *Adjacency coincidences* (f-rejection (b2), (c); b-rejection (d), (e)): Θ(d²/n²) per stratum.
+  - They count short cycles through a double edge (u₁ ~ u₃ and v₁ ~ v₃ with u₃v₃ the chosen pair,
+    i.e. a 4-cycle).
+  - Their minimum over S_i can be 0 while their mean is Θ(d²/n²), so no deterministic UB or LB
+    absorbs them.
+  - Over i₁ ≈ d²/4 strata this gives e^{−Θ(d⁴/n²)}. This is the true barrier of the one-layer
+    scheme, and it matches PC-b's (log n)^{1/4}.
+* *t-rejection*: removable (choose ρ_I(j) = 1 − ρ_II(j) and solve (recx)–(recrho) backwards from
+  i₁, with ρ_II(i₁) = 0).
+
+**Route 1′ (heuristic programme, not proved).**
+* Make the Θ(d²/n²) coincidence configurations valid switchings of a new class, with boosters that
+  create them.
+* Heuristically, each extra layer multiplies the residual per-stratum loss by another factor
+  ≈ d²/n². That is the same mechanism by which the McKay–Wormald scheme (d = O(n^{1/3})) became
+  Gao–Wormald (d = o(√n)).
+* With k layers the loss would be ≈ (d²/n²)^k per stratum against ≈ d² strata. Polynomial time
+  needs (d²/n²)^k·d² = O(log n), i.e. d ≲ n^{k/(k+1)}:
+  - k = 1 gives √n, which is PC-b;
+  - k = 2 gives n^{2/3};
+  - the exponent tends to 1 as k grows.
+* Each layer is a paper-scale design-and-analysis task (new switching classes, a multi-dimensional
+  ρ system, b-counts by inclusion–exclusion). The first target would be k = 2: switchings that
+  create two new double edges (4-cycle through a double edge), plus a type III booster.
 
 ## 11. State of the goal after iteration 5
 
