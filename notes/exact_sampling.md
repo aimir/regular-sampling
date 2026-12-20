@@ -253,7 +253,7 @@ to initialise plus O(d⁴) for the steps. ∎
   test can enumerate, REG degenerates (n < Cd forces i₁ = 0), so the check needs an
   implementation of REG and statistic-based tests at moderate n.
 
-### 9.3 Theorem PC-b: exact sampling beyond √n
+### 9.3 Theorem PC-b: exact sampling beyond √n (proved; checks in §9.4)
 
 **Theorem PC-b.** For every constant C > 0 there are K = K(C) and n₀ = n₀(C) such that for all
 n ≥ n₀ and 1 ≤ d ≤ C·√n·(log n)^{1/4}, the algorithm **REG⁺** below generates an exactly uniform
@@ -380,9 +380,13 @@ switchings. That needs a genuinely different switching design, not a re-analysis
    n in the harness. At tiny n the paper's UB/LB formulas are negative, so use exact max f and
    min b computed by enumeration. This tests the uniformity mechanism, including Lemma S3's
    cycling phase.
-2. Re-read their Lemma `1edge` and Lemma `2double` proofs in the i₁ > n regime, where vertices
-   carry several double edges, to confirm that no step silently uses i = o(n). (Checked so far:
-   the excommunication counts lose O(i·d + d³) out of M₂, which is fine.)
+2. (Done.) Re-read their Lemma `1edge` and Lemma `2double` proofs in the i₁ > n regime.
+   - The subsidiary switchings need pairs that excommunicate the exposed set. The excluded
+     choices are pairs in double edges (≤ 4i = O(d²) points, a fraction O(d/n) of M₁) and pairs
+     near the O(1) exposed vertices (O(d²) points).
+   - So Θ(M₁²) and Θ(M₂²), Ω(M₂⁴) hold for d ≤ n/C.
+   - The producing counts are ≤ 1, O(i) and O(i²) by labelling, with no use of i = o(n).
+   - The conclusions O(d²/n²) (for i ≤ i₁ = O(d²)) and O(i²/n) hold verbatim.
 
 ### 9.4 Exact uniformity check of the framework (harness)
 
