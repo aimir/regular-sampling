@@ -208,6 +208,42 @@ So the second layer should combine (i, q)-stratification, which removes the b-si
 for the f-side terms. Whether a σ-tuning booster with the right arrival pattern exists is the next
 question.
 
+## 8. Inventory by statistic; cycle terms handled spectrally (iteration 14)
+
+The genuine first-order (Θ(d²/n²) relative) terms of §10 of exact_sampling.md depend on only three
+statistics of a pairing in S_i:
+
+| Statistic | Where it enters | Remedy |
+|---|---|---|
+| q = Σ_w C(k_w, 2) (double adjacency) | f: triple creation (c); b_A: overlap through Σk_w² | class T (f); mixed-2-path booster or (i, q)-strata (b) |
+| C4D = Σ_{double uv} e(N_s(u), N_s(v)) (4-cycles through a double edge) | f: (b2) | class C (+ complementary types) |
+| hom(C₆) = tr(A⁶) (A = single-edge adjacency) | b_A: double adjacency (e), over-subtracted | **second-order Bonferroni with a spectral lower bound (below)**, no new switching |
+
+**Lemma Sp (proved).** Let A be the adjacency matrix of the single-edge graph of P. Write
+s̄ = (1/n)·Σ_w s_w for its average degree, which is a function of (i, L, T) only. Then:
+1. tr(A⁶) ≥ λ_max(A)⁶ ≥ s̄⁶;
+2. W := Σ_{u₁,v₁} (A³)²_{u₁v₁} = tr(A⁶).
+
+*Proof.* (2) holds because A is symmetric. For (1), A is real symmetric, so
+tr(A⁶) = Σ_k λ_k⁶ ≥ λ_max⁶, and λ_max ≥ (1ᵀA1)/n = s̄ by Rayleigh. ∎
+
+*Use.* The configurations of GW's b_A-count with u₂ ~ v₂ *and* u₃ ~ v₃ number
+W − (degenerate terms with coincident vertices), and the degenerate terms are lower order.
+* GW's first-order LB_A subtracts both single-adjacency families in full, so these configurations
+  are over-subtracted.
+* A second-order (Bonferroni) bound b ≥ M − S₁ + S₂ − S₃ with S₂ ≥ s̄⁶ − (degenerate) is valid
+  for every P in the stratum.
+* For a random pairing, tr(A⁶) = Σ_k λ_k⁶ ≈ s̄⁶ + O(n·(2√d)⁶) = s̄⁶(1 + O(n/d³)). So the slack
+  S₂ − S₂,min relative to b is O(d²/n² · n/d³) = O(1/(nd)), which is negligible.
+* *Caveat.* This needs the mean of tr(A⁶) over a stratum, not just for a random pairing. The bulk
+  eigenvalues of a random d-regular multigraph are O(√d) whp (Kahn–Szemerédi / Friedman-type
+  bounds), and the tail contribution to the mean must be checked. Not done.
+
+**Consequence.** The second layer needs new switchings only for q and C4D. These are local
+statistics around double edges:
+* C4D: class C plus its complementary types I_D, I_DD, I_T (§3);
+* q: class T on the f-side, and the mixed-2-path booster on the b-side (§7).
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the

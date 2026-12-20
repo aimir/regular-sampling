@@ -1051,3 +1051,8 @@ random phases with classes A, B and C, solved exactly.
   - Correction (13b): the complementation obstruction applies only to counts affine in disjoint
     double pairs. Mixed-2-path counts (4id − 4Σk²) complement q with share O(d/n), which is
     feasible.
+* Iteration 14 (2026-12-20):
+  - First-order inventory by statistic (q, C4D, tr A⁶).
+  - Lemma Sp (spectral lower bound tr A⁶ ≥ s̄⁶) handles the cycle terms on the b-side by
+    second-order Bonferroni, with no new switching (stratum-mean check pending).
+  - New switchings are needed only for q and C4D.
