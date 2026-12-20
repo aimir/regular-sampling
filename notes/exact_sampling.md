@@ -832,6 +832,37 @@ Remaining checks, each a GW-scale computation:
 
 Status: open. No obstruction found.
 
+**Option B refined (iteration 8).**
+
+* *Class C = the 4-cycle-closing d-switching (case (b2)).* Before the switching, u₁ ~ u₃ and
+  v₁ ~ v₃ by single edges. After it, u₁u₃ and v₁v₃ are double, u₁ ≁ v₁, and S_i → S_{i+1}.
+  - *Reverse rule.* Choose a labelled pair of the double edge u₁u₃ and a labelled pair of the
+    double edge v₁v₃, the two doubles vertex-disjoint, and single pairs u₁u₂ and v₁v₂. The rule
+    is valid iff the six vertices are distinct, u₁ ≁ v₁, u₂ ≁ v₂ and u₃ ≁ v₃.
+  - *Lower bound, sketch.* Each double edge shares a vertex with at most d − 2 other doubles, so
+    every P ∈ S_j has at least j(j − d) ordered pairs of vertex-disjoint doubles. The remaining
+    choices ((d−2)² single pairs) lose a fraction O(d/n) to the adjacency and coincidence
+    exclusions. Hence LB_C(j) ≥ b̄_C(j)·(1 − O(d/j + d/n)) for j > 2d. **No booster is needed.**
+    Strata j ≤ 2d are O(d) in number, and class C can be disabled there at cost O(d·d²/n²).
+  - *Class (b1)* (two new doubles at u₁) stays invalid. Its f-count's leading part is a
+    deterministic function of degrees and is absorbed into UB. The residual is O(d²/n²)·O(d/n).
+* *Class T (triple creation, f-term (c)).*
+  - Strata (i, t) with t ∈ {0, 1}. Class T maps (i, 0) → (i−2, 1). A triple-removal switching
+    maps (i, 1) → (i, 0), with GW phase-2 type T counts.
+  - Each (target, class) pair has a unique source stratum, so the option-A obstruction does not
+    arise. Uniformity follows from GW Lemma `l:equalised` with per-class constants. Lemma S3\*
+    applies with levels ℓ = i + 2t.
+* *b-side residuals (b_A terms (d), (e)).*
+  - These reverse configurations have u_i ~ v_i in the target. They correspond to forward
+    d-switchings that use a pair taken from a double edge, which GW forbid.
+  - Admitting such forward switchings as a new **class D** (net −2 doubles) turns the deficient
+    reverse configurations into counted arrivals. That would cut the residual to second order,
+    at the price of D's own coincidence terms, which are again of share d²/n².
+* *Net effect, if all three are carried out:* per-level loss O((d²/n²)² + d/n² + 1/n²), which
+  gives polynomial time for d ≤ n^{2/3}/polylog(n) with the same survival machinery (S3\*).
+  Everything here is a sketch: the explicit UB/LB for C, T and D, the deterministic absorption of
+  (b1), and the proof that the residuals are second order all remain to be written and checked.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -886,3 +917,6 @@ Status: open. No obstruction found.
     loss reappears as t-rejection. Option B remains open.
   - Option B analysed term by term: no obstruction; the requirements of the second layer are
     listed. Open.
+  - Option B refined: class C needs no booster (LB_C ≥ b̄_C(1 − O(d/j))); class T has unique
+    sources, so option A's obstruction is avoided; b-side residuals point to a class D. All
+    sketches.
