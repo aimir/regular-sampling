@@ -170,6 +170,138 @@ no proof.
    point probabilities, of the form P(X = μ) ≤ (2πσ²)^{−1/2}(1 + C/σ²) with explicit C. It is
    the building block for Lemma V at typical states.
 
+## 9. Route (1): re-analysing REG (Gao–Wormald) beyond o(√n)
+
+Source audited: the TeX source of [arXiv:1511.01175](https://arxiv.org/abs/1511.01175) v2
+(`uniform_genreg_rev4.tex`). Every occurrence of an asymptotic simplification was located with
+grep and read in context: lines 731–783, 803–848, 889, 966–973, 1105, 1143–1149, 1273, 1372.
+The authors write (§1): "The same time complexity seems likely to apply under the weaker
+assumption that d = O(√n) … However, this is not proved here, the difficulty being that the
+generation method is different and the analysis is now much more intricate."
+
+### 9.1 Correctness of REG does not need d = o(√n) (audit)
+
+REG is exactly uniform whenever its parameters are valid. The parameter conditions are
+explicit, non-asymptotic inequalities:
+
+* Lemma 7 (their `lem:solution`): conditions (nLB1)–(nLB3) on n, d and γ;
+* positivity of the lower bounds LB(i) in phases 1–3, used in their lines 1273 and 1372 ("for
+  all sufficiently large n").
+
+For fixed 0 < γ < 1, each of these reduces to n ≥ C·d for an absolute constant C:
+
+* (nLB2) is dn − 7d² + 7d − 10 − 4γ(d−1)² > 0;
+* (nLB3) is (d−2)(d−1)n > (2(1+γ)+3)d³ + 9d²;
+* (nLB1) holds with ε ≈ 4(1+γ)d²/n² < 1;
+* line 1273 needs 2d·(6B_D + …) < M₂/2, i.e. n > 6(1+γ)d + O(1);
+* line 1372 needs 8d²·6B_D ≤ M₃, i.e. n > 12(1+γ)d + O(1).
+
+The uniformity proof (their Section 3, Lemma `equalised`, and the phase-wise uniformity
+lemmas) uses only these. **So REG is an exact sampler for every d ≤ n/C. Only its expected
+running time is in question.**
+
+### 9.2 Theorem PC-a (proved by audit): REG is efficient for d ≤ c₀√n
+
+**Theorem PC-a.** Fix γ ∈ (0,1). There are absolute constants c₀ > 0 and n₀ such that for all
+n ≥ n₀ and 1 ≤ d ≤ c₀√n, one run of REG is accepted (no initial, t-, f- or b-rejection) with
+probability at least a constant p₀(γ) > 0. Hence REG generates an exactly uniform d-regular graph
+in expected time O(nd³), which is O(n^{5/2}).
+
+*Proof.* Three parts.
+
+(i) *Initial acceptance, self-contained.* By Markov's inequality, P(initial rejection) is at most
+the sum of the following:
+* P(D > B_D) ≤ E D/B_D ≤ (1 + O(1/n))/(1+γ). Here E D = (n−1)(d−1)²/(4n)·M₁²/((M₁−1)(M₁−3)), as
+  computed in their line 1147.
+* P(L > B_L) ≤ E L/(4d) ≤ 1/8, since E L = n·C(d,2)/(M₁−1) ≤ d/2.
+* P(T > B_T) ≤ E T·n/d³ ≤ 1/10 for M₁ ≥ 100, since E T = C(n,2)·C(d,3)²·3!/((M₁−1)(M₁−3)(M₁−5))
+  ≤ d³/(10n).
+* E[#edges of multiplicity ≥ 4] ≤ 1.2·d⁴/(48n²) ≤ c₀⁴/40.
+* E[#loops of multiplicity ≥ 2] ≤ 1.1·d²/(8n) ≤ c₀²/7.
+
+For γ = 0.9 and c₀ ≤ ½ the total is at most 0.53 + 0.125 + 0.1 + 0.04 + 0.002 < 0.8. So a run
+passes initial rejection with probability ≥ 0.2.
+
+(ii) *Phases 1–2, explicit.* The paper's own bounds are i₁(4i₁ + 8B_D + 12B_T + 4d + 3d²)/M₁ and
+4i₁(3i₁ + 6B_D + 9B_T + 3d + d²)/((d−1)n) for phase 1, and 6i₁(2B_D + 3i₁ + 2d + d²)/M₁ plus the
+matching b-term for phase 2. With B_L = max(⌈log dn⌉, 4d), B_T = max(⌈log dn⌉, ⌈d³/n⌉) and
+B_D ≤ (1+γ)d²/4, each is at most K₁(c₀² + c₀⁴) + O(log² n·d/n) for an absolute K₁.
+
+(iii) *Phase 3.* The paper's estimates are Lemma 8 (number of steps), Lemma 9
+(t-rejection O(d⁴/n²)), Lemma 12 (f-rejection O(d²/n)) and Lemma 13 (b-rejection O(d²/n)).
+They use d = o(√n) only in the following places, each of which survives under d² ≤ c₀²n:
+* line 848: M₁ − O(d²) ~ M₁ becomes M₁ − O(d²) ≥ M₁/2;
+* line 966: i = o(M₁) becomes i ≤ i₁ ≤ (1+γ)d²/4 ≤ M₁/(2d);
+* line 968: O(i²dM₁/n) = o(idM₁) becomes ≤ K c₀² idM₁, whose ratio to UB_I is still O(1/n);
+* line 971: "since d² = o(n)" is used only to absorb O(id⁴)/UB_I = O(d²/n²) into O(1/n), which
+  holds for d² ≤ n;
+* line 1105 already assumes only d² = O(n).
+Every other O(·) in Lemmas 8–13 and in Lemmas `1edge` and `2double` comes from counting
+switchings with excommunication, where the excluded fraction is O(d²/(dn)) + O(i/(dn)) ≤ 1/2.
+So all phase-3 rejection probabilities are at most K₃(c₀² + c₀⁴) + O(1/n) for an absolute K₃.
+
+Choose c₀ with (K₁ + K₃)(c₀² + c₀⁴) ≤ 0.05. Then one run succeeds with probability
+≥ 0.2 − 0.05 − o(1) ≥ 0.1. The cost of a run is unchanged from the paper's Theorem 2, namely O(nd³)
+to initialise plus O(d⁴) for the steps. ∎
+
+*Status and honesty.*
+* PC-a re-proves the paper's estimates in the regime d = Θ(√n) with a small constant. The
+  constant c₀ is not explicit, because K₃ comes from the paper's O(·) terms.
+* It reaches the d = Θ(√n) partial-credit level only for d ≤ c₀√n. This is the extension the
+  authors anticipated.
+* Empirical check pending: REG must still pass the harness's uniformity tests. At the n where the
+  test can enumerate, REG degenerates (n < Cd forces i₁ = 0), so the check needs an
+  implementation of REG and statistic-based tests at moderate n.
+
+### 9.3 Towards Theorem PC-b: beyond √n via a product bound
+
+The union bound wastes the structure. Rejection probabilities per step are tiny, so survival is
+a product, not 1 minus a sum.
+
+**Lemma J (survival product bound; proved).** Consider one phase of REG started uniformly in
+some stratum. Let
+
+  r̄(i) = P(the next step is t-, f- or b-rejected | P_t uniform in S_i),
+
+and suppose r̄(i) ≤ r ≤ 1/2 for all i. Suppose also that the number of steps of the phase
+exceeds T with probability at most η. Then
+
+  P(no rejection in the phase) ≥ (1 − r)^T − η ≥ e^{−2rT} − η.
+
+*Proof.*
+* By the paper's uniformity invariant (Lemma `equalised` and Lemma `lunif`/`tunif`), conditional
+  on no rejection up to step t and on i_t = i, P_t is uniform on S_i.
+* So the conditional rejection probability at step t is r̄(i_t) ≤ r, and P(no rejection in the
+  first min(T, end) steps) ≥ (1 − r)^T by induction.
+* The event "no rejection in the phase" contains "no rejection in the first T steps, and the
+  phase ends by step T". The second part fails with probability ≤ η. ∎
+
+For phase 3 the b-rejection part of r̄(i) is exactly the per-stratum average that the paper
+bounds. Given P_t uniform in S_i, the arrival probability at P is proportional to b_α(P). So
+P(b-rejection) = ρ|S_{i′}|/(|S_i|·UB)·E_{unif S_{i′}}(b − LB), which is the summand of their
+display at line 1103.
+
+**Consequence (conditional).** Suppose the paper's per-stratum averages
+r̄(i) = O(1/n + d²/n² + log²n/(dn)) remain valid when d²/n → ∞ slowly. Then each phase survives
+with probability exp(−O(d²/n + d⁴/n² + d log² n/n)). For d ≤ C√n·(log n)^{1/4} that is at least
+n^{−K(C)}. So REG would run in expected polynomial time for **d = O(√n·(log n)^{1/4})**, which is
+beyond the √n boundary.
+
+**Remaining steps for PC-b.**
+1. *Re-verify the per-stratum averages for 1 ≪ d²/n ≤ √(log n).* Here i₁ ≈ d²/4 can exceed n, so
+   vertices carry many double edges. The checks so far: line 968 still gives O(i/n²) per step;
+   LB_B > 0 needs i < nd/8, which holds; LB_A > 0 needs 7d² < nd, which holds. Still unread:
+   their lines 1000–1100 (b-rejection) and the general framework (their §3), to be checked in full.
+2. *Initial acceptance ≥ n^{−K}.* Markov is no longer enough: we need P(no edge of multiplicity
+   ≥ 4 and no double loop) ≥ n^{−K} when E[#] ≈ d⁴/(48n²) = O(log n). We also need upper tails for
+   D, L and T: concentration of Lipschitz functions of a random pairing (McDiarmid's inequality for
+   random matchings) gives P(D > 2·E D) ≤ exp(−Ω(d³/n)). For the lower bound, plan to prove
+   P(Y = 0) ≥ exp(−(1+o(1))·E Y) by a switching argument on Y, the number of bad multi-edges.
+   Alternatively, add a phase that switches away quadruple edges and double loops, in the style
+   of phase 2.
+3. Lemma 8 already gives #steps ≤ 17i₁ with probability 1 − O(n^{−2}). Its proof gives tails
+   ≤ 2^t O(d/n)^{(t−i₁)/2}, so η ≤ n^{−K−1} for T = C′i₁.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -183,3 +315,9 @@ no proof.
   - route H: any valid bound must treat degenerate states specially (H2), so the open core is
     uniform super-additivity of a maximum-entropy formula;
   - next: the √n barrier of the switching method (route 1).
+* Iteration 3 (2026-12-20):
+  - audited REG (Gao–Wormald TeX source): correctness holds for d ≤ n/C;
+  - Theorem PC-a: REG is exact and runs in expected O(nd³) time for d ≤ c₀√n (partial credit at
+    the d = Θ(√n) level, small constant);
+  - Lemma J (survival product bound);
+  - plan for PC-b, d = O(√n·(log n)^{1/4}).
