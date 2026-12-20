@@ -1035,3 +1035,8 @@ random phases with classes A, B and C, solved exactly.
     q-values are consistent level by level. The κ generalisation is not needed.
   - REG² item (b) estimated: booster-like types have ρ = Θ(d/n); t-rejection can be made 0; new
     types cost Θ(d³/n³) per level. Next: explicit UB/LB for I_D, I_DD, I_T (item (a)).
+* Iteration 12 (2026-12-20):
+  - Flatness check of the merged class-A count at n = 40: inconclusive, dominated by finite-size
+    vertex terms.
+  - Worst-case gap in class C (clustered doubles give s_w ≈ 0); fixed by capping doubles per
+    vertex at K = O(d²/n + log n) in the state space.

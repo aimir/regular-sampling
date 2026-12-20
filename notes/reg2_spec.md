@@ -105,6 +105,34 @@ LB_α(j)/b_α(P′)·κ_α, with class-dependent factors κ_α ≤ 1 chosen to e
   analysis (notes §13), the per-level loss is O(d/n² + d³/n³ + (d²/n²)²). Over d² levels that
   gives polynomial time for d ≤ n^{2/3}/polylog, *if* all the bounds hold as estimated.
 
+## 6. Flatness check and a needed state-space cap (iteration 12)
+
+*Check* (`experiments/reg2_flatness_check.py`, `results/reg2_flatness_check.txt`). Exact b_A (GW)
+and merged b_A^tot (no u_k ≁ v_k conditions) on random pairings at n = 40, d = 6, grouped by
+stratum:
+* relative standard deviation 0.4–1.4% for *both*;
+* no consistent gain from merging.
+
+*Interpretation.* At this size the spread of b_A^tot comes from vertex-level terms: Σ_w s_w(s_w−1)
+with s_w = d − 2k_w depends on Σ_w k_w², a relative O(1/n) effect that is deterministic only
+asymptotically. Its size, ≈ 2.5%, is comparable to the adjacency terms d²/n² ≈ 2% that merging
+removes. The check is therefore *inconclusive*, not negative. A decisive check needs n in the
+hundreds, with counts computed through adjacency-matrix identities rather than brute force (to do).
+
+*Worst-case gap in the class-C argument, and the fix.*
+* If double edges cluster so that some vertices have k_w ≈ d/2 doubles, then s_w ≈ 0, and the
+  merged count b_C^tot(P) (pairs of disjoint doubles × single points at u₁ and v₁) can be 0. Then
+  LB_C = 0, the deficiency is 1, and class C gains nothing.
+* Fix: restrict the phase-3 state space to k_w ≤ K for every vertex, with K = 2·⌈d²/n⌉ + ⌈log n⌉.
+  Typically k_w ≈ Poisson(≈ d²/(2n)), so the restriction costs a negligible initial rejection.
+  Switchings that would push some k_w above K become invalid, which costs f-rejection
+  O(P(k_w = K)·…), negligible.
+* With the cap, s_w ≥ d − 2K = d(1 − O(d/n + log n/d)). Then
+  b_C^tot ≥ 16·j(j − 2dK)·(d − 2K)²·(1 − O(1/n)), so the worst-case deficiency is
+  O(dK/j + K/d) = O(d/j·(d²/n) + d/n + log n/d).
+* For j ≈ d² and d ≤ n^{2/3} this is O(d/n + log n/d). Multiplied by the class-C share d²/n², it
+  gives a per-level loss O(d³/n³ + d log n/n²), still second order.
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the
