@@ -729,8 +729,53 @@ counted as Σ_w C(k_w, 2).
 3. Lemma S3 generalises to 2-D strata: the survival is a product over a monotone path of strata,
    with the same double-counting identities.
 
-None of this is done. Item 3 is the first piece that can be proved independently of the
-switching details.
+Items 1–2 are not done. Item 3 is done (Lemma S3*, below).
+
+**Lemma S3\* (level-aggregated survival bound for strata of any dimension; proved).**
+
+*Setting.* A phase of the GW framework has strata s with a level ℓ(s) ∈ {0, …, m}; level 0 is
+the exit. For each switching type τ and stratum s there are UB_τ(s) labelled slots and a
+probability ρ_τ(s). Each class α changes the level by −1 (class A), 0 (class B: self or lateral),
+or +1 (boosters). The parameters solve GW's (equaliseclass) and (sigmasGen), so σ is constant on
+strata (GW Lemma `l:equalised`) and σ(s) = 1/|Φ| + Σ_α q_α(s)·LB_α(s). Here q_α(s) equals
+σ(s′)ρ_τ(s′)/UB_τ(s′) for *every* source (s′, τ) of class-α arrivals into s.
+
+*Statement.* Define, with bars denoting averages over a uniform element of the stratum:
+* W_k = Σ_{ℓ(s)=k} |S_s|·σ(s);
+* a_k = min_{ℓ(s)=k} Σ_τ ρ_τ(s)·f̄_{τ,A}(s)/UB_τ(s), the valid class-A share of slots;
+* g_k = min_{ℓ(s)=k} LB_A(s)/b̄_A(s);
+* c_k = min_{ℓ(s)=k} [LB_B(s)/b̄_B(s)] · min_{ℓ(s)=k} [Σ_τ ρ_τ(s)·f̄_{τ,B}(s)/UB_τ(s)], counting
+  only same-level class-B targets.
+
+Then c_k < 1 and W_k ≥ g_k·a_{k+1}·W_{k+1}/(1 − c_k). Hence, for every J,
+
+  P(phase succeeds) = W₀ ≥ (|L_J|/|Φ|)·Π_{k<J} g_k·a_{k+1}/(1 − c_k),
+
+where L_J is the union of the level-J strata.
+
+*Proof.*
+* Start from σ(s) ≥ q_A(s)·LB_A(s) + q_B(s)·LB_B(s), multiplied by |S_s|.
+* *Class A.* Double-count class-A switchings into S_s: |S_s|·b̄_A(s) = Σ_{(s′,τ)} |S_{s′}|·f̄_{τ,A→s}(s′).
+  With q_A(s) = σ(s′)ρ_τ(s′)/UB_τ(s′) for each source this gives
+  |S_s|q_A(s)LB_A(s) ≥ g_k·Σ_{(s′,τ)} |S_{s′}|σ(s′)ρ_τ(s′)·f̄_{τ,A→s}(s′)/UB_τ(s′).
+  All class-A targets of a level-(k+1) stratum are at level k, so Σ_{ℓ(s)=k} f̄_{τ,A→s}(s′) = f̄_{τ,A}(s′),
+  and the sum over the level is ≥ g_k·a_{k+1}·W_{k+1}.
+* *Class B.* The same double count, now keeping only same-level sources (the dropped sources
+  contribute ≥ 0), gives Σ_{ℓ(s)=k} |S_s|q_B(s)LB_B(s) ≥ c_k·W_k.
+* So W_k ≥ g_k·a_{k+1}·W_{k+1} + c_k·W_k.
+* c_k ≤ min_s Σ_τ ρ_τ f̄_{τ,B}/UB_τ < 1 unless every slot is a valid class-B switching. In that
+  case nothing ever leaves the level, and the claim is vacuous.
+* Every exit element is visited at most once, so P(success) = W₀. Iterate down from J, using
+  σ ≥ 1/|Φ| on level J. ∎
+
+*Remarks.*
+* In one dimension (GW phase 3), a/(1 − c) ≥ (1−ε)(1 − δ_f − φ_B)/(1 − (1−ε)φ_B(1 − θ)), with
+  φ_B = f̄_{IB}/UB_I and θ = 1 − LB_B/b̄_B. The class-B share φ_B cancels up to φ_B·θ + ε, which is
+  O(d²/n²), so S3\* reproduces S3's losses.
+* For route 1′ (2-D strata (i, q) or (i, t)), the per-level loss is governed by the worst stratum in
+  each level. It suffices that every stratum's residual fluctuations are O((d²/n²)²), plus
+  t-rejection of the same order. That is item 3 of the second-layer checklist, now done.
+
 
 ## Progress log
 
@@ -779,3 +824,5 @@ switching details.
   - Lemma H′-1 (proved).
   - Route H′ via existing enumeration theorems blocked: the error is ≈ n^{−1/2}, while
     O(log n/n) is needed, and the constants are not explicit.
+  - Lemma S3* (level-aggregated survival bound for multi-dimensional strata) proved; item 3 of
+    the route-1′ checklist.
