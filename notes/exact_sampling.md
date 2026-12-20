@@ -983,6 +983,29 @@ random phases with classes A, B and C, solved exactly.
   example a different initial model with fewer doubles, or a phase structure that tracks the full
   k-histogram) are not excluded.
 
+## 15. Route 2 variants without bounding chains (iteration 18)
+
+* **Partial rejection sampling** (Guo–Jerrum–Liu; survey
+  [arXiv:2106.07744](https://arxiv.org/abs/2106.07744)): blocked for degree constraints.
+  - PRS resamples the variables of violated constraints, plus an unblocking boundary.
+  - Here the variables are the C(n,2) pair indicators, and each degree constraint involves the
+    n−1 pairs at a vertex. A violated degree constraint forces resampling of all pairs at that
+    vertex. Those pairs touch every other vertex's constraint, so the resampling set spreads to
+    everything after one round.
+  - The method then reduces to plain rejection from the product measure G(n, p), whose acceptance
+    probability is (2πλ(1−λ)n)^{−n/2}·e^{O(1)} (§3).
+  - PRS's efficiency needs bounded-dependency constraints, which degree constraints are not.
+* **Randomness recycler** (Fill–Huber,
+  [arXiv:math/0009242](https://arxiv.org/abs/math/0009242); colorings
+  [arXiv:2004.08716](https://arxiv.org/abs/2004.08716)): no application to degree-constrained
+  structures found.
+  - The method grows a partial configuration while keeping its law exact. The natural partial
+    object here is a graph on a vertex subset with residual degrees. Extending it is the same
+    self-reducible step as route H (§4, §12), which needs completion counts to relative accuracy
+    O(log n/n).
+  - So the recycler inherits route H′'s obstruction: no explicit enumeration with that accuracy
+    is known (Lemma H′-1). Not independent of route H.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1100,3 +1123,7 @@ random phases with classes A, B and C, solved exactly.
   - The b-side first-order term driven by q (double adjacency) has no known remedy. Route 1′'s
     second layer therefore has one unresolved first-order term, in addition to the outstanding
     explicit bounds.
+* Iteration 18 (2026-12-20):
+  - Partial rejection sampling blocked (degree constraints have unbounded dependency, so it
+    degenerates to rejection from G(n,p)).
+  - The randomness recycler reduces to route H′ (needs completion counts to relative O(log n/n)).
