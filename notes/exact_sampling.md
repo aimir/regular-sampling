@@ -1033,3 +1033,5 @@ random phases with classes A, B and C, solved exactly.
   - Correction (11b): the tension was not real. Several sources of *different types* may feed
     one class (as in GW's class B), so complementary configurations can be merged. Linked
     q-values are consistent level by level. The κ generalisation is not needed.
+  - REG² item (b) estimated: booster-like types have ρ = Θ(d/n); t-rejection can be made 0; new
+    types cost Θ(d³/n³) per level. Next: explicit UB/LB for I_D, I_DD, I_T (item (a)).

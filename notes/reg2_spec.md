@@ -85,6 +85,26 @@ LB_α(j)/b_α(P′)·κ_α, with class-dependent factors κ_α ≤ 1 chosen to e
   required κ's are close to 1, i.e. if σ·ρ/UB is already nearly constant across a class's sources.
   That is the same quantitative question as before, moved one level down.
 
+## 5. Item (b): booster frequencies and t-rejection (estimate)
+
+* By §3, ρ_{I_D}(j) = ρ_I(j−1)·(σ(j−1)/σ(j))·UB_{I_D}(j)/UB_I(j−1). Here:
+  - UB_I(j−1) ≈ 4jM₁²;
+  - UB_{I_D}(j) ≈ 4j·M₁·(8j), since one free pair is taken from the ≈ 4j points in double edges;
+  - σ(j−1)/σ(j) = O(1), by GW's (xratio): x_{j+1}/x_j ≤ UB_I(j+1)/LB_A(j) = O(j/d²) = O(1).
+  So ρ_{I_D} = Θ(j/M₁) = Θ(d/n). The same holds for I_T, while I_DD = O(d²/n²).
+* **t-rejection can be made exactly 0.** Set ρ_I(j) = 1 − Σ_{τ≠I} ρ_τ(j) and solve the system
+  backwards from the top level, as in GW Lemma 7 but without the slack ε. At each j the unknown
+  x_j enters ρ_τ(j) = K_τ/x_j linearly, so
+  x_j(1 − (1 − ΣK_τ/x_j)·L_j) = 1 + R_j, giving x_j = (1 + R_j − L_j·ΣK_τ)/(1 − L_j),
+  with L_j = LB_B(j)/UB_I(j). This is feasible as long as ΣK_τ/x_j ≤ 1, which holds since it is
+  O(d/n).
+* **Losses of the new types.** Each type contributes (its share) × (its relative f/b gap). Every
+  d-switching variant has relative gap O(1/n) from vertex coincidences, which is deterministic
+  and absorbed into UB, plus Θ(d²/n²) from adjacency coincidences. So I_D and I_T cost
+  Θ(d/n)·Θ(d²/n²) = Θ(d³/n³) per level, which is second order. Together with the class-C
+  analysis (notes §13), the per-level loss is O(d/n² + d³/n³ + (d²/n²)²). Over d² levels that
+  gives polynomial time for d ≤ n^{2/3}/polylog, *if* all the bounds hold as estimated.
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the
