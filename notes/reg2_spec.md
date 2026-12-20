@@ -247,6 +247,41 @@ statistics around double edges:
 * C4D: class C plus its complementary types I_D, I_DD, I_T (§3);
 * q: class T on the f-side, and the mixed-2-path booster on the b-side (§7).
 
+## 9. Windows on first-order statistics: a correction and the boundary problem (iteration 15)
+
+**Correction of §7.** The window computation there had an arithmetic slip. The b-side slope in q is
+α ≈ 16M₂ per unit q, and b ≈ M₂², so a window of width Δ costs α·Δ/M₂² = 16Δ/M₂ = 16Δ/(nd²) per
+level.
+* With Δ ≈ √(Var q)·√(log n) ≈ (d²/√n)·√(log n), this is O(√(log n)/n^{3/2}) per level, not
+  d²·polylog/n^{3/2}.
+* Over i₁ ≈ d² levels the total is O(d²√(log n)/n^{3/2}), which is O(log n) for d ≤ n^{3/4}.
+* Only a *lower* window edge is needed: b_IA increases and f_I decreases in q, so the worst case
+  for both is at low q.
+* Likewise for C4D: slope × width / UB ≈ √(i d³ log n / n)/(i M₁) per level, negligible.
+
+So windows on the first-order statistics would remove the Θ(d²/n²) per-level losses *without new
+switching classes*, if the exact first-order coefficients are put into UB/LB. The remaining loss
+would be second order, (d²/n²)² per level, which allows d up to ≈ n^{2/3}.
+
+**The boundary problem (why this does not yet work).**
+* Restricting Φ to {q ≥ q_low(i)} inside S_i creates states at the window edge.
+* A reverse d-switching recreates the double u₁v₁ and raises q by ≈ k_{u₁} + k_{v₁}, which is
+  ≈ 2·(2i/n) on average. Meanwhile q_low(i+1) − q_low(i) ≈ 4i/n.
+* So for P′ at the lower edge, a *constant fraction* of its pre-images lie below the level-(i+1)
+  window, are excluded from Φ, and do not count. Then b(P′) is a constant factor below typical,
+  LB(i) ≤ min b drops by a constant factor, and the deficiency is Θ(1) per level. Fatal.
+* Stratifying by (i, q) to isolate the edge strata leads back to option A. ρ_A = c·UB_A/σ with
+  c ≤ min_s σ/UB_A, and that minimum is attained at the edge strata, whose σ is a constant factor
+  low. This forces ρ_A below 1 by a constant factor in *typical* strata too, so the t-rejection is
+  Θ(1).
+
+**Possible repair (open).** Add boosters that feed only the edge strata, restoring their σ to the
+typical level. The edge strata carry stratum mass ≈ e^{−Θ(log n)}, so the total booster flow is
+tiny. But each booster needs a source with enough mass and the right arrival pattern, and its own
+equalising constraint must be consistent. Whether such an "edge booster" exists is the next
+question. If it does, windows plus edge boosters could reach d ≈ n^{2/3} with only GW's switching
+types.
+
 Status: specification incomplete. Next:
 (a) explicit UB/LB for types I_D, I_DD and I_T (counts of labelled choices);
 (b) estimate the t-rejection 1 − Σ_τ ρ_τ(s) from the ρ formula in §3. It is small iff the

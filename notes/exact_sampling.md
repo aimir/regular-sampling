@@ -1056,3 +1056,9 @@ random phases with classes A, B and C, solved exactly.
   - Lemma Sp (spectral lower bound tr A⁶ ≥ s̄⁶) handles the cycle terms on the b-side by
     second-order Bonferroni, with no new switching (stratum-mean check pending).
   - New switchings are needed only for q and C4D.
+* Iteration 15 (2026-12-20):
+  - Correction: windows on q cost only O(√log n/n^{3/2}) per level, not what §7 said.
+  - Windows plus exact first-order UB/LB would avoid new switching classes, but states at the
+    window edge lose a constant fraction of their arrivals (Θ(1) deficiency, or Θ(1) t-rejection
+    if stratified).
+  - Possible repair: edge boosters. Open.
