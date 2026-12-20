@@ -416,6 +416,60 @@ cases, and is tight when the best J is 0.
 * So the phase-0 switchings and the booster branch rest on the general framework lemma
   (`l:equalised`), not on a direct check.
 
+## 10. Further obstructions (iteration 5)
+
+**Route 5 (PDC): blocked.** DeSalvo–Zhao, [arXiv:1507.00070](https://arxiv.org/abs/1507.00070):
+* Algorithm 1 is exact, but it samples *nonnegative integer* tables. Their Remark 2.2 says the
+  bit-by-bit scheme is not equivalent to sampling binary tables.
+* Each bit decision needs counts Σ(r, c, O) of tables with prescribed parities. Polynomial time
+  is claimed only assuming Conjecture 2.6 (fast computation of the leading bits of Σ).
+* DeSalvo, [arXiv:2612.00437](https://arxiv.org/abs/2612.00437), computes Σ exactly in
+  O(mn·2^{mn} + C(n+2,2)^m·C(m+2,2)^{n−1}·log M) time, which is exponential in mn.
+* There is no binary or symmetric version, and the core counting problem is as hard as our own.
+
+**Matching gadgets + Bregman (route 4 via Huber): blocked as a family.**
+* Two natural gadgets turn 0-1 matrices with given margins into perfect matchings with uniform
+  multiplicity:
+  - Tutte's gadget (§3);
+  - the bipartite "cell" gadget, with row slots — x_ij — y_ij — column slots and multiplicity
+    Π r_i!·Π c_j!.
+* Both give Bregman bounds overcounting d-regular bipartite graphs by e^{Θ(n²)}: the log-ratio is
+  245, 1331, 7043, 35882, 176380 for n = 20, …, 320 with d = n/2, identical for both gadgets.
+* *Reason.* The gadget has Θ(n²) left vertices of degree Θ(n) but only Θ(n·d) "free" choices, so
+  Bregman's per-vertex factor (r!)^{1/r} ≈ r/e overcounts by a constant per cell. Any gadget with
+  Θ(n²) cell vertices of bounded "excess" degree has this defect.
+
+**Route 1 beyond √n(log n)^{1/4}: where exactly it stops.** In phase 3 the per-stratum loss
+terms are:
+* (a) vertex coincidences, (UB_I − f̄_I)/UB_I = Θ(1/n);
+* (b), (c) and b-rejection adjacency coincidences, Θ(d²/n²);
+* the t-rejection ε − ρ_II.
+
+There are i₁ ≈ d²/4 strata, so survival is exp(−Θ(d²/n + d⁴/n²)). The t-rejection can be removed:
+choose ρ_I(j) = 1 − ρ_II(j) and solve (recx)–(recrho) backwards from i₁, where ρ_II(i₁) = 0. But
+the Θ(1/n) vertex-coincidence term is the fluctuation of f_I(P) across S_i, and removing it
+would need those configurations to become valid switchings of new classes, with their own
+boosters. So for d = n^{1/2+δ} the loss is e^{−Θ(n^{2δ})} even before the d⁴/n² term. Pushing
+past √n·polylog needs a hierarchy of switching classes that flattens f and b to relative accuracy
+O(log n/d²). That is a new research programme (route 1′), not a re-analysis.
+
+## 11. State of the goal after iteration 5
+
+* **Best partial-credit result proved:** Theorem PC-b. REG⁺ is an exact uniform sampler with
+  expected polynomial running time for all d ≤ C√n·(log n)^{1/4}. This goes beyond the previous
+  d = o(√n) by a (log n)^{1/4} factor, with constants depending on C.
+  Its framework is checked exactly at tiny n (§9.4).
+* **Routes and their status:**
+  - (1) Switchings: done to √n(log n)^{1/4}. Beyond needs route 1′ (§10).
+  - (2) CFTP: the naive bounding chain provably fails (O2). An informative bounding chain is
+    open.
+  - (3)/(4) Self-reducible bound: product bounds, Shearer, and every matching gadget with Bregman
+    fail by n^{Θ(n)} or more. Route H (a max-entropy/local-CLT bound) is open at its core:
+    uniform one-step super-additivity (§7).
+  - (5) PDC: blocked (§10).
+* Not every route is blocked, so the goal is not finished. The open, potentially full-range
+  routes are H (dense end) and 1′ (from the sparse end).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -448,3 +502,8 @@ cases, and is tight when the best J is 0.
   - Exact-law implementation of REG phases 1 and 3: the output is exactly uniform at n = 5, 6, 7
     (d = 2), and Lemmas S1/S3 hold against exact survival. Cycling, booster and phase-0 branches
     are not enumerable.
+* Iteration 5 (2026-12-20):
+  - PDC route blocked;
+  - matching-gadget + Bregman family blocked;
+  - precise stopping point of route 1;
+  - status summary (§11).
