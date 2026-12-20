@@ -874,6 +874,48 @@ Status: open. No obstruction found.
   Everything here is a sketch: the explicit UB/LB for C, T and D, the deterministic absorption of
   (b1), and the proof that the residuals are second order all remain to be written and checked.
 
+**Lemma S4 (survival bound crediting up-moves; proved).**
+
+*Setting.* A 1-D phase of the GW framework with type-I switchings of three classes:
+* A: S_{j+1} → S_j;
+* B: S_j → S_j;
+* C: S_{j−1} → S_j, the up-move.
+
+ρ_I(j) = ρ is fixed. Each (target, class) pair has a single source stratum, so (equaliseclass)
+holds. Visits then satisfy x_j = σ(j)|Φ|, with
+
+  x_j(1 − β_j) = 1 + a′_j·x_{j+1} + c′_j·x_{j−1}  (j ≥ 1),  x₀ = 1 + a′₀·x₁,
+
+where a′_j = ρ·LB_A(j)/UB(j+1), β_j = ρ·LB_B(j)/UB(j) and c′_j = ρ·LB_C(j)/UB(j−1). Put y_j = |S_j|·x_j
+and
+
+  α_j = ρ·(LB_A(j)/b̄_A(j))·(f̄_A(j+1)/UB(j+1)),  γ_j = ρ·(LB_C(j)/b̄_C(j))·(f̄_C(j−1)/UB(j−1)).
+
+Define θ₀ = α₀ and θ_j = α_j/(1 − β_j − γ_jθ_{j−1}), as long as the denominators are positive.
+
+*Statement.* y_j ≥ θ_j·y_{j+1} for all j < J. Hence P(success) = y₀/|Φ| ≥ (|S_J|/|Φ|)·Π_{j<J} θ_j.
+
+*Proof.*
+* By the double counts |S_j|·b̄_A(j) = |S_{j+1}|·f̄_A(j+1) and |S_j|·b̄_C(j) = |S_{j−1}|·f̄_C(j−1),
+  we get |S_j|a′_j x_{j+1} = α_j y_{j+1} and |S_j|c′_j x_{j−1} = γ_j y_{j−1}.
+* Base case: y₀ ≥ α₀y₁.
+* Step: y_j(1−β_j) ≥ α_j y_{j+1} + γ_j y_{j−1} ≥ α_j y_{j+1} + γ_jθ_{j−1}·y_j, using the induction
+  hypothesis y_{j−1} ≥ θ_{j−1}y_j. Rearrange.
+* Finally x_J ≥ 1. ∎
+
+*Why this is the right credit.* α_j loses the class-C share φ_C(j+1) = f̄_C(j+1)/UB(j+1), and
+γ_jθ_{j−1} returns ≈ φ_C(j−1)·(LB_C(j)/b̄_C(j)). Over consecutive levels the class-C shares
+telescope, so the net loss is ≈ Σ_j φ_C(j)·(1 − LB_C(j+1)/b̄_C(j+1)) plus boundary terms. That is
+(share of class C) × (class-C b-deficiency), which is second order once boosters make LB_C close
+to b̄_C. This is the credit that Lemma S3\* could not give (iteration 9).
+
+*Check* (`experiments/framework_upmoves_check.py`, `results/framework_upmoves_check.txt`): 400
+random phases with classes A, B and C, solved exactly.
+* Visits are uniform (spread ≤ 7e-16).
+* S4 holds in every instance.
+* Started from the top level J = m, S4 improves the up-move-blind bound by up to 1.52×
+  (median 1.05).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -935,3 +977,5 @@ Status: open. No obstruction found.
   - Correction: class C does need a booster, because clustered double edges give LB_C ≈ 0.
   - Lemma S3\* does not credit upward flows, so the survival analysis of option B needs a new
     lemma that handles up-and-back moves at full strength. Both recorded; option B stays open.
+  - Lemma S4 (survival bound crediting up-moves) proved and checked exactly. It supplies the
+    survival analysis option B needs.

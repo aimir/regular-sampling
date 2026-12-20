@@ -1,0 +1,1 @@
+instances 400: max spread 7.16e-16; S4 violations 0; best-J S4/S3 ratio median 1.000 max 1.000; J=m S4/S3 ratio median 1.053 max 1.518

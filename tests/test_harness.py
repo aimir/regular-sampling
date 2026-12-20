@@ -566,3 +566,18 @@ def test_lemma_S3_star_two_dimensional_strata():
     for _ in range(60):
         spread, success, best = mod.run(rng)
         assert spread < 1e-9 and best <= success + 1e-12
+
+
+def test_lemma_S4_upmoves():
+    """Lemma S4 on random abstract phases with up-moves (notes section 13)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "experiments" / "framework_upmoves_check.py"
+    spec = importlib.util.spec_from_file_location("fum", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rng = np.random.default_rng(23)
+    for _ in range(60):
+        spread, succ, b4, b3, b4m, b3m = mod.run(rng)
+        assert spread < 1e-9 and b4 <= succ + 1e-12 and b4m <= succ + 1e-12
