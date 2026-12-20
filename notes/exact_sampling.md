@@ -481,7 +481,7 @@ loses:
   d = o(√n) by a (log n)^{1/4} factor, with constants depending on C.
   Its framework is checked exactly at tiny n (§9.4).
 * **Routes and their status:**
-  - (1) Switchings: done to √n(log n)^{1/4}. Beyond needs route 1′ (§10).
+  - (1) Switchings: done to √n(log n)^{1/4}. Beyond needs route 1′: k-layer switching hierarchies, heuristically reaching n^{k/(k+1)} (§10).
   - (2) CFTP: the naive bounding chain provably fails (O2). An informative bounding chain is
     open.
   - (3)/(4) Self-reducible bound: product bounds, Shearer, and every matching gadget with Bregman
