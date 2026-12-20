@@ -916,6 +916,45 @@ random phases with classes A, B and C, solved exactly.
 * Started from the top level J = m, S4 improves the up-move-blind bound by up to 1.52×
   (median 1.05).
 
+**Class-C booster: the complementation principle (iteration 10, analysis).**
+
+* *How GW's type II booster works.* It does not merely make LB_B positive. Its reverse
+  configurations are exactly the class-B reverse configurations whose pair {1,5} lies in a double
+  edge, the case type I cannot produce. So b_IB(P) + b_IIB(P) ≈ 16i(d−2)M₂ for every P ∈ S_i,
+  nearly constant, and the deficiency (b̄_B − LB_B)/b̄_B is O(d/n) instead of Θ(1).
+* *Without complementation, a booster does nothing.* Suppose a booster adds roughly constant b_III
+  on top of a fluctuating b_IC. Then the class-C share grows by the factor (1 + b_III/b_IC) while the
+  deficiency shrinks by the same factor, and in Lemma S4 the loss, (share) × (deficiency), is
+  unchanged. Only complementation reduces the relative variation itself.
+* *Applied to class C.* Take the reverse configurations (D₁ = u₁u₃ double, D₂ = v₁v₃ double,
+  vertex-disjoint, labelled pairs, single pairs u₁u₂ and v₁v₂). Type I class C produces exactly
+  those with u₁ ≁ v₁, u₂ ≁ v₂, u₃ ≁ v₃. Each failing condition corresponds to a forward switching
+  of a different kind:
+  - u₂ ~ v₂ in P′: the pre-image used a pair of a *double* edge u₂v₂ as a free pair. This is a
+    lateral move S_j → S_j ("class D").
+  - u₃ ~ v₃: the same, with the pair from a double edge.
+  - u₁ ~ v₁: the pre-image had u₁v₁ as a *triple* edge, so it comes from a triple state
+    (strata (i, t)).
+  Admitting these as valid forward switchings makes the total count
+  b_C^tot(P′) = #(ordered vertex-disjoint pairs of doubles, labelled) × (single points at u₁)
+  × (single points at v₁). That still varies with the placement of the double edges:
+  - typically, by O(q/j²) = O(1/n), where q = Σ_w C(k_w, 2);
+  - in the worst case (clustered doubles), by O(d/j).
+* *Why the worst case is acceptable.* In Lemma S4 the loss is (class-C share Θ(d²/n²)) ×
+  (deficiency ≤ O(d/j + 1/n)), which is O(d/n² + d²/n³) per level for j ≳ d². Summed over d²
+  levels this is O(d³/n² + d⁴/n³), fine for d ≤ n^{2/3}/polylog.
+* *Consequence.* The second layer is the closure of the switching set under "use a pair from a
+  double or triple edge as a free pair". That is GW's switchings plus classes C, D and T, with
+  strata (i, t), t ≤ O(1), and no separate boosters: the complementary switchings play the
+  booster role.
+* *Still needed for a proof.* For each of the five or so switching kinds:
+  - explicit UB and LB;
+  - a proof that each class's total arrival count is nearly constant (relative variation
+    O(d/j + 1/n));
+  - solvability of the equalising system on (i, t);
+  - the residual third-order terms.
+  The survival lemmas S3\* and S4 cover the rest.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -979,3 +1018,8 @@ random phases with classes A, B and C, solved exactly.
     lemma that handles up-and-back moves at full strength. Both recorded; option B stays open.
   - Lemma S4 (survival bound crediting up-moves) proved and checked exactly. It supplies the
     survival analysis option B needs.
+* Iteration 10 (2026-12-20):
+  - Booster analysis: a booster helps only by complementation (a constant top-up changes nothing
+    in S4).
+  - Second layer = closure of the switchings under using double or triple pairs as free pairs
+    (classes C, D, T on strata (i, t)), with class-C worst-case deficiency O(d/j). Plan; not proved.
