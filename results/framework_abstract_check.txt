@@ -1,0 +1,1 @@
+instances 400: max relative spread of visits within strata 7.39e-16; Lemma S3 violations 0; min success/bound 1.0672

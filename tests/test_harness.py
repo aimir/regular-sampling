@@ -529,3 +529,25 @@ def test_reg_framework_exact_uniformity():
             graphs[S.graph_of(k)] += out3.get(k, 0.0)
         g = np.array(list(graphs.values()))
         assert (g.max() - g.min()) / g.mean() < 1e-9
+
+
+def test_switching_framework_cycling_and_lemma_S3():
+    """Abstract instances with class-B cycling and type-II boosters: visits uniform within strata,
+    Lemma S3 bound holds (notes/exact_sampling.md section 9.5)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "experiments" / "framework_abstract_check.py"
+    spec = importlib.util.spec_from_file_location("fac", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    rng = np.random.default_rng(11)
+    done = 0
+    for _ in range(60):
+        r = mod.run(rng)
+        if r is None:
+            continue
+        spread, success, best, _ = r
+        assert spread < 1e-9 and best <= success + 1e-12
+        done += 1
+    assert done >= 30

@@ -1,0 +1,5 @@
+trial 1: stats (1, 1, 5, 0, 0, 0), f = 6976 (UB 50000000), images 872, ok
+trial 2: stats (2, 1, 3, 1, 0, 0), f = 4544 (UB 50000000), images 568, ok
+bijection check: 6 reverse choices verified (pre-image in S_i+1 strata, forward switching valid, returns Q)
+b(Q) = 6432 for the first image
+phase 0b: 200 random valid forward switchings verified (image in S_(i-1), other defects unchanged, reverse valid)

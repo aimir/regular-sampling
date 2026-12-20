@@ -9,6 +9,7 @@ Experiments on sampling uniformly random d-regular graphs (dense regime), in two
    chi-square and exact total-variation checks.
 3. **Exact sampling** (current goal): an exactly uniform expected-polynomial-time sampler for all d.
    Route assessment and progress log: [`notes/exact_sampling.md`](notes/exact_sampling.md).
+   Main partial result (exact, polynomial time for d ≤ C√n(log n)^{1/4}): [`notes/pc_b_theorem.md`](notes/pc_b_theorem.md).
 
 Repository: `aimir/regular-sampling` (private).
 
@@ -16,7 +17,7 @@ Repository: `aimir/regular-sampling` (private).
 
 ```
 python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-../.venv/bin/python -m pytest -q tests          # 30 tests, ~25 s
+../.venv/bin/python -m pytest -q tests          # 31 tests, ~25 s
 ```
 
 ## Layout

@@ -416,6 +416,114 @@ cases, and is tight when the best J is 0.
 * So the phase-0 switchings and the booster branch rest on the general framework lemma
   (`l:equalised`), not on a direct check.
 
+### 9.5 Exact check of the cycling framework and Lemma S3 (abstract instances)
+
+`experiments/framework_abstract_check.py` builds random abstract switching systems. Strata
+S₀, …, S_m have 2–5 states each, and there are three kinds of switching:
+* type I class A: S_i → S_{i−1};
+* type I class B: S_i → S_i (cycling);
+* type II class B: S_i → S_{i+1} (boosters).
+
+Every state gets at least one class-A and one class-B arrival, so LB_A, LB_B > 0 and both the
+cycling and the booster branches are active. ρ is set by the Lemma 7 procedure: ρ_I = 1 − ε, x
+from (recx) solved backwards, and ρ_II from (recrho), with ε the smallest value on a grid making
+ρ_I + ρ_II ≤ 1. The chain is solved exactly.
+
+Result over 400 instances (`results/framework_abstract_check.txt`):
+* the expected visit counts are constant on every stratum, with relative spread ≤ 7.4e-16;
+* the exit law is uniform;
+* Lemma S3's lower bound holds in every instance (minimum success/bound = 1.067).
+
+### 9.6 Phase 0: explicit bounds and proofs
+
+Notation: M_k = n[d]_k. Let Π(P) be the set of points in loops or multi-edges. In A′ we have
+|Π| ≤ π_max := 2B_L + 4B_{L2} + 4B_D + 6B_T + 8B₄. Phase-0 switchings use only single non-loop
+pairs and create no defects, so every count other than the one being reduced is constant during
+phase 0.
+
+**Phase 0a** (stratum i = number of double loops).
+
+*Forward.* Choose a double loop at v with labelled points p₁p₂ | p₃p₄ (8 labellings), and four
+ordered pairs (a_j, b_j). Replace the loops and the {a_j, b_j} by {p_j, a_j}, {b₁, b₂} and
+{b₃, b₄}. The switching is valid iff:
+* the {a_j, b_j} are single non-loop pairs;
+* the nine vertices v, A_j = V(a_j), B_j = V(b_j) are distinct;
+* v ≁ A_j for each j;
+* B₁ ≁ B₂ and B₃ ≁ B₄.
+
+*Lemma P0a-1.* A valid switching maps S_i into S_{i−1} and leaves every other defect count
+unchanged.
+
+*Proof.* The double loop and four single edges are removed. The six edges added (vA_j, B₁B₂, B₃B₄)
+join distinct vertices, are pairwise distinct (their endpoints are nine distinct vertices), and
+were absent before. So no loop or multi-edge is created. ∎
+
+*Reverse rule.* Choose a loop-free vertex v and ordered points p₁, …, p₄ ∈ v, with a_j = mate(p_j),
+and ordered pairs (b₁, b₂), (b₃, b₄). The reverse switching undoes a valid forward switching iff:
+* each p_j a_j is a single non-loop pair;
+* the A_j are distinct;
+* {b₁b₂} and {b₃b₄} are single non-loop pairs;
+* all nine vertices are distinct;
+* A_j ≁ B_j for each j.
+
+Mirroring the conditions shows that forward and reverse switchings are inverse bijections. This
+is checked computationally on random pairings (`experiments/phase0_check.py`). The condition "v is
+loop-free" is needed because a loop at v would become a triple loop, which is excluded from A′.
+
+*Lemma P0a-2.* f(P) ≤ UB(i) = 8iM₁⁴, and for every P′ ∈ S_{i−1},
+
+  b(P′) ≥ LB := M₄M₁² − [4π_max d³M₁² + 2π_max M₄M₁ + 36dM₄M₁ + 4d²M₄M₁ + B_L d⁴M₁²].
+
+*Proof.* There are at most M₄M₁² reverse labellings. Subtract a union bound over the failure
+modes:
+* a star pair is defective: ≤ 4π_max d³M₁²;
+* a b-pair is defective: ≤ 2π_max M₄M₁;
+* a vertex coincidence involving a b-pair: ≤ 36 positions × d points × M₄M₁;
+* A_j ~ B_j: ≤ 4·d²·M₄M₁, since b_j is one of ≤ d² points of the neighbours of A_j;
+* v carries a loop: ≤ B_L·d⁴·M₁².
+Coincident A_j's give a multi-edge at v and are already counted in the first case. ∎
+
+For d ≤ n/C₀, each subtracted term is O(d/n)·M₄M₁², using π_max = O(d²), B_L = O(d), M₄ ≥ n(d−3)⁴.
+Likewise UB − f(P) ≤ 8iM₁³(4π_max + 36d + 6d²), so 1 − f/UB = O(d/n). Hence each phase-0a
+stratum costs a factor 1 − O(d/n) in Lemma S1.
+
+**Phase 0b** (stratum i = number of quadruple edges).
+
+*Forward.* Choose a quadruple edge uv with labelled pairs (u_k, v_k) (48 labellings) and four
+ordered single pairs (a_j, b_j). Replace them by {u_j, a_j} and {v_j, b_j}. The switching is valid iff:
+* the ten vertices are distinct;
+* u ≁ A_j and v ≁ B_j for each j.
+
+The edge uv has multiplicity exactly 4, because multiplicity ≥ 5 is excluded from A′. So the
+image has u ≁ v, one fewer quadruple edge, and no new defect (Lemma P0b-1, same proof).
+
+*Reverse rule.* Ordered points u₁, …, u₄ ∈ u and v₁, …, v₄ ∈ v such that:
+* all star pairs are single;
+* the ten vertices are distinct;
+* u ≁ v;
+* A_j ≁ B_j.
+
+*Lemma P0b-2.* UB = 48iM₁⁴, and LB = M₄² − M₄(8π_max d³ + 5d⁴ + 25d⁵). The proof is the same
+union bound:
+* defective star pair: ≤ 8π_max d³M₄;
+* v coinciding with one of the five u-side vertices: ≤ 5d⁴M₄;
+* B_j coinciding with a u-side vertex: ≤ 20d⁵M₄;
+* u ~ v: ≤ d⁵M₄;
+* A_j ~ B_j: ≤ 4d⁵M₄, where b_j is one of ≤ d² points of neighbours of A_j, and v is then
+  determined up to d³ further choices.
+
+Again 1 − LB/b and 1 − f/UB are O(d/n).
+
+Checks (`experiments/phase0_check.py`, `experiments/phase0b_check.py`, `results/phase0_check.txt`):
+* *Phase 0a*, exhaustive forward enumeration on random pairings at n = 10, d = 5:
+  - images in S_{i−1}, other counts unchanged;
+  - every forward switching counted by the reverse rule;
+  - reverse choices map back to valid forward switchings.
+* *Phase 0b*, 200 random valid forward switchings at n = 12, d = 4: images correct, reverse valid,
+  and b(Q) computed exactly.
+* The LB formulas are vacuous at these n, so the asymptotic inequality b ≥ LB rests on the union
+  bounds above.
+
 ## 10. Further obstructions (iteration 5)
 
 **Route 5 (PDC): blocked.** DeSalvo–Zhao, [arXiv:1507.00070](https://arxiv.org/abs/1507.00070):
@@ -554,3 +662,7 @@ i, up to O(i²/n) corrections, and are absorbed by sharper UB and LB.
   - matching-gadget + Bregman family blocked;
   - precise stopping point of route 1;
   - status summary (§11).
+* Iteration 6 (2026-12-20):
+  - Exact check of the cycling and booster framework and Lemma S3 on 400 abstract instances;
+  - phase-0 switchings implemented, with explicit UB/LB proofs (Lemmas P0a-1/2, P0b-1/2) and
+    bijection checks.
