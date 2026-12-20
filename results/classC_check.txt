@@ -1,0 +1,6 @@
+i= 27  b_C=   522752  b_C/ideal=0.448  LB_C=-58052160  ok=True
+i= 32  b_C=   623336  b_C/ideal=0.380  LB_C=-81448960  ok=True
+i= 25  b_C=   382200  b_C/ideal=0.382  LB_C=-49800000  ok=True
+i= 31  b_C=   589400  b_C/ideal=0.383  LB_C=-76453440  ok=True
+i= 26  b_C=   455296  b_C/ideal=0.421  LB_C=-53847040  ok=True
+i= 25  b_C=   370456  b_C/ideal=0.370  LB_C=-49800000  ok=True

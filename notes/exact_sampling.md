@@ -844,6 +844,17 @@ Status: open. No obstruction found.
     choices ((d−2)² single pairs) lose a fraction O(d/n) to the adjacency and coincidence
     exclusions. Hence LB_C(j) ≥ b̄_C(j)·(1 − O(d/j + d/n)) for j > 2d. **No booster is needed.**
     Strata j ≤ 2d are O(d) in number, and class C can be disabled there at cost O(d·d²/n²).
+  - **CORRECTION (iteration 9): the "no booster" claim is wrong.** LB_C(j) is a minimum over
+    *all* P ∈ S_j. Take a pairing whose double edges are clustered inside a set of O(d)
+    vertices. Then u₁ ~ v₁ or u₃ ~ v₃ for almost every disjoint pair (D₁, D₂), so b_C(P) can be
+    close to 0, and LB_C(j) ≈ 0. A booster creating the class-C target pattern from S_{j−1} is
+    needed after all. (Exact b_C on random pairings, n = 60, d = 12: b_C/(16 i²(d−2)²) ≈ 0.37–0.45,
+    and the crude LB formula is vacuous at that size; `results/classC_check.txt`.)
+  - **Second issue.** Class-C moves go *up* a level. Lemma S3\* drops upward arrivals, so it
+    cannot credit class C with the mass it saves: in S3\*, a class-C slot counts against a_k
+    exactly like an f-rejection. A survival lemma that credits upward-and-back flows is needed,
+    for example one that tracks the exact (recx)-type system with up-moves, as GW do for type II,
+    but at full strength rather than as an O(d²/n²) nuisance.
   - *Class (b1)* (two new doubles at u₁) stays invalid. Its f-count's leading part is a
     deterministic function of degrees and is absorbed into UB. The residual is O(d²/n²)·O(d/n).
 * *Class T (triple creation, f-term (c)).*
@@ -920,3 +931,7 @@ Status: open. No obstruction found.
   - Option B refined: class C needs no booster (LB_C ≥ b̄_C(1 − O(d/j))); class T has unique
     sources, so option A's obstruction is avoided; b-side residuals point to a class D. All
     sketches.
+* Iteration 9 (2026-12-20):
+  - Correction: class C does need a booster, because clustered double edges give LB_C ≈ 0.
+  - Lemma S3\* does not credit upward flows, so the survival analysis of option B needs a new
+    lemma that handles up-and-back moves at full strength. Both recorded; option B stays open.
