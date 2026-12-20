@@ -130,16 +130,14 @@ order σ. This is a valid update, the same randomness for every starting state.
   and so is S.
 * Otherwise the moved pairs at any v of unknown class stay unknown.
 
-**Obstruction O2 (proved for this bounding chain).** Let 1 ≤ d_v ≤ n−2 for all v, and start
-from the all-unknown state. Then no pair ever becomes known, so this bounding chain never
-coalesces.
+**Obstruction O2 (proved for this bounding chain).** Start from the all-unknown state. Then no
+pair ever becomes known, so this bounding chain never coalesces.
 
-*Proof.* Induction on time. A pair becomes known only through a move on a block θ containing
-it, and only if every sum x_va + x_vb (v ∉ θ) is known beforehand. With all pairs unknown, a sum
-is known only if it is forced. The values 0 and 2 are excluded for some realisations because
-1 ≤ d_v ≤ n−2 leaves both possible for a suitable state; formally, the bounding chain must
-contain every realisation, and the move preserves the all-unknown state, since some realisations
-have v ∈ T and others do not. ∎
+*Proof.* Induction on time. The update rule decides only from known pairs. A move on θ can mark
+the pairs at θ as known only if every sum x_va + x_vb (v ∉ θ) is known, i.e. both pairs at v are
+known, or the rule has some other information about their sum. In the all-unknown state, no pair
+is known and the rule has no other information, so the moved pairs stay unknown and the state
+stays all-unknown. ∎
 
 So route (2) needs a bounding chain that carries more than per-pair knowledge, for example the
 known sums r_v^θ or degree-forced information. None is known for fixed-degree graphs. Until one
