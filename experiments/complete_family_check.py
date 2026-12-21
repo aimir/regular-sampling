@@ -39,3 +39,28 @@ if __name__ == "__main__":
         Rs = [random_regular(n, d, s) for s in range(2)]
         BS = B_formula(S); BR = np.mean([B_formula(R) for R in Rs])
         print(f"L_{k}({m}) n={n} d={d}: complete-family B: {BS/BR-1:+.2e}")
+
+
+def B_range_bound(n, d):
+    """Lemma B-range: max B / min B - 1 <= (10d - 14) / (n d (d-1) - 9 d^2) over simple d-regular graphs."""
+    return (10 * d - 14) / (n * d * (d - 1) - 9 * d * d)
+
+def check_B_range():
+    out = []
+    for name, A in [("Paley(61)", paley(61)), ("L_3(11)", latin_square_graph(11, 3)),
+                    ("L_4(13)", latin_square_graph(13, 4)), ("rand(121,30)", random_regular(121, 30, 0)),
+                    ("rand(61,30)", random_regular(61, 30, 0)), ("rand(169,48)", random_regular(169, 48, 0))]:
+        n = len(A); d = int(A[0].sum())
+        out.append((name, n, d, B_formula(A)))
+    return out
+
+if __name__ == "__main__":
+    groups = defaultdict(list) if False else {}
+    for name, n, d, B in check_B_range():
+        groups.setdefault((n, d), []).append((name, B))
+    for (n, d), lst in groups.items():
+        Bs = [B for _, B in lst]
+        r = max(Bs) / min(Bs) - 1
+        bound = B_range_bound(n, d)
+        assert r <= bound
+        print(f"n={n} d={d}: {[nm for nm, _ in lst]}: observed max/min-1 = {r:.2e} <= Lemma B-range bound {bound:.2e}")

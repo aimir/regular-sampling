@@ -671,3 +671,12 @@ def test_completed_family_exact_uniformity():
     mod = _load_experiment("complete_family_exact")
     e, spread, tot, nj, nm = mod.run(6, 2, "completed")
     assert nj > 0 and e < 1e-9 and spread < 1e-9 and tot > 0.5
+
+
+def test_lemma_B_range():
+    """Lemma B-range (notes/exact_sampling.md §25) on Latin-square vs random regular graphs."""
+    mod = _load_experiment("complete_family_check")
+    c4m = _load_experiment("c4_imbalance_check")
+    A, R = c4m.latin_square_graph(7, 3), c4m.random_regular(49, 18, 0)
+    Bs = [mod.B_formula(A), mod.B_formula(R)]
+    assert max(Bs) / min(Bs) - 1 <= mod.B_range_bound(49, 18)

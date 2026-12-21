@@ -1575,6 +1575,42 @@ times the free count B(y).
 - 2: explicit second-order bounds;
 - 3: survival.
 
+## 25. Lemma B-range: the completed family is balanced at the last step for every graph (iteration 28)
+
+**Lemma B-range.**
+- *Setting.* d ≥ 2 and n(d−1) > 9d. B is the completed-family anchor count of Lemma B-free.
+- *Claim.* For any two simple d-regular graphs G, G′ on n vertices,
+  B(G)/B(G′) ≤ 1 + (10d − 14)/(nd(d−1) − 9d²) = 1 + (10 + o(1))/(nd).
+- *Proof.* Write B = F² − F·a + 24(2d−3)·Tri + 2Q₂ with a = 9d² − 17d + 10 (Lemma B-free).
+  - Lower bound: Tri ≥ 0, and Q₂ = Σ_{u≠w} c_{uw}² ≥ Σ_{u≠w} c_{uw} = nd(d−1), since c² ≥ c for integers. So
+    B ≥ F² − F·a + 2nd(d−1) ≥ F(F − 9d²) > 0.
+  - Upper bound: every vertex lies in at most C(d, 2) triangles, so Tri ≤ nd(d−1)/6. Also c_{uw} ≤ d, so
+    Q₂ ≤ d·Σ c_{uw} = d·nd(d−1).
+  - Hence max B − min B ≤ 4(2d−3)·nd(d−1) + 2(d−1)·nd(d−1) = nd(d−1)(10d − 14).
+  - Dividing by min B ≥ F(F − 9d²) with F = nd(d−1) gives the claim. ∎
+- *Check.* Results appended to results/complete_family_check.txt; test test_lemma_B_range.
+  - Observed max/min − 1: 8.2e-6 (Paley(61) against random), 3.3e-4 (L₃(11) against random), and
+    8.6e-5 (L₄(13) against random).
+  - The bounds are 6.4e-3, 2.9e-3 and 1.3e-3.
+
+**Contrast with GW's family.**
+- The constrained class-A count already differs by ≈ 2/n between Paley and random graphs (§22), and by far
+  more between clique-rich and clique-free graphs.
+- For the completed family, the worst case over *all* simple d-regular graphs is ≈ 10/(nd). That is a factor
+  d smaller than the typical per-step imbalance of the GW family.
+
+**Consequence.**
+- At the final level (targets are simple graphs), weighted acceptance over the completed family with equal
+  anchor weights loses at most a factor 1 − (10 + o(1))/(nd) in the b-rejection. This is rigorous, given
+  equal weights.
+- If the analogous statement holds at every level, namely that the variation of the free count B over a
+  stratum (j, k-profile statistics) is O(1/(nd)) after the first-order q-type terms are absorbed by
+  potentials, the cumulative b-side loss over J ≈ d²/4 levels would be O(d/n), bounded for all d ≤ n.
+- **Conjecture B-range′:** within each stratum fixed by (j, q, and the count of loops, triples and higher
+  multiplicities), the completed-family anchor count of a multigraph target varies by O(1/(nd) + K²/(nd²))
+  relative. Its proof is the multigraph analogue of Lemma B-free: inclusion–exclusion over overlaps only, with
+  multiplicity weights. This is the next target.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1742,3 +1778,7 @@ times the free count B(y).
 * Iteration 27:
   - Completed-family sampler (jump-2 moves) implemented. Exactly uniform at n = 6, 7, d = 2.
   - Success 0.5205 / 0.5442 against GW-family 0.5077 / 0.5137 under the same weighted acceptance.
+* Iteration 28:
+  - Lemma B-range proved: the completed-family anchor count varies by at most (10 + o(1))/(nd) over all
+    simple d-regular graphs. Checked.
+  - Conjecture B-range′ (the multigraph version) is the next target.
