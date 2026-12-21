@@ -463,7 +463,8 @@ Classify a node with residual degrees y on m residual vertices, writing D := λ(
    B′ := max(B, c₀^{−1/2}).
 4. **OUT-OF-BAND** if some r_j ∉ [ε, K]: expose the vertex of largest score max(ε/r, r/K). U is
    - *implicit* (U := Σ_cU(c)) if some child *can* be a FALLBACK node, i.e. some ratio is within 2/D of the severe boundary,
-     or ≥ δm − 1 vertices are within 2 of the Z2 threshold. This is a computable superset condition;
+     or (#outliers + #vertices within 2 of the Z2 threshold) ≥ δm. This is a computable superset condition.
+     Near-Z2 nodes are JOINT-rare (IV.4 with η₀ − 2/D and δ), which pays the 8^m cost of evaluating U at Z2 children;
    - otherwise U := Γ·F_p(y)·K_m.
 5. **TAME** otherwise: expose the lowest-indexed residual vertex; U := Γ·F_p(y)·K_m.
 
