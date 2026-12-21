@@ -76,3 +76,5 @@ Sample run (`results/harness_n8_d3.txt`, 3-regular graphs on 8 vertices, N = 193
 | configuration + rejection (exact) | 0.30 | 0.24 | 0.65 | pass |
 | jump chain, 100 successes (biased) | 0.04 | 7e-55 | 3e-30 | **fail** |
 | switch, 5 steps (too short) | 0 | 0 | 0 | **fail** |
+
+Route 1″ assembly checklist (target: exact sampling for d ≤ n^{3/5−δ}, not yet proved): [`notes/pc_c_theorem.md`](notes/pc_c_theorem.md).

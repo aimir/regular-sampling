@@ -2956,3 +2956,7 @@ quadruple analogues), 3 (the INIT concentration details), 4 (constants), 5 (asse
 * Iteration 47 (continued):
   - End-to-end exact check: loop phase then multi-edge phase from all pairings is exactly uniform at
     n = 6, 7 (d = 2), with success 0.85 and 0.89. Harness test added.
+* Iteration 48:
+  - Assembly skeleton for the target Theorem PC-c (d ≤ n^{3/5−δ}) written in notes/pc_c_theorem.md, with a
+    proved/partial/open status for each step.
+  - The circularity in the triple-part caps is resolved by the WA-iter monotone iteration.
