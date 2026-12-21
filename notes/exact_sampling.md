@@ -5072,6 +5072,76 @@ where G_f(x) := F_p(x)/M*(x) = 2(2π)^{−|x|/2}|Q_w(x)|^{−1/2}e^{Σκ(x)}.
 - Done: LIP-∞, LIP-1, DETR-λ, RATIO, MGAP, DETLIP.
 - Open: CUM-LIP; TAME-λ, KFOLD-λ, Z1-λ, JOINT-λ; the McKay–Wormald hand-off; atypical hand-off nodes.
 
+## 94. Lemmas SWAP and TILT: a *constant* bound on the SAR-BF weights at every density, with no cumulant analysis (iteration 94)
+
+This replaces the R2′ route (DETR, QINV, CUM in §83–§86; RATIO, MGAP, DETLIP and the open CUM-LIP in §93) by a
+short switching argument plus Isaev–McKay **Theorem 1.4** (edge probabilities), and it gives a better bound:
+B̃ = O(1) instead of O(√m).
+
+**Lemma SWAP.** Let x be a degree sequence on K_{m′}, a ≠ b, and x′ := x + e_a − e_b.
+- **(i) Exact identity (proved).**
+  N(x)·E_x[x_b − codeg(a, b) − 1{ab}] = N(x′)·E_{x′}[x′_a − codeg(a, b) − 1{ab}],
+  where E_x is the expectation over the uniform graph with degree sequence x.
+  - *Proof.* Count pairs (G, G′) with G ∈ 𝒢(x), G′ ∈ 𝒢(x′) and G′ = G − bv + av for some v ∉ {a, b} with bv ∈ G, av ∉ G.
+    From G the number of valid v is |N_G(b) ∖ N_G[a]| = x_b − codeg_G(a, b) − 1{ab ∈ G}. From G′ it is
+    |N_{G′}(a) ∖ N_{G′}[b]| = x′_a − codeg_{G′}(a, b) − 1{ab ∈ G′}. ∎
+  - *Check:* experiments/swap_check.py (a) verifies it by exhaustive enumeration in 22 cases with m = 6..8
+    (results/swap_check.txt). Harness test test_swap_switching_identity.
+- **(ii) Asymptotics (proved, given Theorem 1.4).** If x and x′ are C-tame on K_{m′} with m′ ≥ m₁, then
+  N(x′)/N(x) = e^{β*_b(x) − β*_a(x)}·(1 + θ), with |θ| ≤ K₁/(λm′),
+  where K₁ depends only on the constants of Isaev–McKay §1.1.
+  - *Proof.* Write β := β*(x), p_uv := λ(β_u + β_v).
+    1. *Single edges.* Theorem 1.4 with δ = 0 gives P_x(uv ∈ G) = p_uv(1 + O(1/(λm′))).
+    2. *Two edges.* P_x(av, bv ∈ G) = P_x(av)·P_x(bv | av). Conditioned on av ∈ G, G − av is uniform among the
+       d-factors of the host K_{m′} − av with degrees x − e_a − e_v. Theorem 1.4 applies to that host: the minimum
+       degree is m′ − 2, and the Cheeger condition is unaffected. Its exact β-model solution β″ satisfies
+       ‖β″ − β‖_∞ = O(1/(λm′)), by Lemma MV (§92) with ‖r‖_∞ ≤ 2: the right-hand side moves by e_a + e_v and the
+       removed host edge changes two rows by ≤ 1. So P_x(bv | av) = p_bv(1 + O(1/(λm′))).
+    3. *The left-hand expectation.* Σ_{v≠a,b}P_x(av, bv) = Σ_v p_av p_bv + O(λe^{2C}). Together with the β-model
+       equation x_b = Σ_{v≠b}p_bv, this gives E_x[x_b − codeg − 1{ab}] = Σ_{v≠a,b}p_bv(1 − p_av) + O(1).
+    4. *The right-hand expectation.* Likewise E_{x′}[x′_a − codeg − 1{ab}] = Σ_{v≠a,b}p′_av(1 − p′_bv) + O(1), with
+       p′ from β*(x′). Lemma MV with ‖r‖_∞ = 1 gives ‖β*(x′) − β‖_∞ = O(1/(λm′)), so p′ = p(1 + O(1/(λm′))) and
+       1 − p′ = (1 − p)(1 + O(1/(λm′))) (tame: p ≤ 1 − e^{−2C}/2).
+    5. *Exact β-model identity.* λ(u)/(1 − λ(u)) = e^u gives p_bv(1 − p_av) = e^{β_b−β_a}·p_av(1 − p_bv).
+    6. *Combine.* Both sums are ≥ (m′ − 2)·λe^{−2C}/4, so the O(1) terms are relative O(1/(λm′)). The ratio of
+       the two sides of (i) gives the claim. ∎
+
+**Lemma TILT (proved, given Theorem 1.4).** Let d be a node of size m whose children are all C-tame
+(e.g. a Z3 node, using the hysteresis of §D10). Let β := β*(d) and let q_β be the conditional-Bernoulli law on
+d₁-subsets of [2..m], q_β(S) ∝ Π_{j∈S}e^{β_j}. Then the likelihood ratio LR(S) := P_unif(row₁ = S | d)/q_β(S)
+satisfies
+  max_S LR(S)/min_S LR(S) ≤ exp(3K₁′d₁/(λ(m − 1))) =: e^{K₃}, and hence LR(S) ≤ e^{K₃} for all S.
+- *Proof.*
+  1. For S′ = S − a + b we have c_{S′} = c_S + e_a − e_b and q_β(S′)/q_β(S) = e^{β_b−β_a}. By SWAP(ii) at x = c_S:
+     LR(S′)/LR(S) = e^{(β*_b(c_S) − β_b) − (β*_a(c_S) − β_a)}·(1 + θ). The exponent is ≤ 2‖η_S‖_∞ = O(1/(λm)) (Lemma MV).
+     So every swap changes LR by a factor in [1 − K₁′/(λm), 1 + K₁′/(λm)].
+  2. Any two d₁-subsets are joined by ≤ d₁ swaps through d₁-subsets, all of them children of d and so tame.
+  3. Since E_{q_β}[LR] = Σ_S P(row = S | d) = 1, max LR ≤ (max/min)·min LR ≤ (max/min)·E LR = max/min.
+- For a C-tame node, d₁ ≤ λ(m − 1)e^{2C}, so K₃ = O(e^{2C}) *independently of λ and m*.
+- *Check:* experiments/swap_check.py (b), exact counts by multiset DP, all children of 12 nodes
+  (λ ≈ 0.5, 0.35; m = 9, 11, 13): max/min LR ∈ [1.29, 1.42], flat in m.
+
+**Consequences.**
+1. **R2′ for every λ.** In SAR-BF, q ≥ (1 − η)q_β, and for every child type U(c_S) ≤ (1 + c_pm^{−p})²N(c_S)K_{m−1} and
+   U(d) ≥ (1 − c_pm^{−p})N(d)K_m. Hence
+   w(S) ≤ (1 + o(1))·LR(S)/(1 − η) ≤ B* := 2e^{K₃}, *a constant*. The cost per SAR-BF step is O(B*m²) coins.
+   - *Superseded or no longer needed:* DETR, QINV and CUM (§83–§86) remain valid as the explicit-constant dense
+     route; RATIO, MGAP and DETLIP (§93) are not needed; **CUM-LIP is no longer needed.**
+2. **DOM improves to a constant.** P(row = S | y) ≤ e^{K₃}q_β(S) at tame nodes. In KFOLD (§90) the per-vertex factor
+   Cs^{3/2} becomes C√s, from the conditional-Bernoulli Chernoff step only.
+3. The constants K₁, K₃ are existence-form (from Theorem 1.4's O(·)). Theorem DENSE is already existence-form
+   through c_p, so nothing changes in its status (R6).
+
+**Ledger for the full range** (route 4′ for d = n^α plus the McKay–Wormald hand-off, §91):
+- *Done:* SAR, BASE, VISIT, HANDOFF, HYP, MV/LIP-λ, TAME (dense constants), SWAP, TILT (so R2′ for every λ), KFOLD
+  (dense constants).
+- *Open:*
+  - TAME-λ, KFOLD-λ and Z1-λ (thresholds ∝ λm);
+  - JOINT-λ (the comparison factor uses P_β(deg = y) ≥ (2πλs)^{−s/2}e^{−O(1/λ)} in the sparse range);
+  - the hand-off (McKay–Wormald's per-graph probability and success bound, from the source);
+  - atypical hand-off nodes;
+  - an independent verification of everything.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5535,3 +5605,6 @@ where G_f(x) := F_p(x)/M*(x) = 2(2π)^{−|x|/2}|Q_w(x)|^{−1/2}e^{Σκ(x)}.
 * Iteration 93:
   - Lemma RATIO reduces R2′ to child-versus-child variation. MGAP and DETLIP are proved uniformly in λ.
   - What remains for R2′-λ is CUM-LIP (a per-coordinate derivative bound of the cumulant sum).
+* Iteration 94:
+  - Lemma SWAP (an exact switching identity plus Theorem 1.4) and Lemma TILT give a constant bound on the SAR-BF weights at every density. The identity is checked exactly; max/min LR ≈ 1.3–1.4, flat in m.
+  - R2′ is done for every λ, and CUM-LIP is no longer needed. 70 tests.

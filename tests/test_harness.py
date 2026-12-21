@@ -992,3 +992,13 @@ def test_det_ratio_lemma():
         eta0 = np.abs(bc - b[1:]).max()
         lhs = ld - np.linalg.slogdet(mod.Qw(bc)[0])[1]
         assert lhs <= np.log(V1) + V1 / ((m - 3) * wmin) + 2 * eta0 * (m - 1) + 1e-9
+
+
+def test_swap_switching_identity():
+    """Lemma SWAP (i): N(x) E_x[x_b - codeg - 1_ab] = N(x') E_x'[x'_a - codeg - 1_ab], x' = x + e_a - e_b."""
+    mod = _load_experiment("swap_check")
+    for x, a, b in [([3, 2, 3, 2, 2, 2], 1, 0), ([2, 3, 3, 1, 2, 3, 2], 3, 2)]:
+        xp = list(x); xp[a] += 1; xp[b] -= 1
+        N, L = mod.side(x, a, b, True)
+        Np, R = mod.side(xp, a, b, False)
+        assert L == R

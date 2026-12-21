@@ -1,0 +1,7 @@
+(a) switching identity N(x)E_x[...] = N(x')E_x'[...] holds exactly in 22 cases (m = 6..8)
+(b) lam=0.5 m=9: max over children LR / min LR = 1.308
+(b) lam=0.5 m=11: max over children LR / min LR = 1.315
+(b) lam=0.5 m=13: max over children LR / min LR = 1.316
+(b) lam=0.35 m=9: max over children LR / min LR = 1.418
+(b) lam=0.35 m=11: max over children LR / min LR = 1.287
+(b) lam=0.35 m=13: max over children LR / min LR = 1.332

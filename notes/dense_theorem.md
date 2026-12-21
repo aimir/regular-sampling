@@ -215,3 +215,11 @@ amended accordingly.
 2ε threshold, the rational proposal, and lazy comparisons. Theorem DENSE remains *assembled but not
 independently verified*, and dependent on Isaev–McKay Theorem 1.2 and Huber's factory, whose proofs I have not
 checked. Not claimed.
+
+## D11. Simplification (iteration 94)
+
+The weight bound B̃ in D2 and D3 can be replaced by the constant B* = 2e^{K₃} of Lemma TILT (exact_sampling.md §94).
+TILT uses Lemma SWAP, an exact switching identity, together with Isaev–McKay Theorem 1.4 (single-edge
+probabilities); it does not use the R2′ cumulant analysis. The constant K₃ is existence-form, like c_p, so the
+theorem's form is unchanged. The explicit-constant route (LIP, DETR, QINV, CUM) remains valid as an alternative
+in the dense case.
