@@ -3145,6 +3145,60 @@ arithmetic of the assembled bounds is consistent.
 - **Status of PC-c:** every step is written with explicit crude constants. I regard it as a *complete proof
   sketch*, not yet a verified theorem. The best result I *claim as proved* remains PC-b.
 
+## 60. Fourth review: the C-anchor count depends on q at first order. A gap in PC-c (iteration 58)
+
+**Exact decomposition of B_s (proved, machine-checked).** For the single-edge graph G_s with degrees
+a_x = d − 2k_x:
+B_s = Prof({k_x}) + Corr + Cyc, with Corr = −8R_a − 16R_b + 16R₂.
+- R_a = Σ_{(x,y)} (p(d) − p_x)k_y, with 0 ≤ R_a ≤ 8d·R₂.
+- R_b = Σ_{y≠y′} k_yk_{y′}c_{yy′}, with R_b ≤ 2jd²k_max.
+- R₂ = Σ_{(u,v)} k_uk_v ≤ 2jd·k_max.
+- Cyc consists of the cycle terms, with var ≤ 10nd³ + 4nd².
+
+Checked: experiments/bs_decomp_check.py, results/bs_decomp_check.txt (40 graphs, exact identity; the worst
+|Corr|/bound is 0.875).
+
+**The gap.** Prof depends on the *whole multiset* {k_x}, not only on the stratum (j, t, w).
+- Its dominant non-stratum part is F_s² with F_s = nd(d−1) − 4j(2d−1) + 4Σk² + …, i.e. ∂B_s/∂q ≈ 16F_s ≈ 16nd².
+- So ∂N_C/∂q ≈ −16nd², a relative slope of ≈ −16/(nd²) per unit q.
+- *Numerical confirmation* (experiments/nc_q_slope.py, results/nc_q_slope.txt): at fixed j,
+  dN_C/dq ≈ −5.2·10⁴ (n = 60, d = 10; predicted −9.6·10⁴) and ≈ −1.5·10⁵ (n = 100, d = 12; predicted
+  −2.3·10⁵). The sign and order match.
+- *Consequence.* C-anchors are over-weighted by r_ℓ ≈ μ/ℓ, so Lemma UW's cost at level ℓ = j is
+  r·(E N_C − min N_C)/min B. Within a stratum (j, t, w), q ranges from ≈ 0 up to ≈ j·k_max ≲ jd/2, with
+  min N_C at the largest q. So the cost is ≈ (μ/j)·(16/(nd²))·(jd/2) = 8μ/(nd) = 2d/n per step, and
+  ≈ d³/(2n) in total.
+- This is fatal for d ≫ n^{1/3}. Lemma NC* (§55, §58.1 (2)) treated Prof as a stratum function, which is
+  wrong. §57 (a)'s conclusion "q′ is not needed" is correct for the *equal-weight* part (point-level B is
+  q-free) but *false* for the mismatched C-anchor part.
+
+**Status change.** PC-c (pc_c_full.md, pc_c_theorem.md) is downgraded from "complete proof sketch" to
+"sketch with an identified first-order gap". The best proved result remains PC-b.
+
+**Candidate repair (the q-demotion of §18 inside the completed family).**
+- Make q a stratum coordinate: strata (j, t, w, q). Then min W is taken at fixed q, and the q-slope of N_C
+  no longer enters the b-loss.
+- Let the equal weights depend smoothly on q, c = c_{j,t,w}(q). A main move from (j, q″) reaches (j − 1, q″ − Δ)
+  with Δ = k_{u₁} + k_{v₁} ≤ d, so one per-source rate cannot match every target's c exactly.
+  - The mismatch is relative ≈ (slope of log c in q)·Δ.
+  - The slope is ≈ r·16/(nd²) ≈ 16μ/(jnd²).
+  - So the mismatch is ≈ 16μΔ/(jnd²) ≤ 16μ/(jn), and the cost per step is ≲ 16μ/(jnd)·(variation of the
+    Δ-composition), which sums to O(d log n/n).
+- Other moments (Σk³, Σk⁴) enter Prof with coefficients O(d) and O(1). Their within-stratum variation costs
+  O(d³/n²) in total, which is fine.
+- *What must be proved:*
+  - (i) a 2-D (j, q) version of Lemma BR with q-tilted c: the per-source balance and positivity;
+  - (ii) the Δ-composition bound;
+  - (iii) the q-stratified analogues of COMB′'s visit bound (q changes every move, so the strata graph is
+    2-D, but Λ-levels still decrease).
+- This is the same structural problem as the original route-1′ q-obstruction (§17–§18), now isolated to the
+  C-anchor mismatch.
+
+**Lesson recorded.** In four review passes, three structural issues surfaced: the jump drift, the cap
+boundary, and now the q-dependence through the C-anchor mismatch. Each passed earlier "complete" write-ups.
+The heuristic layer of route 1″ has not been reliable enough to call anything proved without line-by-line
+verification.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3482,3 +3536,8 @@ arithmetic of the assembled bounds is consistent.
 * Iteration 57:
   - pc_c_full.md Parts III (drift, cost per move) and IV (lumping, per-class losses, Theorem IV on success)
     written. The self-contained PC-c chain is complete as a proof sketch, with caveats stated.
+* Iteration 58:
+  - Exact B_s decomposition (machine-checked) exposed that Prof depends on q: ∂N_C/∂q ≈ −16nd², confirmed
+    numerically.
+  - With the C-anchor mismatch r ≈ μ/ℓ this gives a first-order loss ≈ d³/(2n), so PC-c has a real gap.
+  - PC-c downgraded. Repair plan: q-stratification with a q-tilted c (§18-style demotion), to be proved.

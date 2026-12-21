@@ -1,0 +1,2 @@
+n=60 d=10: fitted dN_C/dq over 11 j-groups: median -5.23e+04; prediction -16 n d^2 = -9.6e+04; N_C/B ~ 16 j/(n d) share; relative slope per q -1.45e-03 vs 16/(n d^2) = 2.67e-03
+n=100 d=12: fitted dN_C/dq over 12 j-groups: median -1.51e+05; prediction -16 n d^2 = -2.3e+05; N_C/B ~ 16 j/(n d) share; relative slope per q -7.29e-04 vs 16/(n d^2) = 1.11e-03

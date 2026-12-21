@@ -1,3 +1,5 @@
+**STATUS UPDATE (iteration 58): fourth review found a first-order gap. The C-anchor count depends on q (∂N_C/∂q ≈ −16nd², confirmed numerically), and with mismatch r ≈ μ/ℓ this costs ≈ d³/(2n). PC-c is a sketch with an identified gap, not a complete proof sketch. See exact_sampling.md §60.**
+
 # Theorem PC-c: self-contained write-up (in progress)
 
 Status: Parts I–IV are written (iteration 57): a complete proof sketch. See the closing section for caveats. Parts II–IV (efficiency) are to be transcribed from

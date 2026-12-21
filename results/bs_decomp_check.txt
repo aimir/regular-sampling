@@ -1,0 +1,1 @@
+B_s = Prof + Corr + Cyc exact on 40 graphs; R_a, R_b, R_2 bounds hold; max |Corr|/bound = 0.875
