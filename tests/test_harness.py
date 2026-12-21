@@ -767,3 +767,13 @@ def test_lemma_BR_per_state_balance():
     for _ in range(20):
         r = mod.run(rng.randint(20, 60), rng.uniform(0.001, 0.05), rng)
         assert r is not None and r < 1e-12
+
+
+def test_lemma_F_loop_forward_count():
+    """Lemma F-loop (notes/exact_sampling.md §37): completed loop-switching forward count."""
+    import random
+
+    mod = _load_experiment("f_loop_check")
+    rng = random.Random(3)
+    mate, M, l = mod.random_pairing_loops(8, 3, rng)
+    assert mod.f_loop_enum(mate, 8, 3) == mod.f_loop_formula(M, l, 8, 3)

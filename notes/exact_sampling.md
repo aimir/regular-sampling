@@ -2177,6 +2177,39 @@ algorithm's rates are valid (ρ ≥ 0, Σρ = 1), and the only losses are the b-
   explicit per-state formulas. The aggregate counts were only an analysis device. The constants in (★),
   R_s and B_min must still be made explicit from the formulas.
 
+## 37. Loop phase in the completed style: Lemma F-loop (iteration 38)
+
+**Setting.**
+- Completed loop switching (GW's type L, whose new pairs are (p₁, p₃), (p₄, p₆), (p₂, p₅)), with all
+  coincidences allowed.
+- A move is an oriented loop pair (p₁, p₂) at v (2 per loop pair), then two oriented *non-loop* pairs
+  P = (p₃, p₄) and Q = (p₅, p₆), with v, v(p₃), …, v(p₆) distinct.
+- Notation: ℓ_x is the number of loop pairs at x, M the non-loop multiplicity matrix, L_tot = Σℓ_x, and
+  N₁ = nd/2 − L_tot.
+
+**Lemma F-loop (exact).** f_loop = Σ_v 2ℓ_v·C(v), where
+C(v) = A² − Σ_{x≠v} a_x² + Σ_{x<y; x,y≠v} (2M_{xy})², with A = 2(N₁ − (d − 2ℓ_v)) and a_x = 2(d − 2ℓ_x − M_{xv}).
+- *Proof.* Inclusion–exclusion over vertex-sharing, as in Lemma F-free. Oriented non-loop pairs avoiding v
+  number A; those at x avoiding v number a_x; pairs sharing both vertices number (2M_{xy})². ∎
+- *Check.* experiments/f_loop_check.py, results/f_loop_check.txt: enumeration = formula on 12 pairings with
+  loops, (n, d) ∈ {(8, 3), (10, 3), (9, 4), (12, 5)} (test_lemma_F_loop_forward_count).
+
+**Freeness.**
+- Σ_{x≠v} a_x² = 4[Σ_x (d − 2ℓ_x)² − (d − 2ℓ_v)² − 2Σ_x (d − 2ℓ_x)M_{xv} + Σ_x M_{xv}²].
+  - Σ_x (d − 2ℓ_x)² is a function of the loop profile (L_tot, Σℓ²).
+  - The rest is local at v and O(d²), with the neighbour-loop term 2Σ_x ℓ_x M_{xv} ≤ 2dK_ℓ.
+- The share-both term is 4[Σ_{all} M² − Σ_x M_{xv}²], where Σ_{all} M² = (singles) + 4(doubles) + 9(triples)
+  depends on (j, t). Its weight relative to A² is O(1/(n²d²)) per unit of j or t. So even the changes of j
+  and t during the loop phase (coincidences create doubles) alter f_loop by relative O(d²/(n²d²)) = O(1/n²).
+- Hence f_loop is a function of the loop profile (L_tot, Σℓ²) up to relative O(1/(nd)). Strata for the loop
+  phase can therefore be (L_tot, number of double loops), with j and t riding along.
+
+**Next for the loop phase:**
+- the inverse anchor count (2-path v₃–v–v₅ plus an oriented pair v₄v₆, with 5 distinct vertices). It should
+  be free by the B-free method;
+- D-types (removed pairs that are double-halves or loop pairs) and their equal weights via Lemma BR;
+- the analogous drift lemma (ΔL ≤ −1 + coincidences).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2399,3 +2432,6 @@ algorithm's rates are valid (ρ ≥ 0, Σρ = 1), and the only losses are the b-
   - Lemma BR: virtual sizes σ_s and the recursion κ_s = R_s/(1 + κ_{s+1}) turn the computable per-state
     balance (PS) into the EW-flow level model.
   - Item (vi) resolved modulo explicit constants.
+* Iteration 38:
+  - Lemma F-loop (completed loop-switching forward count) proved and checked.
+  - It is free given the loop profile; j and t enter only at relative O(1/n²).
