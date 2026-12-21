@@ -1456,6 +1456,94 @@ codegree-uniform extremal family. If deficits of order c/n per step persist alon
 (step 3), any scheme on GW's switching family has success ≤ exp(−c′d²/n) by Lemma FB. The remedy (route 1″)
 must compensate a combination of persistent cycle statistics (#C4, triangles, …), not only #C4.
 
+## 23. Route 1″: the completed switching family (iteration 26)
+
+**Idea.** By Lemma FB, the intrinsic imbalance of GW's family (§21–§22) comes from the non-adjacency
+constraints of the class-A inverse (u₁ ≁ v₁, u₂ ≁ v₂, u₃ ≁ v₃). An inverse anchor (P₁, P₂) that violates a
+constraint is not impossible; it is the inverse of a switching from a *different kind of source*:
+- if u₂ ∼ v₂ (single in y), the source has u₂v₂ double, so it has two more doubles (a "jump-2" source);
+- if u₁ ∼ v₁, the source has a triple u₁v₁ (a triple source).
+
+The *completed family* allows all of these as switching types, so the inverse anchors at a target are all
+pairs of vertex-disjoint simple 2-paths. Under weighted acceptance (Lemmas WA-cyc and WA-iter) sources of any
+level or stratum are allowed. If every anchor carries the same weight h(src)·ρ_τ/UB_τ, then W(y) is a constant
+times the free count B(y).
+
+**Lemma B-free.**
+- *Setting.* G is simple and d-regular, F = nd(d−1) is the number of ordered 2-paths, Tri the number of
+  triangles, c_{xy} the codegrees, and Q₂ = Σ_{x≠y} c_{xy}² = 8·#C4 + nd(d−1).
+- *Claim.* The number of ordered pairs of vertex-disjoint ordered 2-paths is
+  B = F² − F(9d² − 17d + 10) + 24(2d − 3)·Tri + 2Q₂.
+- *Proof.* Fix P₁ = (u, v, w) and let T_x be the set of 2-paths through x.
+  - Single sets: |T_x| = 3d(d−1), counting x as middle, first or last.
+  - Pairs: for x ≠ y, |T_x ∩ T_y| = 4(d−1)·A_{xy} + 2c_{xy}. The first term counts x, y consecutive (four
+    position patterns, d − 1 choices for the third vertex); the second counts x, y at the two ends.
+  - The triple: |T_u ∩ T_v ∩ T_w| = 2 + 4A_{uw}. Only orderings of {u, v, w} that are paths count; v can
+    always be the middle, and u or w can be the middle iff u ∼ w.
+
+  By inclusion–exclusion,
+  #{P₂ meeting P₁} = 9d(d−1) − [8(d−1) + 2c_{uv} + 2c_{vw}] − [4(d−1)A_{uw} + 2c_{uw}] + 2 + 4A_{uw}.
+  Sum over P₁ ∈ T using:
+  - Σ_{P₁} c_{uv} = (d−1)·Σ_{ordered edges} c = 6(d−1)·Tri, and the same for c_{vw};
+  - Σ_{P₁} A_{uw} = 6·Tri;
+  - Σ_{P₁} c_{uw} = Σ_{u≠w} c_{uw}² = Q₂.
+
+  Then B = F² − Σ_{P₁} #{meeting} gives the formula. ∎
+- *Check.* experiments/complete_family_check.py, results/complete_family_check.txt: formula = brute force
+  (test_lemma_B_free_complete_family_count).
+
+**Graph dependence is second order.**
+- The only graph statistics in B are Tri and #C4, with weights 48d·Tri/F² ≈ 8/n² × (Tri/typical) and
+  16·#C4/F² ≈ 2/n² × (#C4/typical).
+- At the Cauchy–Schwarz extremal deviation δ(#C4) ≈ n/d², the C4 effect is O(1/(nd²)) per step, which is
+  O(1/n) cumulatively.
+- Measured relative B difference against random regular graphs:
+
+| graph | n | d | constrained b (GW family) | completed family B |
+|---|---|---|---|---|
+| Paley(61) | 61 | 30 | −3.2e-2 | −2.0e-5 |
+| Paley(89) | 89 | 44 | −2.2e-2 | −4.0e-6 |
+| Paley(101) | 101 | 50 | −1.9e-2 | −2.5e-6 |
+| L₃(11) | 121 | 30 | — | +3.4e-4 |
+| L₄(13) | 169 | 48 | — | +8.5e-5 |
+
+  So the Paley deficit falls from ≈ 2/n to ≈ 1/(nd²), which is 1000–7000× smaller.
+
+**Can the weights be equalised? (heuristic, first order)**
+- With unequal weights c_τ, W(y) = c_main·B(y) + Σ_τ (c_τ − c_main)·N_τ(y). The imbalance is the GW
+  imbalance (≈ 2/n per step) times |1 − c_τ/c_main|. So we need c_τ = c_main, by tuning ρ_τ ≤ 1 at each source
+  stratum.
+- *Jump-2 sources* (level j+2, one double edge u₂v₂ used as one of its pairs):
+  - UB₂ ≈ 16(j+2)²·M against UB₁ ≈ 4(j+1)·M², where M ~ nd is the number of pairs.
+  - h(j+2)/h(j+1) ≈ (π_{j+2}/π_{j+1})·(j+2)/μ with μ ≈ (d−1)²/4 (Poisson-like level sizes), where π_j is
+    the mass passing through level j.
+  - The largest attainable c₂/c₁ (with ρ₂ = 1) is ≈ M/(4μρ₁) ≈ n/d. The factor (j+2) cancels, so this holds
+    at every level, and equality needs only ρ₂ ≈ (d/n)·ρ₁ ≤ 1.
+- *Triple sources* (one triple, mean count τ ≈ d³/(12n) in the configuration model): the largest attainable
+  c_T/c_main ≈ 4μ/τ ≈ 12n/d, so ρ_T ≈ d/(12n) suffices.
+- The same works for combinations of two coincidences (second order). Exception: levels far above the
+  typical range, where π is small; they carry little mass.
+
+**Consequence (heuristic).**
+- With the completed family and equal weights, the first-order persistent imbalance disappears. The flow
+  bound κ is limited only by second-order terms: B's O(1/(nd²)) per step, and the weight mismatch from
+  bound slack, which WA potentials remove (§18).
+- Forward side: the completed family also allows moves that create new doubles (lateral or up moves, as GW
+  class B), at rate ≈ 4d/n. That is harmless for survival when d ≤ n/C (Lemma S4-type).
+- So route 1″ has no visible first-order obstruction for d ≤ n/C. This is the first design that does not
+  stall heuristically near √n.
+
+**To be proved for a theorem (route 1″ plan):**
+1. Precise definition of the completed family on pairings with loops, doubles, triples and higher
+   multiplicities, since for d = n^{1/2+ε} multiplicities up to about 4 are typical (§20), and the
+   bijection between anchors and (source, switching).
+2. Explicit UB_τ and potentials h with second-order error (WA-pt inequality (I)), including the
+   equal-weight ρ_τ ≤ 1 conditions with explicit constants.
+3. Survival: a polynomial bound on expected visits with up and lateral moves (Lemma S4).
+4. Exact uniformity checks of a concrete completed-family implementation at small n, for at least the
+   jump-2 types. This needs d ≥ 3, which exact enumeration cannot reach (§19). An abstract or partial check
+   is possible.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1614,3 +1702,9 @@ must compensate a combination of persistent cycle statistics (#C4, triangles, �
   - Paley deficit ≈ 1.9/n per step supports the order in step 1 of the §21 obstruction. Latin-square
     graphs show that triangle counts also matter.
   - Persistence (step 3) is untested.
+* Iteration 26:
+  - Route 1″ (completed switching family).
+  - Lemma B-free (free anchor count; Tri and #C4 enter only at O(1/n²)) proved and checked. The Paley
+    imbalance falls from 2/n to ≈ 1/(nd²) per step.
+  - Weight equalisation is feasible heuristically (ρ ≈ d/n).
+  - No first-order obstruction visible for d ≤ n/C. Plan steps 1–4 recorded.

@@ -655,3 +655,12 @@ def test_classA_count_fast_formula():
     assert mod.b_fast(A) == mod.b_brute(A)
     L = mod.latin_square_graph(5, 3)
     assert mod.b_fast(L) == mod.b_brute(L)
+
+
+def test_lemma_B_free_complete_family_count():
+    """Lemma B-free (notes/exact_sampling.md §23): closed formula for disjoint 2-path pairs."""
+    mod = _load_experiment("complete_family_check")
+    c4m = _load_experiment("c4_imbalance_check")
+    for seed in range(2):
+        A = c4m.random_regular(12, 4, seed)
+        assert mod.B_formula(A) == mod.B_brute(A)

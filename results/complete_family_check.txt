@@ -1,0 +1,6 @@
+B formula == brute force (3 random 4-regular n=12, L_3(5))
+Paley(61) n=61 d=30: constrained b: -3.17e-02  |  complete-family B: -1.97e-05  (1/(n d^2) = 1.8e-05)
+Paley(89) n=89 d=44: constrained b: -2.22e-02  |  complete-family B: -3.98e-06  (1/(n d^2) = 5.8e-06)
+Paley(101) n=101 d=50: constrained b: -1.89e-02  |  complete-family B: -2.54e-06  (1/(n d^2) = 4.0e-06)
+L_3(11) n=121 d=30: complete-family B: +3.38e-04
+L_4(13) n=169 d=48: complete-family B: +8.51e-05
