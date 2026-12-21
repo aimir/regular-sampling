@@ -4024,6 +4024,75 @@ Theorems 1.2–1.5; the proofs were not read.
 Together with route 1 (d ≤ n^{2/3−δ}, unverified) or PC-b (d ≤ √n(log n)^{1/4}, proved), the SAR programme
 would cover the **full range**. The sparse end of SAR needs σ < 1/2 for the overlap with PC-b.
 
+## 75. Route 4′, P4: a strategy via a hybrid local bound and a harmonic potential (iteration 72)
+
+**Setting.** Write U(d) = Ĝ(d)·M*(d)·e^{Φ(d)}, where:
+- M* is the β-model bound (Lemma ENT-SA);
+- Ĝ(d) is a computable upper bound on G(d) := N(d)/M*(d) = P_{β*(d)}(X = d), the probability that the
+  β*(d)-model graph has *exactly* degree sequence d;
+- Φ is a potential.
+On tame nodes the Isaev–McKay formula gives G to (1 + O(m^{−p})), so Ĝ := F_p/M*·(1 + c m^{−p}) there.
+
+**Lemma SAR-POT (proved; a corollary of SAR).** Let r_S := Ĝ(c_S)M*(c_S)/(Ĝ(d)M*(d)), with a(d) := Σ_S r_S.
+If Σ_S r_S·e^{Φ(c_S) − Φ(d)} ≤ 1 at every node, then U is superadditive. So SAR with U is exactly uniform,
+with acceptance N(root)/U(root).
+- A sufficient condition: Φ is a *supermartingale under the weights r_S/a(d)* with drift ≤ −log a(d), i.e.
+  E_{r/a}[e^{Φ(c) − Φ(d)}] ≤ 1/a(d). ∎ (Immediate.)
+
+**Lemma PB (proved).** Let S be a sum of independent Bernoulli(p_i) variables with variance V > 0. Then
+max_k P(S = k) ≤ √π/(2√(2V)) ≈ 0.627/√V.
+- *Proof.* P(S = k) ≤ (2π)^{−1}∫_{−π}^{π}|φ(θ)|dθ with |φ(θ)|² = Π(1 − 2p_i(1 − p_i)(1 − cos θ)) ≤
+  e^{−2V(1−cos θ)}. Use 1 − cos θ ≥ 2θ²/π² on [−π, π]; then ∫e^{−2Vθ²/π²} over ℝ = π√(π/(2V)). ∎
+- *Check:* experiments/poisson_binomial_max.py; the worst ratio over 3000 random instances is 0.69. Harness
+  test test_poisson_binomial_max_bound.
+- *Use.* Expose the non-tame ("extreme") vertices e ∈ E(d) first. Then
+  G(d) ≤ Π_{e∈E} (0.627/√V_e) × sup_x P_{β*_T}(X_T = x),
+  where V_e is the variance of e's remaining edges (Lemma PB, conditioning sequentially) and the sup is over
+  the tame core T.
+  - Each extreme vertex costs only a *constant factor* over its true local-CLT contribution
+    (2πV_e)^{−1/2}: the factor is 0.627·√(2π) ≈ 1.57.
+  - This replaces M*'s exp(Θ(m log m)) excess by c^{|E|}.
+  - *Needed and open:* the sup version of Isaev–McKay for the tame core, sup_x P_β(X_T = x) ≤
+    (1 + O(m^{−p}))·(value at the mean), uniformly for tame β. Their proof bounds the absolute Fourier
+    integral, which should give this, but it has to be checked in the source.
+
+**The boundary cost and why a harmonic potential pays for it.**
+- Use a window W of normalized degree x_j = d_j/(m − 1) in which a vertex is switched from "core" to
+  "extreme", interpolating Ĝ smoothly across W. A vertex inside W then costs ≤ c/(εm) per step in a(d) − 1.
+- *Deterministic potentials fail (recorded).* A worst-case potential Φ = g(m)Σ_j f(x_j) must absorb a drift
+  of up to 1/m per step. Over the whole run that is Σ 1/m = log(n/m₀), which exceeds any fixed window
+  distance Δ. So Φ(root) ≥ n·(n/m₀)^{Ω(1)}·e^{−O(Δ)}, which is useless. (Worked out explicitly with
+  f = A·e^{−γ·dist} and g = m^α: the requirement g(m) − g(m − 1) ≥ g(m − 1)γ/m forces
+  g(n)/g(m₀) = (n/m₀)^γ against a spatial decay of only e^{−γΔ}.)
+- *A harmonic potential works in expectation.*
+  - Under the r-weights, x_j moves by a martingale-like step: it changes by +x_j/m or −(1 − x_j)/m, with
+    step variance ≈ x_j(1 − x_j)/m².
+  - The remaining variance from size m down to m₀ is Σ_{k=m₀}^{m} 1/k² ≤ 1/m₀. A vertex alive at size m
+    enters W with probability ≲ e^{−Δ²m/2}·(local factor).
+  - So the *expected* total boundary cost is Σ_m m·e^{−Δ²m/2}·c/(εm) = O(c/(εΔ²)) = O(1).
+  - Take φ_m(x) := the expected future boundary cost of a single vertex started at (x, m), i.e. the solution
+    of the backward equation. Φ(d) := Σ_{k≤m} e_k + Σ_j φ_m(x_j) is then a supermartingale with the right
+    drift, and Φ(root) = O(1). That would give U(root)/N(root) = O(1), i.e. constant acceptance.
+- *Open items for this step:*
+  - (i) the r-weights are the M*-weights conditioned on |S| = d₁. Their drift E[Δx_j] ≈ (x_j − p_{1j})/m is
+    O(1/m) with sign depending on the exposed vertex. It averages out over exposures but must be
+    controlled, e.g. by exposing vertices in an order that balances it, or by including the drift in the
+    backward equation;
+  - (ii) the additive Φ ignores the coupling of the x_j through |S| = d₁ (a conditional-Bernoulli correction
+    of relative size O(1/m));
+  - (iii) nodes with many extreme vertices, where a(d) must still be bounded. Lemma PB makes Ĝ's excess
+    c^{|E|}, and the window cost is per vertex, so this looks controllable, but it is unproved.
+
+**Status of route 4′ after §75.**
+- Proved: SAR, ENT-SA, SAR-POT, PB.
+- From the literature (theorem statements checked, proofs not): Isaev–McKay Theorem 1.2, which gives P1 on
+  tame nodes with a non-explicit constant.
+- Open:
+  - the sup-version of the tame local limit;
+  - the potential construction (i)–(iii);
+  - the constants (existence-type unless tracked).
+- No dense-range theorem is claimed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4424,3 +4493,7 @@ would cover the **full range**. The sparse end of SAR needs σ < 1/2 for the ove
   - Isaev–McKay 2025 (arXiv:2508.18731) checked: it gives P1 for tame nodes, with a non-explicit constant.
   - Lemma ENT-SA proved: the β-model bound M* is superadditive, giving an exact but exp(n log n)-slow universal sampler.
   - P4 is reduced to the tame/non-tame boundary; the candidate fix is a hybrid bound with poly excess per extreme vertex. 63 tests.
+* Iteration 72:
+  - P4 strategy: a hybrid bound Ĝ (Lemma PB proved: an extreme vertex costs a constant factor) plus a harmonic potential.
+  - Lemma SAR-POT. Deterministic potentials are shown to fail.
+  - Open: the sup local limit and the potential's drift and coupling. 64 tests.

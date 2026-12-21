@@ -1,0 +1,1 @@
+Lemma PB: max over 3000 instances of p_max / (0.6267/sqrt(V)) = 0.6866 (<= 1)

@@ -913,3 +913,12 @@ def test_entropy_bound_superadditive():
         assert mod.count(d) <= np.exp(lp) * (1 + 1e-9)
         tot = sum(np.exp(mod.logMstar(c)) for _, c in mod.children(d))
         assert tot <= np.exp(lp) * (1 + 1e-7)
+
+
+def test_poisson_binomial_max_bound():
+    mod = _load_experiment("poisson_binomial_max")
+    rng = np.random.default_rng(5)
+    for _ in range(200):
+        p = rng.random(rng.integers(1, 40))
+        V = float((p * (1 - p)).sum())
+        assert mod.pmf(p).max() <= np.sqrt(np.pi) / (2 * np.sqrt(2 * V)) + 1e-12
