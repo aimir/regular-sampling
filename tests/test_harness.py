@@ -664,3 +664,10 @@ def test_lemma_B_free_complete_family_count():
     for seed in range(2):
         A = c4m.random_regular(12, 4, seed)
         assert mod.B_formula(A) == mod.B_brute(A)
+
+
+def test_completed_family_exact_uniformity():
+    """Route 1'' (notes/exact_sampling.md §24): completed family with jump-2 moves, exact at n = 6, d = 2."""
+    mod = _load_experiment("complete_family_exact")
+    e, spread, tot, nj, nm = mod.run(6, 2, "completed")
+    assert nj > 0 and e < 1e-9 and spread < 1e-9 and tot > 0.5

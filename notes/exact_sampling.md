@@ -1544,6 +1544,37 @@ times the free count B(y).
    jump-2 types. This needs d ≥ 3, which exact enumeration cannot reach (§19). An abstract or partial check
    is possible.
 
+## 24. Exact uniformity of a completed-family sampler (iteration 27): step 4 of §23, partly done
+
+**Implementation.** experiments/complete_family_exact.py.
+- *Moves.* GW d-switchings (remove the double u₁v₁ and two further pairs, add u₁u₂, u₁u₃, v₁v₂, v₁v₃), where
+  the two further pairs may now also be *one pair of a double edge* (jump-2 moves). Coincidences created by
+  the new edges are allowed as long as the result has no loop or triple, which covers GW classes A and B.
+- *Sampler.* Weighted acceptance (Lemmas WA-cyc and WA-iter) with strata = number of doubles,
+  UB = max f per stratum, ρ = 0.95, and L = exact minimum of W over the stratum.
+- *Law.* The exact output law comes from a sparse linear solve.
+
+**Result** (results/complete_family_exact.txt):
+
+| n, d | family | moves (jump-2) | max \|V−h\|/h | output spread | success |
+|---|---|---|---|---|---|
+| 6, 2 | GW (A+B) | 92,160 (0) | 8e-16 | 7e-16 | 0.5077 |
+| 6, 2 | completed | 138,240 (46,080) | 5e-16 | 7e-16 | 0.5205 |
+| 7, 2 | GW (A+B) | 2,580,480 (0) | 1e-15 | 1e-15 | 0.5137 |
+| 7, 2 | completed | 3,870,720 (1,290,240) | 4e-16 | 4e-16 | 0.5442 |
+
+- Exactly uniform output in both families, with jump-2 moves present. The sampler passes the harness's
+  exact uniformity requirement (test_completed_family_exact_uniformity).
+- Success is higher with the completed family even without weight tuning (ρ is not equalised here). This is
+  consistent with Lemma FB: a richer family has larger V_max.
+- *Not covered.* Triple sources (they need d ≥ 3, which is not enumerable exactly) and the
+  equal-weight ρ tuning.
+
+**Remaining plan (§23):**
+- 1: definition on general multiplicities;
+- 2: explicit second-order bounds;
+- 3: survival.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1708,3 +1739,6 @@ times the free count B(y).
     imbalance falls from 2/n to ≈ 1/(nd²) per step.
   - Weight equalisation is feasible heuristically (ρ ≈ d/n).
   - No first-order obstruction visible for d ≤ n/C. Plan steps 1–4 recorded.
+* Iteration 27:
+  - Completed-family sampler (jump-2 moves) implemented. Exactly uniform at n = 6, 7, d = 2.
+  - Success 0.5205 / 0.5442 against GW-family 0.5077 / 0.5137 under the same weighted acceptance.

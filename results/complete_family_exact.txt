@@ -1,0 +1,4 @@
+n=6 d=2 GW       : 92160 moves (0 jump-2); max rel |V-h| = 8.4e-16; output spread = 7.2e-16; success prob = 0.5077
+n=6 d=2 completed: 138240 moves (46080 jump-2); max rel |V-h| = 4.7e-16; output spread = 7.0e-16; success prob = 0.5205
+n=7 d=2 GW       : 2580480 moves (0 jump-2); max rel |V-h| = 1.2e-15; output spread = 1.2e-15; success prob = 0.5137
+n=7 d=2 completed: 3870720 moves (1290240 jump-2); max rel |V-h| = 3.7e-16; output spread = 3.7e-16; success prob = 0.5442
