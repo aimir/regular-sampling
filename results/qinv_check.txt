@@ -1,0 +1,1 @@
+QINV: max |Q^-1_jk|/bound = 0.163, max Q^-1_jj/bound = 0.918 (both <= 1)

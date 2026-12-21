@@ -4594,6 +4594,50 @@ range for T = 1 is |x| ≤ 3, giving λ′(3) ≈ 0.045 and m ≥ 136.)
   quantitative.
 - **Remaining for R2′:** only the explicit cumulant bound |Σ_{r≤r₀}κ_r/r!| ≤ K′_C.
 
+## 85. Towards the explicit cumulant bound: Lemma QINV (explicit inverse entries) and the plan for Lemma CUM (iteration 83)
+
+**Lemma QINV (proved).** Let Q = D + W be the weighted signless Laplacian of K_m, with symmetric off-diagonal
+weights w_jk ∈ [w_min, w_max] and D_j = Σ_k w_jk. Put α := w_min/w_max and α′ := (m − 2)α/(m − 1). Then for
+j ≠ k:
+  |(Q^{−1})_jk| ≤ [1/(2α(m − 1)) + 2/(αα′(m − 1))]/((m − 1)w_min) = O_α(m^{−2}),
+  0 < (Q^{−1})_jj ≤ [1 + 1/(2α(m − 1)) + 2/(αα′(m − 1))]/((m − 1)w_min).
+- *Proof.*
+  1. Q = D(I + P), with P := D^{−1}W row-stochastic and reversible, with stationary π_k = D_k/ΣD ≤ 1/(α(m − 1)).
+     We have P1 = 1, PΠ = ΠP = Π for Π := 1πᵀ, and P_max ≤ w_max/((m − 1)w_min) = 1/(α(m − 1)).
+  2. *Dobrushin coefficient.* For j ≠ j′, Σ_{k∉{j,j′}}min(P(j, k), P(j′, k)) ≥ (m − 2)w_min/((m − 1)w_max) = α′. So
+     the coefficient is δ(P) ≤ 1 − α′ and Σ_l|P^t(j, l) − π_l| ≤ 2(1 − α′)^t. For t ≥ 1,
+     |P^t(j, k) − π_k| = |Σ_l(P^{t−1}(j, l) − π_l)P(l, k)| ≤ 2P_max(1 − α′)^{t−1}.
+  3. *A convergent expansion.* (I + P)^{−1} = Π/2 + Σ_{t≥0}(−1)^t(P^t − Π). Indeed (I + P)Π/2 = Π, and
+     (I + P)Σ_t(−1)^t(P^t − Π) telescopes to I − Π. The series converges by step 2.
+  4. *Entries.* For j ≠ k, [(I + P)^{−1}]_jk = −π_k/2 + Σ_{t≥1}(−1)^t(P^t − Π)_jk, so its absolute value is
+     ≤ π_k/2 + 2P_max/α′. On the diagonal there is an extra 1.
+  5. Finally Q^{−1} = (I + P)^{−1}D^{−1} and D ≥ (m − 1)w_min. ∎
+- *Check:* experiments/qinv_check.py, 60 random tame instances with m ∈ {10, 30, 100, 300} and spreads up to
+  C = 3. The max ratio to the bound is 0.163 (off-diagonal) and 0.918 (diagonal); results/qinv_check.txt.
+
+**Plan for Lemma CUM** (an explicit |Σ_{r≤r₀}κ_r(R_{ℓ₀}(Y))/r!| ≤ K′(α, w_min, ℓ₀, r₀) for m ≥ m₁). All
+ingredients are now explicit.
+- (a) *Variances.* For Z_jk := Y_j + Y_k with Y ~ N(0, Q^{−1}), QINV gives
+  Var Z_jk ≤ 2(Q^{−1})_max,diag + 2|(Q^{−1})_off| = O(1/m), and Cov(Z_jk, Z_uv) = O(1/m) if the pairs share a vertex
+  and O(1/m²) if they are disjoint, all with explicit constants.
+- (b) *Coefficients.* Cauchy's estimate on |z| = ½: |c_ℓ(λ)| ≤ 2^ℓ·λ(e^{1/2} − 1)/(1 − λ(e^{1/2} − 1)) ≤ 1.86·λ·2^ℓ.
+- (c) *Second moments of the R_ℓ.*
+  - E R_ℓ = Σ c_ℓE Z^ℓ is 0 for odd ℓ and ≤ m²·|c_ℓ|(ℓ − 1)!!·O(m^{−ℓ/2}) for even ℓ, which is O(1) for ℓ = 4
+    and o(1) for ℓ ≥ 6.
+  - Var R_ℓ splits into overlapping pairs of pairs (≤ m³ terms of size O(m^{−ℓ})·ℓ!-type Wick constants) and
+    disjoint pairs (≤ m⁴ terms, each O(m^{−2}·m^{−(ℓ−1)}) after the mean terms cancel). Both are O(1) for ℓ = 3
+    and smaller for larger ℓ. Everything is explicit through (a) and (b).
+- (d) *Moments to cumulants.* Gaussian hypercontractivity gives ‖R_ℓ‖_q ≤ (q − 1)^{ℓ/2}‖R_ℓ‖₂, which bounds
+  E|R|^k for k ≤ r₀. Then use the moment–cumulant formula |κ_r| ≤ Σ_{partitions}Π E|R|^{|block|} ≤ B_r·max_k(…),
+  with B_r the Bell numbers.
+- The sum over r ≤ r₀ is a fixed finite expression, so K′ is explicit. It is long but contains no new idea;
+  writing it out in full is the remaining part of R2′.
+
+**Ledger for Theorem DENSE.**
+- Proved: SAR, ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, HYP, R3(a, b), SAR-BF, DETR, LIP, QINV.
+- Planned with all ingredients: CUM (R2′).
+- Open: R3 k-fold and adaptive order; R5; R6 (an existence theorem).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5025,3 +5069,6 @@ range for T = 1 is |x| ≤ 3, giving λ′(3) ≈ 0.045 and m ≥ 136.)
 * Iteration 82:
   - Lemma LIP proved, with explicit constants (max-principle plus continuation), and checked over 5394 children.
   - R2′ is reduced to the explicit cumulant bound.
+* Iteration 83:
+  - Lemma QINV proved: explicit O(m^{−2}) off-diagonal entries of Q_w^{−1}, via the Dobrushin coefficient and an alternating series.
+  - Lemma CUM is planned with explicit ingredients.
