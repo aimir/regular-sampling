@@ -865,3 +865,13 @@ def test_b_range_formula_with_quintuple():
     mod = _load_experiment("b_range_m5_check")
     M = mod.random_pairing_mult(8, 5, 5, random.Random(2), tries=2000000)[1]
     assert M.max() == 5 and mod.B_general(M) == mod.B_brute(M)
+
+
+def test_nt_overlap_exact_formula():
+    mod = _load_experiment("nt_overlap_exact")
+    rng = np.random.default_rng(11)
+    M = mod.loopless_multigraph(9, 4, rng)
+    for u in range(9):
+        for v in range(9):
+            if M[u, v]:
+                assert mod.O_brute(M, u, v) == mod.O_formula(M, u, v)

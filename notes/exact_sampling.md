@@ -3722,6 +3722,93 @@ Items 2 and 3 are technical:
 Item 1 is structural. Under-weighted triple-part anchors cost (1 − r)·(E O − min O)/min B, so either
 r → 1 (equal-weight the triple-part class) or Tri must enter the stratum. This is route 1‴; next iteration.
 
+## 71. Route 1‴: Tri-sliced strata for the NT′ overlap. Exact overlap formula and design (iteration 68)
+
+**Why.** After §70, the structural n^{2/3} wall is the NT′ overlap.
+- Triple-part anchors are under-weighted (r < 1), so Lemma UW charges (1 − r)(E O − min O)/min B.
+- O ≈ 4d²·(weighted triangle count) has mean ≈ 4d²·d³ while min O ≈ 0 inside a stratum. This is ≈ 4d/n² per
+  level, ≈ d³/n² in total.
+- Making the triangle statistic a stratum coordinate removes E O − min O at leading order, because L(σ) may
+  depend on it.
+
+**Lemma NT″ (exact overlap, multigraph targets).** For an ordered adjacent pair (u, v) of a loopless
+multigraph M (d-regular at the point level), let O_{uv} be the point-weighted number of ordered (u₂, u₃, v₂, v₃)
+with u₂ ≠ u₃, v₂ ≠ v₃, none in {u, v}, and {u₂, u₃} ∩ {v₂, v₃} ≠ ∅. Then
+  O_{uv} = 4S₁ − 2S₂, with
+  S₁ = Σ_w M_{uw}M_{vw}(d − M_{uv} − M_{uw})(d − M_{uv} − M_{vw}),  S₂ = c_{uv}² − Σ_w M_{uw}²M_{vw}²,
+  where c_{uv} := (M²)_{uv}.
+- *Proof.*
+  - Inclusion–exclusion over the four events u₂ = v₂, u₂ = v₃, u₃ = v₂, u₃ = v₃.
+  - Each single event, say u₂ = v₂ = w, contributes Σ_w M_{uw}M_{vw}·(Σ_{u₃∉{u,v,w}} M_{uu₃})·
+    (Σ_{v₃∉{u,v,w}} M_{vv₃}) = S₁. The constraints u₃ ≠ v₃ etc. are *not* imposed in a single event.
+  - Of the six pairwise intersections, only {u₂ = v₂, u₃ = v₃} and {u₂ = v₃, u₃ = v₂} are consistent with
+    u₂ ≠ u₃ and v₂ ≠ v₃. Each contributes Σ_{w≠w′} M_{uw}M_{vw}M_{uw′}M_{vw′} = S₂.
+  - Triple intersections are inconsistent. So O = 4S₁ − 2S₂. ∎
+- *Check:* experiments/nt_overlap_exact.py, exact on 388 adjacent pairs of 12 random multigraphs; harness test
+  test_nt_overlap_exact_formula. With M ≡ 1 it reduces to Lemma NT's 4c(d − 2)² − 2c(c − 1).
+
+**Decomposition.**
+- Expanding S₁: O_{uv} = 4(d − M_{uv})²c_{uv} − 4(d − M_{uv})Σ_w M_{uw}M_{vw}(M_{uw} + M_{vw})
+  + 6Σ_w M_{uw}²M_{vw}² − 2c_{uv}².
+- With N_T = U_T − Σ_{(u,v)} g(M_{uv})O_{uv}, define the stratum statistic
+  τ := Σ_{(u,v): M_{uv}≥1} g(M_{uv})·(d − M_{uv})²·c_{uv}  (a point-weighted, g-weighted triangle count).
+- Then Σ g·O = 4τ + Res, with Res = −4Σ g(d − M)Σ_w M_{uw}M_{vw}(M_{uw} + M_{vw}) + 6Σ gΣ_w M²M² − 2Σ g c².
+- *Within-stratum variation of Res* (strata now include τ):
+  - The term 2Σ_e g c_e² lies in [0, 2g·max c·Σ c] ⊆ [0, 2g·d·τ/(g(d − m)²)]. So its range is ≤ 2dτ/(d − m)²·
+    (1 + o(1)) ≈ 2d·(6Tri), and with E Tri ≈ d³/6 this is ≈ 2d⁴. Relative to min B ≈ n²d⁴ this is 2/n² per
+    level, d²/(2n²) in total.
+  - In the first term, Σ_w M_{uw}M_{vw}(M_{uw} + M_{vw}) = 2c_{uv} + Σ_w M_{uw}M_{vw}(M_{uw} + M_{vw} − 2). The
+    2c part is 8(d − M)·c, whose M ≡ 1 contribution is a fixed multiple of τ/(d − 1) up to multi-edge
+    corrections. The remainder involves only multi-edges at w: ≤ 4d·m²·Σ_{multi uw}Σ_v M_{vw} ≤ 4m²d²·(j + t + w).
+    That is relative 4m²j/(n²d²) per level, O(m²d²/n²) in total.
+  - The 6ΣM²M² term is ≤ 6m²·Σ c over pairs touching a multi-edge, the same bound.
+  - The two fixed-multiple pieces (4(d − 1)²c and 8(d − 1)c on simple edges) are *not* both functions of τ
+    alone once multi-edges have different g and (d − M) factors. The mismatch is supported on multi-edge
+    pairs: ≤ g_max·4d²·Σ_{(u,v): M≥2} c_{uv}. **This needs care:** the worst case is
+    Σ_{multi} c_{uv} ≤ j·m·d (doubles placed on high-codegree pairs), which costs O(g m d³/n²) in total, again
+    the n^{2/3} wall. *Fix:* the stratum statistic must be the *exact* leading part τ (as defined, with
+    g(M)(d − M)² inside), not the simple triangle count. With τ as defined, the leading 4(d − M)²c term is
+    exactly 4τ. The 8(d − M)c piece is (8/(d − M))·(the same summands): relative to τ's summands it is
+    smaller by 2/(d − M), and its mismatch over multi-edge pairs is ≤ 8g·Σ_{multi}c_{uv}·d ≤ 8g m jd², which
+    is relative O(gmj/(n²d²)) per level and O(g m d²/n²) in total. Fine.
+- *Conclusion (proved part):* with τ as a stratum coordinate, the within-stratum range of the triple-part
+  anchor count is ≤ (profile part 4g·jd²) + 2dτ/(d − m)² + O(g m²jd²). The total cost is
+  O(g m² d²/n²) = o(1) up to d = o(n). **The NT′ overlap wall is removed at the level of within-stratum
+  variation.**
+
+**The price: τ changes along moves (an R1-type mismatch).** The parameters (h, c) may now depend on τ. Write
+the τ-dependence of log h at level ℓ as slope S_τ(ℓ) per unit τ.
+- The accumulated relative weight difference is ≈ Σ_{levels} 4(1 − r)/min B ≈ 2μ·4/(n²d⁴), so
+  S_τ ≈ 2/(n²d²).
+- A move changes τ by Δτ, with |Δτ| ≤ C g d³ in the worst case (4 new and 4 removed pairs, each touching
+  ≤ d·m codegrees, each weighted g d²).
+- *First-order mismatch.* At a target, W(y) carries the factor exp(S_τ·Δτ(anchor)), averaged over anchors.
+  Its variation within a stratum is S_τ·(range over y of the anchor-mean of Δτ).
+  - If that anchor-mean varies by only O(g d⁴/n) (the analogue of R1-c, where the anchor-mean of Δq has
+    relative O(1/n) residual), the cost per step is ≤ 2/(n²d²)·Cgd⁴/n = O(g d²/n³). That is O(g d⁴/n³) in
+    total, with horizon n^{3/4}.
+  - The worst-case bound S_τ·Cgd³ = O(g d/n²) per step would give d³/n² again. *So the analogue of R1-c for
+    τ (Lemma MEAN-τ) is required.*
+- *Second order:* S_τ²·E[Δτ²] ≤ (4/(n⁴d⁴))·C²g²d⁶ = O(g²d²/n⁴) per step. Negligible.
+
+**Remaining lemmas for route 1‴** (to be written line by line):
+1. *MEAN-τ.* Within a (j, q, τ, t, w, z)-stratum, the anchor-mean of Δτ over each anchor class varies by
+   O(g d⁴/n). Expected proof: Δτ is a sum of codegree changes at the 8 touched pairs. The anchor-sum of the
+   target-side codegrees is Σ_e c_e·(2-path weights), i.e. τ-like plus Σ c² terms of relative size d/(d²/n)…
+   *to be checked*. The source-side codegrees of the removed pairs (u₂v₂ etc., non-edges in y) sum to
+   Σ_{x}(d² − σ_x)-type profile terms, i.e. stratum functions.
+2. *BR with τ-tilt:* the same as R1's construction, with the slope S_τ added. Both slopes are small (q: ln n/n;
+   τ: 1/(n²d²)) and enter additively at first order.
+3. *Visit bound:* τ does not affect the Λ-level structure, so COMB′ is unchanged.
+
+**Status.**
+- Lemma NT″ is proved (exact, checked).
+- The within-stratum part of the overlap wall is removed (proved, modulo the clean statement of the
+  multi-edge corrections above).
+- The route-1‴ mismatch needs Lemma MEAN-τ, which is open.
+- The other n^{2/3} terms (triple loops in INIT; R1 third order) are untouched.
+- Nothing new is claimed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4104,3 +4191,7 @@ r → 1 (equal-weight the triple-part class) or Tri must enter the stratum. This
   - The NT′ overlap bound was tightened (no m²).
   - The next structural step is route 1‴: Tri-sliced equal weights.
 * Iteration 67: Lemma CORR-spec (proved; spectral bounds checked) and Lemma QV (written, to verify). NC*'s d³/n² term drops to O(d⁴ln n/n³). The binding terms are now the NT′ overlap, triple loops and R1's third order (all n^{2/3}).
+* Iteration 68:
+  - Route 1‴ design (§71). Lemma NT″, the exact multigraph overlap formula, is proved and checked (388 pairs).
+  - With τ as a stratum coordinate, the overlap's within-stratum cost is O(g m²d²/n²).
+  - Open: Lemma MEAN-τ, plus the triple-loop and R1-third-order terms. 61 tests.
