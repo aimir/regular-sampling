@@ -459,9 +459,11 @@ Classify a node with residual degrees y on m residual vertices, writing D := λ(
 2. **FALLBACK** if some r_j ∉ [ε/2, 2K] (severe), or ≥ δm vertices have |y_j − D| > η₀D (Z2):
    - U := N(y) by BASE counting, if the trigger is Z2 or D ≥ C_*√m;
    - otherwise U := 1/c_y, running FB (III.3) once (Lemma HANDOFF).
-3. **HAND-OFF** if D ≤ 2Bm^σ (the first level reaching this), and not FALLBACK: U := 1/c_y, running FB′ once.
+3. **HAND-OFF** if D ≤ 2B′m^σ (the first level reaching this), and not FALLBACK: U := 1/c_y, running FB′ once. Here
+   B′ := max(B, c₀^{−1/2}).
 4. **OUT-OF-BAND** if some r_j ∉ [ε, K]: expose the vertex of largest score max(ε/r, r/K). U is
-   - *implicit* (U := Σ_cU(c)) if some child is a FALLBACK node;
+   - *implicit* (U := Σ_cU(c)) if some child *can* be a FALLBACK node, i.e. some ratio is within 2/D of the severe boundary,
+     or ≥ δm − 1 vertices are within 2 of the Z2 threshold. This is a computable superset condition;
    - otherwise U := Γ·F_p(y)·K_m.
 5. **TAME** otherwise: expose the lowest-indexed residual vertex; U := Γ·F_p(y)·K_m.
 
@@ -480,7 +482,7 @@ step constructions.
 **(i) Formula validity.** Every non-BASE node that is not FALLBACK has ratios in [ε/2, 2K] and < δm outliers at η₀D.
 Its children have ratios in [ε/2 − 2/D, 2K + 2/D] ⊂ [ε/4, 4K], and their outliers at 2η₀D form a subset of the parent's at η₀D.
 So by TAME-λ the parent and *all* its children (including FALLBACK and HAND-OFF children) are C-tame, and II.1 applies to
-them. (Above the hand-off level D ≥ 2Bm^σ, which gives II.1's density condition.)
+them. (Above the hand-off level D ≥ 2B′m^σ ≥ 2Bm^σ, which gives II.1's density condition.)
 
 **(ii) Superadditivity at an explicit node v.** Each child c satisfies U(c) ≤ Γ(1 + c_pm^{−p})K_{m−1}·N(c)·(1 + ξ_c), where:
 - TAME/OUT-OF-BAND children: U = ΓF_pK ≤ Γ(1 + c_pm^{−p})K·N (IM1), with ξ_c = 0;
@@ -490,7 +492,8 @@ them. (Above the hand-off level D ≥ 2Bm^σ, which gives II.1's density conditi
 - implicit children: U(c) = Σ (descendant U's); by induction ξ_c ≤ E_unif[excess − 1 | c], which is ≤ e^{−c₀D²/4}
   because fallback descendants within the O(1) implicit horizon are QUEUE-rare (IV.5).
 So Σ_cU(c) ≤ ΓK_{m−1}(1 + c_pm^{−p})(1 + e^{−c₀D²/4})N(y) ≤ ΓK_{m−1}(1 + c_pm^{−p})²(1 + e^{−m^{1/4}})F_p(y) ≤ U(v)/(1 + m^{−2}),
-using N(y) ≤ (1 + c_pm^{−p})F_p(y) and c₀D² ≥ m^{1/4} (since D ≥ 2Bm^{1/8}).
+using N(y) ≤ (1 + c_pm^{−p})F_p(y) and c₀D²/4 ≥ m^{1/4}. The latter holds because D ≥ 2B′m^{1/8} above the hand-off, and
+B′ ≥ c₀^{−1/2}.
 
 **(iii) Step constructions.**
 - SAR-BF needs ρ ≤ 1 − m^{−2}/2 (by (ii)) and w(S) ≤ B̃ for all S, with
