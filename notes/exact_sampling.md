@@ -3478,3 +3478,4 @@ arithmetic of the assembled bounds is consistent.
   - Started notes/pc_c_full.md, a self-contained PC-c write-up.
   - Part I (pairings, strata, completed switchings, algorithm REG″, Theorem I on exactness with full proof)
     is done. Parts II–IV (efficiency) are to be transcribed.
+  - Part II of pc_c_full.md (closed-form counts with proofs, parameters, Lemma II on validity) is written.

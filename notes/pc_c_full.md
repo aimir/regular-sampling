@@ -1,6 +1,6 @@
 # Theorem PC-c: self-contained write-up (in progress)
 
-Status: Part I (setup, algorithm, exactness) is complete. Parts II–IV (efficiency) are to be transcribed from
+Status: Part I (setup, algorithm, exactness) and Part II (counts, parameters, validity) are complete. Parts II–IV (efficiency) are to be transcribed from
 exact_sampling.md §18–§59, with every step written out. PC-c is **not yet claimed**; see §59 of
 exact_sampling.md for the caveats.
 
@@ -106,12 +106,92 @@ attempt is |Ω₀|·h(Ω₀).
 
 ---
 
-## Parts II–IV (to be written out)
+## Part II. Counts and parameters
 
-- **II. Parameters:** the closed-form counts (F-loop, F-main, F-jump, F-multi, B-loop, B-range″, N-LJ, NT,
-  NT′); explicit UB and B_lo; the rates from Lemma BR (main/jump) and the caps (multi-part, loop-jump,
-  RP); (★) for s ≤ nd/24.
-- **III. Running time per attempt:** Lemmas SV′ and LP (ii); the cost per step (anchor enumeration, at most
-  n²d⁴).
-- **IV. Success probability:** Lemmas INIT′, COMB′ and UW, with the loss terms (B-range″, NC*, NT′, RP, TRI,
-  CODEG, f side, phase L) and the explicit-constant evaluation (§59).
+Notation: M is the multiplicity matrix (non-loop), σ_v := Σ_x M_{xv}², N := M∘M, and ℓ_v is the number of loop
+pairs at v. For phase M write k_v, t_v, w_v for the numbers of doubles, triples and quadruples at v, so
+σ_v = d + 2k_v + 6t_v + 12w_v when ℓ ≡ 0.
+
+### II.1 Forward counts (proofs: inclusion–exclusion over shared vertices)
+
+**(F-multi)** Fix a multi-edge uv of multiplicity μ_{uv} ≥ 2 and one of the 2μ_{uv}(μ_{uv} − 1) ordered,
+oriented choices of two of its pairs. Then the number of ordered pairs of oriented pairs (P, Q) avoiding u
+and v, with six distinct vertices, is
+C(u, v) = A² − Σ_{x∉{u,v}} a_x² + Σ_{x<y; x,y∉{u,v}} (2M_{xy})²,
+with A := 2(nd/2 − (2d − M_{uv})) and a_x := 2(d − M_{xu} − M_{xv}).
+- *Proof.* There are A oriented pairs avoiding u and v, and a_x of them meet x. Ordered pairs (P, Q) sharing
+  a vertex number Σ_x a_x² minus the pairs sharing both endpoints, which are counted twice; on {x, y} there
+  are (2M_{xy})² of the latter. ∎
+- *Checks:* experiments/f_free_check.py (μ = 2), f_triple_check.py (μ = 3), f_multi_check.py (μ = 4).
+
+**(F-main, F-jump)** These are the same as (F-multi), with P and Q restricted to classes:
+- (single, single): A_s := 2(nd/2 − 2j − 3t − 4w − s_u − s_v) replaces A, with
+  a_x := 2(s_x − S_{xu} − S_{xv}), where s_x is the single degree and S the single-edge indicator. The
+  share-both term is 2A_s. (§32; f_main_check.py.)
+- (double-half, single), ordered both ways: 2[D_s A_s − Σ_x a^D_x a^S_x] with D_s = 4(j − k_u − k_v + 1) and
+  a^D_x = 4(k_x − Dbl_{xu} − Dbl_{xv}). (§34; f_jump_check.py.)
+
+**(F-loop)** For phase L the count is f = Σ_v 2ℓ_v·[A_L² − Σ_{x≠v} a_x² + Σ_{x<y; x,y≠v} (2M_{xy})²], with
+A_L = 2(N₁ − (d − 2ℓ_v)), N₁ = nd/2 − L, and a_x = 2(d − 2ℓ_x − M_{xv}). (§37; f_loop_check.py.)
+
+**Freeness (used in IV).** Each forward count equals a function of the stratum's statistics plus local terms
+at the chosen multi-edge or loop, of size O(d²) per unit. That is a relative variation O(1/(n²d)) within a
+stratum: see §27, §32, §34 and §52, with K replaced by d/2 (§58.1 (3)).
+
+### II.2 Inverse counts
+
+**(B-range″, exact)** For a phase-M target y (no loops, M ≤ 4), with F := Σ_v (d² − σ_v), the number of
+completed anchors (all types) is
+B(y) = F² − 9Σ_x (d² − σ_x)² + 2Σ_{u,v} M_{uv}(d − M_{uv})[4M_{uv}(d − M_{uv}) + 2(M²)_{uv}]
+     + Σ_{u≠w} (M²)_{uw}[4M_{uw}(d − M_{uw}) + 2(M²)_{uw}]
+     − 2[Σ_v (σ_v² − Σ_u M_{uv}⁴) + Σ_{u≠w} M_{uw}((NM)_{uw} + (MN)_{uw})].
+- *Proof.* Weighted inclusion–exclusion over the vertices of P₁ = (u, v, w):
+  - the weighted 2-paths through x number 3(d² − σ_x);
+  - pairs of P₁'s vertices are shared with weight 4M_{xy}(d − M_{xy}) + 2(M²)_{xy};
+  - the triple overlap has weight 2(M_{uv}M_{vw} + M_{uv}M_{uw} + M_{uw}M_{vw}).
+
+  Sum over P₁ with weights M_{uv}M_{vw}. ∎ (§51; b_range_general.py.)
+- *Variation.* Within a stratum (j, t, w), max B − min B ≤ 10m·nd³ + 4m²nd² + 9·nd², where the last term
+  bounds the q′ variation. *Proof:* §51 for the G-part, and §57 (a) for q′.
+
+**(B-loop, exact)** For a phase-L target, B_L = 2N₁F_L − [t₁ − 2(t₂ + t₃)], with the terms of §38. Its
+variation within a stratum (L, D₂) is relative O(1/(nd)), plus an O(1/d) dependence on j within the cap
+(§57 (b)). (b_loop_check.py.)
+
+**Sub-counts used for the under-weighted and mismatched classes (exact formulas).**
+- *Loop-jump anchors:* N_LJ = Σ_{x,v} M_{xv}(s_x − M_{xv})(s_v − M_{xv}) − tr M³ (§53; nlj_check.py).
+- *Triple-source anchors, simple part:* N_T = Σ_{ordered edges} [((d−1)(d−2))² − 4c(d−2)² + 2c(c − 1)]
+  (§45; nt_check.py). The multigraph bounds (NT′) are in §54 and §58.1 (1).
+- *C-anchors:* N_C = B(M) − B_s(G_s), with B_s the non-regular formula of §33 (nc_check.py).
+- *RP anchors:* the anchors with M_{u₂v₂} = 2 in the target (§59).
+
+### II.3 Parameters
+
+- *UB_τ(σ):* the closed form of II.1, maximised over the stratum. This is computable: the local terms are
+  bounded explicitly, so UB_τ(σ) := (profile value) + (explicit local bound).
+- *ℓ_σ(h), the lower bound on min W:* c_σ·B_lo(σ) for the equal-weight part, plus r·(explicit lower bounds)
+  for the under-weighted classes. Here B_lo(σ) := Φ(σ at worst q′) − (variation bound). (For the C-anchors,
+  the mismatched weights enter with their sign; see IV.)
+- *Phase-M rates.*
+  - Main and jump: by Lemma BR on each (t, w)-slice. Virtual sizes σ_s and κ_s := R_s/(1 + κ_{s+1}) turn the
+    per-state balance m + c_sB_lo(s) = c_{s−1}UB_m(s) + c_{s−2}UB_J(s) into the level model. Its nonnegative
+    solution comes from the cut recurrence (§36), which is valid when (★) holds: σ_s/σ_{s−1} ≥ κ_{s−2} for
+    all s ≤ H. That is verified with explicit constants for H = nd/24 (§56).
+  - Multi-part and RP types: rates capped so that their anchor weights are ≤ the target's c (r ≤ 1). The
+    leftover rate is a restart. Only an O(1) fraction of this rate is ever unused, and that loss is counted
+    in IV via the under-weighting lemmas.
+- *Phase-L rates.* Main rate c_{L−1}UB_m/h_L, and loop-jump rate capped at c_{L−2}UB_J/h_L (§48).
+- *Computation.* All parameters are computed top-down in Λ (or in L) with one pass of the monotone iteration
+  per slice. There are O(H³) strata, each costing poly(n) arithmetic, so the total is poly(n).
+
+**Lemma II (validity).** The parameters of II.3 satisfy (V1) and (V2) of Part I.
+- *Proof.* (V1) holds by construction: h(σ) := m(σ) + ℓ_σ(h).
+- (V2): ℓ_σ(h) ≤ min_y W(y), because every anchor class enters ℓ_σ either with exactly its weight times a
+  lower bound on its count (equal-weight and under-weighted classes), or, for the over-weighted C-anchors,
+  with weight c (≤ the actual weight) times a lower bound on its count. Nonnegativity of the rates is Lemma
+  BR under (★). ∎
+
+## Parts III–IV (to be written out)
+
+- **III. Running time per attempt:** Lemmas SV′ and LP (ii); the cost per step (anchor enumeration, at most n²d⁴).
+- **IV. Success probability:** Lemmas INIT′, COMB′ and UW, with the loss terms (B-range″, NC*, NT′, RP, TRI, CODEG, f side, phase L) and the explicit-constant evaluation (§59).
