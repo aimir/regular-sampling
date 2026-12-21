@@ -2210,6 +2210,42 @@ C(v) = A² − Σ_{x≠v} a_x² + Σ_{x<y; x,y≠v} (2M_{xy})², with A = 2(N₁
 - D-types (removed pairs that are double-halves or loop pairs) and their equal weights via Lemma BR;
 - the analogous drift lemma (ΔL ≤ −1 + coincidences).
 
+## 38. Lemma B-loop: the loop-phase inverse count is free (iteration 38, continued)
+
+**Setting.**
+- The inverse of a completed loop switching at a target y consists of:
+  - a weighted non-loop 2-path (x, v, z), x ≠ z, with weight M_{xv}M_{vz} (the two pairs at v that become
+    the loop);
+  - an oriented non-loop pair (a, b) (it becomes x–a and z–b in the source);
+  - five distinct vertices.
+- Notation: s_u = d − 2ℓ_u, F = Σ_v [s_v² − Σ_y M_{vy}²], and N₁ = nd/2 − L_tot.
+
+**Lemma B-loop (exact).** B_L = 2N₁F − [t₁ − 2(t₂ + t₃)], where
+- t₁ = 2Σ_u s_u W_u, with W_u = s_u² − Σ_y M_{uy}² + 2Σ_y M_{uy}(s_y − M_{uy}) (weighted 2-paths through u);
+- t₂ = 2Σ_{x,v} M_{xv}²(s_v − M_{xv});
+- t₃ = tr(M³).
+- *Proof.* For each P = (x, v, z), the oriented pairs meeting P number Σ_{u∈P} 2s_u − 2(M_{xv} + M_{vz} + M_{xz})
+  (inclusion–exclusion; a pair cannot meet three vertices). Weighted summation over P:
+  Σ_P w(P)·[u ∈ P] = W_u, Σ_P w(P)M_{xv} = Σ_{x,v} M_{xv}²(s_v − M_{xv}), and Σ_P w(P)M_{xz} = tr(M³). ∎
+- *Check.* experiments/b_loop_check.py, results/b_loop_check.txt: formula = brute force on 12 targets with
+  loops (test_lemma_B_loop_inverse_count).
+
+**Freeness.**
+- F and N₁ are functions of the loop profile and of Σ M² (that is, of j and t).
+- t₁ involves Σ_u s_u Σ_y M_{uy}ℓ_y (neighbour-loop correlation, ≤ 2d²K_ℓ·L_tot) and Σ_u s_u Σ_y M_{uy}²
+  (≤ 3d²·n, but equal to d·Σ M² up to loop corrections).
+- t₃ = tr(M³) ≤ 2nd² is the only persistent statistic (triangles). It enters at relative weight
+  ≤ 4nd²/(2N₁F) ≈ 4/(nd).
+- So B_L varies within a stratum (L_tot, Σℓ², j, t) by relative O(1/(nd) + K_ℓ/(n²)). Over the ≈ d/2 + O(1)
+  loop steps the cumulative loss is O(1/n + dK_ℓ/n²).
+
+**Loop phase status.** Both the f and b counts are free (Lemmas F-loop and B-loop). Still to do:
+- D-types for the loop switching (removed pairs that are double-halves or further loop pairs) and equal
+  weights via Lemma BR;
+- the drift lemma, which is easy: ΔL ≤ −1 + coincidences, and coincidences create doubles, not loops,
+  unless v(p₄) = v(p₆), which is excluded;
+- the double-loop phase (phase 0 of PC-b) in completed form.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2435,3 +2471,6 @@ C(v) = A² − Σ_{x≠v} a_x² + Σ_{x<y; x,y≠v} (2M_{xy})², with A = 2(N₁
 * Iteration 38:
   - Lemma F-loop (completed loop-switching forward count) proved and checked.
   - It is free given the loop profile; j and t enter only at relative O(1/n²).
+* Iteration 38 (continued):
+  - Lemma B-loop (completed loop-switching inverse count) proved and checked.
+  - The only persistent statistic is tr M³, at relative O(1/(nd)). The loop phase's f and b sides are free.

@@ -777,3 +777,14 @@ def test_lemma_F_loop_forward_count():
     rng = random.Random(3)
     mate, M, l = mod.random_pairing_loops(8, 3, rng)
     assert mod.f_loop_enum(mate, 8, 3) == mod.f_loop_formula(M, l, 8, 3)
+
+
+def test_lemma_B_loop_inverse_count():
+    """Lemma B-loop (notes/exact_sampling.md §38): loop-phase inverse anchor count."""
+    import random
+
+    mod = _load_experiment("b_loop_check")
+    fl = _load_experiment("f_loop_check")
+    rng = random.Random(7)
+    mate, M, l = fl.random_pairing_loops(9, 4, rng)
+    assert mod.B_loop_formula(M, l, 9, 4) == mod.B_loop_brute(M, l, 9, 4)

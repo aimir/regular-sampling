@@ -1,0 +1,4 @@
+n=8 d=3: B_loop formula == brute force (3 targets with loops)
+n=10 d=3: B_loop formula == brute force (3 targets with loops)
+n=9 d=4: B_loop formula == brute force (3 targets with loops)
+n=12 d=5: B_loop formula == brute force (3 targets with loops)
