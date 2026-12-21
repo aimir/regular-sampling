@@ -2571,6 +2571,41 @@ acceptance costs O(1). The standard first-moment computation gives this; it is t
 5. Assembly: a single algorithm statement and a proof that combines Lemmas WA-iter, BR, UW and SV with the
    count lemmas and the loss bounds into an expected polynomial running time.
 
+## 47. Lemma INIT: the initial set has probability 1 − o(1) for d ≤ n^{3/5−δ} (iteration 46, continued)
+
+**Setting.** The configuration model with M = nd points; P is the uniform law over pairings. The first-moment
+bound uses the fact that a fixed set of k disjoint point-pairs appears with probability
+1/((M−1)(M−3)⋯(M−2k+1)) ≤ (M − 2k)^{−k}.
+
+**Lemma INIT.** For d ≤ n^{3/5−δ} and n large:
+1. E[#loops of multiplicity ≥ 3] ≤ n·C(d, 6)·15/(M − 6)³ ≤ (1 + o(1))·d³/(48n²) = o(1).
+2. E[#vertex pairs with multiplicity ≥ 5] ≤ C(n, 2)·C(d, 5)²·5!/(M − 10)⁵ ≤ (1 + o(1))·d⁵/(240n³) = o(1).
+3. With λ := (d − 1)²/n (an upper bound on the mean number of doubles at a vertex), K := ⌈e²λ + 2 log n⌉ and
+   any vertex v, P(v lies in ≥ K doubles) ≤ C(d, 2)^K·C(n, 1)^K·2^K/(K!·(M − 4K)^{2K})·(…) ≤ (eλ'/K)^K with
+   λ' = λ(1 + o(1)). Hence E[#vertices with k_v ≥ K] ≤ n·e^{−K} = o(1).
+4. The numbers of doubles, triples, quadruples and loops are concentrated, with standard deviations
+   O(√mean), by second-moment bounds. So the caps Λ ≤ H := μ + C√(μ log n) and the analogous caps for t, w
+   and L_tot hold with probability 1 − o(1).
+
+*Proof.*
+- (1) A triple loop at v uses 6 of v's d points, matched into 3 pairs in 15 ways. Each configuration has
+  probability ≤ (M − 6)^{−3}. Multiply by n and simplify:
+  n·d⁶/720·15/(nd)³ = d³/(48n²).
+- (2) A 5-fold edge between u and w chooses 5 points at each and matches them in 5! ways. The probability
+  is ≤ (M − 10)^{−5}, so the count is ≤ (n²/2)·(d⁵/120)²·120/(nd)⁵ = d⁵/(240n³).
+- (3) Being in ≥ K doubles requires K disjoint double edges at v. Choose 2K points of v and K partners; each
+  configuration has probability ≤ (M − 4K)^{−2K}. Bounding the number of choices by (d²n/2)^K·2^K/K! gives
+  ≤ (e·d²n/(M²)·(1 + o(1))/K)^K ≤ (eλ'/K)^K ≤ e^{−K}, since K ≥ e²λ'.
+- (4) Standard: for d = o(n^{2/3}) the counts of doubles and triples have variances of order their means,
+  by the second-moment computation for disjoint pairs of structures. Chebyshev, or Janson's inequality,
+  then gives the caps. ∎
+
+(This is standard configuration-model bookkeeping, recorded here so the assembly can cite it. Item (4) is
+stated at the precision needed, but its second-moment details are not written out.)
+
+**Consequence.** Restricting the initial pairing to the initial set costs a factor 1 − o(1) in success
+probability. Item 3 of §46 is done, except for the details of (4).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2840,3 +2875,6 @@ acceptance costs O(1). The standard first-moment computation gives this; it is t
     M by under-weighted moves.
   - Phase structure: L then M. The initial set excludes triple loops and 5-fold edges.
   - Route 1″ target: d ≤ n^{3/5−δ}. Remaining items 1–5.
+* Iteration 46 (continued):
+  - Lemma INIT: first-moment bounds for triple loops, 5-fold edges and per-vertex double caps.
+    Concentration (4) is stated as standard.
