@@ -837,3 +837,14 @@ def test_lemma_B_range_general_multiplicity():
     for p in range(32):
         M[p // 4, mate[p] // 4] += 1
     assert mod.B_general(M) == bm.B_brute(M)
+
+
+def test_lemma_NLJ_loop_jump_anchor_count():
+    """Lemma N-LJ (notes/exact_sampling.md §53): loop-jump anchor count formula."""
+    import random
+
+    mod = _load_experiment("nlj_check")
+    fl = _load_experiment("f_loop_check")
+    rng = random.Random(10)
+    mate, M, l = fl.random_pairing_loops(9, 4, rng)
+    assert mod.nlj_formula(M, l, 4) == mod.nlj_brute(M)

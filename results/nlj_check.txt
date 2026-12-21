@@ -1,0 +1,1 @@
+N_LJ formula == brute force on 12 targets with loops

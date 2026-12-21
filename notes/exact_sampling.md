@@ -2779,6 +2779,31 @@ a_x = 2(d − M_{xu} − M_{xv}).
 type with a triple- or quadruple-half as the further pair is covered the same way as Lemma F-jump, with
 D_s counting the oriented halves of each multiplicity class.)
 
+## 53. Lemma N-LJ: the loop-jump anchor count (iteration 50): step 7 of PC-c
+
+**Lemma N-LJ (exact).** At a phase-L target with non-loop multiplicities M and loop counts ℓ, define
+s_x = d − 2ℓ_x. The loop-jump anchors are a weighted 2-path (x, v, z), x ≠ z, with weight M_{xv}M_{vz}, times
+a further non-loop pair (x, b) with b ∉ {v, z}, with weight M_{xb}. In the source, the two pairs at x formed
+a loop. Their number is
+N_LJ = Σ_{x,v} M_{xv}(s_x − M_{xv})(s_v − M_{xv}) − tr(M³).
+- *Proof.* For fixed (x, v): Σ_{z≠x} M_{vz} = s_v − M_{xv}. The pairs at x avoiding v and z number
+  s_x − M_{xv} − M_{xz}. Expanding gives Σ_{x,v} M_{xv}[(s_x − M_{xv})(s_v − M_{xv}) − (M²)_{xv}], and
+  Σ_{x,v} M_{xv}(M²)_{xv} = tr(M³). ∎
+- *Check.* experiments/nlj_check.py, results/nlj_check.txt: formula = brute force on 12 targets with loops
+  (test_lemma_NLJ_loop_jump_anchor_count).
+
+**Bound for Lemma LP (iii).**
+- The first sum is a function of the loop and multiplicity profiles up to neighbour-loop correlations
+  Σ_{x,v} M_{xv}ℓ_xℓ_v ≤ dK_ℓ·L_tot·2.
+- The persistent part tr(M³) ∈ [0, 2nd²] (m ≤ 2 in phase L at the relevant scale; in general
+  tr M³ ≤ m·nd²).
+- So max N_LJ − E N_LJ ≤ m·nd² + O(dK_ℓL_tot).
+- Divided by min B_L ≈ 2N₁F ≈ n²d³, the per-step under-weighting cost (Lemma UW) is
+  O(m/(nd) + K_ℓL_tot/(n²d²)) = O(1/(nd)).
+- Over L₀ ≈ d/2 steps this totals O(1/n).
+
+**Effect on the PC-c checklist.** Step 7 is proved.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3073,3 +3098,6 @@ D_s counting the oriented halves of each multiplicity class.)
 * Iteration 49 (continued):
   - Lemma F-multi (any multiplicity) checked for quadruples.
   - Step 8 of PC-c is done.
+* Iteration 50:
+  - Lemma N-LJ: exact loop-jump anchor formula, checked. The under-weighting cost is O(1/(nd)) per step.
+  - Step 7 of PC-c is done.

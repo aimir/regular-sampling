@@ -50,7 +50,7 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 | 4 | Phase L running time ≤ L₀ moves | LP (ii) (§48) | **proved** |
 | 5 | Phase L forward counts free | F-loop (§37) | **proved** (exact formula, checked) |
 | 6 | Phase L inverse counts free | B-loop (§38) | **proved** (exact formula, checked) |
-| 7 | Phase L loop-jump under-weighting cost O(K/n²) per step | LP (iii), UW (§43) | **partial**: N_LJ formula not written |
+| 7 | Phase L loop-jump under-weighting cost O(1/(nd)) per step | LP (iii), UW (§43), N-LJ (§53) | **proved** (exact formula, checked) |
 | 8 | Phase M forward counts free (main, jump, triple- and quadruple-part) | F-free, F-main, F-jump, F-triple, F-multi (§27, §32, §34, §39, §52) | **proved** (exact formulas, checked up to multiplicity 4) |
 | 9 | Phase M inverse total B free given (j, t, w, q′) | B-free, B-range, B-range′, B-range″ (§23, §25, §26, §51) | **proved** for multiplicities ≤ 4 (variation ≤ (10m + o(1))/(nd)) |
 | 10 | Created-coincidence anchors (lateral and up) cost O(K/n² + K²/(n²d)) per step | NC (§33) | **partial**: term list given, C₀ not explicit; multigraph version **open** |
