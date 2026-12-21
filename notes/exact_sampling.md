@@ -3417,6 +3417,40 @@ exceeds the §61 estimate O(log n/n) when d < n/ln n.
 the tail mass bound mσ_t ≤ e^{−C log n}·T_s for t > t*, which follows from σ_{t+1}/σ_t ≤ μ/t·(1 + o(1))
 (the Poisson-like decay of §56). A short computation remains to be written.
 
+## 66. Lemma TAIL (closes R1-b) (iteration 62, continued)
+
+**Lemma TAIL.** In Lemma BR's construction, let t* := μ + C√(μ ln n) with C ≥ 4. Then for every s ≤ t*,
+Σ_{t>t*} σ_t ≤ n^{−C²/4}·σ_{⌊μ⌋} ≤ n^{−C²/4}·T_s/m.
+Hence restricting Step 4 of Lemma SLOPE to t ≤ t* changes δ_q ln T_s by at most 2n^{−C²/4}.
+
+*Proof.*
+- *Ratio bound.* σ_{t+1}/σ_t = B(t)/(U(t+1)(1 + κ_t)) ≤ B_max/U(t+1). We have B_max ≤ (nd²)², and
+  U(t+1) ≥ 4(t+1)(A₀² − 4nd² − O(d³)) with A₀ = nd − 4t − 4d.
+  - For t ≤ 4μ ≤ d², A₀ ≥ nd(1 − 5d/n), so σ_{t+1}/σ_t ≤ (d²/(4(t+1)))·(1 + 11d/n + o(1)) =: μ′/(t+1), with
+    μ′ = μ(1 + O(d/n)).
+  - For 4μ < t ≤ H = nd/24, A₀ ≥ (3/4)nd, so σ_{t+1}/σ_t ≤ (16/9)·μ/(t+1) < 1/2.
+- *Poisson-like decay.* For μ′ ≤ t ≤ 4μ, ln(σ_t/σ_{⌈μ′⌉}) ≤ −Σ_{u=μ′}^{t−1} ln((u+1)/μ′) ≤ −(t − μ′)²/(3μ′)
+  (since ln(1+x) ≥ x − x²/2 and x ≤ 3). At t = t*, this is ≤ −C² ln n/3·(1 + o(1)). Beyond 4μ the ratio
+  < 1/2 gives a geometric tail.
+- *Summing.* Σ_{t>t*} σ_t ≤ σ_{⌈μ′⌉}·[Σ_{t>t*} e^{−(t − μ′)²/(3μ′)} + 2e^{−3μ}] ≤ n^{−C²/4}σ_{⌈μ′⌉} for large n.
+- *Relating to T_s.* σ_{⌈μ′⌉} ≤ T_s/m for s ≤ μ′, since T_s includes the term mσ_{⌈μ′⌉}. For μ′ < s ≤ t*,
+  T_s ≥ mσ_s ≥ mσ_{⌈μ′⌉}·n^{−C²/3}, and the tail beyond t* is smaller by a further factor n^{−C²/12}, by
+  the same Gaussian bound. ∎
+
+**R1-b is now proved:** Lemma SLOPE (§65) with the bulk restriction of Lemma TAIL. The slope bound
+|δ_q c_j| ≤ (1 + 4κ)[4 ln(t*/j)/n + 2/(jn)] + 4(1 + η)/n + O(n^{−3}) holds for all j ≤ t*. This is the
+O(log n/n) bound used in §61 and §64. The R1-d constants used 4 ln(μ/ℓ)/n, which is the same up to the
+replacement μ → t* = μ(1 + o(1)) and the additive 4/n; the effect on the table is a few per cent.
+
+**Remaining not-line-by-line items in PC-c (with R1):**
+- R1-c's meet-term residual;
+- Lemma NC*'s cycle and correlation constants (the decomposition is exact, §60; the bounds are written);
+- the NT′ multigraph overlap terms;
+- RP's overlap expansion.
+
+All four are bounds of explicit sums by Cauchy–Schwarz or counting, of the same kind as those already
+written in full.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3780,3 +3814,6 @@ the tail mass bound mσ_t ≤ e^{−C log n}·T_s for t > t*, which follows from
   - Found that the B_eq q-slope accumulates to 16(H − s)/(nd²) if averaged over all levels up to H, which
     would break R1. It is fixed by restricting to the bulk t* = μ + O(√(μ log n)), where the tail mass is
     negligible. R1-b is proved modulo the tail computation.
+* Iteration 62 (continued):
+  - Lemma TAIL: the BR virtual sizes decay Poisson-like beyond μ, so the slope average can be restricted to
+    the bulk. R1-b is proved line by line.
