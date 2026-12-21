@@ -1835,6 +1835,59 @@ f-rejection to UB_τ.
   f-split, to absorb).
 - There are no first-order *intrinsic* terms (Lemmas B-range′ and EW-flow′).
 
+## 30. Per-type rates: why construction types fail, and what outcome types need (iteration 33)
+
+**Problem (from §29).** Equal anchor weights need different rates for main, jump, lateral and up moves.
+With outcome-defined types, the per-type forward counts f_τ(x) are not free.
+
+**Attempt: construction types.** Define a type by which coincidences are *forced* in the construction:
+a set C′ of new edges chosen to coincide with existing edges (e.g. pick u₂ via a pair at u₁), and a set D′
+of removed pairs chosen to be halves of doubles. Construction counts are products of degrees and
+multiplicities, so they are free (computable exactly per state, with no f-rejection slack).
+
+**Lemma CT (the obstruction).**
+- *Setup.* An anchor whose source has actual coincidence set C and double-half set D is produced by every
+  construction (C′, D′) with C′ ⊆ C and D′ ⊆ D, from the same source level s. It lands at level
+  ℓ = s − 1 − |D| + |C|.
+- *Claim.* Equal weights require Σ_{C′⊆C, D′⊆D} w_{C′,D′}(s) = c_{s−1−|D|+|C|} for every pattern. By Möbius
+  inversion on the Boolean lattice the unique solution is
+  w_{C′,D′}(s) = Σ_{C″⊆C′, D″⊆D′} (−1)^{|C′∖C″|+|D′∖D″|} c_{s−1−|D″|+|C″|}.
+- *Examples.* w_{{e},∅}(s) = c_s − c_{s−1}, and w_{∅,{p}}(s) = c_{s−2} − c_{s−1}.
+- *Why this fails.* In the bulk, c_ℓ ≈ γ_ℓ/|S_{ℓ+1}| with γ roughly constant and |S_ℓ| ∝ μ^ℓ/ℓ!, so
+  c_{ℓ+1}/c_ℓ ≈ (ℓ+1)/μ.
+  - For s < μ, w_{{e},∅}(s) = c_{s−1}(s/μ − 1) < 0.
+  - For s > μ + 1, w_{∅,{p}}(s) < 0.
+
+  Rates cannot be negative, so construction types cannot realise equal weights. ∎ (The inversion is
+  exact, so this is a proved obstruction for this sub-design, not a heuristic.)
+
+**Outcome types: what is needed.** Use outcome types (lateral = exactly one coincidence with a single edge,
+and so on), with f-rejection to UB_τ per source stratum.
+- *Lateral count.* By inclusion–exclusion over the four new edges,
+  f_lat(x) = E₁ − 2E₂ + 3E₃ − 4E₄, where E_k = Σ_moves C(#coincidences, k).
+  - *E₁* is free up to relative O(1/(nd)). Per double it is ≈ 4d²·A, plus terms in (M²)_{u₁v₁} and
+    (M³)_{u₁v₁}, which are bounded by 2d and 2d², hence relatively O(1/(nd)).
+  - *E₂* contains, per double u₁v₁, the count e(N(u₁), N(v₁)) (4-cycles through the double) times about A.
+    So E₂ ≈ Σ_{doubles} e(N(u₁), N(v₁))·A·O(1) =: C4D(x)·A·O(1). Typically this is ≈ (d/n)·E₁. In the worst
+    case it can be comparable to E₁, when e(N(u₁), N(v₁)) ≈ d².
+- *Consequence.* Within (j, q) strata, f_lat can vary by relative O(1) in the worst case. That costs
+  (lateral share 4d/n) × O(1) per step, ≈ d³/n cumulatively, unless C4D(x) is a stratum coordinate.
+- With strata (j, q, C4D), the residual comes from E₃: three coincidences, relatively O(d/n) of E₂ in
+  typical states. Its worst-case behaviour given (j, q, C4D) is not yet bounded.
+- Equal weights per stratum then need the cut and flow argument of §28–§29 on the strata graph
+  (j, q, C4D). That graph is no longer a line, since C4D changes under moves. Lemma EW-flow′ does not cover
+  it directly. Open.
+
+**Status of route 1″ after this iteration.**
+- Proved pieces: Lemmas FB, WA, WA-cyc, WA-iter, WA-pt, B-free, B-range, B-range′, F-free, EW-flow,
+  EW-flow′ and CT.
+- Remaining:
+  - (i) outcome-type f-bounds with a C4D coordinate, and worst-case E₃ control;
+  - (ii) equal-weight flows on multi-dimensional strata;
+  - (iii) triple and loop phases;
+  - (iv) survival;
+  - (v) the initial set.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2025,3 +2078,8 @@ f-rejection to UB_τ.
     and up moves for d ≲ n/12. Checked up to 2.3·10⁶ levels.
   - Caveat: per-type f-rejection reintroduces C4D as a first-order bound-slack term (lateral share). A
     single common rate fails (success ≈ d·e^{−μ}).
+* Iteration 33:
+  - Lemma CT: construction-typed rates (free counts) are forced by Möbius inversion to be finite
+    differences of c_ℓ, which are negative off μ. That sub-design is blocked.
+  - Outcome-typed lateral counts need C4D strata: the E₂ term can vary by relative O(1) in the worst case.
+  - Remaining items (i)–(v).
