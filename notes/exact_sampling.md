@@ -2246,6 +2246,54 @@ C(v) = A² − Σ_{x≠v} a_x² + Σ_{x<y; x,y≠v} (2M_{xy})², with A = 2(N₁
   unless v(p₄) = v(p₆), which is excluded;
 - the double-loop phase (phase 0 of PC-b) in completed form.
 
+## 39. Triple phase: Lemma F-triple, and an intrinsic imbalance unless loops are allowed (iteration 39)
+
+**Phase structure (proposal).** Each phase is stratified only by its own defect count, and the other
+defects ride along. Riding is harmless when the counts depend on the other defects only at tiny relative
+weight. For the loop phase, j and t enter f_loop at O(1/n²) per unit and B_loop at O(1/(nd)) over the
+typical range of j (§37–§38). The order is open; see below.
+
+**Lemma F-triple (exact; no loops present).**
+- *Move.* An ordered choice of two distinct pairs (p₁, p₂), (p₃, p₄) of a triple u₁v₁ with p₁, p₃ at u₁
+  (12 choices per triple), then two oriented pairs P, Q avoiding u₁ and v₁, with six distinct vertices.
+- *Claim.* f_triple = 12Σ_{triples} C, with C = A² − Σ_{x∉{u,v}} a_x² + Σ_{x<y; x,y∉{u,v}} (2M_{xy})²,
+  A = 2(nd/2 − (2d − M_{uv})) and a_x = 2(d − M_{xu} − M_{xv}).
+- *Check.* experiments/f_triple_check.py, results/f_triple_check.txt: enumeration = formula on 9 pairings
+  with triples (test_lemma_F_triple_forward_count).
+- *Freeness.* Free given t, exactly as in Lemma F-free; the local terms are O(d²) per triple.
+
+**Obstruction found (b side, intrinsic, heuristic constants).**
+- The inverse of a triple switching at y consists of: a single edge u₁v₁ (the surviving pair), an ordered
+  2-path u₂–u₁–u₃ and an ordered 2-path v₂–v₁–v₃. The centres are *adjacent*.
+- Anchors with u₂ = v₂ (a common neighbour of u₁ and v₁) correspond to sources whose pair (u₂, v₂) is a
+  *loop*. With loops removed earlier, these anchors cannot be completed.
+- Their share is ≈ 2c(u₁, v₁)/d² per edge. Averaged over edges it is ≈ 2c̄/d², where
+  c̄ = 6Tri/(nd/2) is the mean codegree over edges.
+  - Typical graphs: c̄ ≈ d²/n, so the share is 2/n.
+  - Clique-rich graphs (e.g. near-disjoint unions of K_{d+1}): c̄ ≈ d, so the share is ≈ 2/d.
+- Tri persists to the output, so by Lemma FB this is an *intrinsic* imbalance. Over the ≈ d³/(12n) triple
+  steps it compounds to κ ≲ exp(−c·d²/n) for clique-rich graphs. That is superpolynomial for d ≫ √(n log n).
+- Contrast with phase 3: there the centres u₁, v₁ range over *all* pairs, so the overlap term is Σ_{u≠w} c²,
+  of relative weight O(1/n²) (Lemma B-free). Adjacency of the centres is what makes the triple phase worse.
+
+**Remedy.** Allow loop-carrying sources in the triple phase. A forward triple move may use a *loop pair* as
+P (a D-type "P is a loop"), which completes the u₂ = v₂ anchors. Concretely: run the triple phase *before*
+the loop phase, with loops riding along. Then the u₂ = v₂ anchors come from sources with one more loop.
+They carry the D-type weight, equalised by Lemma BR in the same way as jump moves.
+- *Rate check.* The loop-type anchor share is ≈ 2c̄/d², up to 2/d. Its natural forward share is about
+  (#loop pairs)/(nd/2) ≈ 1/n. So the boost factor needed is up to n/d. It is feasible (share ≤ 1) when
+  2/d·(…) ≤ 1. The exact bound must come from Lemma BR's κ recursion.
+- *New issue.* Loop-phase moves later create triples by coincidence (a new edge on an existing double). The
+  loop and triple defects interact in both orders. This needs either a merged phase with 2-D strata
+  (L, t), whose flow analysis would need a 2-D version of Lemma BR, or a proof that the cross-creations
+  can be handled as rare D-types.
+
+**Status.**
+- Triple phase: f side free (Lemma F-triple).
+- b side: needs loop-carrying sources to avoid a triangle-driven intrinsic imbalance; heuristic,
+  recorded with its reason.
+- Phase ordering and the interaction of loops and triples are open.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2474,3 +2522,9 @@ C(v) = A² − Σ_{x≠v} a_x² + Σ_{x<y; x,y≠v} (2M_{xy})², with A = 2(N₁
 * Iteration 38 (continued):
   - Lemma B-loop (completed loop-switching inverse count) proved and checked.
   - The only persistent statistic is tr M³, at relative O(1/(nd)). The loop phase's f and b sides are free.
+* Iteration 39:
+  - Lemma F-triple proved and checked.
+  - Found that the triple-phase inverse has adjacent centres, so u₂ = v₂ anchors (common neighbours) need
+    loop sources. Without them there is a triangle-driven intrinsic imbalance of exp(−c·d²/n) for
+    clique-rich graphs.
+  - Remedy: triples before loops, with loop-pair D-types. The loop/triple interaction is open.

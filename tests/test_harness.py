@@ -788,3 +788,14 @@ def test_lemma_B_loop_inverse_count():
     rng = random.Random(7)
     mate, M, l = fl.random_pairing_loops(9, 4, rng)
     assert mod.B_loop_formula(M, l, 9, 4) == mod.B_loop_brute(M, l, 9, 4)
+
+
+def test_lemma_F_triple_forward_count():
+    """Lemma F-triple (notes/exact_sampling.md §39): completed triple-switching forward count."""
+    import random
+
+    mod = _load_experiment("f_triple_check")
+    rng = random.Random(5)
+    mate, _ = mod.random_pairing_triples(8, 4, rng)
+    fe, M = mod.f_triple_enum(mate, 8, 4)
+    assert fe == mod.f_triple_formula(M, 8, 4)
