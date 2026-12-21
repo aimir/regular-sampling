@@ -4798,6 +4798,60 @@ Choose δ, η₀ small enough relative to ε, so that (η₀ + 2δ)K(ε) < 1.
   - R5;
   - R6 (existence form).
 
+## 89. JOINT via comparison at an earlier stage (planned); the k-fold Z1 bound is the precise remaining gap (iteration 87)
+
+**Comparison principle (proved).** Fix an exposure stage s ≥ m and a prefix, so the residual degree sequence
+y on the residual set R_s (|R_s| = s) is fixed. The residual graph is uniform over graphs with degree
+sequence y. For any β and any event A depending only on G[R_s]:
+  P_unif(A | prefix) ≤ P_β(A)/P_β(deg = y),
+because P_β(G) = 1/M_β(y) is constant on graphs with degree sequence y.
+- If y is near-regular (all |y_j − λ(s − 1)| ≤ η₁s) and β = β*(y), then LIP-type bounds give
+  spread(β*) = O(η₁). Theorem 1.2 (tame) gives P_β(deg = y) = G(y) ≥ e^{−(s/2)log(c s)}.
+- Under P_β, the edges are independent with p_jk ∈ [λ − Cη₁, λ + Cη₁].
+
+**JOINT (Z2 tail): proof plan, all steps elementary.**
+- Take s := m/c₁, with c₁ := 2η₁²/(ln 8 + 1).
+- Single-vertex atypicality at stage s has probability ≤ 2s·e^{−2η₁²s} ≤ 8^{−m}/poly (HYP).
+- On typicality, compare with β*. Under independence, Z2 at stage m (≥ δm vertices of R_m deviating by
+  > η₀m, with systematic part ≤ Cη₁m < η₀m/4) has P_β ≤ 4·2^m·e^{−δη₀²m²/16}. That uses Hoeffding on
+  Σ_{j∈J}y_j = 2e(J) + e(J, R_m ∖ J), with ≤ |J|m Bernoulli terms of weight ≤ 2, and a union over J.
+- Times the comparison factor e^{(s/2)log(cs)} = e^{O(m log m)}, this is ≤ 8^{−m}/poly once m ≥ m₀.
+- So P(Z2 at stage m) ≤ 2·8^{−m}/poly, which pays for exact counting (BASE) at Z2 nodes.
+- *Status:* planned in full above; the write-out is routine. Not yet a numbered proof.
+
+**The k-fold Z1 bound is the precise remaining gap.**
+- A Z1 node with k simultaneously extreme vertices costs e^{kH(ε)m} (nested brute force: U(d) is an exact
+  sum, so every extreme vertex multiplies the enumeration).
+- Paying for it needs P(k extreme at stage m) ≤ poly·e^{−k(H(ε) + γ)m} for some γ > 0.
+- *Available bounds, and why each falls short:*
+  - (i) single-vertex (HYP): ≤ 2m·e^{−KL·m}, independent of k. That is enough only for k = 1.
+  - (ii) comparison at stage s ≥ m: ≤ e^{(s/2)log(cs)}·C(m, k)·e^{−k·KL·m(1−o(1))}. That is enough only for
+    k ≳ log m/(KL − H): the comparison costs e^{Θ(m log m)} because P_β(deg = y) has a local-CLT factor
+    (2πs)^{−s/2}.
+  - (iii) Per-step domination of the conditional row law by B̃·q (from the SAR-BF analysis, w ≤ B̃ = O(√m)).
+    An extreme *residual* degree accumulates over many exposure steps, and the domination factor B̃^{#steps}
+    explodes.
+  - (iv) Choosing the stage s depending on k: the typicality failure probability e^{−2η₁²s} must beat
+    e^{kHm}, which forces s ≳ kHm/η₁². The comparison factor then costs e^{(s/2)log s} against the gain
+    e^{−kKLm}, which needs KL ≳ H·log s/η₁². The log factor again: **fails**.
+- For 2 ≤ k ≲ log m, none of (i)–(iv) suffices.
+- *What would close it:*
+  - (α) a k-fold large-deviation bound for residual degrees of a uniform random regular graph with only a
+    poly(m)^k prefactor. Negative association of the events {e(j, R) ≤ εm}, or a switching argument, would do;
+  - (β) a cheaper treatment of multiple extreme vertices, avoiding the nested e^{kHm}. For example, expose
+    *all* extreme vertices' rows jointly under an explicit β-model formula for the "extreme part", if a
+    Theorem-1.2-type expansion holds for host graphs where a few vertices have tiny degree. This is not
+    covered by Isaev–McKay's assumptions (min degree ≥ τ_Q n);
+  - (γ) a choice of ε(λ, m) shrinking slowly with m, so that KL(ε‖λ)/H(ε) → ∞. Then k ≤ KL/H − 1 extreme
+    vertices are paid for by (i)-type bounds… but (i) does not improve with k, so (γ) needs (α) anyway.
+
+**Ledger for Theorem DENSE (d ≥ cn).**
+- Proved: SAR, ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, HYP, R3(a, b), SAR-BF, DETR, LIP, QINV, CUM, TAME, and
+  the comparison principle.
+- Planned with all steps: JOINT.
+- **Gap: the k-fold Z1 bound (α), or an alternative (β).**
+- Then R5 (accounting) and R6 (existence form).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5237,3 +5291,6 @@ Choose δ, η₀ small enough relative to ε, so that (η₀ + 2δ)K(ε) < 1.
   - Failed assumption recorded: degree bounds do not imply tameness (two-group boundary example, checked).
   - Extreme zone refined into Z1/Z2/Z3, with lemmas TAME and JOINT to prove.
 * Iteration 86: Lemma TAME proved (an explicit approximate solution plus LIP-type continuation) and checked numerically. Z3 nodes are tame.
+* Iteration 87:
+  - Comparison principle proved; JOINT planned in full (stage s = m/c₁).
+  - Precise gap: the k-fold Z1 bound for 2 ≤ k ≲ log m. Four attempts fail, each with its reason; options (α)/(β) recorded.
