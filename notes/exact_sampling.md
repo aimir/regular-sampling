@@ -4416,6 +4416,68 @@ Let λ := d/(n − 1).
 - R5: accounting, now mostly a summation of R3 against the §80 costs.
 - R6: existence form.
 
+## 82. Lemma SAR-BF: a linear Bernoulli factory removes the product-form requirement (P3), so R2 is not needed (iteration 79)
+
+**Idea.** SAR needs, at node d, an event of probability ρ := Σ_S U(child_S)/U(d) and, on that event, a child
+drawn ∝ U(child_S). Neither requires product form if we have:
+- a proposal q on d₁-subsets that is exactly samplable, with q(S) > 0 whenever U(child_S) > 0;
+- the weights w(S) := U(child_S)/(q(S)U(d)) computable to arbitrary precision;
+- a constant B̃(d) with w(S) ≤ B̃(d) for all S.
+
+**Lemma SAR-BF (proved, given the factory theorem).** Assume ρ ≤ 1 − δ.
+- A coin with heads-probability ρ/B̃ is available: draw S ~ q and V ~ Unif(0, 1), and report heads iff
+  V < w(S)/B̃. Comparing V with a computable real costs O(1) expected precision refinements.
+- A *linear Bernoulli factory* turns such coins into one coin of probability B̃·(ρ/B̃) = ρ exactly, using
+  O(B̃/δ) input coins in expectation (Huber, *Nearly optimal Bernoulli factories for linear functions*, CPC 25
+  (2016); arXiv:1308.1562, https://arxiv.org/abs/1308.1562; optimal up to a constant).
+- On heads, draw the child by rejection: propose S ~ q and accept with probability w(S)/B̃, using
+  O(B̃/ρ) proposals in expectation. Then P(move to child S) = ρ·U(child_S)/ΣU = U(child_S)/U(d), exactly the SAR
+  step. Exactness of the whole sampler follows from Lemma SAR. ∎
+- *Choosing δ.* Set U(d) := F(d)K_m with K_m/K_{m−1} ≥ (1 + Cm^{−p})(1 + m^{−2}). Then ρ ≤ 1/(1 + m^{−2}), i.e.
+  δ ≈ m^{−2}, and Π_m(1 + m^{−2}) < ∞, so acceptance changes only by a constant. The cost per step is
+  O(B̃m²), which is polynomial if B̃ is.
+- *Proposal.* q := (1 − η)·(the β*(d)-model law of vertex 1's row conditioned on size d₁) + η·uniform on
+  d₁-subsets. The mixture guarantees full support; the pure β-model law can vanish numerically at boundary
+  degrees, which the first test run hit. Both parts are exactly samplable: the conditional Bernoulli law by a DP
+  over |S|.
+- *Check:* experiments/sar_bf.py runs the full step logic with an *oracle* factory (ρ computed by
+  enumeration; the factory's correctness is Huber's theorem). For d = (2)^6, (3)^6 and (2)^7, the exact output
+  probability of every realization is 1/U(root) (results/sar_bf.txt). Harness test test_sar_bf_step_exact.
+
+**What it replaces.** With SAR-BF, U may be the Isaev–McKay expression F_p *itself*, evaluated numerically
+(β*(child) by Newton's method, then |A| and the cumulants). This holds in every tame zone, so:
+- R2 (explicit power-sum and piecewise expansions) is **no longer needed**;
+- the near-regular and intermediate tame zones of §80 *merge*;
+- the quasi-polynomial DP of the intermediate zone disappears.
+
+**New, much smaller obligation R2′: a rigorous bound B̃ on w over all children of a tame node.**
+- *Reduction (proved).* With β = β*(d), ENT-SA′ and Lemma SUP give
+  w(S) ≤ (K_{m−1}/K_m)·(1 + O(m^{−p}))·P_{β|}(X = child_S)·P_β(|row| = d₁)/G(d) ≤ (1 + o(1))·G(child_S)/G(d)
+  for the β-model part of q. The η-mixture only lowers w by at most the factor 1/(1 − η).
+- *Bound needed:* G(child)/G(d) ≤ C√m for every child of a C-tame node.
+  - From Theorem 1.2's form G = 2(2πΛm)^{−m/2}|A|^{−1/2}e^{Σκ_r/r!}(1 + O(m^{−p})), the ratio splits as:
+    - (2πΛ(m − 1))^{1/2}: exact;
+    - (Λ/Λ′)^{(m−1)/2}: Λ′ depends only on |S| = d₁, so this is exact and e^{O(1)};
+    - |A|^{1/2}/|A′|^{1/2}: an eigenvalue sandwich for C-tame β gives e^{O(1)};
+    - the cumulant terms: bounded for C-tame β.
+  - For exactness, B̃ must be a *rigorous* bound, so these e^{O(1)} constants need explicit values. They come
+    from the explicit definitions of A and κ_r in Theorem 1.2, which must be read from the paper; the arXiv
+    HTML read so far contained the statement but not every definition in detail.
+  - *Fallback that needs no explicit constants:* compute B̃(d) numerically per node as a certified upper bound
+    of the explicit expression over the polytope of possible child degree vectors, by interval arithmetic on
+    the smooth formula. This is polynomial-time for a smooth function of the d₁-subset through β*(child).
+    Not designed in detail.
+
+**Ledger for Theorem DENSE (d ≥ cn).**
+- *Proved:* SAR, ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, HYP, R3(a, b) single-vertex, and SAR-BF (given
+  Huber's factory).
+- *From the literature:* Isaev–McKay Theorem 1.2 (R1) and Huber's linear factory.
+- *Open:*
+  - R2′ (rigorous B̃);
+  - the extreme zone details (R3 k-fold and adaptive order);
+  - R5 (accounting);
+  - R6 (existence form, since Theorem 1.2's error constant is not explicit).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4838,3 +4900,6 @@ Let λ := d/(n − 1).
   - Lemma HYP proved: the neighbourhood is a uniform d-subset, checked by exact enumeration.
   - R3(a, b) single-vertex deviation bounds proved, via hypergeometric Chernoff (Hoeffding 1963, Chvátal 1979).
   - The extreme-zone race is won with explicit numbers (λ = 1/2, ε = 0.05). 67 tests.
+* Iteration 79:
+  - Lemma SAR-BF: proposal plus a linear Bernoulli factory (Huber 2016) implements SAR steps for non-product U. Checked with an oracle factory.
+  - R2 (expansions) is no longer needed; the new obligation R2′ is a rigorous bound B̃ ≈ C√m. 68 tests.

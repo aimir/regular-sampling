@@ -955,3 +955,23 @@ def test_neighbourhood_is_uniform_subset():
     mod = _load_experiment("neighbourhood_uniform")
     c = mod.neighbourhood_counts(7, 2)
     assert len(c) == comb(6, 2) and len(set(c.values())) == 1
+
+
+def test_sar_bf_step_exact():
+    """Lemma SAR-BF with an oracle factory: proposal + rejection reproduce SAR's exact output law."""
+    mod = _load_experiment("sar_bf")
+    sar = _load_experiment("sar_sampler")
+    U = sar.slack_U()
+    d = (2,) * 6
+    probs = []
+
+    def walk(node, pr):
+        if not node:
+            probs.append(pr)
+            return
+        law, _ = mod.step_law(node, U)
+        for S, c in sar.children(node):
+            if law.get(S, 0) > 0 and sar.count(c) > 0:
+                walk(c, pr * law[S])
+    walk(d, 1.0)
+    assert len(probs) == sar.count(d) and np.allclose(probs, 1 / U(d), rtol=1e-9)
