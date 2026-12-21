@@ -5028,6 +5028,50 @@ weights on [2..m]) and B = Q_w(c):
 - Open: CUM-Δ; TAME-λ (thresholds ∝ λm; the approximate solution is as before); KFOLD-λ and Z1-λ (rates ×λm);
   JOINT-λ (variance λ); the McKay–Wormald hand-off checks; atypical hand-off nodes.
 
+## 93. R2′ for every λ: only *child-versus-child* variation matters (Lemma RATIO); what is left is a Lipschitz bound on the cumulant sum (iteration 93)
+
+**Lemma RATIO (proved, existence-form constants).** At a node d where all children are formula-valid, put
+β := β*(d) (or the rational β̃, which only adds a factor 1 + o(1)), and let q be the β-conditional Bernoulli
+proposal. Then for every S,
+  w(S) ≤ (1 + o(1))·sup_{S′}G_f(c_{S′}) / inf_{S″}[G_f(c_{S″})·M*(c_{S″})/M_β(c_{S″})],
+where G_f(x) := F_p(x)/M*(x) = 2(2π)^{−|x|/2}|Q_w(x)|^{−1/2}e^{Σκ(x)}.
+- *Proof.*
+  1. Accuracy (R1) and N(d) = Σ_S N(c_S) give F_p(d) ≥ (1 − c_pm^{−p})²·Σ_{S′}F_p(c_{S′}).
+  2. Since q(S) ∝ M_β(c_S) (ENT-SA′),
+     w(S) = F_p(c_S)K_{m−1}/(q(S)F_p(d)K_m) ≤ (1 + o(1))·[F_p(c_S)/M_β(c_S)] / E_q[F_p(c_{S′})/M_β(c_{S′})].
+  3. Write F_p/M_β = G_f·M*/M_β, and use M* ≤ M_β in the numerator. ∎
+- *Gain.* The parent's own formula and the vertex-removal comparison (the Fischer step of DETR) drop out. Only
+  the variation of G_f among the *children*, which all live on the same K_{m−1}, has to be controlled.
+
+**Lemma MGAP (proved).** M*(c)/M_β(c) ≥ exp(−2w̄·(m − 2)·‖η‖_∞‖η‖₁), with η = β*(c) − β|.
+- *Proof.* log M_β(c) − log M*(c) = Φ_c(β|) − Φ_c(β*(c)), where Φ_c(b) = Σ_{j<k}log(1 + e^{b_j+b_k}) − Σ_j b_jc_j is convex with
+  minimiser β*(c) and Hessian = the weighted signless Laplacian with weights λ′ ≤ w̄. Taylor's theorem with the
+  gradient zero at β*(c) gives a gap ≤ ½ηᵀ(w̄·Q_{K})η ≤ w̄Σ_{j<k}(η_j² + η_k²) = w̄(m − 2)‖η‖₂², and
+  ‖η‖₂² ≤ ‖η‖_∞‖η‖₁. ∎
+- By MV (§92): (m − 2)‖η‖_∞‖η‖₁ ≤ Ξ²·2d₁/((m − 2)w̲²)·… = O(α^{−4}·λm/(mλ)·…) = O(α^{−4}), *uniformly in λ*.
+
+**Lemma DETLIP (proved).** For two tame profiles b, b′ on K_{m′} (m′ = m − 1),
+|½log|Q_w(b)| − ½log|Q_w(b′)|| ≤ 2(w̄/w̲)(1 + o(1))·‖b − b′‖₁.
+- *Proof.* ∂(½log|Q_w|)/∂b_j = ½Σ_k w_jk(1 − 2λ_jk)·(e_j + e_k)ᵀQ_w^{−1}(e_j + e_k). The quadratic form is ≤ 4·(QINV diagonal
+  bound) ≤ 4(1 + o(1))/((m′ − 1)w̲). So |∂_j| ≤ 2w̄(m′ − 1)/((m′ − 1)w̲)·(1 + o(1)). Integrate along the segment
+  b → b′, which stays tame. ∎
+- Children differ pairwise by ‖β*(c_S) − β*(c_{S′})‖₁ ≤ 2·O(α^{−2}) (MV), so the determinant part of the ratio in
+  RATIO is e^{O(α^{−3})} *uniformly in λ*. The (2π) and 2 factors cancel between children.
+
+**What remains for R2′-λ: CUM-LIP.**
+- *Needed:* |∂(Σ_{r≤r₀}κ_r/r!)/∂b_j| ≤ K for tame profiles, with K explicit and independent of λ and m (any O(1) suffices,
+  since ‖Δb‖₁ = O(1)).
+- *Heuristic.* The total is O(1/λ), spread over m vertices, so the per-coordinate derivative is ~ 1/(λm) → 0.
+- *Proof route.* Each κ_r is a finite Wick sum over connected diagrams. Each diagram has vertices from {c_ℓ(λ_jk)}
+  (derivative in b_j: |c_ℓ′| ≤ C_ℓλ by Cauchy) and edges from Σ = Q_w^{−1}. Its derivative in b_j is
+  ∂Σ = −Σ(∂Q_w)Σ, and ∂Q_w/∂b_j is supported on row and column j with entries ≤ w̄. QINV bounds every factor.
+  Counting the diagrams that touch j gives O(1/(λm)) per coordinate.
+- Long but mechanical. *Open.*
+
+**λ-scaling ledger.**
+- Done: LIP-∞, LIP-1, DETR-λ, RATIO, MGAP, DETLIP.
+- Open: CUM-LIP; TAME-λ, KFOLD-λ, Z1-λ, JOINT-λ; the McKay–Wormald hand-off; atypical hand-off nodes.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5488,3 +5532,6 @@ weights on [2..m]) and B = Q_w(c):
 * Iteration 92:
   - Lemma MV (exact mean-value form) gives LIP-∞ and LIP-1 (‖η‖₁ = O(1)). DETR-λ via log-det concavity.
   - Correction: the cumulant factor is O(1/λ) in the sparse range, so CUM-Δ is needed (open).
+* Iteration 93:
+  - Lemma RATIO reduces R2′ to child-versus-child variation. MGAP and DETLIP are proved uniformly in λ.
+  - What remains for R2′-λ is CUM-LIP (a per-coordinate derivative bound of the cumulant sum).
