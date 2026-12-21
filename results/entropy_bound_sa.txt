@@ -1,0 +1,1 @@
+ENT-SA: 81 nodes (m = 3..8): N <= M* everywhere; max sum_children M*/M* = 1.000000000000 (<= 1); max M*/N = 707

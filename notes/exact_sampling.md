@@ -3950,6 +3950,80 @@ sequence is output with probability exactly 1/U(root), and the acceptance probab
 - Nothing about the dense range is claimed yet.
 - This is now the most promising route to the full goal, and the next iterations go here.
 
+## 74. Route 4′: Isaev–McKay 2025 gives P1 for tame nodes; Lemma ENT-SA; the remaining obstruction is P4 (iteration 71)
+
+**Source check.** M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*,
+arXiv:2508.18731 (Aug 2025), https://arxiv.org/abs/2508.18731. Read from the arXiv HTML, Assumptions 1.1 and
+Theorems 1.2–1.5; the proofs were not read.
+- *Setting:* G is a dense host (here G = K_m). Λ = λ(1 − λ), λ = Σd_j/Σg_j. β is an approximate solution of the
+  β-model equations, with residual δ_j = Σ_k λ_jk(β) − d_j and λ_jk(β) = e^{β_j+β_k}/(1 + e^{β_j+β_k}).
+- *Assumptions 1.1:*
+  - |β_j − β_k| ≤ C (tameness);
+  - Λ ≥ B·n^{σ−1};
+  - a Cheeger and min-degree condition, trivial for K_m;
+  - ‖δ‖_∞ = O(Λ^{1/2}n^{1/2−σ/2}) and ‖δ‖₁ = O(n^{1+ε}).
+- *Theorem 1.2:* N(G, d) = 2M(G, d)/((2πΛn)^{n/2}|A|^{1/2})·exp(Σ_{r≤r₀} κ_r(R_{ℓ₀}(Y))/r! + O(n^{−p})) *for any
+  fixed p > 0*, where M(G, d) = Π_{jk∈G}(1 + e^{β_j+β_k})/e^{Σ_j d_jβ_j}, and A and the cumulants κ_r are explicit.
+- *Theorem 1.5 (regular):* for min{d, n − d − 1} ≥ n^σ,
+  RG(n, d) = √2(λ^λ(1 − λ)^{1−λ})^{C(n,2)}C(n − 1, d)ⁿ·exp(Σ_{j≤k} p_j(Λ)/(Λ^j n^{j−1}) + O(Λ^{−k−1}n^{−k})).
+- The previous paper (Isaev–McKay, *Complex martingales and asymptotic enumeration*, RSA 52 (2018),
+  arXiv:1604.08305, https://arxiv.org/abs/1604.08305) contains the β-model connection for "δ-tame" sequences.
+  Its §5.1 statement was not retrieved (the HTML is truncated), so it is not used.
+
+**Consequence for P1 (§73).**
+- Let F_p(d) be the Theorem 1.2 expression without the O(m^{−p}) term, evaluated with the *exact* β-model
+  solution β*(d). Then δ = 0, so only tameness and Λ ≥ Bm^{σ−1} are needed.
+- For every tame node d (|β*_j − β*_k| ≤ C) of size m: Σ_S F_p(child_S) ≤ Σ_S N(child_S)(1 + c_p m^{−p}) =
+  N(d)(1 + c_p m^{−p}) ≤ F_p(d)(1 + c_p m^{−p})², *provided every child is tame*.
+- So the per-step defect is e_m = O(m^{−p}), summable for p ≥ 2. This explains the ≈ m^{−2} decay seen in the
+  §73 probe with the cruder MW formula.
+- *Caveat (non-constructive constant).* c_p is not explicit in the theorem statement. The algorithm needs
+  e_m ≥ c_p m^{−p}, so it takes e_m := m^{−3/2} for m ≥ m₁, where m₁ := (c_p)^2 is an unknown constant, and
+  exact counting for m < m₁.
+  - This yields an *existence* theorem: for each σ and C there is an m₁ making the algorithm exact.
+  - It does not give an explicitly specified algorithm unless the constants in Isaev–McKay's proof are
+    tracked.
+
+**Lemma ENT-SA (proved).** M_β(d) := Π_{i<j}(1 + e^{β_i+β_j})·e^{−Σ_iβ_id_i} and M*(d) := inf_β M_β(d) satisfy
+(i) N(d) ≤ M*(d); (ii) Σ_{|S|=d₁} M*(child_S) ≤ M*(d) for every node.
+- *Proof of (i).* Under the β-model (independent edges with P(ij) = λ_ij(β)), every graph with degree
+  sequence d has probability exactly 1/M_β(d). So N(d)/M_β(d) = P_β(deg = d) ≤ 1 for every β; take the infimum.
+- *Proof of (ii).*
+  - Fix β. For t > 0 and y_j ≥ 0, Σ_{|S|=k}Π_{j∈S} y_j ≤ t^{−k}Π_j(1 + t·y_j): this is the t^k-coefficient of
+    a polynomial with nonnegative coefficients.
+  - Apply it with y_j = e^{β_j}, t = e^{β₁}, k = d₁:
+    Σ_S M_β(child_S) = Π_{2≤i<j}(1 + e^{β_i+β_j})·e^{−Σ_{j≥2}β_jd_j}·Σ_S e^{Σ_{j∈S}β_j}
+    ≤ Π_{2≤i<j}(…)·e^{−Σ_{j≥2}β_jd_j}·e^{−β₁d₁}Π_{j≥2}(1 + e^{β₁+β_j}) = M_β(d).
+  - Here child_S is evaluated at the restriction of β, using the identity
+    e^{−Σ_{j≥2}β_j(d_j − s_j)} = e^{−Σ_{j≥2}β_jd_j}e^{Σ_{j∈S}β_j}.
+  - Since M*(child) ≤ M_{β|}(child), we get Σ_S M*(child_S) ≤ M_β(d) for every β; take the infimum. ∎
+- *Checks:* experiments/entropy_bound_sa.py, 81 random nodes with m = 3..8 including degrees 0 and m − 1:
+  N ≤ M*, the max of Σ_children M*/M* is 1.000000000000, and the max of M*/N is 707
+  (results/entropy_bound_sa.txt). Harness test: test_entropy_bound_superadditive.
+- *Consequence.* SAR with U = M* is an exactly uniform sampler for *every* degree sequence. But its acceptance
+  probability is N/M* ≈ 2(2πΛn)^{−n/2}|A|^{−1/2}, i.e. exp(−Θ(n log n)), so it is not polynomial. It is the
+  universal *backstop* for P4.
+
+**P4: the precise remaining obstruction (the tame/non-tame boundary).**
+- Define U = F_p·K_m on tame nodes and U = c·M* elsewhere. Superadditivity can fail only at *tame parents with
+  non-tame children*. There we need Σ_{non-tame c} U(c) ≤ (slack)·U(parent), but M*(c)/N(c) ≈ (2πΛm)^{m/2}.
+- β* moves by O(1/m) per coordinate per step, *deterministically*, for every child. So a parent next to the
+  boundary has a constant fraction of non-tame children, and the backstop's exp(Θ(m log m)) excess cannot be
+  absorbed locally.
+- A potential (supermartingale) correction B(d) = 1 + E[penalty on reaching the boundary] propagates the penalty
+  upward. Under the uniform measure, reaching spread C costs exp(−Θ(m)) (one vertex deviating linearly),
+  which does *not* beat exp(Θ(m log m)).
+- *Needed:* a *per-vertex-local* backstop, i.e. a superadditive bound whose excess over N is poly(m) per
+  extreme vertex rather than per vertex overall. One candidate is a hybrid: the Theorem 1.2 formula on the tame
+  core times a β-model factor M only for the extreme vertices. With k extreme vertices, its excess
+  poly(m)^k is beaten by the probability exp(−Θ(km)) of creating them.
+- Proving superadditivity of such a hybrid, and the uniformity in C of Theorem 1.2's constants as C grows like
+  log(n/m), are the two open items.
+
+**Scope if completed.** Theorems 1.2 and 1.5 need Λ ≥ Bn^{σ−1}, i.e. min(d, n − d) ≥ n^σ, for *any* fixed σ > 0.
+Together with route 1 (d ≤ n^{2/3−δ}, unverified) or PC-b (d ≤ √n(log n)^{1/4}, proved), the SAR programme
+would cover the **full range**. The sparse end of SAR needs σ < 1/2 for the overlap with PC-b.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4346,3 +4420,7 @@ sequence is output with probability exactly 1/U(root), and the acceptance probab
   - Lemma SAR proved and tested (exact path probabilities plus Monte Carlo).
   - The MW-formula consistency defect is ≈ m^{−2} at typical nodes but degrades at 2× typical spread.
   - The crude superadditive bound W is proved. 62 tests.
+* Iteration 71:
+  - Isaev–McKay 2025 (arXiv:2508.18731) checked: it gives P1 for tame nodes, with a non-explicit constant.
+  - Lemma ENT-SA proved: the β-model bound M* is superadditive, giving an exact but exp(n log n)-slow universal sampler.
+  - P4 is reduced to the tame/non-tame boundary; the candidate fix is a hybrid bound with poly excess per extreme vertex. 63 tests.

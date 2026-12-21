@@ -903,3 +903,13 @@ def test_sar_exact_uniformity_small():
             out.append(A)
     for r in full_report(np.array(out), states, n):
         assert r.pvalue > 1e-3, str(r)
+
+
+def test_entropy_bound_superadditive():
+    """Lemma ENT-SA: the beta-model bound M* dominates N and is superadditive along vertex exposure."""
+    mod = _load_experiment("entropy_bound_sa")
+    for d in [(2, 2, 2, 2, 2, 2), (3, 1, 2, 2, 1, 3), (4, 0, 2, 3, 3, 2, 2)]:
+        lp = mod.logMstar(d)
+        assert mod.count(d) <= np.exp(lp) * (1 + 1e-9)
+        tot = sum(np.exp(mod.logMstar(c)) for _, c in mod.children(d))
+        assert tot <= np.exp(lp) * (1 + 1e-7)
