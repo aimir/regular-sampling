@@ -111,7 +111,7 @@ Total: poly(n).
 | item | where | status |
 |---|---|---|
 | SAR, VISIT, BASE | §73, §80, §77 | proved |
-| HANDOFF, IMPLICIT, CPROB | §91, §95, §96 | proved; IMPLICIT and CPROB checked executably |
+| HANDOFF, IMPLICIT, CPROB | §91, §95, §96 | proved; IMPLICIT, CPROB and HANDOFF+CPROB inside SAR checked executably (harness) |
 | SAR-BF | §82 | proved given Huber's factory |
 | HYP, R3(a, b) | §81 | proved |
 | MV, LIP-λ, TAME, TAME-λ | §84, §88, §92, §95 | proved |

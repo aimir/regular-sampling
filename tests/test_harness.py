@@ -1024,3 +1024,19 @@ def test_cprob_recursion_exact():
     mod = _load_experiment("cprob_check")
     ok, J, ns, c, N = mod.run((3, 2, 2, 2, 2, 1))
     assert ok and N == 36 and 0 < c * N <= 1
+
+
+def test_sar_handoff_cprob_uniform():
+    """HANDOFF + CPROB inside SAR: hand-off to one run of an f/b-rejection sampler with U = 1/c is exactly uniform."""
+    import random
+    mod = _load_experiment("handoff_toy")
+    rng = random.Random(23)
+    d0 = (3,) * 6
+    states = realizations(d0)
+    out = []
+    while len(out) < 1500:
+        A = mod.sample(d0, rng)
+        if A is not None:
+            out.append(A)
+    for r in full_report(np.array(out), states, len(d0)):
+        assert r.pvalue > 1e-3, str(r)

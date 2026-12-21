@@ -6014,3 +6014,6 @@ which is ≤ e^{−δη₀²Dm/1200} once D ≥ D₁(δ, η₀, K₃) log n.
   - Failed attempt recorded: comparison-based JOINT fails for sparse λ.
   - JOINT-λ proved via row-exposure domination (TILT plus Bernstein), which resolves FULL's soft spot 1.
 * Iteration 101 (continued): FULL review notes F9. The λ₀ split is removed (fallback chosen by level: BASE if D ≥ C√m, else FB). The bands and the implicit horizon are checked: e^{O(D)} costs occur only at QUEUE-rare nodes.
+* Iteration 101 (continued):
+  - End-to-end toy check of HANDOFF + CPROB inside SAR (experiments/handoff_toy.py). At residual size ≤ 4 the run hands off to one run of the f/b-rejection sampler FB, with U = 1/c from the CPROB recursion.
+  - It passes the harness uniformity tests for (3)^6 and (2)^7 (labelled-graph test p = 0.45, 0.52; acceptance 0.35, 0.42). 73 tests.
