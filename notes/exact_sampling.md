@@ -2839,8 +2839,9 @@ O(m²Kd²/n²), which is o(1) for d ≤ n^{2/3}/polylog.
 
 **Consequence.** With Lemma TRI (E[Tri] ≤ d³/6(1 + o(1)) + (j + t + w)d), the per-step under-weighting cost
 of multi-part anchors is O(m⁴d/n² + m²K/n²). The total is O(m⁴d³/n² + m²Kd²/n²) = o(1) for
-d ≤ n^{3/5−δ}. Step 12 of PC-c is proved, with constants polynomial in m ≤ 4. The constant C in "variation
-of A" is the same type as Lemma NC's C₀; both are explicit-in-principle and not computed.
+d ≤ n^{3/5−δ}. The overlap part of step 12 is proved. The "variation of A" bound relies on the same profile-correlation
+argument as Lemma NC, which is only partial (C₀ not computed). So step 12 is **partial**, with the same gap
+as step 10. (Correction: an earlier wording of this paragraph said "proved".)
 
 ## Progress log
 
@@ -3142,4 +3143,4 @@ of A" is the same type as Lemma NC's C₀; both are explicit-in-principle and no
 * Iteration 50 (continued):
   - Lemma NT′: two-sided inclusion–exclusion bounds for multi-part anchors on multigraph targets. The
     overlap is controlled by weighted triangles (Lemma TRI).
-  - Step 12 of PC-c is proved up to the same kind of constant as Lemma NC's C₀.
+  - Step 12 of PC-c is partial, sharing step 10's gap (Lemma NC's C₀).

@@ -55,7 +55,7 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 | 9 | Phase M inverse total B free given (j, t, w, q′) | B-free, B-range, B-range′, B-range″ (§23, §25, §26, §51) | **proved** for multiplicities ≤ 4 (variation ≤ (10m + o(1))/(nd)) |
 | 10 | Created-coincidence anchors (lateral and up) cost O(K/n² + K²/(n²d)) per step | NC (§33) | **partial**: term list given, C₀ not explicit; multigraph version **open** |
 | 11 | Main/jump equal weights realisable with no loss | EW-flow, EW-flow′, BR (§28, §29, §36) | **proved** (1-D), conditional on (★) with explicit constants (**partial**) |
-| 12 | Multi-part under-weighting cost O(m⁴d³/n² + m²Kd²/n²) in total | UW, TRI, NT, NT′ (§43–§45, §54) | **proved**, up to a profile-correlation constant of Lemma NC type |
+| 12 | Multi-part under-weighting cost O(m⁴d³/n² + m²Kd²/n²) in total | UW, TRI, NT, NT′ (§43–§45, §54) | **partial**: the overlap part is proved via Lemma TRI; the profile-correlation variation of A shares Lemma NC's unwritten constant |
 | 13 | Phase M per-attempt running time polynomial | SV (§35) | **proved** for d ≤ n/64 |
 | 14 | Combine: success probability per attempt ≥ c > 0 | COMB (§50) with 1, 3–13 | **proved** conditional on the per-stratum bounds 3, 7, 9, 10 and 12 |
 | 15 | Expected time = (1/success)·(time per attempt) = poly(n) | 4, 13, 14 | follows from 14 |
