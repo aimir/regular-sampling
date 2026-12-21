@@ -5289,6 +5289,61 @@ recursion gains a sum over types.)
   bounds.
 - *Open:* KFOLD-λ and JOINT-λ (write-out); the Theorem FULL write-up; independent verification.
 
+## 97. KFOLD-λ, the cost race for k extreme vertices, and the precise sparse-end gap (iteration 97)
+
+**KFOLD-λ (proved, given Theorem 1.4).** Expose the rows of the k vertices of J at the *root* (s = n), where the
+residual is exactly regular, so P(¬Typ) = 0. After i ≤ k ≤ m ≤ δn removals the node is tame (TAME-λ), and TILT gives
+P(row = S | ·) ≤ e^{K₃}q_β(S). Under q_β (conditional Bernoulli, row size ≈ λn) the count |S ∩ R_m| has mean ≈ λm, and the
+conditional Chernoff bound gives:
+- P(|S ∩ R_m| < ελm) ≤ C√(λn)·e^{−λm·h(ε)};
+- P(|S ∩ R_m| > Kλm) ≤ C√(λn)·e^{−λm·h(K)};
+with h(x) := x log x − x + 1 (Poisson rate; the binomial rate is larger). Hence
+  P(all of J extreme at stage m) ≤ (C′√n·e^{−λm·min(h(ε), h(K))})^k for every k ≤ m with m ≤ δn.
+(For m > δn the density λm is linear in n, and the dense argument of §90 applies.)
+
+**The cost race (IMPLICIT super-step, §95).** At a node with k extreme vertices the envelope is built from SWAP
+moves, each changing the likelihood ratio by a factor 1 + O(1/(λm)) (relative to the β-matched proposal; the
+linear tilt is matched exactly, by the identity λ(u)/(1 − λ(u)) = e^u).
+- *Path length.* Two configurations are joined by ≤ Σ_e(d_e + d_e) row moves plus |H Δ H′| induced-edge toggles. The
+  induced degree of e is ≤ d_e, so the path has length ≤ 4Σ_ed_e.
+- *Cost.* The envelope factor and the expected number of coin tries are e^{O(Σ_ed_e/(λm))} = e^{O(Σ_e x_e)}, where
+  x_e = d_e/(λm).
+- *Probability.* The node needs every e ∈ E extreme, with probability ≤ Π_e C′√n·e^{−λm·h(x_e)}.
+- *Since λm → ∞ (≥ m^σ ≫ log n) and h(x) ≥ c·max(1, x log x) outside [ε, K], the race is won vertex by vertex.*
+  No log(1/λ) factor appears, because nothing is enumerated.
+
+**The gap (precise).** The SWAP envelope needs every configuration's grandchild (the non-extreme part after
+removing E's rows) to be tame. A non-extreme vertex a loses Δ_a ≤ k edges, so *all* configurations have tame
+grandchildren iff k ≤ η·λm, the TAME-λ bulk tolerance.
+- For k ≤ ηλm everything above is rigorous: the cost is e^{O(kK)} and the probability is ≤ e^{−kλm·h/2}.
+- For k > ηλm, clustered configurations (many extremes sharing neighbours) give non-tame grandchildren, where
+  SWAP (via Theorem 1.4) is unavailable. Such nodes have probability ≤ e^{−η(λm)²h/2}, so a fallback costing
+  ≤ e^{η(λm)²h/4} would suffice. *None is available:*
+  - (i) BASE costs 8^m, and m ≫ (λm)² when σ < ½. **Fails.**
+  - (ii) Brute-force rows cost e^{kKλm·log(1/λ)}. **Fails** (log factor).
+  - (iii) An ENT one-sided envelope N(c) ≤ M_β(c) loses the local-CLT factor G ≈ (2πλm)^{−m/2}. **Fails.**
+  - (iv) Recursive batching of the extremes needs SWAP at nodes that still carry extremes. **Not available.**
+  - (v) Widening the tameness band to [ε′, K′] only moves the problem: low-severe extremes still have rate
+    h(ε′) ≤ 1.
+- *What would close it:*
+  - (α) A one-sided curvature bound: N(c + Δ)/N(c) ≤ e^{−β·Δ + O(‖Δ‖₁/(λm))} for *all* Δ, including those leading to
+    non-tame c + Δ. That is a log-concavity-type upper bound for degree-sequence counts; is something like it
+    known?
+  - (β) Isaev–McKay-type asymptotics allowing a few vertices of very different degree (hosts or sequences with
+    o(1)-fraction outliers of unbounded β-offset). Theorem 1.2's hypotheses require |β_j − β_k| ≤ C.
+  - (γ) Choose σ ≥ ½, so that 8^m ≤ e^{η(λm)²h/4} once λm ≥ Cm^{1/2}. Then the hand-off must happen at
+    D ≈ m^{1/2}, beyond McKay–Wormald's/AGW's Δ⁴ = O(M) (D ≲ m^{1/3}). It would need an exact sampler for
+    near-regular sequences with D ≈ m^{1/2+}, with computable per-graph probability. That is PC-b/PC-c-type
+    territory for *degree sequences*, which is not done.
+- *Dense case unaffected.* For λ constant, (λm)² = Θ(m²) ≫ m, so BASE is a valid fallback; Theorem DENSE stands as
+  assembled.
+
+**Where the full range stands.**
+- Route 4′ plus hand-off covers d ≥ n^α *except* for this rare-event gap, which is relevant when the residual
+  density at the end, λm ≈ m^σ with σ < ½, is too small for BASE to be a fallback.
+- Two concrete ways out: (α) a one-sided log-concavity bound, or (γ) an exact sampler for near-regular degree
+  sequences up to D ≈ m^{1/2+ε}.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5763,3 +5818,6 @@ recursion gains a sum over types.)
   - Literature check: AGW/GW give no explicit per-graph probability.
   - Lemma CPROB proved: the per-graph probability is an explicit recursion for f/b-rejection samplers. Checked exactly (rational arithmetic) on non-regular sequences.
   - The hand-off is specified; atypical hand-off nodes are handled by design. 72 tests.
+* Iteration 97:
+  - KFOLD-λ proved; the cost race for k ≤ ηλm extremes is won vertex by vertex (no log(1/λ) factor).
+  - Precise sparse-end gap: k > ηλm extremes with clustered configurations. Five fallbacks fail, each with its reason; options (α) and (γ) recorded. The dense case is unaffected.
