@@ -1892,6 +1892,64 @@ and so on), with f-rejection to UB_τ per source stratum.
   - (iv) survival;
   - (v) the initial set.
 
+## 31. Route 1″, revised design: rates by removal pattern only (iteration 34)
+
+**Design.** Split moves by the *removal pattern* D:
+- whether the removed "double" is a genuine double or two pairs of a triple;
+- which of the two further removed pairs are halves of doubles (D = ∅ is main, |D| = 1 is jump, …).
+
+D is decided at construction time: choose a single pair, or deliberately a half of a double. So the
+construction set equals the outcome set, D′ = D, and there is no Möbius inversion (contrast Lemma CT).
+*Created* coincidences (lateral and up outcomes) are not differentiated. Each D-type gets its own rate
+ρ_D(σ) and f-rejection to UB_D.
+
+**Forward side: free.** The D-typed forward counts are product counts. For D = ∅: 4j choices of oriented
+double, then ordered pairs of single-edge oriented pairs avoiding u₁ and v₁, vertex-disjoint. As in Lemma
+F-free, inclusion–exclusion gives Σ_x a_x² with a_x = 2(s_x − [x ∼_s u₁] − [x ∼_s v₁]), where s_x = d − 2k_x
+is the single degree. Hence the count is a function of (j, q, k_{u₁}, k_{v₁}) plus single-edge codegree terms
+bounded by 2d. Summed over doubles this is a function of (j, q) up to relative O(1/(n²d)). The same holds for
+|D| ≥ 1 (pairs that are halves of doubles are counted via k). *An exact formula and check are to do; the
+derivation is the same as F-free.*
+
+**Backward side: weights.**
+- D-types feeding a target level ℓ get equal weight c_ℓ by tuning ρ_D (Lemmas EW-flow and EW-flow′). The
+  aggregate flow argument is unchanged: lateral flows cancel, and up flows enter the cut equations with
+  their natural weights.
+- Anchors of the created-coincidence types ("C-anchors": some anchor edge u₁u₂, u₁u₃, v₁v₂ or v₁v₃ is
+  half of a double in y) come from sources at level ℓ (lateral) or ℓ−1 (up). Their weight is
+  g = h·ρ_D/UB_D of that source, which is not c_ℓ. In the bulk below μ the mismatch g_ℓ/c_ℓ ≈ μ/ℓ.
+- So W(y) = c_ℓ·(B(y) − N_C(y)) + g·N_C(y) + (second order). The b-rejection loss comes only from the
+  variation of B (free; Lemma B-range′) and of N_C, weighted by the mismatch.
+
+**Lemma NC (to prove; heuristic estimate).**
+- *Claim.* N_C(y) = B(M) − B(M_s), where M_s is the single-edge graph (degrees s_v = d − 2k_v). It is a
+  function of (j, q) up to a relative error ε_C ≈ K²/(dℓ), where K is the per-vertex double cap.
+- *Estimate.* B(M_s) for the non-regular single-edge graph follows from the same inclusion–exclusion, now
+  with W_x = s_x(s_x − 1) + 2Σ_{y∼x}(s_y − 1) and W_{xy} = 2(s_x + s_y − 2)A_{xy} + 2c_{xy}.
+  - The non-(j, q) parts are neighbour-correlation statistics, e.g. Z = Σ_x(Σ_{y∼_s x}k_y)² with
+    coefficient 16, and Σ_{x∼y} k_x k_y.
+  - Their worst-case variation relative to F² is ≲ 16K²/(nd²).
+  - Divided by N_C ≈ (16ℓ/(nd))·F², this gives ε_C ≈ K²/(dℓ).
+- *Loss.* The weight-adjusted C-share is (μ/ℓ)·(16ℓ/(nd)) = 4d/n. So the per-step loss is
+  ≈ (4d/n)·K²/(dℓ) = 4K²/(nℓ), and the cumulative loss is Σ_ℓ 4K²/(nℓ) ≈ 4K²·ln μ/n. With
+  K = O(log n + d²/n), this is O(log³n/n + d⁴ log n/n³), which is o(1) for d ≤ n^{1/2+1/4}.
+- For larger d the cap K ≈ d²/n grows. A finer stratification by the k-histogram moments Σk_v³ … would be
+  needed, and these are again functions entering Φ.
+
+**Consequence.**
+- The §29–§30 caveat (C4D in per-type f-splits) disappears in this design. C4D only ever entered through
+  splitting f by *created* coincidences, and those are no longer split.
+- The remaining first-order items of route 1″ are all "free-count" lemmas of the B-free/F-free kind (exact
+  inclusion–exclusion plus crude worst-case bounds), plus the structural items:
+  - triple and loop phases;
+  - survival with lateral and up moves (rates 4d/n and 6d²/n²);
+  - the initial set.
+
+**To do next (in order):**
+- (a) exact formula and check for the D-typed forward counts;
+- (b) a proof of Lemma NC with explicit constants;
+- (c) the triple-source analogue: the removal pattern "two pairs of a triple" and its anchors u₁ ∼ v₁.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2087,3 +2145,9 @@ and so on), with f-rejection to UB_τ per source stratum.
     differences of c_ℓ, which are negative off μ. That sub-design is blocked.
   - Outcome-typed lateral counts need C4D strata: the E₂ term can vary by relative O(1) in the worst case.
   - Remaining items (i)–(v).
+* Iteration 34:
+  - Revised route 1″: rates differentiated only by the removal pattern D, which is constructive and has no
+    Möbius problem. Created coincidences are not differentiated.
+  - The C4D caveat disappears. Remaining b-side effect: the C-anchor share N_C, with heuristic cumulative
+    loss O(log³n/n + d⁴ log n/n³).
+  - Next: D-typed f formula, Lemma NC proof, triple sources.
