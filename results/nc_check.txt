@@ -1,0 +1,13 @@
+B_s formula (non-regular simple graph) == brute force on 12 single-edge graphs (n <= 14)
+n=60 d=8 (j=6, q=0, 8 samples, K=1): N_C relative spread 4.98e-03; K/(nd)+K^2/(nd^2) = 2.34e-03; naive 1/sqrt(j) = 4.08e-01
+n=60 d=8 (j=6, q=1, 8 samples, K=2): N_C relative spread 3.98e-03; K/(nd)+K^2/(nd^2) = 5.21e-03; naive 1/sqrt(j) = 4.08e-01
+n=60 d=8 (j=7, q=0, 5 samples, K=1): N_C relative spread 2.66e-03; K/(nd)+K^2/(nd^2) = 2.34e-03; naive 1/sqrt(j) = 3.78e-01
+n=60 d=8 (j=8, q=0, 6 samples, K=1): N_C relative spread 1.37e-03; K/(nd)+K^2/(nd^2) = 2.34e-03; naive 1/sqrt(j) = 3.54e-01
+n=60 d=8 (j=8, q=1, 13 samples, K=2): N_C relative spread 4.25e-03; K/(nd)+K^2/(nd^2) = 5.21e-03; naive 1/sqrt(j) = 3.54e-01
+n=60 d=8 (j=8, q=2, 5 samples, K=2): N_C relative spread 2.36e-03; K/(nd)+K^2/(nd^2) = 5.21e-03; naive 1/sqrt(j) = 3.54e-01
+n=100 d=10 (j=15, q=2, 6 samples, K=2): N_C relative spread 4.63e-04; K/(nd)+K^2/(nd^2) = 2.40e-03; naive 1/sqrt(j) = 2.58e-01
+n=100 d=10 (j=16, q=2, 6 samples, K=2): N_C relative spread 7.73e-04; K/(nd)+K^2/(nd^2) = 2.40e-03; naive 1/sqrt(j) = 2.50e-01
+n=100 d=10 (j=17, q=3, 6 samples, K=2): N_C relative spread 5.90e-04; K/(nd)+K^2/(nd^2) = 2.40e-03; naive 1/sqrt(j) = 2.43e-01
+n=100 d=10 (j=17, q=4, 6 samples, K=3): N_C relative spread 9.11e-04; K/(nd)+K^2/(nd^2) = 3.90e-03; naive 1/sqrt(j) = 2.43e-01
+n=100 d=10 (j=18, q=2, 6 samples, K=2): N_C relative spread 6.01e-04; K/(nd)+K^2/(nd^2) = 2.40e-03; naive 1/sqrt(j) = 2.36e-01
+n=100 d=10 (j=18, q=4, 5 samples, K=2): N_C relative spread 6.21e-04; K/(nd)+K^2/(nd^2) = 2.40e-03; naive 1/sqrt(j) = 2.36e-01

@@ -730,3 +730,16 @@ def test_lemma_F_main_forward_count():
     mate, _ = s0.random_pairing(10, 3, rng)
     fe, M = mod.f_main_enum(mate, 10, 3)
     assert fe == mod.f_main_formula(M, 10, 3)
+
+
+def test_lemma_NC_single_edge_count_formula():
+    """Lemma NC (notes/exact_sampling.md §33): non-regular disjoint 2-path pair formula."""
+    import random
+
+    mod = _load_experiment("nc_check")
+    bm = _load_experiment("b_range_multigraph")
+    s0 = _load_experiment("stage0_q_check")
+    rng = random.Random(6)
+    M = bm.mult_matrix(s0.random_multigraph(12, 4, rng), 12)
+    S = (M == 1).astype(np.int64)
+    assert mod.B_s_formula(S) == mod.B_s_brute(S)

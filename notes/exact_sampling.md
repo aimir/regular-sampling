@@ -1980,6 +1980,72 @@ C = A_s² − 4[Σ_x s_x² − s_u² − s_v² − 2(Σ_{x∼u}s_x + Σ_{x∼v}s
 The jump type (|D| = 1) is analogous (one pair is a half of a double, counted through k). Its formula has
 not been written; it is the same computation with a_x replaced by double-half counts 2·[x has doubles].
 
+## 33. Lemma NC: the C-anchor count is free (iteration 35): item (b) of §31
+
+**Lemma B_s (exact, non-regular).**
+- *Setting.* G_s is a simple graph with degrees s_x, F_s = Σ s(s−1), π_x = Σ_{y∼x}(s_y − 1),
+  W_x = s_x(s_x − 1) + 2π_x, c the codegrees, and Tri_s the number of triangles.
+- *Claim.* The number of ordered pairs of vertex-disjoint ordered 2-paths is
+  B_s = F_s² − Σ_x W_x² + 2Σ_{(u,v) ordered edge}(s_v − 1)[2(s_u + s_v − 2) + 2c_{uv}]
+        + Σ_{u≠w}[2c_{uw}(s_u + s_w − 2)A_{uw} + 2c_{uw}²] − 2F_s − 24Tri_s.
+- *Proof.* This is the inclusion–exclusion of Lemma B-free with non-constant degrees:
+  - |T_x| = W_x (x as middle, or as an end through a neighbour y);
+  - |T_x ∩ T_y| = 2(s_x + s_y − 2)A_{xy} + 2c_{xy};
+  - |T_u ∩ T_v ∩ T_w| = 2 + 4A_{uw}.
+
+  Summing over P₁ = (u, v, w): Σ_{P₁} c_{uv} weights each ordered edge by s_v − 1, Σ_{P₁} c_{uw} = Σ c², and
+  Σ_{P₁} A_{uw} = 6Tri_s. ∎
+- *Check.* experiments/nc_check.py, results/nc_check.txt: brute force on 12 single-edge graphs of random
+  multigraphs (test_lemma_NC_single_edge_count_formula).
+
+**Lemma NC.**
+- *Setting.* y is a phase-3 target with j doubles and per-vertex double cap K. N_C(y) = B(M) − B_s(G_s) counts
+  anchors that use at least one half of a double.
+- *Claim.* N_C(y) = Ψ_C(n, d, j, q) + E(y), with |E(y)| ≤ C₀·j·(d²K + dK² + K³ + d²), C₀ an absolute
+  constant. Since N_C ≍ 16j·nd³, the relative variation within a (j, q) stratum is
+  O(K/(nd) + K²/(nd²) + 1/(nd)).
+- *Proof (term list; the constant C₀ is not yet written out).* Substitute s_x = d − 2k_x and
+  κ_x = Σ_{y∼_s x}k_y into B_s, and use Lemma B-range′ for B(M). The terms that are not functions of
+  (j, q) are:
+  1. Moments Σk³ and Σk⁴. They enter Σ_x s_x²(s_x + 2d − 3)², with coefficients O(d) and O(1). They satisfy
+     Σk³ ≤ 2jK² and Σk⁴ ≤ 2jK³.
+  2. Neighbour correlations. From W_x = s_x(s_x + 2d − 3) − 4κ_x:
+     - Σ_x s_x(s_x + 2d − 3)κ_x = 3d²Σ_y k_y s_y + O(d)·R₂, with R₂ = Σ_{x∼y}k_x k_y ≤ 2jdK;
+     - 16Σκ_x², with Σκ_x² ≤ dK·Σ_y k_y s_y ≤ 2jd²K;
+     - the edge sum Σ_{(u,v)} s_u s_v contributes R₂ again.
+  3. Cycle terms. The single-graph terms Q₂,s = Σc², Tri_s and Σ_{(u,v)}(s_v − 1)c_{uv} appear in B_s.
+     Their full-multigraph analogues, built from M², appear in G of B(M) with the same coefficients. The
+     differences come only from 2-paths through doubles, of which there are at most 4·2j·d, each changing a
+     codegree by at most 2. So these terms contribute O(j d²).
+  4. B(M)'s own non-(j, q) part G varies by at most 20nd³ + 16nd² (Lemma B-range′). That part is common to
+     every anchor type, so it is counted in B's variation, not in N_C's.
+
+  Each term is at most C·j·(d²K + dK² + K³ + d²). Dividing by N_C ≍ 16jnd³ gives the claim.
+- *Numerical check of the order* (results/nc_check.txt; random multigraphs grouped by (j, q)):
+  - n = 60, d = 8: relative spread of N_C is 1.4e-3 to 5.0e-3, against K/(nd) + K²/(nd²) = 2.3e-3 to 5.2e-3;
+  - n = 100, d = 10: 4.6e-4 to 9.1e-4, against 2.4e-3 to 3.9e-3;
+  - the naive 1/√j is 0.24 to 0.41.
+
+  So the order is confirmed, with constant ≈ 1–2.
+
+**Consequence for route 1″.**
+- The C-anchor weight mismatch (μ/ℓ, §31) costs (weighted C-share 4d/n) × O(K/(nd) + K²/(nd²)) per step.
+  That is O(K/n² + K²/(n²d)).
+- Over μ ≈ d²/4 steps this totals O(d²K/n² + dK²/n²). With K = O(log n + d²/n) that is
+  O(d² log n/n² + d⁴/n³ + d⁵/n⁴): bounded for d ≤ n^{3/4}, and o(1) for d ≤ n^{3/4−ε}. The cap K costs
+  O(1) in the initial set.
+- So the b side of the revised design is under control up to n^{3/4} (Lemmas B-range′ and NC), as is the
+  f side (Lemmas F-free and F-main). Beyond n^{3/4} the d⁴/n³ term from the cap K ≈ d²/n needs Σk³-type
+  features in the potential.
+
+**Remaining for route 1″ (toward a theorem for d ≤ n^{1/2+ε}, ε < 1/4):**
+- the explicit constant C₀ in Lemma NC;
+- the jump-type forward formula (|D| = 1);
+- triple-part removals and the triple and loop phases;
+- survival with lateral and up moves;
+- the initial set with caps K and bounded multiplicities, with polynomial acceptance;
+- assembling all of it into one algorithm with a proof.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2185,3 +2251,8 @@ not been written; it is the same computation with a_x replaced by double-half co
   - Lemma F-main proved and checked: the main-type forward count is a function of (j, q) up to relative
     O(K/(n²d)).
   - Item (a) of §31 done for D = ∅.
+* Iteration 35:
+  - Lemma B_s (non-regular disjoint 2-path pairs) proved and checked.
+  - Lemma NC (C-anchor count free up to O(K/(nd) + K²/(nd²))): term list given, constant not explicit.
+    Numerics confirm the order.
+  - The b and f sides of the revised route 1″ are controlled up to n^{3/4}.
