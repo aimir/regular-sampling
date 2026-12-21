@@ -4,7 +4,7 @@ This document rewrites the route-4′ argument for every d (full_theorem.md) as 
 appears once, in its corrected final form, with its proof. Section numbers §N refer to `exact_sampling.md`, where
 the history, failed attempts and numerical checks are recorded.
 
-**Status: Part I is written (iteration 106); Parts II–V are to follow.** Not independently verified; not claimed.
+**Status: Parts I–II are written (iterations 106–107); Parts III–V are to follow.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -124,3 +124,131 @@ The following were run in the harness:
 - CPROB by exact rational propagation: test_cprob_recursion_exact;
 - SAR plus HANDOFF to an f/b-rejection sampler with U = 1/c: test_sar_handoff_cprob_uniform (Monte Carlo);
 - BASE against brute force: test_multiset_count_matches_self_reduction.
+
+---
+
+## Part II. β-model estimates
+
+*Notation.*
+- λ(x) := eˣ/(1 + eˣ) and w(x) := λ′(x) = λ(x)(1 − λ(x)).
+- For y on a vertex set V with |V| = m and host K_V: F_j(β) := Σ_{k≠j}λ(β_j + β_k).
+- β*(y) is the unique solution of F(β) = y. It exists iff y is in the interior of the degree-sequence polytope (the
+  maximum-likelihood estimate of the β-model).
+- J(β) := ∂F/∂β is the weighted signless Laplacian Q_w with weights w_jk = w(β_j + β_k): Q_w = Σ_{j<k}w_jk(e_j + e_k)(e_j + e_k)ᵀ.
+- y is *(C, λ)-tame* if β*(y) exists and max_j β*_j − min_j β*_j ≤ C. Write λ_res := Σy/(m(m − 1)) for its density.
+
+### II.1 Facts from [IM] (used as black boxes)
+
+Fix σ ∈ (0, 1), B > 0, C > 0 and p ≥ 1. There is m₁ = m₁(σ, B, C, p) such that for every m ≥ m₁ and every C-tame y on
+K_m with Λ := λ_res(1 − λ_res) ≥ Bm^{σ−1}:
+- **(IM1)** [IM, Thm 1.2 with δ = 0] N(y) = F_p(y)·(1 + θ), with |θ| ≤ c_pm^{−p}. Here
+  F_p(y) := 2M*(y)(2π)^{−m/2}|Q_w|^{−1/2}·exp(Σ_{r≤r₀}κ_r/r!), M*(y) := Π_{j<k}(1 + e^{β_j+β_k})e^{−Σβ_jy_j} at β = β*(y),
+  and κ_r are the cumulants of R_{ℓ₀}(Y) for Y ~ N(0, Q_w^{−1}). F_p is computable to any precision in time poly(m) for fixed
+  (σ, p).
+- **(IM2)** [IM, Thm 1.4] For every pair uv, P_unif(uv ∈ G) = λ(β_u + β_v)·(1 + θ_uv) with |θ_uv| ≤ c′/(Λm). The same
+  holds with host K_m minus one edge.
+- (The hypotheses of [IM] for these hosts were checked in full_theorem.md F12(2); the constants depend only on
+  (σ, B, C, p, τ_Q, ε).)
+
+### II.2 Lemma QINV (inverse of a weighted signless Laplacian)
+
+Let Q = D + W be the weighted signless Laplacian of K_m (m ≥ 3), with weights w_jk ∈ [w_min, w_max]. Put α := w_min/w_max,
+α′ := (m − 2)α/(m − 1) and a := 1/(2α(m − 1)) + 2/(αα′(m − 1)). Then:
+- |(Q^{−1})_jk| ≤ a/((m − 1)w_min) for j ≠ k;
+- 0 < (Q^{−1})_jj ≤ (1 + a)/((m − 1)w_min);
+- hence ‖Q^{−1}‖_{∞→∞} = ‖Q^{−1}‖_{1→1} ≤ Ξ/((m − 1)w_min), with Ξ := 1 + ma ≤ 1 + 1/α + 3/α².
+
+*Proof.*
+1. Q = D(I + P) with P := D^{−1}W row-stochastic and reversible, with stationary π_k = D_k/ΣD ≤ 1/(α(m − 1)) and
+   P_max ≤ 1/(α(m − 1)).
+2. For j ≠ j′, Σ_{k∉{j,j′}}min(P_jk, P_j′k) ≥ α′. So the Dobrushin coefficient is ≤ 1 − α′, giving
+   Σ_l|P^t(j, l) − π_l| ≤ 2(1 − α′)^t and, for t ≥ 1, |P^t(j, k) − π_k| ≤ 2P_max(1 − α′)^{t−1}.
+3. (I + P)^{−1} = Π/2 + Σ_{t≥0}(−1)^t(P^t − Π), with Π := 1πᵀ. Indeed (I + P)Π/2 = Π, and the alternating series telescopes
+   under I + P to I − Π.
+4. Hence |[(I + P)^{−1}]_jk| ≤ π_k/2 + 2P_max/α′ for j ≠ k, and ≤ 1 + π_k/2 + 2P_max/α′ for j = k.
+5. Multiply by D^{−1} ≤ 1/((m − 1)w_min). Q^{−1} is symmetric, so its ∞→∞ and 1→1 norms coincide. ∎
+(Checked: experiments/qinv_check.py.)
+
+### II.3 Lemma MV (mean-value control of β*)
+
+Let y be tame, with β := β*(y), and let y′ := y + Δ (on the same vertex set, or on a subset after restriction, with Δ
+then absorbing the removed vertex's contributions). Fix T > 0. Let w̲(T) and w̄(T) be the min and max of w on
+[min_{j≠k}(β_j + β_k) − 2T, max_{j≠k}(β_j + β_k) + 2T], α_T := w̲/w̄ and Ξ_T := Ξ(α_T). If
+  ρ_∞ := ‖Δ‖_∞·Ξ_T/((m − 2)w̲(T)) < T,
+then β*(y′) exists, and η := β*(y′) − β satisfies ‖η‖_∞ ≤ ρ_∞ and ‖η‖₁ ≤ ‖Δ‖₁·Ξ_T/((m − 2)w̲(T)).
+
+*Proof.*
+1. *Identity.* For any η with ‖η‖_∞ ≤ T, F(β + η) − F(β) = J̄η, where J̄ := ∫₀¹J(β + tη)dt is a weighted signless Laplacian
+   with weights in [w̲, w̄] (the fundamental theorem of calculus along t).
+2. *A priori bound.* So any solution of F(β + η) = y + θΔ with ‖η‖_∞ ≤ T has ‖η‖_∞ ≤ ‖J̄^{−1}‖_∞·θ‖Δ‖_∞ ≤ ρ_∞ < T, by
+   QINV for J̄ on m′ ≥ m − 1 vertices. Likewise in ℓ¹.
+3. *Continuation.* The set of θ ∈ [0, 1] for which a solution with ‖η‖_∞ ≤ T exists contains 0.
+   - It is open, by the implicit function theorem: J is positive definite.
+   - It is closed: solutions stay in the compact ball ‖η‖_∞ ≤ ρ_∞ < T.
+   So it is [0, 1]. ∎
+(This supersedes LIP, LIP-λ and the original MV of §84, §91, §92.)
+
+*Two uses.*
+- (a) *Exposure step.* Exposing vertex 1 with neighbourhood S gives child degrees y_j − s_j on V ∖ {1}. In terms of the
+  restricted parent β|, the right-hand side moves by r_j = λ(β₁ + β_j) − s_j, so ‖r‖_∞ ≤ 1 and ‖r‖₁ ≤ 2y₁.
+- (b) *Unit shift.* y′ = y + e_a − e_b: ‖Δ‖_∞ = 1 and ‖Δ‖₁ = 2.
+
+*Scale.* For a C-tame y with density λ_res ≤ ½ and T ≤ 1, w̲ ≥ λ_res·e^{−2C−4}/4 and w̄ ≤ λ_res·e^{2C+4}. So in (a),
+‖η‖_∞ = O_C(1/(λ_res·m)) and ‖η‖₁ = O_C(y₁/(λ_res·m)) = O_C(1).
+
+### II.4 Lemma TAME-λ
+
+Let y on m vertices with D := λ(m − 1) satisfy:
+- the bulk B, with |B| ≥ (1 − δ)m, has |y_j − D| ≤ η₀D;
+- the outliers O := V ∖ B have y_j ∈ [ε′D, K′D];
+- δ ≤ ε′/(2K′).
+Define β̂ by: λ(2b) = ȳ_B/(m − 1) on B, where ȳ_B is the bulk mean, and β̂_j := logit(y_j/|B|) − b on O. If
+(η₀ + 2δ + δK′²e^{O(1)})·Ξ_T·D/((m − 2)w̲(T)) < T = 1, then y is tame with spread ≤ |logit(ε′/2)| + |logit(1 − ε′/2)| + 2, and
+‖β*(y) − β̂‖_∞ < 1.
+
+*Proof.*
+1. *Residual of β̂.* F(β̂) − y has:
+   - bulk rows ≤ |ȳ_B − y_j| + ȳ_B|O|/(m − 1) + Σ_O λ(b + β̂_k) ≤ (η₀ + 2δ)D·(1 + o(1));
+   - outlier rows (|B|·λ(β̂_j + b) = y_j exactly) ≤ Σ_{k∈O}λ(β̂_j + β̂_k) ≤ δm·K′²λ·e^{O(1)}.
+2. Apply MV with y′ = y and the base point β̂, i.e. the homotopy from F(β̂) to y. ∎
+(Checked: experiments/tame_check.py, in the dense case.)
+
+### II.5 Lemma SWAP
+
+**(i) Exact identity.** For any degree sequence x on K_V, a ≠ b ∈ V, and x′ := x + e_a − e_b:
+  N(x)·E_x[x_b − codeg(a, b) − 1{ab}] = N(x′)·E_{x′}[x′_a − codeg(a, b) − 1{ab}],
+where E_x is the expectation under the uniform graph with degree sequence x.
+*Proof.* Double-count the pairs (G, G′) with G′ = G − bv + av (v ∉ {a, b}, bv ∈ G, av ∉ G). ∎ (Checked exactly:
+test_swap_switching_identity.)
+
+**(ii) Asymptotics.** If x and x′ are C-tame on K_{m′} and the hypotheses of II.1 hold, then
+  N(x′)/N(x) = e^{β_b − β_a}(1 + θ), with |θ| ≤ c₁/(λ_res m′) and β = β*(x).
+*Proof.* Write p_uv := λ(β_u + β_v).
+1. By (IM2), P_x(uv) = p_uv(1 + O(1/(Λm′))).
+2. Given av ∈ G, the rest is uniform on host K_{m′} − av with degrees x − e_a − e_v. By (IM2) for that host and MV (b),
+   applied twice, P_x(bv | av) = p_bv(1 + O(1/(Λm′))).
+3. Hence E_x[codeg(a, b)] = Σ_v p_av p_bv + O(λ_res e^{2C}), and with x_b = Σ_{v≠b}p_bv:
+   E_x[x_b − codeg − 1{ab}] = Σ_{v≠a,b}p_bv(1 − p_av) + O(1).
+4. Symmetrically, with β′ := β*(x′) (‖β′ − β‖_∞ = O(1/(λ_res m′)) by MV (b)):
+   E_{x′}[x′_a − codeg − 1{ab}] = Σ_{v≠a,b}p_av(1 − p_bv)(1 + O(1/(λ_res m′))) + O(1).
+5. λ(u)/(1 − λ(u)) = e^u gives p_bv(1 − p_av) = e^{β_b−β_a}p_av(1 − p_bv).
+6. Both sums are ≥ (m′ − 2)λ_res e^{−2C}/4. Divide. ∎
+
+### II.6 Lemma TILT
+
+Let v be a node whose residual sequence y is C-tame, and whose children are all C-tame and satisfy II.1. Let β := β*(y),
+and let q_β(S) := Π_{j∈S}e^{β_j}/e_{y₁}(e^β) be the conditional-Bernoulli law of vertex 1's row (exactly samplable by a DP
+over |S|). Then the true conditional law P_unif(row = S | y) = N(child_S)/N(y) satisfies
+  max_S LR(S)/min_S LR(S) ≤ exp(3c₁y₁/(λ_res(m − 1)) + 2Σ‖η‖) =: e^{K₃}, LR(S) := P_unif(row = S | y)/q_β(S),
+and hence LR(S) ≤ e^{K₃} for all S. For C-tame y, y₁ ≤ λ_res(m − 1)e^{2C}, so K₃ = O_C(1), uniformly in λ and m.
+
+*Proof.*
+1. For S′ = S − a + b we have child_{S′} = child_S + e_a − e_b and q_β(S′)/q_β(S) = e^{β_b−β_a}.
+2. By SWAP(ii) at x = child_S, LR(S′)/LR(S) = e^{(β*_b(x) − β_b) − (β*_a(x) − β_a)}(1 + θ).
+3. By MV (a), the exponent is at most 2‖β*(child_S) − β|‖_∞ = O(1/(λ_res m)), so each swap changes LR by a factor
+   1 ± O(1/(λ_res m)).
+4. Any two y₁-subsets are joined by ≤ y₁ swaps through y₁-subsets, all of them children.
+5. Finally E_{q_β}[LR] = Σ_S P(row = S | y) = 1. ∎
+(Checked: experiments/swap_check.py (b), with exact counts.)
+
+*Corollary (domination).* At such a node, P_unif(row ∈ E | y) ≤ e^{K₃}q_β(E) for every event E of row values.
