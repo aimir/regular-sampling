@@ -127,7 +127,17 @@ Total: poly(n).
 ## F7. Known soft spots (for the verification pass)
 
 1. **JOINT-λ** is outlined, not written line by line (Bernstein bound and the comparison factor with |Σκ| = O(1/λ)).
-2. **The fallback sampler's success bound** for sequences with Δ ≤ 2Kλm but Δ⁴ possibly ≫ M. The bound
+   Also: with p = 3 and σ = 1/8, F_p needs cumulants up to order r₀ = 62, at cost O(m^{124}). Taking p = 1, which
+   makes K_n polynomial instead of bounded, gives r₀ = 30. Polynomial but absurd; fine for the theorem.
+2. **The fallback sampler's success bound.** *Refinement (iteration 99):* split the sparse-side fallback by level.
+   - Where λm ≥ C√m, BASE is a valid fallback: 8^m against e^{−Θ((λm)²)}, since (λm)² ≥ C²m.
+   - Only the levels with λm < C√m (D < C√m) need a *sampler* fallback. There it suffices to have
+     P_succ ≥ c·e^{−O(D³/m)}, because D³/m = D²·(D/m) ≪ D². The natural candidate is a McKay–Wormald/Gao–Wormald-type
+     sampler without boosters (loops, triples and doubles phases with stratum f/b-rejection; c computable by CPROB),
+     whose b-rejection loss is e^{−O(Δ⁴/M)} = e^{−O(D³/m)}.
+   - *Open lemma FALLBACK-SUCC:* write this sampler for degree sequences with Δ ≤ 2KD, D ≤ C√m, and prove the
+     success bound. It is standard counting, but not yet done.
+   - The original note follows, for sequences with Δ ≤ 2Kλm but Δ⁴ possibly ≫ M. The bound
    P_succ ≥ c·e^{−O(Δ⁴/M)} is taken from AGW Lemma 16 and the analogue of AGW Lemma 8. Whether Lemma 8's initial-set
    survival holds beyond Δ⁴ = O(M) has *not* been checked. If it fails, the excess is larger, and the race of §98
    must be redone (it has slack: excess exponent λ(λm)² against the rate (λm)²).

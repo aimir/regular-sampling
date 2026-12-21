@@ -5895,4 +5895,4 @@ e^{−Θ((λm)²)}, whose excess or cost is smaller.
   - Lemma QUEUE proved (fallback only after Θ(λm) simultaneous out-of-band vertices, rate e^{−Θ((λm)²)}). JOINT-λ written in outline.
 * Iteration 99:
   - Theorem FULL assembled in notes/full_theorem.md: algorithm SAR-FULL, exactness, acceptance, running time, dependency table, and six soft spots.
-  - Not verified, not claimed. The best proved result remains PC-b.
+  - Not verified, not claimed. The best proved result remains PC-b.* Iteration 99 (continued): soft spot 2 of FULL refined. BASE serves as the fallback where λm ≥ C√m; below that, the open lemma FALLBACK-SUCC (P_succ ≥ c·e^{−O(D³/m)} for a booster-free GW-type sampler on degree sequences) is needed.
