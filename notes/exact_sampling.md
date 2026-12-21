@@ -3199,6 +3199,57 @@ boundary, and now the q-dependence through the C-anchor mismatch. Each passed ea
 The heuristic layer of route 1″ has not been reliable enough to call anything proved without line-by-line
 verification.
 
+## 61. Repair R1: q-sliced equal weights (iteration 59)
+
+**Design change.** Phase-M strata become (j, t, w, q), with q = Σ_v C(k_v, 2). Equal-weight constants are
+c_j(q) (for fixed t, w), one value per *q-slice*. A source at (j, q″) sets its main and jump rates using its
+own slice:
+ρ_m = c_{j−1}(q″)·UB_m/h, ρ_J = c_{j−2}(q″)·UB_J/h.
+
+**Observation 1 (decoupling).** With these rates, the per-source balance at (j, q) involves only c_·(q):
+m + c_j(q)·B_lo(j, q) = c_{j−1}(q)·UB_m(j, q) + c_{j−2}(q)·UB_J(j, q) (+ multi-part terms).
+So Lemma BR (with condition (★)) runs *independently on each q-slice*. Positivity and computability are as
+in §36 and §56, slice by slice. No 2-D flow lemma is needed.
+
+**Observation 2 (cross-slice mismatch is small and mostly a stratum function).**
+- A main move from (j, q″) lands at q′ = q″ − Δ, where Δ is determined by the move (Δ = k_{u₁} + k_{v₁} − 2 for
+  the removed double, plus changes from created coincidences). The target's own constant is c_{j−1}(q′), so
+  each anchor carries the factor e_a := c_{j−1}(q′ + Δ_a)/c_{j−1}(q′).
+- *Slope estimate.* In slice q, c_j(q) is built from the per-level ratios W/UB. The q-dependence of W comes
+  only from the over-weighted C-anchors: ∂ln W/∂q ≈ (r_ℓ − 1)·∂N_C/∂q/B ≈ −(μ/ℓ)·16/(nd²) (§60). Hence
+  |∂ ln c_j/∂q| ≲ Σ_{ℓ≥j} (μ/ℓ)·16/(nd²) ≈ 16μ ln(μ/j)/(nd²) = 4 ln(μ/j)/n.
+- So e_a = 1 + s_j·Δ_a + O(s_j²Δ_a²), with s_j = O(log n/n) and Δ_a ≤ d.
+- *Mean part.* W(y)/c_{j−1}(q′) = Σ_a e_a·(weights) = B(y)·[1 + s_j·Δ̄(y) + O(s_j²d²)], where Δ̄(y) is the
+  anchor-weighted mean of Δ. Because anchors weight the centres u₁, v₁ by point-level 2-path counts
+  P_u = d² − d − 2k_u (§58.1 (1)), Δ̄(y) = 2Σ_u k_uP_u/Σ_u P_u + (disjointness corrections). This is a
+  function of (j, q) up to a residual of relative size O(1/(nd)).
+- *Cost.* By Lemma UW the min-versus-mean loss from the factors e_a is ≤ s_j·d·O(1/(nd)) + O(s_j²d²) per
+  step, i.e. O(log n/n² + d² log² n/n²). The total over μ steps is O(d⁴ log² n/n²)… The second term
+  dominates, but s_j²d² is a second-order *mean* effect, which is common to every target in the stratum and
+  hence absorbed into L. Only its variation, O(s_j²·d·Δ-spread), counts, giving O(d³ log² n/n²) in total.
+  That is fine for d ≤ n^{2/3}/polylog.
+
+**Observation 3 (other classes are unaffected).**
+- Under-weighted classes (multi-part, RP) use max − mean at fixed (j, t, w, q). Fixing q only helps.
+- The C-anchor within-slice variation now comes only from the higher moments Σk³ and Σk⁴. By the B_s
+  decomposition (§60) their coefficients are O(d) and O(1), giving O(d³/n²) in total.
+- COMB′: Λ-levels still decrease, so the visits-per-level bound holds; q is a sub-coordinate. The number of
+  strata is O(H³·nd²), still polynomial.
+
+**What R1 still needs written as proofs.**
+- (R1-a) Lemma BR per q-slice. This is immediate from §36 and §56 once B_lo(j, q) and UB(j, q) are written;
+  both are the existing formulas restricted to fixed q.
+- (R1-b) The slope bound |∂ ln c_j/∂q| ≤ C·log n/n, proved from the BR recursion together with the explicit
+  q-derivative of the C-anchor term. This is a discrete derivative in q, which requires comparing
+  neighbouring slices.
+- (R1-c) Δ̄(y) = function(j, q) + O(1/(nd)) relative, by the B_s-type decomposition applied to the
+  Δ-weighted anchor count.
+- (R1-d) Re-run the explicit-constant evaluation (§59) with the new terms.
+
+**Status.** PC-c (with R1) is again a sketch, and the gap of §60 has a concrete repair. Given the track
+record (§60 lesson), (R1-a) to (R1-d) must be written line by line, and the §59 table re-run, before any
+claim.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3541,3 +3592,8 @@ verification.
     numerically.
   - With the C-anchor mismatch r ≈ μ/ℓ this gives a first-order loss ≈ d³/(2n), so PC-c has a real gap.
   - PC-c downgraded. Repair plan: q-stratification with a q-tilted c (§18-style demotion), to be proved.
+* Iteration 59:
+  - Repair R1: q-sliced equal weights. BR decouples per q-slice.
+  - The cross-slice mismatch factor e_a has slope O(log n/n) per unit q. Its mean over anchors is a
+    stratum function, and the residual costs O(d³ log² n/n²).
+  - Items R1-a to R1-d listed.
