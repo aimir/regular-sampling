@@ -4,7 +4,7 @@ This document rewrites the route-4′ argument for every d (full_theorem.md) as 
 appears once, in its corrected final form, with its proof. Section numbers §N refer to `exact_sampling.md`, where
 the history, failed attempts and numerical checks are recorded.
 
-**Status: Parts I–IV are written (iterations 106–109); Part V is to follow.** Not independently verified; not claimed.
+**Status: Parts I–V are written (iterations 106–110). Next: a line-by-line check pass.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -428,3 +428,111 @@ exposed out of order, so e(j, R ∖ j) ≥ e(j, R′ ∖ j) − |X|.
   union over the ≤ εD_m/8 + 1 sizes |R′| costs a factor O(D_m).
 - |X| > εD_m/8 requires more than εD_m/8 vertices to have been out of band at fixed-suffix stages, which by IV.3 is at
   most of the order of the QUEUE probability. ∎
+
+---
+
+## Part V. Algorithm SAR-FULL and the theorem
+
+**Theorem FULL (existence form).** There is an algorithm that, for all n and 1 ≤ d ≤ n − 1 with nd even, outputs an exactly
+uniform d-regular graph on [n] in expected time poly(n). Its finitely many constants exist by [IM] (whose O(·) constants
+are not explicit) but are not computed.
+
+*Reductions.*
+- d > (n − 1)/2: by complementation.
+- d ≤ n^{1/4}: by PC-b (pc_b_theorem.md, proved), since n^{1/4} ≤ C√n(log n)^{1/4}.
+- Below: n^{1/4} ≤ d ≤ (n − 1)/2, with λ := d/(n − 1), σ := 1/8 and p := 3.
+
+### V.1 Constants (chosen in this order)
+
+1. Bands: inner [ε, K], outer [ε/2, ε) ∪ (K, 2K], formula band [ε/4, 4K]; any fixed 0 < ε < 1 < K.
+2. Tameness parameters (η₀, δ) small enough that TAME-λ (II.4) applies with ratios in [ε/4, 4K], bulk tolerance 2η₀ and
+   outlier fraction δ. Let C be the resulting tameness constant.
+3. From II.1 with (σ, B, C, p): m₁ and c_p. From TILT: K₃. From FB-SUCC(b): Γ := 3. From QUEUE: c₀.
+4. η₁ ≪ η₀ for typicality; L := ⌈3(ln 8 + 3)/η₁²⌉.
+5. The BASE/FB fallback threshold C_* with C_*² ≥ 4 ln 8/c₀, and the BASE cutoff m₀ := max(m₁, C′log n).
+6. K_m := Π_{k≤m}(1 + c_pk^{−p})²(1 + k^{−2})(1 + e^{−k^{1/4}}).
+
+### V.2 Node types and U
+
+Classify a node with residual degrees y on m residual vertices, writing D := λ(m − 1) and r_j := y_j/D:
+1. **BASE** if m ≤ m₀: U := N(y) (Lemma BASE); finish by exact sampling.
+2. **FALLBACK** if some r_j ∉ [ε/2, 2K] (severe), or ≥ δm vertices have |y_j − D| > η₀D (Z2):
+   - U := N(y) by BASE counting, if the trigger is Z2 or D ≥ C_*√m;
+   - otherwise U := 1/c_y, running FB (III.3) once (Lemma HANDOFF).
+3. **HAND-OFF** if D ≤ 2Bm^σ (the first level reaching this), and not FALLBACK: U := 1/c_y, running FB′ once.
+4. **OUT-OF-BAND** if some r_j ∉ [ε, K]: expose the vertex of largest score max(ε/r, r/K). U is
+   - *implicit* (U := Σ_cU(c)) if some child is a FALLBACK node;
+   - otherwise U := Γ·F_p(y)·K_m.
+5. **TAME** otherwise: expose the lowest-indexed residual vertex; U := Γ·F_p(y)·K_m.
+
+Steps:
+- explicit nodes: SAR-BF (I.5), with q := 0.95·q_β + 0.05·Unif over y_v-subsets, β a rational approximation of β*(y) within m^{−4},
+  δ := m^{−2}, and B̃ := 2ΓB* at nodes with no implicit children (B* := 2e^{K₃});
+- nodes with implicit children: B̃ is enlarged by the implicit envelopes;
+- implicit nodes: I.4, with q_v as above and envelope B_vZ_v from TILT applied to v's (formula-valid) children,
+  multiplied by the FB excess bound e^{O(D)}.
+
+### V.3 Exactness
+
+By Lemmas SAR, HANDOFF and IMPLICIT, it suffices to show (i) superadditivity at explicit nodes and (ii) the validity of the
+step constructions.
+
+**(i) Formula validity.** Every non-BASE node that is not FALLBACK has ratios in [ε/2, 2K] and < δm outliers at η₀D.
+Its children have ratios in [ε/2 − 2/D, 2K + 2/D] ⊂ [ε/4, 4K], and their outliers at 2η₀D form a subset of the parent's at η₀D.
+So by TAME-λ the parent and *all* its children (including FALLBACK and HAND-OFF children) are C-tame, and II.1 applies to
+them. (Above the hand-off level D ≥ 2Bm^σ, which gives II.1's density condition.)
+
+**(ii) Superadditivity at an explicit node v.** Each child c satisfies U(c) ≤ Γ(1 + c_pm^{−p})K_{m−1}·N(c)·(1 + ξ_c), where:
+- TAME/OUT-OF-BAND children: U = ΓF_pK ≤ Γ(1 + c_pm^{−p})K·N (IM1), with ξ_c = 0;
+- HAND-OFF children: U = N/P_succ ≤ ΓN;
+- BASE/Z2 children: U = N;
+- FB-fallback children: U = N·e^{O(D)};
+- implicit children: U(c) = Σ (descendant U's); by induction ξ_c ≤ E_unif[excess − 1 | c], which is ≤ e^{−c₀D²/4}
+  because fallback descendants within the O(1) implicit horizon are QUEUE-rare (IV.5).
+So Σ_cU(c) ≤ ΓK_{m−1}(1 + c_pm^{−p})(1 + e^{−c₀D²/4})N(y) ≤ ΓK_{m−1}(1 + c_pm^{−p})²(1 + e^{−m^{1/4}})F_p(y) ≤ U(v)/(1 + m^{−2}),
+using N(y) ≤ (1 + c_pm^{−p})F_p(y) and c₀D² ≥ m^{1/4} (since D ≥ 2Bm^{1/8}).
+
+**(iii) Step constructions.**
+- SAR-BF needs ρ ≤ 1 − m^{−2}/2 (by (ii)) and w(S) ≤ B̃ for all S, with
+  w(S) = U(child_S)/(q(S)U(v)) ≤ (1 + o(1))·Γ·(1 + ξ)·P_unif(row = S | y)/(0.95·q_β(S)).
+  By TILT, P_unif(row = S | y)/q_β(S) ≤ e^{K₃}. The rational-β perturbation changes q_β by a factor 1 + O(m^{−2}).
+- For implicit and FB-fallback children the factor (1 + ξ) or e^{O(D)} enters B̃. That only happens at nodes within O(1)
+  steps of a fallback node, which are QUEUE-rare.
+- Implicit envelopes: by TILT at v, U(c)/q_v(c) ≤ e^{K₃}Γ(1 + o(1))e^{O(D)}·(U(c₀)/q_v(c₀)) for a reference child c₀. So
+  B_vZ_v := e^{K₃}Γ·e^{O(D)}·U(c₀)/q_v(c₀) is valid and computable.
+- Lazy comparisons and Huber's factory are exact (I.5).
+**Hence SAR-FULL is exactly uniform.** ∎
+
+### V.4 Acceptance
+
+P(accept) = N(root)/U(root) ≥ 1/(Γ(1 + c_pn^{−p})K_∞) = Θ(1), with K_∞ < ∞.
+
+### V.5 Expected running time
+
+Per attempt, sum over stages m (at most n stages), using VISIT (visit probabilities ≤ (1 + o(1))Γ × the uniform process):
+- *TAME/OUT-OF-BAND explicit steps.* poly(m) each:
+  - Newton's method for β* (polynomial);
+  - F_p (cumulants up to r₀ = 2⌈(1 + p)/σ⌉ − 2 = 62, as finite Wick sums: O(m^{2r₀}) operations);
+  - SAR-BF: O(B̃m²) base coins, each costing a DP draw from q and one evaluation of w.
+- *Nodes within O(1) of a fallback.* Cost e^{O(D)}·poly. Reached with probability ≤ n·P(¬Typ_s) + e^{−c₀D²} (IV.5).
+  Contribution o(1/n), since 8^m·8^{−m}e^{−2m} and e^{O(D) − c₀D²} are both tiny for D ≥ 2Bm^{1/8}.
+- *Z2 fallbacks* (BASE, cost 8^m). Probability ≤ P(¬Typ_s) + 2^{m+1}e^{−δm(η₀²D/600 − O(log m))} ≤ 2·8^{−m}e^{−m}. Contribution o(1/n).
+- *Severe fallbacks with D ≥ C_*√m* (BASE). Probability ≤ n·8^{−m}e^{−2m}/n + e^{−c₀D²} ≤ 2·8^{−m}e^{−m}. Contribution o(1/n).
+- *Severe fallbacks with D < C_*√m* (FB). Cost poly·e^{O(D)}, probability ≤ e^{−c₀D²} + 8^{−m}. Contribution o(1/n).
+- *Implicit nodes* (out-of-band vertices at most ελm/8 at a time, except on QUEUE-rare events). Each implicit step costs
+  B_vZ_v/U(v) = e^{O(D)} tries in the worst case, but implicit nodes are only those with a FALLBACK child, so they are
+  QUEUE-rare. Contribution o(1/n).
+- *Adaptive order.* IV.6.
+- *HAND-OFF.* Once per attempt, poly(m)/P_succ ≤ 3·poly(m).
+- *BASE at m₀.* Once per attempt, 8^{m₀}poly = n^{O(1)}.
+Total: poly(n) per attempt, and O(1) attempts in expectation. ∎
+
+### V.6 What this proof depends on
+
+- [IM] Theorems 1.2 and 1.4, including the uniformity of their constants;
+- [H]'s linear Bernoulli factory;
+- [LS] Lemma 1 and Theorems 1 and 3;
+- [Ho], [Da];
+- PC-b for d ≤ n^{1/4}.
+Everything else is proved in Parts I–V. This has not been independently verified, and the author's own review passes
+have repeatedly found errors (see exact_sampling.md §57–§60, §97–§103). **Not claimed until checked line by line.**

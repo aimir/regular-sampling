@@ -6165,3 +6165,4 @@ by FB′ in one run, with no rare-event analysis needed. Below m₀ = C log n, B
 * Iteration 107: full_proof.md Part II written (facts IM1/IM2, QINV, MV with continuation, TAME-λ, SWAP, TILT), consolidating §83–§95.
 * Iteration 108: full_proof.md Part III written (switching bounds FB-F, FB-B, FB-L; FB-INIT via [LS]; samplers FB and FB′; FB-SUCC).
 * Iteration 109: full_proof.md Part IV written (HYP and typicality, row-exposure domination RD, KFOLD-λ, JOINT-λ, QUEUE, choice of stage s, adaptive order).
+* Iteration 110: full_proof.md Part V written (constants, node types, exactness with Γ, acceptance, running time, dependencies). The consolidated proof is complete in draft; next is a line-by-line check pass.
