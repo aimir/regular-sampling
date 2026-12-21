@@ -1,1 +1,1 @@
-B_s = Prof + Corr + Cyc exact on 40 graphs; R_a, R_b, R_2 bounds hold; max |Corr|/bound = 0.875
+B_s = Prof + Corr + Cyc exact on 40 graphs; R_a, R_b, R_2 bounds (incl. spectral R_2 <= d sum k^2, R_b <= d^2 sum k^2) hold; max |Corr|/bound = 0.875

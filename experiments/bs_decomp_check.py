@@ -15,6 +15,9 @@ from experiments.nc_check import B_s_formula
 from experiments.b_range_multigraph import mult_matrix
 from experiments.stage0_q_check import random_multigraph
 
+def k_vec(M):
+    return (M == 2).sum(axis=1).astype(np.int64)
+
 def decomp(M, d):
     k = (M == 2).sum(axis=1).astype(np.int64)
     A = (M == 1).astype(np.int64); a = A.sum(axis=1)
@@ -47,6 +50,8 @@ if __name__ == "__main__":
             prof, corr, cyc, Ra, Rb, R2, j, kmax, Bs = decomp(M, d)
             assert Bs == prof + corr + cyc
             assert 0 <= Ra <= 8 * d * R2 and 0 <= Rb <= 2 * j * d * d * kmax and 0 <= R2 <= 2 * j * d * kmax
+            sk2 = int((k_vec(M) ** 2).sum())
+            assert R2 <= d * sk2 and Rb <= d * d * sk2   # spectral bounds (§70)
             bound = 64 * d * R2 + 16 * Rb + 16 * R2
             worst = max(worst, abs(corr) / max(bound, 1))
-    print(f"B_s = Prof + Corr + Cyc exact on 40 graphs; R_a, R_b, R_2 bounds hold; max |Corr|/bound = {worst:.3f}")
+    print(f"B_s = Prof + Corr + Cyc exact on 40 graphs; R_a, R_b, R_2 bounds (incl. spectral R_2 <= d sum k^2, R_b <= d^2 sum k^2) hold; max |Corr|/bound = {worst:.3f}")

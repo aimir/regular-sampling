@@ -3658,6 +3658,70 @@ Lemma UW they cost the max-minus-mean variation of a triangle-type statistic. Go
 those classes *equal-weighted*, i.e. made into BR-type exact flows sliced by the triangle count. This is the
 same repair that R1 did for q, applied to Tri. Recorded as the next structural step (route 1‴).
 
+## 70. Lemma CORR-spec: a spectral bound for NC*'s correlation term (iteration 67)
+
+**Lemma CORR-spec.** In the decomposition B_s = Prof + Corr + Cyc of §60, the single-edge graph G_s (adjacency
+A, degrees a_x ≤ d) satisfies
+  0 ≤ R₂ ≤ d·Σ_x k_x²,  0 ≤ R_b ≤ d²·Σ_x k_x²,  0 ≤ R_a ≤ 8d·R₂,
+and Σ_x k_x² = 2j + 2q, since Σk = 2j and Σk(k − 1) = 2q. Hence
+  |Corr| ≤ 64dR₂ + 16R_b + 16R₂ ≤ (80d² + 16d)(2j + 2q).
+*Proof.*
+- R₂ = kᵀAk ≤ λ_max(A)‖k‖², and λ_max(A) ≤ max degree ≤ d.
+- R_b = Σ_{y≠y′} k_yk_{y′}(A²)_{yy′} ≤ kᵀA²k: the dropped diagonal terms are ≥ 0, and kᵀA²k ≤ λ_max(A)²‖k‖² ≤ d²‖k‖².
+- R_a ≤ 8dR₂ is §60.
+- Corr = −8R_a − 16R_b + 16R₂ lies in [−64dR₂ − 16R_b, 16R₂], and its range is bounded by the sum. ∎
+- *Check:* experiments/bs_decomp_check.py now asserts both spectral bounds (40 graphs, all hold).
+
+**Why this matters.** §60 bounded R₂ ≤ 2jd·k_max and R_b ≤ 2jd²k_max with k_max ≤ d/2. That is a range of
+≈ 80jd³, which is the source of NC*'s 112·d³/n² term, the dominant efficiency term (§67). In the R1 design q is a
+*stratum coordinate*, so the new bound is uniform over each (j, q)-stratum. Together with §68(1), the Σk³
+term ≤ 36d²(2j + 2q), so NC*'s non-cycle range at stratum (j, q) is ≤ 232d²(j + q).
+
+**Lemma QV (q along the trajectory).**
+- *Claim:* E[Σ_t (μ/ℓ_t)·q_t] ≤ C·μ ln n·d⁴/n, with the sum over phase-M steps t, at level ℓ_t = Λ_t ≥ 1 and
+  q-value q_t.
+- *Proof.*
+  - Every move either removes pairs of a multi-edge, which never increases q (removing a double at u₁v₁
+    lowers k_{u₁}, k_{v₁}), or creates a coincidence. A created double x–y raises q by k_x + k_y ≤ d.
+    Created higher multiplicities raise Λ but change q by the same kind of bound.
+  - So q_t ≤ Y := q₀ + d·C_∞, where C_∞ is the total number of created coincidences.
+  - Let X := Σ_t μ/ℓ_t. By Cauchy–Schwarz, E[XY] ≤ (E X²)^{1/2}(E Y²)^{1/2}.
+  - (i) X ≤ μ·Σ_ℓ V_ℓ/ℓ, with V_ℓ the number of visits to level ℓ. A move stays on or rises from a level
+    with probability ≤ p := 8d/n(1 + o(1)) (Part IV.1; Lemma SV′ for jumps). So each V_ℓ is dominated by
+    1 + Geometric(1 − p) plus returns from above. The returns are bounded the same way, as in COMB′, so
+    E[V_ℓ²] = O(1) uniformly in ℓ. Levels above Λ₀ + O(1) are reached only by rises. With ℓ ≤ H, this gives
+    E X² ≤ C μ²(ln n)².
+  - (ii) E q₀² = O((d⁴/n)² + d⁴/n), since q₀ is a sum of weakly dependent pair-of-doubles indicators with mean
+    ≈ 2μ²/n ≈ d⁴/(8n) in the configuration model.
+  - (iii) C_∞ is a sum over T moves of indicators, each with conditional probability ≤ 8d/n. With
+    E T² ≤ C(E Λ₀²) = O(d⁴) by SV′, this gives E C_∞² = O((d³/n)² + d³/n).
+  - Hence (E Y²)^{1/2} = O(d⁴/n + d⁴/n + d²) = O(d⁴/n + d²). ∎
+  - *Status of the proof:* (i) uses the per-level visit tail, which COMB′ uses only in expectation. The
+    second-moment version is the same geometric domination, written here in one line. Mark QV as
+    *written, to be verified* in the next review pass.
+
+**Consequence.** NC*'s non-cycle cost is
+  Σ_t (2 + 2μ/ℓ_t)·232d²(ℓ_t + q_t)/(n²d⁴)(1 + o(1))
+  = O(μ/(n²d²))·E[Σ_t (ℓ_t + q_t)] + O(1/(n²d²))·E[Σ_t (μ/ℓ_t)(ℓ_t + q_t)]
+  = O(d²/n²) + O(μ ln n·(d⁴/n + d²)/(n²d²)) = O(d⁴ln n/n³ + d² ln n/n²).
+- Its horizon moves from n^{2/3} to n^{3/4}.
+- Constants (experiments/pcc_constants_v3.py, using the heuristic q̄(ℓ) = 4ℓ²/n in place of QV's worst
+  case; results/pcc_constants_v3.txt): at d = n^{0.64} the total loss bound is 2.89 / 1.02 / 0.48 / 0.29 for
+  n = 10⁸, 10¹⁰, 10¹², 10¹⁴, compared with 12.5 / 7.67 / 5.09 at n = 10⁸, 10¹⁰, 10¹² before.
+
+**The new binding terms.** All three are ≈ d³/n², i.e. horizon n^{2/3}:
+1. the NT′ overlap (mean triangle structure E[O] ≈ d²·E[Tri], against min O = 0 for triangle-poor states),
+   ≈ 4d/n² per level;
+2. the triple-loop first moment in INIT, d³/(48n²);
+3. the R1 third-order mismatch, ln³n·d⁶/n⁴ (borderline at n^{2/3}).
+
+Items 2 and 3 are technical:
+- 2: allow ℓ_u = 3 in phase L, which needs B-loop and F-loop with triple loops;
+- 3: the R1 slope uses s_j = 4 ln(μ/j)/n, and a finer q-tilt would reduce it.
+
+Item 1 is structural. Under-weighted triple-part anchors cost (1 − r)·(E O − min O)/min B, so either
+r → 1 (equal-weight the triple-part class) or Tri must enter the stratum. This is route 1‴; next iteration.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4039,3 +4103,4 @@ same repair that R1 did for q, applied to Tri. Recorded as the next structural s
   - §69 extends PC-c to cap m = 5 (PC-c′, d ≤ n^{2/3−δ}), with a step-by-step m-audit, F-multi and B-range″ checked at multiplicity 5, and constants evaluated. Unverified and unclaimed, like PC-c.
   - The NT′ overlap bound was tightened (no m²).
   - The next structural step is route 1‴: Tri-sliced equal weights.
+* Iteration 67: Lemma CORR-spec (proved; spectral bounds checked) and Lemma QV (written, to verify). NC*'s d³/n² term drops to O(d⁴ln n/n³). The binding terms are now the NT′ overlap, triple loops and R1's third order (all n^{2/3}).

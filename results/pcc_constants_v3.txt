@@ -1,0 +1,4 @@
+d = n^0.62: n=1e8: loss 1.58 [NC* (cycle) 1.3, NT' overlap 0.15] | n=1e10: loss 0.452 [NC* (cycle) 0.27, phase L 0.083] | n=1e12: loss 0.186 [phase L 0.083, NC* (cycle) 0.057] | n=1e14: loss 0.118 [phase L 0.083, NT' overlap 0.022]
+d = n^0.64: n=1e8: loss 2.89 [NC* (cycle) 1.9, NT' overlap 0.46] | n=1e10: loss 1.02 [NC* (cycle) 0.45, NT' overlap 0.32] | n=1e12: loss 0.48 [NT' overlap 0.22, NC* (cycle) 0.1] | n=1e14: loss 0.293 [NT' overlap 0.15, phase L 0.083]
+d = n^0.65: n=1e8: loss 4.41 [NC* (cycle) 2.3, R1 mismatch 0.97] | n=1e10: loss 1.94 [NT' overlap 0.63, R1 mismatch 0.6] | n=1e12: loss 1.11 [NT' overlap 0.5, R1 mismatch 0.38] | n=1e14: loss 0.755 [NT' overlap 0.4, R1 mismatch 0.24]
+d = n^0.66: n=1e8: loss 7.71 [R1 mismatch 2.9, NC* (cycle) 2.8] | n=1e10: loss 4.58 [R1 mismatch 2.4, NT' overlap 1.3] | n=1e12: loss 3.43 [R1 mismatch 2, NT' overlap 1.2] | n=1e14: loss 2.84 [R1 mismatch 1.7, NT' overlap 1]
