@@ -6013,3 +6013,4 @@ which is ≤ e^{−δη₀²Dm/1200} once D ≥ D₁(δ, η₀, K₃) log n.
 * Iteration 101:
   - Failed attempt recorded: comparison-based JOINT fails for sparse λ.
   - JOINT-λ proved via row-exposure domination (TILT plus Bernstein), which resolves FULL's soft spot 1.
+* Iteration 101 (continued): FULL review notes F9. The λ₀ split is removed (fallback chosen by level: BASE if D ≥ C√m, else FB). The bands and the implicit horizon are checked: e^{O(D)} costs occur only at QUEUE-rare nodes.

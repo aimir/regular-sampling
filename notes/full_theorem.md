@@ -159,3 +159,35 @@ Total: poly(n).
 If the soft spots are resolved and verified, this gives exact expected-polynomial-time uniform sampling of
 d-regular graphs for **all** d, which is the goal's full resolution (a). As it stands it is an assembled argument
 with outlined pieces and unverified literature dependencies. It is **not** claimed.
+
+## F9. Review notes (iteration 101)
+
+**Soft spot 5 (the λ₀ split) is removed.**
+- Choose the fallback by level, not by λ: **BASE if D := λ(m − 1) ≥ C√m, FB otherwise.** C is chosen with C² ≥ 2·ln 8/c₀,
+  where c₀ is the QUEUE rate constant.
+- BASE: 8^m against e^{−c₀D²} ≤ e^{−2m·ln 8}.
+- FB: excess e^{O(D)}, using D³/m ≤ C²D when D < C√m, against e^{−c₀D²}. Won for D ≥ D₀.
+- Z2 fallbacks always use BASE, by JOINT-λ (rate Θ(Dm) ≫ m).
+
+**Soft spot 4 (bands and the implicit horizon), checked.**
+1. *Children of non-fallback nodes are formula-valid.* An OUT-OF-BAND or TAME node has all ratios in [ε/2, 2K] and
+   < δm outliers at deviation η₀D. Its children have ratios in [ε/2 − 2/(λm), 2K + 2/(λm)] ⊂ [ε/4, 4K]. Their outliers at
+   deviation 2η₀D are a subset of the parent's outliers at deviation η₀D (D10 argument). So TAME-λ with
+   (ε/4, 4K, 2η₀, δ) applies to *every* child, including those classified as fallback. Hence the SWAP envelopes and
+   TILT are valid for all children.
+2. *Where the large factors appear.*
+   - An FB-fallback child has U = N/P_succ, an excess e^{O(D)}. So its parent's envelope B_vZ_v, and the SAR-BF bound
+     B̃ of the nearest explicit ancestor, must absorb e^{O(D)}. That costs e^{O(D)} work there.
+   - Such nodes lie within O(1) steps of a fallback node, so they contain a vertex with ratio ≤ ε/2 + O(1/(λm)).
+   - QUEUE's argument (§98) applies verbatim to such a vertex: it has been out of band and unexposed for ≥ T − O(1)
+     steps. So these nodes are reached with probability ≤ e^{−c₀D²/2}.
+   - The expected cost e^{O(D)}·e^{−c₀D²/2} is o(1/n) for D ≥ D₀.
+   - Typical nodes never have fallback children within reach, so B̃ = O(1) there.
+3. *Z2 children* have U = N exactly (BASE), so no envelope inflation. Computing them costs 8^m. That happens only at
+   parents with ≥ δm − O(1) near-outliers, which by JOINT-λ (with η₀/2) has probability e^{−Θ(Dm)} ≪ 8^{−m}.
+
+**Remaining soft spots after this review:**
+- FB-INIT (classical; outline only);
+- uniformity of the constants of Isaev–McKay Theorems 1.2 and 1.4 (literature);
+- the items of dense_theorem.md D8 and D10;
+- an independent verification of the whole chain.
