@@ -6,7 +6,9 @@ the history, failed attempts and numerical checks are recorded.
 
 **Status: Parts I–V written (iterations 106–110); first line-by-line check pass done in iteration 111 (exact_sampling.md §104),
 which found three substantive gaps and rewrote II.4, IV and V accordingly. Second pass (iteration 112, §105): constant-level fixes in IV–V,
-one undercounting term in FB-L's backward bound (fixed; counting proofs now written out in III.1), per-edge b̲ in CPROB.** Not independently verified; not claimed.
+one undercounting term in FB-L's backward bound (fixed; counting proofs now written out in III.1), per-edge b̲ in CPROB.
+Third pass over Parts I–II (iteration 113): no new errors. Cited statements checked against the sources: [IM] (§105), [H] and
+[LS] (§107). The range d ≤ n^{1/4} is covered by FB′ (§106), so PC-b is not used.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,

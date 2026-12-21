@@ -82,4 +82,12 @@ Self-contained PC-c write-up in progress (Part I, exactness, is done): [`notes/p
 
 Dense band d ≥ cn (route 4′, an assembled argument that has not been independently verified and is not claimed): [`notes/dense_theorem.md`](notes/dense_theorem.md).
 
-Full range, every d (route 4′ plus a McKay–Wormald hand-off plus PC-b; an assembled argument with parts still in outline, not independently verified, not claimed): [`notes/full_theorem.md`](notes/full_theorem.md); consolidated proof in progress: [`notes/full_proof.md`](notes/full_proof.md).
+Full range, every d — Theorem FULL (existence form). The complete consolidated proof is
+[`notes/full_proof.md`](notes/full_proof.md). The assembly history is in [`notes/full_theorem.md`](notes/full_theorem.md),
+and the review findings are in `notes/exact_sampling.md` §104–§107.
+- *The argument:* route 4′ (SAR with Isaev–McKay formulas), LEAF-COIN fallbacks, and the switching sampler FB′ at the
+  hand-off and for d ≤ n^{1/4}.
+- *Checks:* three self-check passes; the statements of every cited result checked against the source; every sampler
+  component passes the exact or Monte Carlo harness tests.
+- *Caveats:* the constants exist by Isaev–McKay's O(·) bounds but are not explicit. Not independently verified, and not
+  claimed.
