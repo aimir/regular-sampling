@@ -2368,6 +2368,41 @@ exploratory.
   UB_T/UB_m ≈ 3t/j ≤ 3t/j₀ and the triple-creation rate is 8j/n². This needs j₀ ≫ t_max, where
   t_max ≈ d⁴/(6n²) is the steady-state triple count. Mass below j₀ is handled by the short stage.
 
+## 42. Why the slice solve fails, and what it costs (iteration 42)
+
+**Diagnosis (from the per-state numbers, n = 400, d = 30).**
+- Slice t = 0 solves exactly by Lemma BR: the (PS) residuals are at the 1e-16 level, and c_{j,0} grows from
+  ≈ 1e-11 at the top to ≈ 1e75 at j = 0, because all mass funnels into few states.
+- In slice 1 the state (0, 1) can leave only by triple-part moves into (0, 0). Under equal weights these
+  anchors must carry c_{0,0}, the same weight as the heavily loaded main anchors. That forces
+  h_{0,1} = c_{0,0}·UB_T(0,1), i.e. h_{0,1}/h_{0,0} ≈ 12A²/B ≈ 12/d².
+- The natural ratio is (M_{0,1}/M_{0,0})/τ. Here M_{0,1}/M_{0,0}, the chance that a triple survives until
+  the doubles are gone, is tiny, ≈ (creation rate near the end) = O(1/n²). So the required density cannot
+  be supplied.
+- *Conclusion:* exact equal weights are infeasible at small j, consistent with the counting fact of §41.
+  This is a real property of the scheme, not a solver artefact.
+
+**What the alternative costs (heuristic, worst case).**
+- Below some j₀, let the triple-source anchors carry their natural weight, which is ≈ 0 relative to c.
+  Then W(y) ≈ c·(B(y) − N_T(y)), where N_T(y) counts the completed anchors whose centres are *adjacent*,
+  i.e. whose sources have a triple.
+- N_T is a sum over edges of products of 2-path counts, minus overlaps through common neighbours. Its
+  relative variation is ≤ c̄/d² ≤ 1/(6d) in the worst (clique-rich) case. Its share of B is ≈ d/n.
+- So the per-step b-loss in this region is ≲ (d/n)·(1/(6d)) = 1/(6n).
+- *Where equal weights fail.* At level j the triple mass fraction is about t(j) ≈ (creation 8j/n²)/(removal
+  share 3/j) = 8j²/(3n²). Equal weights are feasible only where this fraction is at least comparable to the
+  anchor share d/n, i.e. for j ≳ j₀ := √(3nd/8). So the lossy region has ≈ √(nd) steps.
+- *Cumulative loss:* ≲ √(nd)/(6n) = O(√(d/n)), which is bounded for every d ≤ n.
+- Above j₀, equal weights are needed. The perturbative EW-2D (coupling of the t-slices through T-type
+  obligations of relative size ≈ 12A²c/(cB) = 12/d²) is the remaining proof task. The obstruction shown
+  above (starved (0, t) states) does not arise there, because the triple mass is plentiful.
+
+**Status.**
+- The 2-D equal-weight question is reduced to:
+  - (a) a perturbative lemma for j ≥ j₀ ≈ √(nd);
+  - (b) the lossy end region, with heuristic cost O(√(d/n)).
+- Both are consistent with the n^{3/4} horizon of the double phase.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2612,3 +2647,8 @@ exploratory.
     unavoidable. Heuristically it is needed only near j = 0, where triples are nearly gone.
   - Two numerical attempts were mis-specified (slice order; absorbing row); recorded.
   - Plan: EW-2D for j ≥ j₀ by perturbation of the t = 0 slice, plus a short triple-removal stage below j₀.
+* Iteration 42:
+  - Diagnosed the slice failure: the states (0, t) are starved of mass but are forced to carry the large
+    weight c_{0,0}. Exact equal weights are infeasible near the end.
+  - Heuristic cost of letting triple-source anchors be under-weighted for j < √(nd): O(√(d/n)) total.
+  - EW-2D reduced to a perturbative lemma for j ≥ √(nd).
