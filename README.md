@@ -79,3 +79,5 @@ Sample run (`results/harness_n8_d3.txt`, 3-regular graphs on 8 vertices, N = 193
 
 Route 1″ assembly checklist (target: exact sampling for d ≤ n^{3/5−δ}, not yet proved): [`notes/pc_c_theorem.md`](notes/pc_c_theorem.md).
 Self-contained PC-c write-up in progress (Part I, exactness, is done): [`notes/pc_c_full.md`](notes/pc_c_full.md).
+
+Dense band d ≥ cn (route 4′, an assembled argument that has not been independently verified and is not claimed): [`notes/dense_theorem.md`](notes/dense_theorem.md).

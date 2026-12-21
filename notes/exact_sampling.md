@@ -5357,3 +5357,7 @@ for m ≥ C′ ln n and H(ε) < KL(ε‖λ′). That holds for small ε(λ) (§8
 * Iteration 88:
   - Lemma DOM and Lemma KFOLD close the k-fold Z1 gap (rows exposed at a fixed earlier stage; residual degree is a single-row function).
   - Remaining for DENSE: R5-a (order of constants), adaptive order, R5, R6.
+* Iteration 89:
+  - Theorem DENSE is assembled in notes/dense_theorem.md: the algorithm, exactness, acceptance Θ(1), zone probabilities, JOINT and adaptive order written out, and the running time.
+  - It depends on Isaev–McKay Theorem 1.2 and Huber's factory (statements checked). Four soft spots are listed.
+  - Not independently verified, not claimed.
