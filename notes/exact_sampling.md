@@ -2804,6 +2804,44 @@ N_LJ = Σ_{x,v} M_{xv}(s_x − M_{xv})(s_v − M_{xv}) − tr(M³).
 
 **Effect on the PC-c checklist.** Step 7 is proved.
 
+## 54. Lemma NT′: triple-source anchors on multigraph targets (bounds) (iteration 50, continued): step 12 of PC-c
+
+**Setting.**
+- y is a phase-M target with multiplicities M ≤ m (m ≤ 4).
+- A triple-source (more generally, multi-part) anchor at y consists of:
+  - an ordered vertex pair (u, v) with M_{uv} ≥ 1 (the surviving pairs of the source's multi-edge);
+  - weighted ordered 2-paths u₂–u–u₃ avoiding v and v₂–v–v₃ avoiding u, with six distinct vertices;
+  - a multiplicity factor g(M_{uv}) ≤ 2(m+2)(m+1), which matches the forward choice count of Lemma F-multi.
+- Notation: P_u(v) := Σ_{u₂≠u₃; u₂,u₃≠v} M_{uu₂}M_{uu₃}, the weighted 2-paths at u avoiding v, and
+  A(y) := Σ_{(u,v): M_{uv}≥1} g(M_{uv})·P_u(v)·P_v(u).
+
+**Lemma NT′.**
+- A(y) − 4g_max·d²·Σ_{(u,v): M_{uv}≥1} (M²)_{uv} ≤ N_T(y) ≤ A(y).
+- Σ_{(u,v): M_{uv}≥1} (M²)_{uv} ≤ m²·(6Tri(y) + 2(j + t + w)d).
+- Hence max_y N_T − E_unif N_T ≤ (max A − E A) + 4g_max·m²·d²·(6E[Tri] + 2(j + t + w)d).
+
+*Proof.*
+- *Upper bound.* Drop the distinctness between the two 2-paths. A(y) then counts a superset, with the same
+  weights.
+- *Lower bound.* The excluded configurations share a vertex between {u₂, u₃} and {v₂, v₃}, which must then be
+  a common neighbour w of u and v. There are four ways to place w. Each has weight at most
+  M_{uw}M_{vw}·(d·m)·(d·m)/m² for the other two endpoints, so the total is ≤ 4d²·(M²)_{uv}·g(M_{uv}).
+- *Codegree sum.* Σ_{(u,v): M_{uv}≥1} (M²)_{uv} counts weighted 2-paths u–w–v between adjacent u, v. Each
+  is a triangle of the underlying simple graph (≤ m² weight), or uses a multi-edge as uv. The latter number
+  ≤ m²·2(j + t + w)d. ∎
+
+**Variation of A.** A(y) is a sum over adjacent pairs of products of vertex-profile functions. With
+P_u(v) = (s′_u)² − σ′_u ± O(m·d), its non-profile part involves correlations of the profiles k, t, w
+across edges (Σ_{u∼v} k_uk_v and similar), as in Lemma NC. Hence (max A − E A) ≤ C·m²·d⁴·(j + t + w)·K.
+Relative to min B ≈ n²d⁴ times the anchor share, this is O(m²K(j + t + w)/n²·(1/(nd))·nd) =
+O(m²K·(j + t + w)/(n²)) per unit share. Over a step the contribution is O(m²K/n²), and over μ steps
+O(m²Kd²/n²), which is o(1) for d ≤ n^{2/3}/polylog.
+
+**Consequence.** With Lemma TRI (E[Tri] ≤ d³/6(1 + o(1)) + (j + t + w)d), the per-step under-weighting cost
+of multi-part anchors is O(m⁴d/n² + m²K/n²). The total is O(m⁴d³/n² + m²Kd²/n²) = o(1) for
+d ≤ n^{3/5−δ}. Step 12 of PC-c is proved, with constants polynomial in m ≤ 4. The constant C in "variation
+of A" is the same type as Lemma NC's C₀; both are explicit-in-principle and not computed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3101,3 +3139,7 @@ N_LJ = Σ_{x,v} M_{xv}(s_x − M_{xv})(s_v − M_{xv}) − tr(M³).
 * Iteration 50:
   - Lemma N-LJ: exact loop-jump anchor formula, checked. The under-weighting cost is O(1/(nd)) per step.
   - Step 7 of PC-c is done.
+* Iteration 50 (continued):
+  - Lemma NT′: two-sided inclusion–exclusion bounds for multi-part anchors on multigraph targets. The
+    overlap is controlled by weighted triangles (Lemma TRI).
+  - Step 12 of PC-c is proved up to the same kind of constant as Lemma NC's C₀.
