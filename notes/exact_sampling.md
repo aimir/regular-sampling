@@ -5019,6 +5019,10 @@ weights on [2..m]) and B = Q_w(c):
 - A rigorous CUM-Δ needs explicit derivative bounds of κ_r with respect to the weights and the removal. These
   follow the same Wick and hypercontractivity route as CUM, one order higher. *Open.*
 
+*Check:* experiments/mv_l1_check.py, random and adversarial children (S = the lowest- or highest-β vertices), λ ∈ {0.5,
+0.2, 0.08}, m ∈ {60, 120}. Max ‖η‖₁ ∈ [1.98, 2.71] and max λm‖η‖_∞ ∈ [1.05, 1.97], both flat in λ as predicted
+(results/mv_l1_check.txt).
+
 **λ-scaling ledger.**
 - Done: LIP (∞ and 1), QINV (already general in α), DETR.
 - Open: CUM-Δ; TAME-λ (thresholds ∝ λm; the approximate solution is as before); KFOLD-λ and Z1-λ (rates ×λm);

@@ -1,0 +1,6 @@
+lam=0.5 m=60: max ||eta||_1 = 2.128, max lam*m*||eta||_inf = 1.155
+lam=0.5 m=120: max ||eta||_1 = 2.061, max lam*m*||eta||_inf = 1.054
+lam=0.2 m=60: max ||eta||_1 = 2.047, max lam*m*||eta||_inf = 1.316
+lam=0.2 m=120: max ||eta||_1 = 2.164, max lam*m*||eta||_inf = 1.117
+lam=0.08 m=60: max ||eta||_1 = 2.709, max lam*m*||eta||_inf = 1.972
+lam=0.08 m=120: max ||eta||_1 = 1.980, max lam*m*||eta||_inf = 1.304
