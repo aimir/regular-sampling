@@ -204,9 +204,10 @@ with outlined pieces and unverified literature dependencies. It is **not** claim
      P_succ ≥ c·e^{−O(Δ⁴/M)} = c(1 − o(1))). Those are cited results that I have not reproved.
    - Alternatively, give FB a *loops phase* (l-switchings with explicit bounds) instead of rejecting loops. Its
      initial-set loss e^{−λ₁} ≈ e^{−D/2} is what makes P_succ small, and with a loops phase P_succ ≥ c. That needs one
-     more explicit-bounds lemma (FB-L), of the same kind as FB-B and FB-F. **Open (routine).**
+     more explicit-bounds lemma (FB-L), of the same kind as FB-B and FB-F.
+   - **Resolved (iteration 103):** exact_sampling.md §102 proves FB-L and FB′-SUCC, so the hand-off sampler FB′ has
+     P_succ ≥ ½ − o(1) at D³/m → 0, given only Lu–Székely.
 3. Remaining:
-   - FB-L (or acceptance of the cited AGW/MW bounds);
    - uniformity of the constants of Isaev–McKay Theorems 1.2 and 1.4;
    - the items of dense_theorem.md D8 and D10;
    - an independent verification of everything.

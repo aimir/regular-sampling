@@ -5567,6 +5567,61 @@ where λ₁ := Σ_vC(y_v, 2)/(M − 1) and E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3
   Here only the loop and ≥3-multiplicity events are excluded, whose conflict sums stay O(1/m) up to D ≤ C√m. Doubles
   are handled by switching.
 
+## 102. Lemma FB-L (loops phase) and the hand-off sampler FB′ with constant success at Δ⁴ = o(M) (iteration 103)
+
+**Why it is needed.** The hand-off (§91, §96) runs on every attempt, so it needs P_succ ≥ 1/Γ, a constant. FB rejects
+loops, which costs e^{−λ₁} ≈ e^{−D/2}; at the hand-off level D ≈ 2Bm^{1/8} that is superpolynomial. So loops must be
+*switched*, not rejected.
+
+**Loops phase.** States: each vertex has ≤ 1 loop pair, non-loop multiplicity ≤ 2, ℓ loops, j doubles.
+- *l-switching:* choose one of f̄_ℓ := 2ℓM² slots: a loop (p₁, p₂) at v (ℓ loops, 2 orientations) and two ordered
+  oriented pairs (p₃, p₄), (p₅, p₆) (M² ways).
+- *Validity:* v, w₃, w₄, w₅, w₆ are distinct (w = the vertex of a point); (p₃, p₄) and (p₅, p₆) are single non-loop
+  edges; v w₃, v w₅ and w₄ w₆ are not edges.
+- *Result:* replace {p₁p₂, p₃p₄, p₅p₆} by {p₁p₃, p₂p₅, p₄p₆}. Loops ℓ → ℓ − 1, doubles unchanged, no multiplicity ≥ 3
+  created.
+- *Rejections:* f-rejection on an invalid slot; b-rejection with probability b̲_L(ℓ − 1, j)/b(P′).
+
+**Lemma FB-L (proved; crude counting, as in FB-B and FB-F).** With Δ the maximum degree, on these states:
+- f(P) ≥ 2ℓ(M² − M(3Δ² + 8Δ + 4ℓ + 8j)), and f(P) ≤ f̄_ℓ.
+- For P′ with ℓ′ = ℓ − 1 loops and j doubles:
+  M₂M ≥ b(P′) ≥ (M₂ − ℓ′Δ²)M − 4jM − 4jΔM − 6ΔM₂ − 2ℓ′M₂ − 4jM₂ − 2Δ²M₂ =: b̲_L(ℓ′, j).
+  Here b(P′) counts tuples: a loop-free v; ordered distinct points p₁, p₂ at v whose partners lie at distinct w₃, w₅
+  with v w₃, v w₅ single; an oriented single non-loop pair (p₄, p₆) avoiding {v, w₃, w₅}, with w₃w₄ and w₅w₆ absent.
+  These are in bijection with forward switchings into P′.
+- *Proof.* Each excluded configuration is counted crudely as in §99:
+  - a further pair touching v, or the two further pairs touching each other: ≤ 8ΔM;
+  - a loop or a double chosen as a further pair: ≤ (4ℓ + 8j)M;
+  - a new edge already present: ≤ 3Δ²M.
+  The inverse bounds subtract the loop-bearing v's (≤ ℓ′Δ²·M), partners equal or doubled (≤ 4jM + 4jΔM), and a pair
+  (p₄, p₆) that is bad (touching, ≤ 6ΔM₂; a loop, ≤ 2ℓ′M₂; a double, ≤ 4jM₂; an edge to w₃ or w₅, ≤ 2Δ²M₂). ∎
+- *Check:* experiments/fbl_bounds_check.py computes f and b exactly from the definitions on 16 random pairings
+  ((n, D) = (40, 4), (60, 5), degrees D ± 1). All three inequalities hold, with min slack 24568, 26940 and 24084
+  (results/fbl_bounds_check.txt).
+- *Per-step loss:* 1 − f/f̄ and 1 − b̲/b̄ are O(Δ²/M + (ℓ + j)/M) = O(K₁²D/m).
+
+**Sampler FB′** (the hand-off sampler).
+1. Draw a uniform pairing. Restart unless: no vertex has ≥ 2 loop pairs, no non-loop multiplicity ≥ 3,
+   ℓ ≤ L₀ := ⌈4λ₁⌉ + ⌈log m⌉, and j ≤ J.
+2. Loops phase (FB-L) down to ℓ = 0.
+3. Doubles phase (FB, §99) down to j = 0.
+4. Output.
+
+The strata (ℓ, j) form a DAG, so CPROB (§96) gives the computable per-graph probability, through the 2-D recursion
+σ(ℓ − 1, j) ∋ σ(ℓ, j)·b̲_L/f̄_L and σ(0, j − 1) ∋ σ(0, j)·b̲_D/f̄_D.
+
+**Lemma FB′-SUCC (proved, given Lu–Székely).** If Δ ≤ K₁D, M ≍ mD and D³/m → 0, then P_succ(FB′) ≥ ½ − o(1).
+- *Proof.*
+  1. *Initial set.* The bad canonical events (two loops at one vertex; three parallel pairs) have total probability
+     O(D²/m + D³/m) = o(1) and conflict sums O(1/m). Lu–Székely Theorem 1(ii) gives probability 1 − o(1) of avoiding
+     them.
+  2. *Markov.* Conditionally (via Theorem 1(i) and negative dependency, as in §101), E[ℓ | ·] ≤ (1 + o(1))λ₁ and
+     E[j | ·] ≤ (1 + o(1))μ₂, so P(ℓ > L₀ or j > J | ·) ≤ ¼ + ¼ + o(1).
+  3. *Phases.* The loops phase has ≤ L₀ = O(D) steps, each losing O(D/m). The doubles phase has ≤ J = O(D²) steps,
+     each losing O(D/m). The total loss is O(D²/m + D³/m) = o(1). ∎
+- At the hand-off level D ≈ 2Bm^{1/8}, D³/m = O(m^{−5/8}) → 0. So **P_succ ≥ 1/Γ with Γ = 3** (for m ≥ m₁), proved.
+  F10(2) of full_theorem.md is resolved without relying on the AGW or McKay–Wormald bounds.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6062,3 +6117,6 @@ where λ₁ := Σ_vC(y_v, 2)/(M − 1) and E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3
   - End-to-end toy check of HANDOFF + CPROB inside SAR (experiments/handoff_toy.py). At residual size ≤ 4 the run hands off to one run of the f/b-rejection sampler FB, with U = 1/c from the CPROB recursion.
   - It passes the harness uniformity tests for (3)^6 and (2)^7 (labelled-graph test p = 0.45, 0.52; acceptance 0.35, 0.42). 73 tests.
 * Iteration 102: FB-INIT proved via the lopsided LLL for random matchings (Lu–Székely Theorems 1 and 3; Markov for j). FALLBACK-SUCC is fully proved given that source.
+* Iteration 103:
+  - Lemma FB-L (explicit loops-phase bounds, checked exactly) and sampler FB′.
+  - FB′-SUCC proved: P_succ ≥ ½ − o(1) when D³/m → 0. The hand-off success bound is now proved, given Lu–Székely.

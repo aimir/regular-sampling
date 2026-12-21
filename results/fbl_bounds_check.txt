@@ -1,0 +1,1 @@
+FB-L: min(f - f_low) = 24568, min(b - b_low) = 26940, min(b_bar - b) = 24084 (all >= 0)
