@@ -2134,6 +2134,46 @@ the phase is polynomial.
 - (vi) the bridging lemma from aggregate flows to per-state rates;
 - (vii) final assembly.
 
+## 36. Lemma BR: from aggregate flows to computable per-state rates (iteration 37, continued): item (vi)
+
+**Setting.**
+- Strata are the levels s. Per-state quantities are explicit:
+  - UB_m(s), UB_J(s): forward bounds (Lemmas F-main and F-jump);
+  - B_min(s): a lower bound, over targets y at level s, of W(y)/c_s, counting all arriving anchors
+    (main, jump, and lateral and up with their mismatched weights) as in §31 and Lemma NC;
+  - m: the initial mass per state, 1/#pairings.
+- Unknowns: per-anchor weights c_ℓ. Densities are h_s = m + c_s·B_min(s) (Lemma WA-iter with
+  L = c_s·B_min(s) ≤ min W).
+- Rates are ρ_m(s) = c_{s−1}UB_m(s)/h_s and ρ_J(s) = c_{s−2}UB_J(s)/h_s. Requiring them to sum to 1 (no
+  slack) gives the per-state balance
+  m + c_s·B_min(s) = c_{s−1}UB_m(s) + c_{s−2}UB_J(s)   (s = 1..H).       (PS)
+
+**Lemma BR.** Define R_s := B_min(s+1)·UB_J(s+2)/(UB_m(s+1)·UB_m(s+2)), and set
+- κ_{H−1} = κ_H = 0 and κ_s := R_s/(1 + κ_{s+1}) for s < H−1 (downward recursion, so κ_s ∈ [0, R_s]);
+- σ₀ := 1 and σ_{s+1} := σ_s·B_min(s)/(UB_m(s+1)·(1 + κ_s)) > 0.
+
+Then (PS) is equivalent to the level-model system of Lemma EW-flow with initial masses m_s := m·σ_s, jump
+ratios κ_s, and flows x_s := c_{s−1}σ_s UB_m(s), y_s := c_{s−2}σ_s UB_J(s). Hence, if (★) holds for
+T_s := Σ_{t≥s} mσ_t, (PS) has a nonnegative solution, computable in O(H) arithmetic operations. With it the
+algorithm's rates are valid (ρ ≥ 0, Σρ = 1), and the only losses are the b- and f-slacks already bounded.
+
+- *Proof.* Multiply (PS) by σ_s. The left side becomes mσ_s + c_sσ_sB_min(s).
+  - By the definition of σ_{s+1}: σ_sB_min(s) = (1 + κ_s)σ_{s+1}UB_m(s+1).
+  - By the definition of κ_s and σ_{s+2}: κ_sσ_{s+1}UB_m(s+1) = σ_{s+2}UB_J(s+2).
+  - So c_sσ_sB_min(s) = x_{s+1} + y_{s+2}.
+
+  The right side is x_s + y_s. Hence (PS)·σ_s reads m_s + x_{s+1} + y_{s+2} = x_s + y_s, the level-model
+  conservation law. Moreover
+  y_s/x_{s−1} = (c_{s−2}σ_sUB_J(s))/(c_{s−2}σ_{s−1}UB_m(s−1)) = σ_sUB_J(s)/(σ_{s−1}UB_m(s−1)) = κ_{s−2},
+  which is the equal-weight relation. Lemma EW-flow then applies verbatim. Lateral and up arrivals are
+  inside B_min. Their outflows are part of the D-typed outflows, so they cancel in the balance as in §29. ∎
+- *Size of the parameters.* From the formulas, R_s ≈ (n²d⁴)·32(s+2)(s+1)nd/(16(s+1)(s+2)n⁴d⁴) = 2d/n, so
+  κ_s ≈ 2d/n. Also σ_{s+1}/σ_s ≈ B/UB_m ≈ n²d⁴/(4(s+1)n²d²) = d²/(4(s+1)) ≈ μ/(s+1). So T_s is Poisson-like,
+  and (★) holds on the range for d ≲ n/6, as in §28.
+- *Status.* This removes the gap identified in §35: everything the algorithm needs is computable from
+  explicit per-state formulas. The aggregate counts were only an analysis device. The constants in (★),
+  R_s and B_min must still be made explicit from the formulas.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2352,3 +2392,7 @@ the phase is polynomial.
   - Lemma SV proved (drift of Λ = j + 2t): polynomial expected time per attempt for d ≤ n/64.
   - Identified a gap: EW-flow uses aggregate counts the algorithm cannot compute. A bridging lemma
     (item vi) is needed.
+* Iteration 37 (continued):
+  - Lemma BR: virtual sizes σ_s and the recursion κ_s = R_s/(1 + κ_{s+1}) turn the computable per-state
+    balance (PS) into the EW-flow level model.
+  - Item (vi) resolved modulo explicit constants.
