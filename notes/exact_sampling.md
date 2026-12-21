@@ -3359,6 +3359,64 @@ Total log-loss bound (the success probability per attempt is ≥ ½e^{−total})
   - the NC* and NT′ crude bounds noted in §59.
 - Not claimed as a theorem. The best result claimed as proved remains PC-b.
 
+## 65. Lemma SLOPE, line-by-line version (R1-b) (iteration 62)
+
+**Setting.**
+- Fix t, w. In q-slice q, Lemma BR is applied with
+  - B(s, q) := B_eq(s, q) = B₀(s) + β·q·(1 + ε_B(s, q)),
+  - U(s, q) := UB_m(s) − N_C(s, q) = U₀(s) + β·q·(1 + ε_U(s, q)),
+  - J(s) := UB_J(s), which is independent of q,
+
+  where β = 16nd² and |ε_B|, |ε_U| ≤ η = O(1/(nd)) (§60, first-order slopes with their residual).
+- All quantities are rational in q. Write Δ_q f := f(q + 1) − f(q) and δ_q g := ln g(q + 1) − ln g(q).
+
+**Lemma SLOPE.** Assume Lemma BR's condition (★) holds with margin κ_s ≤ κ := 5d/n (§56) in both slices q
+and q + 1. Then for 1 ≤ s ≤ H,
+|δ_q c_{s−1}| ≤ (1 + 4κ)·[(4 + 5η·nd)/n·ln(H/s) + 2/(sn)] + 16(H − s)/(nd²)·(1 + η).
+In particular |δ_q c_j| ≤ (8 + o(1))·ln n/n for all j.
+
+*Proof.*
+- **Step 1 (one-level differences).** Write b_s := δ_q B(s) and u_s := δ_q U(s). Then
+  - 0 ≤ b_s ≤ β(1 + η)/B₀(s) ≤ 16(1 + η)/(nd²), since B₀ ≥ n²d⁴(1 − o(1));
+  - 0 ≤ u_s ≤ β(1 + η)/U₀(s) ≤ 4(1 + η)/(sn)·(1 + o(1)), since U₀(s) ≥ 4s·A₀²(1 − o(1)) and A₀ ≥ (3/4)nd.
+  - (Both B and U *increase* with q, by §60's sign: N_C decreases with q.)
+- **Step 2 (κ differences).** κ_s = R_s/(1 + κ_{s+1}) with R_s = B(s+1)J(s+2)/(U(s+1)U(s+2)). So
+  |δ_q R_s| ≤ b_{s+1} + u_{s+1} + u_{s+2}, and by induction downward |δ_q(1 + κ_s)| ≤ κ·(b + 2u)_max,local.
+  Write k_s := |δ_q(1 + κ_s)| ≤ κ·(16/(nd²) + 8/(sn))(1 + η).
+- **Step 3 (σ differences).** ln σ_{s+1} − ln σ_s = ln B(s) − ln U(s+1) − ln(1 + κ_s), so
+  δ_q ln σ_s = Σ_{v<s} (b_v − u_{v+1} − δ_q ln(1 + κ_v)) =: D_s.
+  Each summand lies in [−u_{v+1} − k_v, b_v + k_v]. Hence for s ≤ t,
+  |D_t − D_s| ≤ Σ_{v=s}^{t−1} (u_{v+1} + b_v + 2k_v) ≤ (1 + 2κ)(1 + η)·[4 ln(t/s)/n + 16(t − s)/(nd²)] + O(1/(sn)).
+- **Step 4 (x differences).** T_s = Σ_{t≥s} mσ_t, so δ_q ln T_s is a convex-combination average of
+  δ_q ln σ_t = D_t over t ≥ s. (This holds for finite differences in the form
+  ln(Σ a_t e^{D_t}/Σ a_t) ∈ [min D_t, max D_t].) Hence
+  δ_q ln T_s ∈ [min_{t≥s} D_t, max_{t≥s} D_t].
+  The cut recurrence x_s = (T_s − κ_{s−2}x_{s−1})/(1 + κ_{s−1}), with κ x_{s−1} ≤ κ·T_s·(1 + o(1)) (§28 bound
+  x ≤ T), gives
+  |δ_q ln x_s − δ_q ln T_s| ≤ 2κ·max_t |D_t − D_s| + k_{s−1} + k_{s−2}.
+- **Step 5 (c differences).** c_{s−1} = x_s/(σ_sU(s)), so
+  δ_q ln c_{s−1} = δ_q ln x_s − D_s − u_s.
+  By Step 4, |δ_q ln x_s − D_s| ≤ (1 + 2κ)·max_{t∈[s,H]} |D_t − D_s| + 2k_{max}. Adding |u_s| ≤ 4(1 + η)/(sn)
+  and using Step 3 with t ≤ H gives the claim.
+- **Final bound.** ln(H/s) ≤ ln(nd/24) ≤ 2 ln n, and 16H/(nd²) = 2/(3d). The first gives the stated
+  (8 + o(1))·ln n/n. The term 16(H − s)/(nd²) ≤ 2/(3d) is *not* O(ln n/n) when d < n/ln n. ∎
+
+**Correction to the bound used in §61.** Step 5 shows that the b_v terms (16/(nd²) per level, coming from
+B_eq's q-dependence) accumulate over the range [s, H] and contribute up to 16(H − s)/(nd²) ≈ 2/(3d). This
+exceeds the §61 estimate O(log n/n) when d < n/ln n.
+- *Effect on R1's mismatch cost.* With s_j ≈ 2/(3d) instead of 4 ln n/n, the third-order term s³d³ is
+  O(1) per level, not small. That would break R1.
+- *But the b_v accumulation runs over all t ≥ s weighted by mσ_t,* and mσ_t is negligible for t beyond the
+  bulk (t > μ + C√(μ log n)). Restricting Step 4's average to the bulk range, at the cost of an additive
+  e^{−C log n} error in δ_q ln T_s, replaces H by t* := μ + C√(μ log n). Then 16(t* − s)/(nd²) ≤ 16μ/(nd²)
+  ·(1 + o(1)) = 4/n·(1 + o(1)), and s_j = O(ln n/n) as in §61. Steps 3–5 go through with H → t*.
+- *So the refined statement is:* |δ_q c_{s−1}| ≤ (1 + 4κ)[4 ln(t*/s)/n + 2/(sn)] + 4(1 + η)/n + O(n^{−C}) for
+  s ≤ t*. This is consistent with the model check of §63, where the measured slopes approach 4 ln(μ/j)/n.
+
+**Status.** R1-b is proved, modulo the bulk-restriction step (Step 4 restricted to t ≤ t*). That step needs
+the tail mass bound mσ_t ≤ e^{−C log n}·T_s for t > t*, which follows from σ_{t+1}/σ_t ≤ μ/t·(1 + o(1))
+(the Poisson-like decay of §56). A short computation remains to be written.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3716,3 +3774,9 @@ Total log-loss bound (the success probability per attempt is ≥ ½e^{−total})
   - R1-d: constants re-evaluated with q-slices. The horizon is still n^{3/5}. The crude third-order mismatch
     term d⁵ log³ n/n³ dominates.
   - PC-c with R1 is back to a complete proof sketch, not claimed.
+* Iteration 62:
+  - Lemma SLOPE written line by line via BR's explicit construction (σ, κ, cut recurrence, finite
+    differences).
+  - Found that the B_eq q-slope accumulates to 16(H − s)/(nd²) if averaged over all levels up to H, which
+    would break R1. It is fixed by restricting to the bulk t* = μ + O(√(μ log n)), where the tail mass is
+    negligible. R1-b is proved modulo the tail computation.
