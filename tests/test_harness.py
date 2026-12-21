@@ -718,3 +718,15 @@ def test_lemma_EW_flow_prime_with_up_and_lateral_moves():
     mod = _load_experiment("equal_weight_updown")
     gmin, res, M0, tot, H = mod.solve(10000, 100)
     assert gmin >= 0 and res < 1e-12 and abs(M0 - tot) < 1e-9
+
+
+def test_lemma_F_main_forward_count():
+    """Lemma F-main (notes/exact_sampling.md §32): D-typed (main) forward count formula."""
+    import random
+
+    mod = _load_experiment("f_main_check")
+    s0 = _load_experiment("f_free_check")
+    rng = random.Random(4)
+    mate, _ = s0.random_pairing(10, 3, rng)
+    fe, M = mod.f_main_enum(mate, 10, 3)
+    assert fe == mod.f_main_formula(M, 10, 3)

@@ -1950,6 +1950,36 @@ derivation is the same as F-free.*
 - (b) a proof of Lemma NC with explicit constants;
 - (c) the triple-source analogue: the removal pattern "two pairs of a triple" and its anchors u₁ ∼ v₁.
 
+## 32. Lemma F-main: the D-typed forward count is free (iteration 34, continued): item (a) of §31
+
+**Setting.**
+- Main-type (D = ∅) forward moves from x: an oriented pair of a double uv (4 per double), then two oriented
+  *single* pairs avoiding u and v, with six distinct vertices.
+- Notation: s_x = d − 2k_x is the single degree, ∼ is single-edge adjacency, c_s is the single-edge
+  codegree, and A_s = 2(nd/2 − 2j − s_u − s_v).
+
+**Lemma F-main (exact).** f_main(x) = 4Σ_{doubles uv} C(u, v), where
+C = A_s² − 4[Σ_x s_x² − s_u² − s_v² − 2(Σ_{x∼u}s_x + Σ_{x∼v}s_x) + s_u + s_v + 2c_s(u, v)] + 2A_s.
+- *Proof.* Inclusion–exclusion as in Lemma F-free, restricted to single pairs:
+  - vertex x ∉ {u, v} lies on a_x = 2(s_x − [x∼u] − [x∼v]) available oriented pairs;
+  - Σ_x [x∼u][x∼v] = c_s(u, v);
+  - ordered pairs on the same single edge number 4 per edge, giving 2A_s in total. ∎
+- *Check.* experiments/f_main_check.py, results/f_main_check.txt: enumeration = formula on 12 random pairings,
+  (n, d) ∈ {(10, 3), (9, 4), (12, 4), (12, 5)}. Test: test_lemma_F_main_forward_count.
+
+**Corollary (freeness).**
+- Write A_s = A₀ + 4(k_u + k_v) with A₀ = nd − 4j − 4d, and Σ_x s_x² = nd² − 8dj + 8j + 8q. Then
+  C(u, v) = (terms linear in k_u + k_v, whose sum over doubles is 2j + 2q) + (functions of (n, d, j, q)) + E,
+  where
+  E = 16(k_u + k_v)² + 16(k_u² + k_v²) − 16(Σ_{x∼u}k_x + Σ_{x∼v}k_x) − 8c_s(u, v).
+- With per-vertex double cap K, we have −32dK − 8d ≤ E ≤ 96K². Hence two pairings with the same (j, q) have
+  f_main within relative (96K² + 32dK + 8d)/A₀² = O(K/(n²d) + K²/(n²d²)). ∎
+- So D-typed f-rejection costs O(K/(n²d)) per step, and O(K/n²)·d cumulatively. It is negligible for every
+  d ≤ n.
+
+The jump type (|D| = 1) is analogous (one pair is a half of a double, counted through k). Its formula has
+not been written; it is the same computation with a_x replaced by double-half counts 2·[x has doubles].
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2151,3 +2181,7 @@ derivation is the same as F-free.*
   - The C4D caveat disappears. Remaining b-side effect: the C-anchor share N_C, with heuristic cumulative
     loss O(log³n/n + d⁴ log n/n³).
   - Next: D-typed f formula, Lemma NC proof, triple sources.
+* Iteration 34 (continued):
+  - Lemma F-main proved and checked: the main-type forward count is a function of (j, q) up to relative
+    O(K/(n²d)).
+  - Item (a) of §31 done for D = ∅.
