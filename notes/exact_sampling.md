@@ -4638,6 +4638,65 @@ ingredients are now explicit.
 - Planned with all ingredients: CUM (R2′).
 - Open: R3 k-fold and adaptive order; R5; R6 (an existence theorem).
 
+## 86. Lemma CUM (proved, explicit): the cumulant factor is bounded uniformly. R2′ complete (iteration 84)
+
+**Setting.**
+- Y ~ N(0, Σ) with Σ = Q_w^{−1} (§83) and Z_e := Y_j + Y_k for e = {j, k}.
+- R = Σ_{ℓ=3}^{ℓ₀}R_ℓ with R_ℓ := Σ_e c_ℓ(λ_e)Z_e^ℓ (here δ = 0).
+- From QINV: (Σ)_jj ≤ A₁/m and |(Σ)_jk| ≤ A₂/m², where A₁, A₂ depend only on (α, w_min) and are explicit for
+  m ≥ 3.
+
+**Lemma CUM.** Let s² := max_e Var Z_e ≤ 2A₁/m + 2A₂/m², Σ_ρ := Σ_{e,f}|Cov(Z_e, Z_f)|, and γ := 1.847. Then:
+1. *Coefficients:* |c_ℓ(λ)| ≤ γλ2^ℓ ≤ γ2^ℓ. Moreover c_ℓ = i^ℓ·(real), so R_ℓ = i^ℓ·(a real polynomial of
+   degree ℓ in Y).
+2. *Pair covariances:* Σ_ρ ≤ (m²/2)s² + m²(A₁ + 3A₂/m) + m²A₂ =: m²·A₃, explicit.
+3. *Mean:* |E R_ℓ| ≤ (m²/2)γ2^ℓ(ℓ − 1)!!s^ℓ for even ℓ, and E R_ℓ = 0 for odd ℓ.
+4. *Variance:* Var R_ℓ ≤ γ²4^ℓℓ²(2ℓ − 3)!!·s^{2ℓ−2}·Σ_ρ.
+5. *Moments:* for k ≥ 2, ‖R‖_k ≤ Γ_k := Σ_ℓ(k − 1)^{ℓ/2}(|E R_ℓ| + (Var R_ℓ)^{1/2}).
+6. *Cumulants:* |κ_r(R)| ≤ Fub(r)·Γ_r^r, where Fub(r) is the Fubini number (ordered set partitions)
+   ≤ r!/(2(ln 2)^{r+1}). Hence
+   |Σ_{r≤r₀}κ_r/r!| ≤ K′ := Σ_{r≤r₀}Γ_r^r/(2(ln 2)^{r+1}).
+- By 2–4, with s² = O(1/m): |E R₄| = O(1), Var R₃ = O(s⁴·m²) = O(1), and every ℓ ≥ 5 term is o(1). So Γ_k is
+  bounded uniformly in m ≥ m₁, and **K′ = K′(α, w_min, ℓ₀, r₀) is explicit and independent of m.**
+
+*Proof.*
+1. *Coefficients.* On |z| = ½, |e^{iz} − 1| ≤ e^{1/2} − 1 < 0.6488, so u := λ(e^{iz} − 1) has |u| ≤ 0.6488λ, and
+   |ln(1 + u)| ≤ |u|/(1 − |u|) ≤ 1.847λ. Cauchy's estimate gives |c_ℓ| ≤ 1.847λ·2^ℓ. Also
+   f_λ(z) = h(iz) with h(t) := ln(1 + λ(e^t − 1)) real-analytic with real Taylor coefficients, so c_ℓ = i^ℓh_ℓ.
+2. *Pair covariances.* Cov(Z_e, Z_f) is a sum of four entries of Σ. There are ≤ m²/2 diagonal pairs (e = f);
+   ≤ m³ ordered pairs sharing exactly one vertex, each ≤ A₁/m + 3A₂/m²; and ≤ m⁴/4 disjoint pairs, each
+   ≤ 4A₂/m².
+3. *Mean.* E Z^ℓ = (ℓ − 1)!!(Var Z)^{ℓ/2} for even ℓ, and there are ≤ m²/2 edges.
+4. *Variance.* Take jointly Gaussian X, Y with variances ≤ s² and covariance ρ. Interpolate the covariance from
+   0 to ρ with the variances fixed; the matrix stays PSD. Gaussian integration by parts gives
+   (d/dρ′)E[X^ℓY^ℓ] = ℓ²E[X^{ℓ−1}Y^{ℓ−1}], and Cauchy–Schwarz bounds this by ℓ²(2ℓ − 3)!!s^{2ℓ−2}. At ρ′ = 0,
+   Cov(X^ℓ, Y^ℓ) = 0. So |Cov(Z_e^ℓ, Z_f^ℓ)| ≤ |ρ_ef|ℓ²(2ℓ − 3)!!s^{2ℓ−2}. Sum against |c_e c_f| ≤ γ²4^ℓ.
+5. *Moments.* By 1, |R_ℓ| = |P_ℓ(Y)| with P_ℓ a real polynomial of degree ℓ. Gaussian hypercontractivity
+   (Nelson; Janson, *Gaussian Hilbert Spaces*, Thm 5.10) gives ‖P_ℓ‖_k ≤ (k − 1)^{ℓ/2}‖P_ℓ‖₂, and
+   ‖P_ℓ‖₂ ≤ |E P_ℓ| + (Var P_ℓ)^{1/2}. Then apply Minkowski over ℓ.
+6. *Cumulants.* κ_r = Σ_{π∈Π(r)}(|π| − 1)!(−1)^{|π|−1}Π_{B∈π}E R^{|B|}, and |E R^j| ≤ Γ_j^j ≤ Γ_r^j (Γ_k is
+   nondecreasing in k). Also Σ_π(|π| − 1)! = Fub(r)/r·… ≤ Fub(r). ∎
+- *Check:* experiments/cum_check.py (Monte Carlo, m = 30, 60):
+  - Var R₃ = 0.31, 0.25, against bounds ≈ 4·10⁶; |E R₄| = 0.40, 0.41, against bounds ≈ 5·10³.
+  - m·s² ≈ 10.5–10.8 and Σ_ρ/m² ≈ 6.2–6.4 are stable in m, as the lemma predicts.
+  - The bounds are valid but very crude (results/cum_check.txt).
+
+**R2′ is complete.** With LIP, DETR and CUM, the SAR-BF weight bound
+  B̃(d) := (1 − η)^{−1}·√(2π)·(m/4)^{1/2}·exp(½e^{2C}(1 + 3/m) + B(T)(m − 1) + 2K′)
+is a rigorous, explicit O(√m) bound for every child of a C-tame node with m ≥ m₁. The constant e^{2K′} is
+astronomically large (K′ involves Γ^{r₀} with Γ ~ 10³), but it is independent of n. So SAR-BF costs
+O(B̃m²) = O_{C,c,p}(m^{2.5}) per step, which is formally polynomial. Practicality would need sharper cumulant
+bounds; that does not matter for the theorem.
+
+**Ledger for Theorem DENSE (d ≥ cn).**
+- Proved: SAR, ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, HYP, R3(a, b), SAR-BF, DETR, LIP, QINV, CUM (R2′).
+- From the literature: Isaev–McKay Theorem 1.2 (R1) and Huber's linear Bernoulli factory.
+- Open:
+  - R3 k-fold and adaptive order (the extreme zone);
+  - R5 (running-time accounting);
+  - R6 (the existence form: Theorem 1.2's error constant c_p is not explicit, so the K_m schedule and m₁ exist
+    but are not computed).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5072,3 +5131,4 @@ ingredients are now explicit.
 * Iteration 83:
   - Lemma QINV proved: explicit O(m^{−2}) off-diagonal entries of Q_w^{−1}, via the Dobrushin coefficient and an alternating series.
   - Lemma CUM is planned with explicit ingredients.
+* Iteration 84: Lemma CUM proved, with explicit (crude) constants, completing R2′. What remains for DENSE: the extreme zone (R3 k-fold and adaptive order), R5, R6.
