@@ -1,1 +1,2 @@
-FB-L: min(f - f_low) = 24568, min(b - b_low) = 26940, min(b_bar - b) = 24084 (all >= 0)
+FB-L: min(f - f_low) = 24568, min(b - b_low) = 29980, min(b_bar - b) = 24084 (all >= 0)
+double-at-v term: old per-term bound 4jM + 4jDlM exceeded in 8 of 16 pairings; min slack of corrected 4jM + 8jDlM = 2432 (>= 0)

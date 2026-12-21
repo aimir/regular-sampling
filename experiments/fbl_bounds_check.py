@@ -1,7 +1,9 @@
 """§102 check of Lemma FB-L (loops phase): for pairings with only single loops (<= 1 loop pair per vertex) and
 non-loop multiplicity <= 2, with l loops and j doubles,
   f(P)  >= 2 l (M^2 - M(3 Dl^2 + 8 Dl + 4 l + 8 j)),           f_bar = 2 l M^2,
-  b(P') >= (M2 - l' Dl^2) M - 4 j M - 4 j Dl M - 6 Dl M2 - 2 l' M2 - 4 j M2 - 2 Dl^2 M2   (l' = loops of P'),
+  b(P') >= (M2 - l' Dl^2) M - 4 j M - 8 j Dl M - 6 Dl M2 - 2 l' M2 - 4 j M2 - 2 Dl^2 M2   (l' = loops of P'),
+(§105: the term 8 j Dl M was 4 j Dl M in §102; the per-term check below shows that 4 j M + 4 j Dl M undercounts the
+tuples whose v-w3 or v-w5 pair lies in a double, while 4 j M + 8 j Dl M does not),
   b(P') <= M2 M,
 where Dl = max degree. f and b computed exactly from the definitions (forward: loop (p1,p2) at v, oriented single
 non-loop pairs (p3,p4),(p5,p6), five distinct vertices, new edges v-w3, v-w5, w4-w6 absent; inverse: loop-free v,
@@ -43,6 +45,18 @@ def f_count(vert, partner, Mm):
                 tot += 1
     return tot
 
+def double_term(vert, partner, Mm, y):
+    """Exact number of tuples (loop-free v, ordered distinct p1, p2 at v, any oriented pair) with v-w3 or v-w5 a double."""
+    M = len(partner); n = len(y); tot = 0
+    for v in range(n):
+        if Mm[v, v]: continue
+        pts = [p for p in range(M) if vert[p] == v]
+        for p1 in pts:
+            for p2 in pts:
+                if p1 != p2 and (Mm[v, vert[partner[p1]]] == 2 or Mm[v, vert[partner[p2]]] == 2):
+                    tot += M
+    return tot
+
 def b_count(vert, partner, Mm, y):
     M = len(partner); n = len(y); tot = 0
     single = [(a, partner[a]) for a in range(M) if vert[a] != vert[partner[a]] and Mm[vert[a], vert[partner[a]]] == 1]
@@ -62,7 +76,7 @@ def b_count(vert, partner, Mm, y):
     return tot
 
 if __name__ == "__main__":
-    rng = np.random.default_rng(19); wf = wb = wbu = 10 ** 18; done = 0
+    rng = np.random.default_rng(19); wf = wb = wbu = 10 ** 18; done = 0; old_under = 0; new_slack = 10 ** 18
     for n, D in [(40, 4), (60, 5)]:
         k = 0
         while k < 8:
@@ -77,8 +91,13 @@ if __name__ == "__main__":
                 f = f_count(vert, partner, Mm)
                 wf = min(wf, f - 2 * l * (M * M - M * (3 * Dl ** 2 + 8 * Dl + 4 * l + 8 * j)))
             b = b_count(vert, partner, Mm, y)
-            blow = ((M2 - l * Dl ** 2) * M - 4 * j * M - 4 * j * Dl * M - 6 * Dl * M2 - 2 * l * M2
+            blow = ((M2 - l * Dl ** 2) * M - 4 * j * M - 8 * j * Dl * M - 6 * Dl * M2 - 2 * l * M2
                     - 4 * j * M2 - 2 * Dl ** 2 * M2)
             wb = min(wb, b - blow); wbu = min(wbu, M2 * M - b)
-            k += 1
+            dt = double_term(vert, partner, Mm, y)
+            if dt > 4 * j * M + 4 * j * Dl * M: old_under += 1
+            new_slack = min(new_slack, 4 * j * M + 8 * j * Dl * M - dt)
+            k += 1; done += 1
     print(f"FB-L: min(f - f_low) = {wf}, min(b - b_low) = {wb}, min(b_bar - b) = {wbu} (all >= 0)")
+    print(f"double-at-v term: old per-term bound 4jM + 4jDlM exceeded in {old_under} of {done} pairings; "
+          f"min slack of corrected 4jM + 8jDlM = {new_slack} (>= 0)")

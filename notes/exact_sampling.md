@@ -5747,7 +5747,7 @@ fixed in full_proof.md (Parts I.7, II.4, III, IV and V were rewritten). The reas
 **Status.** Theorem FULL's argument is again complete in draft, now without implicit nodes. It has had one self-check
 pass, which found real errors. A second pass is next. **Not claimed.**
 
-## 105. Second check pass of full_proof.md Parts IV–V, and a re-read of Isaev–McKay §1.1 (iteration 112)
+## 105. Second check pass of full_proof.md (IV–V, and the counting lemmas of III), and a re-read of Isaev–McKay §1.1 (iteration 112)
 
 **Second pass over the rewritten Parts IV–V.** Every step was re-derived. No new gap was found; the fixes are at the
 level of constants:
@@ -5783,8 +5783,24 @@ Items re-verified in this pass:
   never written. The new route removes that hidden dependency.
 - *Not read verbatim:* [IM]'s proofs (§2 onward). The theorem statements and the constants discipline are what we use.
 
-**Status.** Two self-check passes are done. The first found three gaps, now fixed; the second found only constants. The
-remaining trust points are external:
+**Counting lemmas written out in full** (full_proof.md III.1, previously delegated to §99 and §102).
+- FB-F and FB-B were re-derived term by term. Both are correct as stated (FB-B's double terms total 16j′ΔM₂ ≤ 24j′ΔM₂).
+- **FB-L's backward bound had a wrong term.**
+  - *The term.* Tuples whose vw₃ or vw₅ pair lies in a double were charged 4jM + 4jΔM. The correct crude count is 8jΔM:
+    4jΔM for each of the two ordered positions p₁, p₂. This also covers w₃ = w₅.
+  - *Numerical confirmation.* experiments/fbl_bounds_check.py now counts this set exactly. The old per-term bound is
+    exceeded in 8 of 16 random pairings, and the corrected one holds (min slack 2432).
+  - *Why it matters.* The overall b̲_L had still held on those pairings because of slack in other terms. But exactness of
+    CPROB needs b̲ ≤ b on *every* pairing of the stratum, which only a correct proof gives.
+  - *Fix.* b̲_L(ℓ′, j) := (M₂ − ℓ′Δ²)M − 4jM − 8jΔM − 6ΔM₂ − 2ℓ′M₂ − 4jM₂ − 2Δ²M₂. The per-step loss is unchanged in order.
+- **CPROB notation.** In FB′, stratum (0, j) is entered both by l-switchings and by d-switchings, so the acceptance bound
+  must be per edge: b̲_t(t′). The recursion is σ(t′) = [t′ ⊆ A]/(M − 1)!! + Σ_tσ(t)b̲_t(t′)/f̄(t). (§102 already used the
+  per-type bounds; I.6's statement now says so.)
+- **[IM]'s cumulant sum is real.** c_ℓ ∈ i^ℓℝ gives R(−Y) = conj R(Y), and Y and −Y have the same law. So F_p > 0 with no
+  real-part convention needed.
+
+**Status.** Two self-check passes are done. The first found three gaps, now fixed. The second found constants, one wrong
+counting term (FB-L) and one notational gap (CPROB). The remaining trust points are external:
 - [IM]'s proofs;
 - Huber's factory;
 - Lu–Székely Theorems 1 and 3;
@@ -6301,3 +6317,4 @@ remaining trust points are external:
 * Iteration 110: full_proof.md Part V written (constants, node types, exactness with Γ, acceptance, running time, dependencies). The consolidated proof is complete in draft; next is a line-by-line check pass.
 * Iteration 111: first line-by-line check of full_proof.md (§104). Gap 1: FB-fallback excess cannot be absorbed by implicit ancestors (conditional vs unconditional probability); fixed by Lemma LEAF-COIN (fallback U = N, parent coin = one FB run AND a computable coin), checked in the harness (test_sar_leafcoin_uniform, 74 tests); implicit nodes dropped. Gap 2: bands allowed full rows in the dense range; fixed by co-degree ratios, TAME-λ re-proved. Gap 3: row-exposure domination needs |J| ≤ η₁D_s; KFOLD/JOINT/QUEUE re-derived; adaptive order made rigorous (Lemma ORDER). Parts IV and V of full_proof.md rewritten.
 * Iteration 112: second check pass of full_proof.md IV–V (§105): constant-level fixes only (c₀ with η₁/2, a D lower bound in V.1(7), QUEUE window below the root). Isaev–McKay §1.1 re-read verbatim; Assumptions 1.1, Theorems 1.2 and 1.4 and the constants passage quoted in full_proof.md II.1; F_p matches; Theorem 1.4 with approximate β (‖δ‖₁ ≤ 2) now gives SWAP(ii) step 2 directly, removing a hidden QINV-for-non-complete-host dependency.
+* Iteration 112 (continued): counting proofs FB-F, FB-B, FB-L written out in full_proof.md III.1. FB-L's backward bound had an undercounting term (4jM + 4jΔM for doubles at v; correct 8jΔM), confirmed numerically (old per-term bound exceeded in 8/16 pairings), fixed. CPROB stated with per-edge b̲_t(t′). [IM] cumulant sum shown real.

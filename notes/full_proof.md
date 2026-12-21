@@ -5,8 +5,8 @@ appears once, in its corrected final form, with its proof. Section numbers §N r
 the history, failed attempts and numerical checks are recorded.
 
 **Status: Parts I–V written (iterations 106–110); first line-by-line check pass done in iteration 111 (exact_sampling.md §104),
-which found three substantive gaps and rewrote II.4, IV and V accordingly. Second pass over the new IV–V (iteration 112, §105)
-found only constant-level fixes.** Not independently verified; not claimed.
+which found three substantive gaps and rewrote II.4, IV and V accordingly. Second pass (iteration 112, §105): constant-level fixes in IV–V,
+one undercounting term in FB-L's backward bound (fixed; counting proofs now written out in III.1), per-edge b̲ in CPROB.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -107,9 +107,10 @@ Consider an algorithm of this form:
 "Fail" ends the run without output; the run is not repeated inside the algorithm. (§104: earlier drafts said
 "restart", which would change the per-graph probability.)
 
-Suppose the strata form a DAG that is decreased by every switching. Then each pairing P′ of stratum t′ is visited with
-probability σ(t′), where
-  σ(t′) = [t′ ⊆ A]/(M − 1)!! + Σ_{t→t′}σ(t)·b̲(t′)/f̄(t),
+Suppose the strata form a DAG that is decreased by every switching. The bound b̲ may depend on the edge t → t′ (in FB′
+the stratum (0, j) is entered both by l-switchings and by d-switchings), so write b̲_t(t′) ≤ b_t(P′) for all P′ in t′.
+Then each pairing P′ of stratum t′ is visited with probability σ(t′), where
+  σ(t′) = [t′ ⊆ A]/(M − 1)!! + Σ_{t→t′}σ(t)·b̲_t(t′)/f̄(t),
 and each simple graph is output in one run with probability exactly c = σ(simple)·Π_iy_i!.
 *Proof.* By induction along the DAG:
 Visit(P′) = [P′ ∈ A]/(M − 1)!! + Σ_{(P, slot)→P′}σ(t)·(1/f̄(t))·b̲(t′)/b_t(P′), and the number of (P, slot) from stratum t
@@ -173,6 +174,9 @@ K_m with Λ := λ_res(1 − λ_res) ≥ Bm^{σ−1}:
   F_p(y) := 2M*(y)(2π)^{−m/2}|Q_w|^{−1/2}·exp(Σ_{r≤r₀}κ_r/r!), M*(y) := Π_{j<k}(1 + e^{β_j+β_k})e^{−Σβ_jy_j} at β = β*(y),
   and κ_r are the cumulants of R_{ℓ₀}(Y) for Y ~ N(0, Q_w^{−1}). F_p is computable to any precision in time poly(m) for fixed
   (σ, p).
+  - *The cumulant sum is real.* The Taylor coefficients satisfy c_ℓ ∈ i^ℓℝ, because log(1 + λ(e^{−iz} − 1)) is the complex
+    conjugate of log(1 + λ(e^{iz} − 1)) for real z. Hence R(−Y) = conj(R(Y)). Since Y and −Y have the same law, R(Y) and
+    conj(R(Y)) have the same law, so every κ_r is real. So F_p > 0. (§105)
 - **(IM2)** [IM, Thm 1.4] For every pair uv, P_unif(uv ∈ G) = λ(β_u + β_v)·(1 + θ_uv) with |θ_uv| ≤ c′/(Λm).
 - **(IM2′)** [IM, Thm 1.4 with an approximate β] Let the host be K_m − av and the degrees x − e_a − e_v, where x is C-tame
   on K_m. Take β := β*(x). Then δ_j := Σ_{k: jk∈host}λ(β_j + β_k) − d_j vanishes except at a and v, where it equals
@@ -363,15 +367,63 @@ and hence LR(S) ≤ e^{K₃} for all S. For C-tame y, y₁ ≤ λ_res(m − 1)e^
 - *Valid* iff v, w₃, w₄, w₅, w₆ are distinct, both further pairs are single, and vw₃, vw₅, w₄w₆ are non-edges.
 - *Move:* {p₁p₂, p₃p₄, p₅p₆} → {p₁p₃, p₂p₅, p₄p₆}.
 - **Lemma FB-L:** f(P) ≥ 2ℓ(M² − M(3Δ² + 8Δ + 4ℓ + 8j)). For P′ with ℓ′ loops and j doubles,
-  M₂M ≥ b(P′) ≥ b̲_L(ℓ′, j) := (M₂ − ℓ′Δ²)M − 4jM − 4jΔM − 6ΔM₂ − 2ℓ′M₂ − 4jM₂ − 2Δ²M₂.
+  M₂M ≥ b(P′) ≥ b̲_L(ℓ′, j) := (M₂ − ℓ′Δ²)M − 4jM − 8jΔM − 6ΔM₂ − 2ℓ′M₂ − 4jM₂ − 2Δ²M₂.
+  (§105: the term 8jΔM was 4jΔM in earlier drafts, which undercounts; see the proof below.)
 
-*Proofs* (crude counting). Each lower bound subtracts from the total number of tuples a crude count of every
-configuration violating one condition:
-- a chosen pair touching a forbidden vertex: ≤ (number of points at that vertex) × M;
-- a chosen pair being a loop or a double: ≤ (number of such oriented pairs) × M;
-- a required non-edge being present: ≤ Δ² points at neighbours, × M;
-- coinciding vertices: ≤ ΔM, etc.
-Each count is stated next to its term (exact_sampling.md §99, §102). ∎
+*Proofs* (crude counting, written out in iteration 112, §105). Throughout, "an oriented pair" is a point together with
+its partner, so there are M of them, and the oriented pairs at a fixed vertex x number y_x ≤ Δ. Since multiplicities
+are ≤ 2, a non-single non-loop pair is a double.
+
+*FB-F.* Fix one of the 4j labelled doubles (p₁p₂, p₃p₄ joining u and v). Among the M² choices of ((p₅, p₆), (p₇, p₈)), the
+invalid ones are covered by:
+- a point of a further pair at u or v: ≤ 2·2Δ per pair, so ≤ 8ΔM in total;
+- two further pairs sharing a vertex (w₅ or w₆ equal to w₇ or w₈): ≤ 4ΔM. This also covers a further pair repeated, and
+  a further pair equal to p₁p₂ or p₃p₄, since those meet u;
+- a further pair in a double (4j oriented pairs lie in doubles): ≤ 2·4jM = 8jM;
+- a new edge already present: p₅ at a neighbour of u (≤ Δ² choices), and likewise p₆ at a neighbour of v, p₇ at a
+  neighbour of u, p₈ at a neighbour of v: ≤ 4Δ²M.
+For Δ ≥ 2, 8Δ + 4Δ + 4Δ² ≤ 12Δ², so f(P) ≥ 4j(M² − M(12Δ² + 8j)). ∎
+
+*FB-B.* Inverse tuples are (u ≠ v, (p₁, p₃) ordered distinct at u, (p₂, p₄) ordered distinct at v), with w₁, w₃ the
+vertices of the partners of p₁, p₃, and w₂, w₄ those of p₂, p₄. Their total is Σ_{u≠v}[y_u]₂[y_v]₂ = M₂² − Σ_u[y_u]₂². The
+bijection with forward slots holds because each condition below is the P′-form of a forward validity condition.
+Subtract:
+- (d) u, v adjacent: pick the oriented pair u → v (≤ M), then p₁, p₃, p₂, p₄ (≤ Δ⁴): ≤ MΔ⁴. This also covers w₁, w₃ = v
+  and w₂, w₄ = u;
+- w₁ = w₂: the oriented pair p₁ → w₁ (≤ M), p₃ (≤ Δ), a point at w₁ whose partner is p₂ (≤ Δ, this fixes v), and p₄ (≤ Δ):
+  ≤ MΔ³. The same holds for w₁ = w₄, w₃ = w₂ and w₃ = w₄, so ≤ 4MΔ³ in all;
+- a created edge not single, i.e. one of p₁p₅, p₃p₇, p₂p₆, p₄p₈ in a double (this covers w₁ = w₃ and w₂ = w₄):
+  - for p₁p₅, choose the oriented double pair (≤ 4j′; this fixes u and p₁), then p₃ (≤ Δ), then (v, p₂, p₄) (≤ M₂);
+  - the same for each of the four positions: ≤ 16j′ΔM₂ ≤ 24j′ΔM₂;
+- (c) w₁w₂ adjacent: p₁ → w₁ (≤ M), a point at w₁ whose partner is at w₂ (≤ Δ), a point at w₂ whose partner is p₂
+  (≤ Δ, this fixes v), then p₃ and p₄ (≤ Δ²): ≤ MΔ⁴. The same for w₃w₄, so ≤ 2MΔ⁴.
+So b(P′) ≥ M₂² − Σ[y_u]₂² − 3MΔ⁴ − 4MΔ³ − 24j′ΔM₂, and b(P′) ≤ Σ_{u,v}[y_u]₂[y_v]₂ = M₂². ∎
+
+*FB-L, forward.* Fix one of the 2ℓ oriented loops (p₁, p₂) at v. Among the M² choices of ((p₃, p₄), (p₅, p₆)), the invalid
+ones are covered by:
+- a further pair touching v: ≤ 2Δ per pair, so ≤ 4ΔM;
+- the further pairs sharing a vertex: ≤ 4ΔM;
+- a further pair that is a loop (2ℓ oriented pairs) or a double (4j): ≤ 2(2ℓ + 4j)M;
+- a new edge present (p₃ at a neighbour of v, p₅ at a neighbour of v, p₆ at a neighbour of w₄): ≤ 3Δ²M.
+So f(P) ≥ 2ℓ(M² − M(3Δ² + 8Δ + 4ℓ + 8j)). ∎
+
+*FB-L, backward.* Inverse tuples are (v, (p₁, p₂) ordered distinct at v, an oriented pair (p₄, p₆)), with w₃, w₅ the
+vertices of the partners of p₁, p₂. Their total is M₂M. Conditions:
+- v loop-free;
+- v, w₃, w₄, w₅, w₆ distinct;
+- vw₃, vw₅ and w₄w₆ single;
+- w₃w₄ and w₅w₆ absent.
+Subtract:
+- v carries a loop: ≤ ℓ′·Δ²·M (at most one loop per vertex, so ≤ ℓ′ such v);
+- vw₃ not single, i.e. p₁'s pair in a double: choose the oriented double pair (≤ 4j; this fixes v and p₁), then p₂ (≤ Δ),
+  then (p₄, p₆) (≤ M): ≤ 4jΔM. The same for vw₅ (p₂'s pair): ≤ 4jΔM. This covers w₃ = w₅ (then vw₃ is a double).
+  Total ≤ 8jΔM. *The earlier draft charged only 4jM + 4jΔM here, counting the case w₃ = w₅ (≤ 4jM) and one of the two
+  positions; that undercounts.* The term 4jM is kept in b̲_L; it is redundant but harmless;
+- (p₄, p₆) touching {v, w₃, w₅}: ≤ 3·2Δ per (v, p₁, p₂), so ≤ 6ΔM₂;
+- (p₄, p₆) a loop: ≤ 2ℓ′M₂;
+- (p₄, p₆) a double: ≤ 4jM₂;
+- w₃w₄ present (p₄ at a neighbour of w₃) or w₅w₆ present: ≤ 2Δ²M₂.
+So b(P′) ≥ (M₂ − ℓ′Δ²)M − 4jM − 8jΔM − 6ΔM₂ − 2ℓ′M₂ − 4jM₂ − 2Δ²M₂ = b̲_L(ℓ′, j). ∎
 (Checked by exact counts on random pairings: experiments/fb_bounds_check.py, fbl_bounds_check.py.)
 
 *Per-step losses.* Assume M ≥ κmD and M₂ ≥ κMD for a fixed κ > 0 (§104: this replaces "M₂ ≥ (1 − o(1))MD/K₁ in the
