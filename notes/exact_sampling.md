@@ -4675,7 +4675,7 @@ ingredients are now explicit.
    (Nelson; Janson, *Gaussian Hilbert Spaces*, Thm 5.10) gives ‖P_ℓ‖_k ≤ (k − 1)^{ℓ/2}‖P_ℓ‖₂, and
    ‖P_ℓ‖₂ ≤ |E P_ℓ| + (Var P_ℓ)^{1/2}. Then apply Minkowski over ℓ.
 6. *Cumulants.* κ_r = Σ_{π∈Π(r)}(|π| − 1)!(−1)^{|π|−1}Π_{B∈π}E R^{|B|}, and |E R^j| ≤ Γ_j^j ≤ Γ_r^j (Γ_k is
-   nondecreasing in k). Also Σ_π(|π| − 1)! = Fub(r)/r·… ≤ Fub(r). ∎
+   nondecreasing in k). Also Σ_π(|π| − 1)! = Σ_k S(r, k)(k − 1)! ≤ Σ_k S(r, k)k! = Fub(r). ∎
 - *Check:* experiments/cum_check.py (Monte Carlo, m = 30, 60):
   - Var R₃ = 0.31, 0.25, against bounds ≈ 4·10⁶; |E R₄| = 0.40, 0.41, against bounds ≈ 5·10³.
   - m·s² ≈ 10.5–10.8 and Σ_ρ/m² ≈ 6.2–6.4 are stable in m, as the lemma predicts.
