@@ -5807,6 +5807,17 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
 - PC-b's own proof (pc_b_theorem.md).
 **Not claimed** without an independent check.
 
+## 106. Theorem FULL no longer depends on PC-b (iteration 113)
+
+- The reduction "d ≤ n^{1/4}: PC-b" is replaced by "run FB′ on (d, …, d) until it succeeds".
+  - *Exactness.* By CPROB, every d-regular graph is output with probability exactly c per run.
+  - *Success.* FB′-SUCC(b) gives success probability ≥ ½ − o(1). Its hypotheses hold at the root: Δ = d = M/n,
+    M₂ = M(d − 1) ≥ κMd, and d³/n ≤ n^{−1/4} → 0. The loops phase has O(d + log n) steps and the doubles phase
+    O(d² + log n) steps, each losing O(d/n), so the total loss is O((d² + log n)d/n) → 0. For d = 1 every pairing is simple.
+- This is the classical regime of McKay–Wormald 1990 (d = O(n^{1/3})), here with our own explicit f̄/b̲ bounds.
+- So Theorem FULL's argument now uses only Parts I–V plus [IM], [H], [LS], [Ho] and [Da]. PC-b remains a separately proved
+  result (d ≤ C√n(log n)^{1/4}) and is the best result claimed so far.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6318,3 +6329,4 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
 * Iteration 111: first line-by-line check of full_proof.md (§104). Gap 1: FB-fallback excess cannot be absorbed by implicit ancestors (conditional vs unconditional probability); fixed by Lemma LEAF-COIN (fallback U = N, parent coin = one FB run AND a computable coin), checked in the harness (test_sar_leafcoin_uniform, 74 tests); implicit nodes dropped. Gap 2: bands allowed full rows in the dense range; fixed by co-degree ratios, TAME-λ re-proved. Gap 3: row-exposure domination needs |J| ≤ η₁D_s; KFOLD/JOINT/QUEUE re-derived; adaptive order made rigorous (Lemma ORDER). Parts IV and V of full_proof.md rewritten.
 * Iteration 112: second check pass of full_proof.md IV–V (§105): constant-level fixes only (c₀ with η₁/2, a D lower bound in V.1(7), QUEUE window below the root). Isaev–McKay §1.1 re-read verbatim; Assumptions 1.1, Theorems 1.2 and 1.4 and the constants passage quoted in full_proof.md II.1; F_p matches; Theorem 1.4 with approximate β (‖δ‖₁ ≤ 2) now gives SWAP(ii) step 2 directly, removing a hidden QINV-for-non-complete-host dependency.
 * Iteration 112 (continued): counting proofs FB-F, FB-B, FB-L written out in full_proof.md III.1. FB-L's backward bound had an undercounting term (4jM + 4jΔM for doubles at v; correct 8jΔM), confirmed numerically (old per-term bound exceeded in 8/16 pairings), fixed. CPROB stated with per-edge b̲_t(t′). [IM] cumulant sum shown real.
+* Iteration 113: Theorem FULL's range d ≤ n^{1/4} is now covered by FB′ at the root (FB′-SUCC(b) with d³/n → 0), so the argument no longer depends on PC-b (§106).

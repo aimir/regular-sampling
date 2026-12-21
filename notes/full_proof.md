@@ -642,7 +642,13 @@ are not explicit) and by FB-SUCC, but are not computed.
 
 *Reductions.*
 - d > (n − 1)/2: by complementation.
-- d ≤ n^{1/4}: by PC-b (pc_b_theorem.md, proved), since n^{1/4} ≤ C√n(log n)^{1/4}.
+- d ≤ n^{1/4}: run FB′ (III.3) on (d, …, d) until it succeeds.
+  - By CPROB each run outputs each d-regular graph with probability exactly c, so the output is exactly uniform.
+  - By FB′-SUCC(b), with Δ = M/n = d, M₂ = M(d − 1) ≥ Md/2 for d ≥ 2, and d³/n ≤ n^{−1/4} → 0, each run succeeds with
+    probability ≥ ½ − o(1). For d = 1 every pairing is simple.
+  - So the expected time is poly(n) for n ≥ n₁; the finitely many n < n₁ are handled by enumeration.
+  - This is a McKay–Wormald-type sampler, cf. McKay–Wormald 1990 (d = O(n^{1/3})). PC-b (pc_b_theorem.md) also covers
+    this range, but is no longer needed (§106).
 - Below: n^{1/4} ≤ d ≤ (n − 1)/2, with λ := d/(n − 1) ≤ ½, σ := 1/8 and p := 3.
 
 ### V.1 Constants (chosen in this order)
@@ -780,7 +786,6 @@ e^{−c₀D²} can exceed 1/n. What is needed, and proved above, is a poly(n) bo
 - [IM] Theorems 1.2 and 1.4, including the uniformity of their constants;
 - [H]'s linear Bernoulli factory;
 - [LS] Lemma 1 and Theorems 1 and 3;
-- [Ho], [Da];
-- PC-b for d ≤ n^{1/4}.
-Everything else is proved in Parts I–V. This has not been independently verified. The author's own review passes have
+- [Ho], [Da].
+Everything else is proved in Parts I–V, including the range d ≤ n^{1/4}, which FB′ covers on its own (§106). This has not been independently verified. The author's own review passes have
 repeatedly found errors (exact_sampling.md §57–§60, §97–§104). **Not claimed until checked line by line again.**
