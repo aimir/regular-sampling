@@ -5194,6 +5194,12 @@ outside [ελm, Kλm], with the rest satisfying TAME-λ below.
   **No race involving log(1/λ) remains.**
 - This also simplifies the dense case: Z1 no longer needs the KL > H condition.
 
+*Executable check (harness rule).* experiments/implicit_check.py implements SAR with implicit nodes reached only
+through the nested Coin oracle (proposal uniform on d₁-subsets; the implicit rule makes implicit nodes nest).
+Monte Carlo with 3500 samples each passes the harness uniformity report for (2)^6 (all nodes implicit, nested)
+and (3)^6 (mixed): labelled p = 0.091 and 0.516, all other statistics p ≥ 0.33 (results/implicit_check.txt).
+Harness test test_implicit_nodes_sar_uniform.
+
 **TAME-λ (proved; the same proof as TAME with relative thresholds).** Suppose:
 - the bulk B (|B| ≥ (1 − δ)m) has |d_j − d̄_B| ≤ η₀λm;
 - the outliers O have d_j ∈ [ελm, Kλm];
@@ -5684,3 +5690,4 @@ with spread ≤ log(K/ε) + O(1). ∎ (The continuation argument is verbatim §8
 * Iteration 95:
   - Failed attempt recorded: Z1 brute force loses by log(1/λ) in the sparse range.
   - Lemma IMPLICIT (nested exact Bernoulli coins for implicitly defined U) handles extreme vertices with envelopes from SWAP. TAME-λ proved.
+* Iteration 95 (continued): IMPLICIT is checked executably (Monte Carlo uniformity, nested implicit nodes). 71 tests.

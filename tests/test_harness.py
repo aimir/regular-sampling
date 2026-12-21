@@ -1002,3 +1002,18 @@ def test_swap_switching_identity():
         N, L = mod.side(x, a, b, True)
         Np, R = mod.side(xp, a, b, False)
         assert L == R
+
+
+def test_implicit_nodes_sar_uniform():
+    """Lemma IMPLICIT: SAR with implicit nodes accessed only via nested coins is exactly uniform (Monte Carlo)."""
+    mod = _load_experiment("implicit_check")
+    rng = np.random.default_rng(21)
+    for d0 in [(2,) * 6, (3,) * 6]:
+        states = realizations(d0)
+        out = []
+        while len(out) < 2000:
+            A = mod.sample(d0, rng)
+            if A is not None:
+                out.append(A)
+        for r in full_report(np.array(out), states, len(d0)):
+            assert r.pvalue > 1e-3, str(r)
