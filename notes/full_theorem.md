@@ -258,3 +258,12 @@ with outlined pieces and unverified literature dependencies. It is **not** claim
    - SAR plus HANDOFF to an f/b-rejection sampler (Monte Carlo).
    The asymptotic inequalities, the switching identity and the counting bounds were each checked numerically
    (results/*.txt).
+4. **Adaptive order** (as in dense_theorem.md D5).
+   - OUT-OF-BAND nodes expose vertices out of index order. So the residual set is R = R′ ∖ X, with R′ a fixed suffix and
+     X the vertices exposed out of order.
+   - Residual degrees satisfy e(j, R ∖ j) ≥ e(j, R′ ∖ j) − |X|. While |X| ≤ ελm/8, every band, Z2 or extreme event at R
+     implies the corresponding event at the fixed suffix R′, with thresholds moved by ε/8. Union-bound over the
+     ≤ ελm/8 + 1 sizes |R′|.
+   - |X| > ελm/8 requires > ελm/8 vertices to have been out of band at fixed-suffix stages. By KFOLD-λ at stage
+     s = min(n, Lm/λ) (§103) that has probability ≤ 8^{−m}e^{−m} + e^{−Θ((λm)²)}. This is the same order as the QUEUE
+     events, and is paid for in the same way.
