@@ -23,7 +23,7 @@ def level_sum(fun, L, pts=4000):
         tot += np.trapezoid(fun(big), big)
     return tot
 
-def total_loss(n, d, m=4, C_RP=4.0, with_R1=True):
+def total_loss(n, d, m=4, C_RP=8.0, with_R1=True):
     """Level sums (<= 2 visits per level).  With R1 (q-slices): NC* correlation term from the exact B_s
     decomposition (|Corr| <= 96 l d^3 with k_max <= d/2, Sigma k^3 term <= 16 l d^3), plus the cross-slice
     mismatch s d/(nd) + s^2 d^2/n + s^3 d^3 with s = 4 ln(mu/l)/n."""
@@ -37,13 +37,13 @@ def total_loss(n, d, m=4, C_RP=4.0, with_R1=True):
         "NC* (corr+k^3)": 2 * (96 + 16) / (n * n * d) * (2 * S1 + 2 * mu * S0),
         "NT' overlap": 2 * 4 * d / n ** 2 * S0,
         "NT' A": 2 * 4 * g / (n ** 2 * d ** 2) * S1,
-        "RP": 2 * C_RP * m ** 4 * d / n ** 3 * S1,
+        "RP": 2 * C_RP * m ** 4 / n ** 3 * S1 + 2 * m ** 2 / (n ** 2 * d ** 2) * S1,   # corrected §67
         "f-side": 2 * 100 / n ** 2 * S0,
     }
     if with_R1:
         def mism(l):
             sl = 4 * np.log(np.maximum(mu / l, 1.0) + 1.0) / n
-            return sl * d / (n * d) + sl ** 2 * d ** 2 / n + sl ** 3 * d ** 3
+            return sl * d / (n * d) + sl ** 2 * d ** 2 / n + sl ** 3 * l * d ** 2 / n   # §67: 3rd-order mean absorbed
         out["R1 mismatch"] = 2 * level_sum(mism, L)
     L0 = d / 2 + 3 * np.sqrt(d)
     out["phase L"] = L0 * 7 / (n * d) + 1 / 12

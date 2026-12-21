@@ -3451,6 +3451,62 @@ replacement μ → t* = μ(1 + o(1)) and the additive 4/n; the effect on the tab
 All four are bounds of explicit sums by Cauchy–Schwarz or counting, of the same kind as those already
 written in full.
 
+## 67. Lemma RP line by line (an overestimate corrected), and the R1 third-order term refined (iteration 63)
+
+**Lemma RP (line by line).** Let N_R(y) count completed anchors with M_{u₂v₂} = 2 in the target (the source had
+a triple there), with the analogous count for u₃v₃.
+- *Upper value without distinctness.* Q(x) := Σ_{u₁} M_{xu₁}Σ_{u₃≠x} M_{u₁u₃} = Σ_{u₁} M_{xu₁}(d − M_{u₁x})
+  = d² − σ_x. Set U_R(y) := Σ_{ordered doubles (u₂, v₂)} Q(u₂)Q(v₂).
+- *Distinctness corrections.* N_R = U_R − O, where O counts configurations with a coincidence among
+  {u₁, u₃, v₁, v₃, u₂, v₂}.
+  - Per ordered double (u₂, v₂), each coincidence class is bounded by m⁴ × (number of vertex choices).
+  - u₁ = v₁: codeg(u₂, v₂)·d².
+  - u₃ = v₃: Σ_{u₁,v₁} codeg(u₁, v₁) ≤ d²·max codeg. In expectation, ≤ d²·d²/n by Lemma CODEG/TRI-type
+    switching.
+  - u₁ = v₃ and u₃ = v₁: ≤ d·Σ_{v₁∈N(v₂)} codeg(u₂, v₁).
+  - u₃ = v₂ and v₃ = u₂: ≤ codeg·d.
+  - So E_unif[O] ≤ 8m⁴·j·d⁴/n·(1 + o(1)), and O ≥ 0.
+- *Under-weighted cost (Lemma UW).* max N_R − E N_R ≤ (max U_R − E U_R) + E[O].
+  - U_R's non-profile part is Σ_{doubles} (2k_{u₂})(2k_{v₂}) + O(md·k), with variation ≤ m²·j·d².
+  - Relative to min B ≈ n²d⁴, the per-step cost is ≤ m²j/(n²d²) + 8m⁴j/n³.
+  - Summed over levels (≤ 2 visits) this is O(m²d²/n² + m⁴d⁴/n³).
+- *Correction.* §59 used an overlap fraction of codeg/d and got d⁵/n³. The correct fraction is codeg/d²,
+  since two independent neighbours must coincide. So RP costs O(m⁴d⁴/n³), and its horizon is n^{3/4}, not
+  n^{3/5}.
+
+**R1 third-order term refined.** In §61 the third-order remainder was bounded crudely by s³d³ per level. What
+enters the b-loss is only the *variation within a stratum* of the anchor-mean of Δ³. That mean is ≈ 8Σ_u k_u³P_u/
+ΣP_u, which varies over a (j, q)-stratum by ≤ 8·j(d/2)²/(n(1 − o(1))) ≈ 2jd²/n. So the third-order cost is
+≈ s_j³·jd²/n per level, and O(ln³n·d⁶/n⁴) in total: horizon n^{2/3}. (The second-order term is kept crude at
+s²d²/n per level, O(ln²n·d⁴/n³) in total.)
+
+**Constants re-evaluated** (results/pcc_constants_R1.txt, C_RP = 8). Total log-loss bound:
+
+| d | n = 10⁶ | n = 10⁸ | n = 10¹⁰ | dominant |
+|---|---|---|---|---|
+| n^0.52 | 1.17 | 0.24 | 0.11 | NC* cycle, phase L |
+| n^0.55 | 2.02 | 0.42 | 0.14 | NC* cycle, phase L |
+| n^0.58 | 3.83 | 0.93 | 0.28 | NC* |
+| n^0.60 | 6.36 | 1.91 | 0.67 | NC* corr |
+| n^0.62 | 11.4 | 4.54 | 2.08 | NC* corr (≈ d³/n²) |
+
+**Reading.**
+- With the two corrections, the efficiency terms decrease in n for every exponent tested up to 0.62. The
+  dominant term is now Lemma NC*'s correlation term ≈ 112·d³/n², and the NT′ overlap term is also ≈ d³/n². The
+  efficiency horizon is therefore n^{2/3}.
+- The binding constraint is now the *initial set's multiplicity cap* m ≤ 4, which needs E[#5-fold edges] =
+  d⁵/(240n³) → 0, i.e. d < n^{3/5}.
+- All the count lemmas are general in m (F-multi, B-range″). With m = 5, the 6-fold edges, of expected number
+  d⁶/(1440n⁴), allow d < n^{2/3}. The constants grow like m⁴ (RP) and m² (NT′).
+- So the natural extension of PC-c is to d ≤ n^{2/3−δ} with m = 5. Not done: the quintuple-part move type
+  needs F-multi and B-range″ at m = 5, which are already general, and the INIT first moment for 6-fold edges.
+
+**Status.**
+- RP is done line by line (modulo the expectation bound for Σ codeg(u₁, v₁) over the neighbours of a double,
+  which follows from Lemma CODEG's switching).
+- Remaining crude items: R1-c's meet residual; Lemma NC*'s constants; the NT′ multigraph overlaps.
+- PC-c is not claimed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3817,3 +3873,9 @@ written in full.
 * Iteration 62 (continued):
   - Lemma TAIL: the BR virtual sizes decay Poisson-like beyond μ, so the slope average can be restricted to
     the bulk. R1-b is proved line by line.
+* Iteration 63:
+  - Lemma RP line by line: the overlap fraction is codeg/d², so RP costs O(m⁴d⁴/n³) (the §59 d⁵/n³ was an
+    overestimate).
+  - R1's third-order term was refined to O(d⁶ log³ n/n⁴).
+  - Constants: efficiency terms decrease in n up to d = n^0.62 at least, giving an efficiency horizon of
+    n^{2/3}. The binding constraint is now the initial multiplicity cap (n^{3/5}); m = 5 would give n^{2/3}.
