@@ -1383,11 +1383,8 @@ P(success) ≤ P_max(reach Ω₀)·κ, where κ := min_{y∈Ω₀} V_max(y)/mean
 3. A switching changes #C4 by O(d²) per step. Removing edges lowers #C4 roughly in proportion to its
    current value, so the *relative* deviation δ of #C4 from typical is roughly preserved along ancestor
    chains. Ancestors of an atypical y stay atypical.
-4. Hence log V_max(y) − log(typical) ≈ (2/n)·J·δ(y) ≈ δ(y)·d²/(2n).
-5. Codegree-uniform d-regular graphs have #C4 ≈ d⁴/8 − nd²/8 (Cauchy–Schwarz extremal), so δ ≈ −n/d²... in
-   units where the step-4 relative weight was computed, the deviation gives a b-deficit of about 2/n per
-   step. Such graphs exist along subsequences: strongly regular graphs, e.g. Paley, Latin-square and
-   finite-geometry graphs, at suitable (n, d).
+4. Hence log V_max(y) − log(typical) ≈ J·(2d²/n²)·δ(y) ≈ δ(y)·d⁴/(2n²), with J ≈ d²/4.
+5. Codegree-uniform d-regular graphs have #C4 ≈ d⁴/8 − nd²/8 (Cauchy–Schwarz extremal), so δ ≈ −n/d². That is a b-deficit of about 2d²/n² · n/d² = 2/n per step, and log V_max(y) − log(typical) ≈ −d²/(2n). Such graphs exist along subsequences: strongly regular graphs, e.g. Paley, Latin-square and finite-geometry graphs, at suitable (n, d).
 6. Conclusion: κ ≲ exp(−c·d²/n) for the pure type-I family. Any exact scheme using only these switchings
    (with any rejections) then has success ≤ exp(−c·d²/n). It is polynomial only for d = O(√(n log n)).
 
