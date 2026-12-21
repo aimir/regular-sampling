@@ -1062,3 +1062,24 @@ def test_sar_leafcoin_uniform():
     acc = float(mod.count(d0) / mod.U(d0))
     se = (acc * (1 - acc) / tries) ** 0.5
     assert abs(len(out) / tries - acc) < 5 * se
+
+
+def test_fbprime_cprob_exact():
+    """FB′ (loops phase then doubles phase, per-edge b_low in the 2-D strata DAG): exact rational propagation gives every
+    simple graph the same output probability, equal to the CPROB value c = sigma(0,0) * prod y!."""
+    mod = _load_experiment("fbprime_toy")
+    for y in [(2,) * 6, (3, 3, 2, 2, 1, 1)]:
+        c, probs, ng = mod.exact_check(y)
+        assert probs == {c} and ng > 1
+
+
+def test_fbprime_root_uniform():
+    """FB′ run until success at the root (the d <= n^{1/4} branch of Theorem FULL), Monte Carlo through the harness."""
+    import random
+    mod = _load_experiment("fbprime_toy")
+    rng = random.Random(41)
+    d0 = (2,) * 6
+    states = realizations(d0)
+    out = [mod.sample_until_success(d0, rng) for _ in range(1500)]
+    for r in full_report(np.array(out), states, len(d0)):
+        assert r.pvalue > 1e-3, str(r)

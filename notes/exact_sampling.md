@@ -5815,6 +5815,13 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
     M₂ = M(d − 1) ≥ κMd, and d³/n ≤ n^{−1/4} → 0. The loops phase has O(d + log n) steps and the doubles phase
     O(d² + log n) steps, each losing O(d/n), so the total loss is O((d² + log n)d/n) → 0. For d = 1 every pairing is simple.
 - This is the classical regime of McKay–Wormald 1990 (d = O(n^{1/3})), here with our own explicit f̄/b̲ bounds.
+- *Harness rule.* FB′ with both phases is checked exactly (experiments/fbprime_toy.py, results/fbprime_toy.txt).
+  - Strata (ℓ, j) form a 2-D DAG; stratum (0, j) is entered by both switching types, with per-edge b̲_t(t′).
+  - Exact rational propagation over all pairings gives every simple graph the same output probability, equal to CPROB's
+    c = σ(0, 0)·Πy!. Checked for (2)^6 (70 graphs, P_succ = 0.738), (3, 3, 2, 2, 1, 1) (17 graphs),
+    (4, 2, 2, 2, 2) (3 graphs) and (2, 2, 2, 2, 2, 1, 1) (167 graphs).
+  - Tests: test_fbprime_cprob_exact (exact) and test_fbprime_root_uniform (Monte Carlo, FB′ until success on (2)^6).
+    76 tests.
 - So Theorem FULL's argument now uses only Parts I–V plus [IM], [H], [LS], [Ho] and [Da]. PC-b remains a separately proved
   result (d ≤ C√n(log n)^{1/4}) and is the best result claimed so far.
 

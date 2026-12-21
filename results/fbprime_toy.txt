@@ -1,0 +1,4 @@
+y=(2, 2, 2, 2, 2, 2): 70 graphs, strata [(0, 0), (0, 1), (0, 3), (1, 0), (1, 1), (2, 0), (2, 2), (3, 0), (4, 1), (6, 0)], c=548/51975, distinct per-graph output probabilities [Fraction(548, 51975)], all equal c: True, P_succ = 0.7380
+y=(3, 3, 2, 2, 1, 1): 17 graphs, strata [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (2, 0), (2, 1), (3, 0), (4, 0)], c=89/4158, distinct per-graph output probabilities [Fraction(89, 4158)], all equal c: True, P_succ = 0.3639
+y=(4, 2, 2, 2, 2): 3 graphs, strata [(0, 0), (0, 1), (0, 3), (1, 0), (1, 1), (2, 0), (2, 2), (3, 0), (4, 1)], c=512/3465, distinct per-graph output probabilities [Fraction(512, 3465)], all equal c: True, P_succ = 0.4433
+y=(2, 2, 2, 2, 2, 1, 1): 167 graphs, strata [(0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (2, 0), (2, 1), (3, 0), (3, 1), (4, 0), (5, 0)], c=1184/280665, distinct per-graph output probabilities [Fraction(1184, 280665)], all equal c: True, P_succ = 0.7045

@@ -152,6 +152,8 @@ The following were run in the harness:
 - SAR plus LEAF-COIN (terminal U = N, parent step through one FB run AND a computable coin, FB repeated on arrival):
   test_sar_leafcoin_uniform (Monte Carlo, plus the acceptance rate against N/U(root)); experiments/leafcoin_toy.py
   also checks superadditivity exactly at every non-terminal node;
+- FB′ (loops phase, then doubles phase, per-edge b̲ in the 2-D strata DAG): test_fbprime_cprob_exact (exact rational
+  per-graph output probabilities, all equal to c) and test_fbprime_root_uniform (FB′ until success, Monte Carlo);
 - BASE against brute force: test_multiset_count_matches_self_reduction.
 
 ---
