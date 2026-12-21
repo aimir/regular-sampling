@@ -1679,6 +1679,55 @@ B ≥ Φ + 2F − 16nd², and Φ ≥ F² − 9n(d² − d)² − 2n(2d)² (using
 5. **Initial phase / initial set:** the configuration model with bounded multiplicities, with polynomial
    acceptance in the target range.
 
+## 27. Lemma F-free: the forward side of the completed family (iteration 30): item 1 of §26 done
+
+**Setting.** x is a pairing with no loops and multiplicities ≤ 2 (j doubles, q = Σ C(k_v, 2)). A
+completed-family forward move from x consists of:
+- an oriented pair (p₁, p₂) of a double u₁v₁ (4 choices per double);
+- two further oriented pairs (p₅, p₆), (p₇, p₈), subject only to the six vertices u₁, v₁, v(p₅), …, v(p₈)
+  being distinct.
+
+There is no non-adjacency condition. New coincidences give targets in other strata (lateral or up moves, or
+triples), which weighted acceptance allows.
+
+**Lemma F-free.** With A = nd − 4d + 4 and S = Σ_{doubles uv} (M²)_{uv},
+f(x) = 4j·[A² − 4(n−2)d² + 16d(d−2) − 16d + 48 + 2nd + 8j] − 64(2j + 2q) − 32S.
+Since 0 ≤ S ≤ 2(d−2)j, two pairings with the same (j, q) have f-values within relative
+64(d−2)j/f_min = (16 + o(1))/(n²d).
+
+*Proof.* Fix the oriented double pair at (u₁, v₁).
+- *Available pairs.* The pairs avoiding u₁ and v₁ number nd/2 − (2d − 2), so there are A oriented ones.
+  Vertex x ∉ {u₁, v₁} lies on a_x = 2(d − M_{xu₁} − M_{xv₁}) of them.
+- *Ordered pairs of available oriented pairs that share a vertex* number Σ_x a_x² − Σ_{{x,y}} (2M_{xy})².
+  Pairs sharing both vertices are counted twice in the first sum.
+- *Evaluating the sums.* Use Σ_{x≠v₁} M_{xu₁} = d − 2, Σ_{x≠v₁} M_{xu₁}² = d + 2k_{u₁} − 4 and
+  Σ_x M_{xu₁}M_{xv₁} = (M²)_{u₁v₁}. Over unordered edges avoiding u₁ and v₁,
+  Σ M² = nd/2 + 2j − (2d + 2k_{u₁} + 2k_{v₁} − 4). This gives
+  C(u₁, v₁) = A² − 4(n−2)d² + 16d(d−2) − 16d + 48 + 2nd + 8j − 16(k_{u₁} + k_{v₁}) − 8(M²)_{u₁v₁}.
+- *Summing over doubles.* f = 4Σ_{doubles} C, and Σ_{doubles}(k_u + k_v) = Σ_v k_v² = 2j + 2q.
+- *Bound on S.* (M²)_{uv} = Σ_w M_{uw}M_{wv} ≤ 2·(d − 2) for a double uv. ∎
+
+*Check.* experiments/f_free_check.py, results/f_free_check.txt: direct enumeration = formula on 12 random
+pairings, (n, d) ∈ {(10, 3), (9, 4), (12, 3), (12, 5)}. Test: test_lemma_F_free_forward_count. (A first run
+failed only because I used n = 9, d = 3, which has an odd number of points.)
+
+**Consequence.**
+- For the completed family in phase 3, f-rejection with UB(j, q) = max f loses at most (16 + o(1))/(n²d)
+  per step.
+- The b side loses at most (20 + o(1))/(nd) per step (Lemma B-range′, given equal weights).
+- Both are rigorous. Their cumulative effect over d²/4 steps is O(d/n). In the GW family, by contrast,
+  first-order (Θ(d²/n²) per step) f- and b-terms required the whole REG apparatus.
+
+**Remaining for a theorem via route 1″ (items 2–5 of §26):**
+- 2: equal weights;
+- 3: triple sources and the loop and triple phases;
+- 4: survival;
+- 5: the initial set.
+
+Item 2 is now the crux. The anchor types at a target come from sources in different strata, namely
+(j+1, q′) or (j+2, …), or with a triple. Their weights h·ρ/UB must coincide, so we need control of the
+density ratios h(j+2, ·)/h(j+1, ·) and of their q-dependence.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1855,3 +1904,7 @@ B ≥ Φ + 2F − 16nd², and Φ ≥ F² − 9n(d² − d)² − 2n(2d)² (using
     Formula checked by brute force.
   - Phase-3 b-side loss of the completed family is ≤ (20 + o(1))/(nd) per level, given equal weights.
   - Remaining steps 1–5 listed (§26).
+* Iteration 30:
+  - Lemma F-free proved and checked: the completed-family forward count is a function of (j, q) up to
+    relative (16 + o(1))/(n²d).
+  - Item 1 of §26 done. Item 2 (equal weights) is the crux.

@@ -692,3 +692,15 @@ def test_lemma_B_range_prime_multigraph_formula():
     for _ in range(3):
         M = mod.mult_matrix(s0.random_multigraph(10, 3, rng), 10)
         assert mod.B_formula(M) == mod.B_brute(M)
+
+
+def test_lemma_F_free_forward_count():
+    """Lemma F-free (notes/exact_sampling.md §27): completed-family forward count formula."""
+    import random
+
+    mod = _load_experiment("f_free_check")
+    rng = random.Random(9)
+    for (n, d) in [(10, 3), (8, 4)]:
+        mate, _ = mod.random_pairing(n, d, rng)
+        fe, M = mod.f_enum(mate, n, d)
+        assert fe == mod.f_formula(M, n, d)[0]

@@ -1,0 +1,4 @@
+n=10 d=3: f enumeration == formula (3 pairings; last j=2, q=0, codeg-sum=0)
+n=9 d=4: f enumeration == formula (3 pairings; last j=4, q=1, codeg-sum=1)
+n=12 d=3: f enumeration == formula (3 pairings; last j=1, q=0, codeg-sum=0)
+n=12 d=5: f enumeration == formula (3 pairings; last j=5, q=1, codeg-sum=2)
