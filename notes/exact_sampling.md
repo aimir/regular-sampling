@@ -5344,6 +5344,75 @@ grandchildren iff k ≤ η·λm, the TAME-λ bulk tolerance.
 - Two concrete ways out: (α) a one-sided log-concavity bound, or (γ) an exact sampler for near-regular degree
   sequences up to D ≈ m^{1/2+ε}.
 
+## 98. Closing the sparse-end gap by design: three bands, immediate exposure, and a fallback with small excess (iteration 98)
+
+**Idea.** §97's gap came from nodes with *many severe* extreme vertices, where the SWAP envelope fails. Avoid them:
+expose a vertex *as soon as* it leaves an inner band, while the node is still tame. Then a vertex can become severe
+only if many vertices left the inner band almost simultaneously, which is a Θ((λm)²)-rate event. At such nodes, fall
+back to an exact sampler whose excess U/N is only e^{O((λm)³/m)} (sparse) or which costs 8^m (dense).
+
+**Bands** (ratio r_j := d_j/(λ(m − 1)); constants 0 < ε < 1 < K):
+- *inner* [ε, K]; *outer* [ε/2, ε) ∪ (K, 2K]; *formula band* [ε/4, 4K]. Theorem 1.2 and 1.4 are applied with the
+  tameness constant C for the formula band (TAME-λ).
+- *severe:* outside [ε/2, 2K].
+
+**Algorithm, sparse end** (in addition to §80/§95 and the hand-off of §96):
+1. If some vertex is outside the inner band and none is severe, the node is formula-valid. Expose next the
+   out-of-band vertex with the most extreme ratio. Its row is drawn by the ordinary SAR-BF step: the TILT bound
+   holds because all children are formula-valid.
+   - Declare these nodes *implicit* (U = exact sum of children's U) if some child can be a fallback node. Their
+     envelopes come from SWAP on formula-valid children (§95).
+2. If some vertex is severe, or more than δm vertices are outliers (Z2), **fall back**:
+   - *dense side* (λ ≥ λ₀ := c/(2K⁴)): exact counting (BASE), cost 8^m;
+   - *sparse side* (λ < λ₀): hand off to the McKay–Wormald-type sampler with U(v) = 1/c_v (CPROB). Since
+     Δ ≤ 2Kλm + 1, its excess is 1/P_succ ≤ e^{O(Δ⁴/M)} = e^{O(K⁴(λm)³/m)} (AGW Lemma 16-type bound; Lemma 16's
+     side conditions M₂ ≥ M and 22Δ³ < M₂ hold for λ < λ₀).
+
+**Lemma QUEUE (proved; deterministic).** Under rule 1, if a vertex v becomes severe at stage m, then at some stage
+m′ ∈ [m, m + T] with T := ⌊(ε/2)λ(m − 2)/(1 + 4Kλ)⌋, at least T/2 vertices have ratio outside [3ε/2, 2K/3].
+- *Proof.*
+  1. A vertex's ratio changes per step by ≤ (1 + 4Kλ)/(λ(m − 2)): the degree moves by ≤ 1, and λ(m − 1) by λ.
+  2. Leaving the inner band (ratio < ε) and reaching severe (ratio < ε/2) takes ≥ T steps. During them v is out of
+     band but not exposed, so at every one of those steps a *more extreme* out-of-band vertex is exposed instead.
+  3. Those T vertices were either out of band at the start of the window, or entered it during the window. A
+     vertex that enters within T steps had ratio < ε + T(1 + 4Kλ)/(λ(m − 2)) ≤ 3ε/2 at the start of the window.
+  4. So at the window's start ≥ T vertices have ratio < 3ε/2 (or symmetrically > 2K/3). ∎
+- *Probability.* By KFOLD-λ (§97) with threshold 3ε/2, a union over the window's start stage, and C(m, T/2) sets:
+  P(a fallback is triggered by a severe vertex at stage m) ≤ n·C(m, T/2)(C′√n·e^{−λm·h(3ε/2)})^{T/2} = e^{−Θ((λm)²)},
+  since T = Θ(λm) and λm ≫ log n.
+- Z2-triggered fallbacks have probability e^{−Θ(δη₀²λm²)} by JOINT-λ (below).
+
+**The races.**
+- *Sparse side:* the excess is e^{O(K⁴(λm)³/m)} against the probability e^{−Θ((λm)²)} and e^{−Θ(δη₀²λm²)}. Both are won
+  when λ < λ₀, since (λm)³/m = λ·(λm)² ≪ (λm)² and λ³m² ≪ λm².
+- *Dense side:* 8^m against e^{−Θ(λ²m²)}. Won for m ≥ C/λ₀², and the BASE cutoff handles smaller m.
+- *How the excess enters.* Fallback nodes have U = N·(excess). Their ancestors up to the nearest explicit node are
+  implicit (exact sums), so for an explicit ancestor u, U(child) ≤ (1 + c_pm^{−p})²N(child)K·(1 + E_unif[excess·1{fallback}]).
+  The last factor is ≤ 1 + e^{−Θ((λm)²)}, which is absorbed into the K_m slack. This is a uniform-measure estimate via
+  VISIT, and rigorous with existence-form constants.
+
+**JOINT-λ (written; as D6 of dense_theorem.md with λ-scaling).**
+- At stage s = m/c₁ the residual is typical with probability ≥ 1 − 2s·e^{−2η₁²λs}. The Hoeffding bound for row-wise
+  deviations of order λm uses the Bernstein form, variance ≈ λ.
+- The comparison factor is P_β(deg = y)^{−1} ≤ e^{(s/2)log(Cλs) + O(1/λ)}, using |Σκ| = O(n^{1−σ}) ≍ O(1/λ) from Isaev–McKay
+  Lemma 3.5.
+- The independent-model bound is ≤ 4·2^m·e^{−cδη₀²λm²} (Bernstein with variance λ per Bernoulli).
+- Since λm² ≫ m log m + 1/λ when λm ≫ log m and (λm)² ≫ 1, P(Z2 at m) ≤ e^{−cδη₀²λm²/2}. ∎ (Write-out as D6, with
+  Bernstein in place of Hoeffding.)
+
+**Effect on §97's gap.** Closed by design: the SWAP envelope is only ever needed at formula-valid nodes, and nodes
+with many severe vertices are never processed by a super-step. They are fallback nodes, reached with probability
+e^{−Θ((λm)²)}, whose excess or cost is smaller.
+
+**Remaining for the full range (Theorem FULL):**
+- (a) write-ups: JOINT-λ in full (Bernstein); the fallback sampler's success bound P_succ ≥ c·e^{−O(Δ⁴/M)} for
+  sequences with Δ ≤ 2Kλm, from McKay–Wormald 1990 or AGW Lemmas 8 and 16 (*literature, to be checked: whether
+  Lemma 8's initial-set survival holds without Δ⁴ = O(M)*);
+- (b) the assembled Theorem FULL document;
+- (c) independent verification;
+- (d) literature dependencies: Isaev–McKay Theorems 1.2 and 1.4, Huber's factory, the McKay–Wormald/AGW
+  success bounds.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5821,3 +5890,6 @@ grandchildren iff k ≤ η·λm, the TAME-λ bulk tolerance.
 * Iteration 97:
   - KFOLD-λ proved; the cost race for k ≤ ηλm extremes is won vertex by vertex (no log(1/λ) factor).
   - Precise sparse-end gap: k > ηλm extremes with clustered configurations. Five fallbacks fail, each with its reason; options (α) and (γ) recorded. The dense case is unaffected.
+* Iteration 98:
+  - Sparse-end gap closed by design: three bands, immediate exposure of out-of-band vertices, and fallback nodes (DEG with excess e^{O((λm)³/m)}, or BASE).
+  - Lemma QUEUE proved (fallback only after Θ(λm) simultaneous out-of-band vertices, rate e^{−Θ((λm)²)}). JOINT-λ written in outline.
