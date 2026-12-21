@@ -4959,6 +4959,27 @@ exactly 1/U(root).
    Check the cost race at this level.
 4. Everything in dense_theorem.md D8, again.
 
+
+**Addendum (iteration 91, continued).**
+- *Source check for DEG.* Gao–Wormald (arXiv:1511.01175, https://arxiv.org/abs/1511.01175, introduction) describe
+  McKay–Wormald's 1990 algorithm as generating graphs with given degrees uniformly and efficiently "as long as
+  the maximum degree is O(M^{1/4})". The 1990 paper is J. Algorithms 11(1) (1990) 52–67; the full text has not
+  been read.
+- *Why its per-graph probability is computable (structural argument, to be checked against the source).* In
+  MW-type switching algorithms the initial pairing is uniform (probability 1/(M − 1)!! each), and the strata
+  i = i₀, …, 0 use f-rejection to f̄_i and b-rejection to b̲_{i−1}. Every pairing at stratum i − 1 then has the
+  same probability p_{i−1} = (1/(M − 1)!!)·[start allowed at i − 1] + p_i·b̲_{i−1}/f̄_i. That is an explicit
+  recursion in the algorithm's own constants; the sizes of the strata are not needed. A simple graph is output
+  with probability c = p₀·Π_jd_j!. This is the same structure as our Theorem I (pc_c_full.md Part I), where the
+  per-graph probability is explicit.
+- **LIP for small λ (LIP-λ, proved; a refinement of §84).** In LIP(i), the bound on the negative terms used
+  the maximal slope ¼. Using instead w̄(T) := max λ′ on the range, the same steps give
+  M + σ ≤ [1 + (w̄ − w̲)/w̲]/(w̲(m − 2)) = w̄/(w̲²(m − 2)), and so
+  ‖η‖_∞ ≤ (1/(2w̲) + w̄/(2w̲²))/(m − 2).
+  For C-tame β at density λ ≤ ½ we have w̲ ≥ λe^{−2C}/4 and w̄ ≤ λe^{2C}, so ‖η‖_∞ ≤ C′e^{4C}/(λm), the natural
+  scale (one degree unit divided by the row variance ≈ λm). So obligation 1's LIP item is done. In the dense case
+  this also improves the constant of §84.
+
 **Status.** A plan. If obligations 1–3 hold, the program would give an exact expected-polynomial-time sampler
 for the full range (the goal's (a)), subject to verification. Nothing new is claimed.
 
@@ -5416,3 +5437,6 @@ for the full range (the goal's (a)), subject to verification. Nothing new is cla
   - Lemma HANDOFF proved: SAR can hand off to any exact sampler with a computable per-graph probability.
   - Plan for the full range: route 4′ down to m_lo ≈ n^{(1−α)/(1−σ)}, then McKay–Wormald DEG.
   - Obligations: λ-scaling of the lemmas, DEG's computable probability (source check), and hand-off atypicality.
+* Iteration 91 (continued):
+  - DEG source pointer added, with a structural argument that its per-graph probability is computable.
+  - LIP-λ proved (scales as 1/(λm)).
