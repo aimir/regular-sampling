@@ -1,0 +1,1 @@
+FB-B: min over samples of b - b_low = 351048 (>= 0); FB-F: min of f - f_low = 157320 (>= 0)

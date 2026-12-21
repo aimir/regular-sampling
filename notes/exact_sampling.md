@@ -5430,7 +5430,7 @@ BASE, since their rate δη₀²Dm ≫ m. So it suffices to give an exact sample
      none of the new edges u v(p₅), u v(p₇), v v(p₆), v v(p₈) is present. If invalid, restart (f-rejection).
    - Switch: {p₁p₂, p₃p₄, p₅p₆, p₇p₈} → {p₁p₅, p₃p₇, p₂p₆, p₄p₈}. This lands in stratum j − 1.
    - Accept with probability b̲_{j−1}/b(P′), where b(P′) is the number of inverse switchings and
-     b̲_{j−1} := M₂² − Σ_u[y_u]₂² − 3MΔ⁴ − 4MΔ³ − 24(j − 1 + 1)ΔM₂ (explicit; Lemma FB-B). Otherwise restart.
+     b̲_{j−1} := M₂² − Σ_u[y_u]₂² − 3MΔ⁴ − 4MΔ³ − 24(j − 1)ΔM₂ (explicit; Lemma FB-B). Otherwise restart.
 3. Output the graph.
 
 By Lemma CPROB (§96) every simple graph is output in one run with probability
@@ -5455,6 +5455,10 @@ b̲_{j′} ≤ b(P′) ≤ M₂².
 **Lemma FB-F (proved).** For P in stratum j, f(P) ≥ 4j·(M² − 12ΔM·Δ − 8jM), so 1 − f/f̄_j ≤ (12Δ² + 8j)/M.
 - *Proof.* Exclude ordered oriented choices that: touch u or v (≤ 4ΔM per further pair); share a vertex (≤ 4ΔM); are
   half of a double (≤ 4jM per pair); or create an existing edge (≤ Δ² per pair times M). ∎
+
+*Check:* experiments/fb_bounds_check.py computes b(P′) and f(P) exactly from their definitions on 18 random pairings
+(no loops, multiplicity ≤ 2) with (n, D) = (40, 4), (60, 5), (80, 6) and degrees D ± 1. Both bounds hold, with min slack
+351048 (b) and 157320 (f) (results/fb_bounds_check.txt).
 
 **Per-run loss in phase 2 (proved).** With y_u ≤ K₁D and M ≈ mD, M₂ ≥ (1 − o(1))mD² (bulk near D):
 - 1 − b̲/b ≤ (Σ[y]₂² + 3MΔ⁴ + 4MΔ³ + 24JΔM₂)/b̲ = O(K₁⁴D/m + K₁D³/(mD²)·D) = O(K₁⁴D/m), using J = O(D²).
