@@ -1036,6 +1036,64 @@ random phases with classes A, B and C, solved exactly.
 * What would be needed overall: per-step losses of order (d²/n²)² in *every* phase with ≈ d⁴/n
   or ≈ d² steps.
 
+## 17. Incremental relaxation (Arman–Gao–Wormald) and the q term (iteration 20)
+
+**Source audit.** I checked the TeX source of Arman–Gao–Wormald, [arXiv:1905.03446](https://arxiv.org/abs/1905.03446),
+§3 (Relaxation Lemma) and §5 (regular case).
+- Incremental relaxation splits b-rejection into stages. At stage i the acceptance is LB(i)/b(F_i), where b(F_i)
+  is the number of ways to extend the current partial anchoring, and LB(i) is a lower bound on b over *all*
+  partial anchorings at that level (Corollary `cor:Deanchor`).
+- For REG they keep GW's constants unchanged: "the constants LB_α(j) are still lower bounds for b_α(P, OV(S))".
+  For example, LB_A(j) = M₂² − M₂(d−1)(16j + 3d² + d + 6).
+- The gain is in running time (O(nd + d⁴)), not in range. The regular case stays at d = o(√n).
+
+So incremental relaxation does not extend the range by itself. What it adds here is that the q-dependence
+becomes an explicit factor.
+
+**Lemma IR-0 (stage-0 count).**
+- *Setting.* Let G′ be a d-regular multigraph with no loops or triple edges. Let j be its number of double
+  edges, k_v the number of doubles at v, and q = Σ_v C(k_v, 2).
+- *Claim.* The number of simple ordered 2-paths (AGW's b_d(G′, ∅)) is
+  F(j, q) = n d(d−1) − 8jd + 12j + 8q.
+- *Proof.* v has d − 2k_v single-edge neighbours, so it is the middle of (d−2k_v)(d−2k_v−1) ordered simple
+  2-paths. Summing over v and using Σk_v = 2j and Σk_v² = Σk_v + 2q = 2j + 2q gives
+  nd(d−1) − (2d−1)·4j + 4(2j + 2q) = nd(d−1) − 8jd + 12j + 8q. ∎
+- *Check.* experiments/stage0_q_check.py, results/stage0_q_check.txt: 80 random multigraphs,
+  n ∈ {30, 40, 50, 60}, d ≤ 15, exact equality.
+
+**Consequence (heuristic cost of the q term).**
+- F is increasing in q, so any valid stage-0 bound satisfies LB₀(j) ≤ F(j, q_min) ≤ F(j, 0). The relative
+  stage-0 loss is therefore at least ≈ 8q/(nd²).
+- In phase 3 the 2j double endpoints are spread roughly like Poisson(2j/n) per vertex, so q ≈ 2j²/n. With
+  J ≈ d²/4 initial doubles, the expected cumulative log-loss is
+  Σ_{j ≤ J} 16 j² / (n² d²) ≈ d⁴ / (12 n²).
+- The q term alone therefore costs a factor exp(Θ(d⁴/n²)). That is polynomial exactly when
+  d ≤ C√n (log n)^{1/4}, which is the endpoint of Theorem PC-b.
+- This is a heuristic expected-value computation, not a lower bound for every possible design. It does
+  confirm, independently of §14, that q is the term fixing the PC-b endpoint.
+
+**Can relaxation localise q by splitting b according to source stratum? Blocked.**
+- *Idea.* Stratify by (j, q). Relaxation lets the first anchor determine the source stratum, since the source
+  has q = q′ + k′_u + k′_w for the endpoints u, w of the double being re-created. Then each source s gets its own
+  stage-0 bound LB_s ≤ min_{P′} b_s(P′). Arrival density from s is π_s·LB_s/UB_s, and the sum over s is constant
+  on the target stratum, so uniformity holds. This removes the "one source per target" design rule of
+  reg2_spec §3.
+- *Obstruction.* b_s(P′) counts first anchors whose endpoint k-values sum to s. It depends on the whole
+  k-histogram (n₀, n₁, n₂, …), not only on (j′, q′), which fix just Σ a·n_a and Σ a²·n_a.
+- For d = n^{1/2+ε} the mean k is 2j/n ≈ n^{2ε}/2. Many histogram entries are then free given (j′, q′), and the
+  minimum of b_s over the stratum is attained at extreme histograms. For example, a class s can have
+  b_s = 0 in some P′.
+- So Σ_s min b_s falls short of min Σ_s b_s by a constant fraction per step, rather than the O(d²/n²) we are
+  trying to remove. Even restricting to typical histograms leaves relative fluctuations of order n^{-1/2} per
+  step, which over d² steps is far worse than d⁴/n².
+- Stratifying by the full histogram needs n^{Θ(K)} strata with K → ∞. Status: blocked, for this precise reason.
+
+**Net.** Incremental relaxation is a correct and useful tool: it makes b-factors explicit functions of local
+statistics. It does not remove the q term. The q problem is unchanged: route 1′ still needs a first-order remedy
+for F(j, q) − F(j, 0) = 8q, either an arrival source whose count decreases in q with frequency o(d²/n)
+(§13, §7 show the natural ones fail) or a stratification by q whose multi-source splitting does not depend on
+the finer histogram.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1159,3 +1217,9 @@ random phases with classes A, B and C, solved exactly.
   - The randomness recycler reduces to route H′ (needs completion counts to relative O(log n/n)).
 * Iteration 19: phase 2.5 (remove double adjacency first) analysed. It costs ≈ d⁶/n³, worse than
   PC-b. Not a solution.
+* Iteration 20:
+  - Audited incremental relaxation (AGW, arXiv:1905.03446): it keeps GW's LB constants, so it gives speed but
+    no extra range.
+  - Lemma IR-0: the stage-0 count is F(j, q) = nd(d−1) − 8jd + 12j + 8q, verified exactly on 80 multigraphs.
+  - Heuristic: the q term costs exp(Θ(d⁴/n²)), which matches the PC-b endpoint C√n(log n)^{1/4}.
+  - Relaxation-based per-source splitting with (j, q)-strata is blocked by k-histogram dependence (§17).

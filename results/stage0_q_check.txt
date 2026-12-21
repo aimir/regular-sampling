@@ -1,0 +1,4 @@
+n=30 d=6: 20/20 multigraphs, direct count == F(j,q) (last j=8, q=3)
+n=40 d=9: 20/20 multigraphs, direct count == F(j,q) (last j=19, q=8)
+n=60 d=12: 20/20 multigraphs, direct count == F(j,q) (last j=28, q=21)
+n=50 d=15: 20/20 multigraphs, direct count == F(j,q) (last j=46, q=65)
