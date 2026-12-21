@@ -4852,6 +4852,66 @@ because P_β(G) = 1/M_β(y) is constant on graphs with degree sequence y.
 - **Gap: the k-fold Z1 bound (α), or an alternative (β).**
 - Then R5 (accounting) and R6 (existence form).
 
+## 90. Lemma KFOLD: the k-fold extreme bound via row-by-row domination at a fixed earlier stage (iteration 88)
+
+**Key observation (corrects §89 (iii)).** Fix a stage s ≥ m. For j ∈ R_m ⊆ R_s, the residual degree at stage m,
+e(j, R_m ∖ {j}), is a function of the *single row* of j in G[R_s]: its neighbourhood intersected with R_m. It
+does not accumulate over exposure steps. Moreover the counting identity N(y) = Σ_S N(child_S) holds for *any*
+choice of the next vertex. So the rows of a fixed set J can be exposed first, one at a time, inside G[R_s].
+
+**Lemma DOM (proved, given R1).** At a C-tame node y of size s ≥ m₁, the conditional law of the next row
+satisfies, for every S,
+  P_unif(row = S | y) = N(child_S)/N(y) ≤ (1 + o(1))·B̃(y)·q_y(S),
+with q_y the proposal of §82 and B̃ = O(√s) from R2′.
+- *Proof.* N = F(1 + O(s^{−p})) at tame nodes (R1), and F(child_S)/F(y) = w(S)q(S)·K_s/K_{s−1} ≤ B̃q(S)(1 + o(1))
+  by the R2′ bound w ≤ B̃. ∎
+- (The constant in o(1) is non-explicit. That is harmless here, because it enters only probability estimates,
+  not exactness.)
+
+**Lemma KFOLD.** Let 1 ≤ k ≤ δm and J ⊆ R_m with |J| = k. Choose any stage s ∈ [m, n]. Let Typ_s be the event
+that all residual degrees at stage s lie within η₁s of λ(s − 1). Then
+  P(all j ∈ J have e(j, R_m ∖ j) ≤ εm) ≤ P(¬Typ_s) + (C s^{3/2}e^{−(m−1)KL(ε‖λ′)})^k,
+with λ′ = λ − O(η₁ + δ), and P(¬Typ_s) ≤ 2s·e^{−2η₁²s} (HYP, R3(a)). At s = n, P(¬Typ_n) = 0 because the root
+is regular. The same holds for the upper extreme, with KL(1 − ε‖λ′).
+- *Proof.*
+  1. Condition on a prefix in Typ_s. The residual y_s is near-regular, hence C-tame by TAME with no outliers.
+  2. Expose the rows of j₁, …, j_k in turn. After i rows, every other residual degree has moved by ≤ i ≤ δm,
+     so the node is still C′-tame by TAME, with outlier set ⊆ J.
+  3. By DOM, the conditional law of row j_{i+1} is ≤ (1 + o(1))B̃·q, where q is (1 − η)·(conditional Bernoulli
+     with p_{j,l} ∈ [λ′, λ″]) + η·uniform.
+  4. Under either component, |S ∩ R_m| is a sum of independent Bernoullis conditioned on its total (or
+     hypergeometric). The conditional Chernoff bound is P(·) ≤ P_product(·)/P(|S| = y_j) ≤ C√s·e^{−(m−1)KL(ε‖λ′)}.
+  5. Multiply the k conditional bounds and integrate over typical prefixes. ∎
+
+**Consequence for Z1's cost.** Nested brute force over k extreme vertices costs ≤ e^{kH(ε)m}·poly. Choose
+s := min(n, m + ⌈(kH(ε)m + 3 ln n)/(2η₁²)⌉). Then P(¬Typ_s)·e^{kHm} ≤ n^{−3}·poly, or 0 when s = n. The
+expected Z1 cost at stage m is then
+  Σ_k C(m, k)·[P(¬Typ_s) + (Cs^{3/2}e^{−(m−1)KL})^k]·e^{kHm}
+  ≤ m·n^{−2} + (1 + C n^{3/2}·m·e^{−(KL−H)m})^m − 1 = o(1)
+for m ≥ C′ ln n and H(ε) < KL(ε‖λ′). That holds for small ε(λ) (§81). Below C′ ln n, BASE applies.
+- For k > δm, the Z2 bound (JOINT) applies: e^{−Θ(m²)} against e^{kHm} ≤ e^{Hm²}. For this the JOINT
+  constant must satisfy δη₀²/16 > H(ε), which is arranged by choosing ε small after δ and η₀. *The order of
+  constants:* λ, then ε, then (η₀, δ), then η₁. This needs checking against TAME's requirement δ < ε/2, a
+  circularity to resolve.
+  - Resolution: in Z1 cost accounting with k > δm, use instead s = n. P(¬Typ_n) = 0, and the
+    (Cn^{3/2}e^{−KL m})^k bound holds for all k ≤ m as long as tameness persists through k row removals. For
+    k > δm tameness may fail, so for such k bound the probability *by the first δm rows only*:
+    (Cn^{3/2}e^{−KL m})^{δm}, which beats e^{kHm} ≤ e^{Hm²} if δ·KL > H. Again choose ε small after δ: no
+    circularity, since TAME needs δ < ε/2 only for *Z3 tameness*, while here only the first δm rows are
+    exposed, at nodes that are tame by TAME applied with outlier fraction ≤ δ.
+  - *This point needs a careful write-up;* recorded as R5-a.
+
+**Ledger for Theorem DENSE (d ≥ cn).**
+- Proved: …, TAME, the comparison principle, DOM, KFOLD.
+- Planned in full: JOINT.
+- Open:
+  - R5-a (the order of constants, k > δm);
+  - adaptive-order bookkeeping;
+  - R5 (the total accounting);
+  - R6 (existence form).
+- §89's "gap" is closed by KFOLD; (iii) there was wrong because it conflated residual degree with
+  accumulated exposure.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5294,3 +5354,6 @@ because P_β(G) = 1/M_β(y) is constant on graphs with degree sequence y.
 * Iteration 87:
   - Comparison principle proved; JOINT planned in full (stage s = m/c₁).
   - Precise gap: the k-fold Z1 bound for 2 ≤ k ≲ log m. Four attempts fail, each with its reason; options (α)/(β) recorded.
+* Iteration 88:
+  - Lemma DOM and Lemma KFOLD close the k-fold Z1 gap (rows exposed at a fixed earlier stage; residual degree is a single-row function).
+  - Remaining for DENSE: R5-a (order of constants), adaptive order, R5, R6.
