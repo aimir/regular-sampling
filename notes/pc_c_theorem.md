@@ -1,4 +1,4 @@
-**STATUS UPDATE (iteration 58): fourth review found a first-order gap. The C-anchor count depends on q (∂N_C/∂q ≈ −16nd², confirmed numerically), and with mismatch r ≈ μ/ℓ this costs ≈ d³/(2n). PC-c is a sketch with an identified gap, not a complete proof sketch. See exact_sampling.md §60.**
+**STATUS UPDATE (iteration 61): the §60 gap is repaired by R1 (q-sliced equal weights; exact_sampling.md §61–§64). PC-c with R1 is again a complete proof sketch, not claimed as a theorem.** Earlier (iteration 58): fourth review found a first-order gap. The C-anchor count depends on q (∂N_C/∂q ≈ −16nd², confirmed numerically), and with mismatch r ≈ μ/ℓ this costs ≈ d³/(2n). PC-c is a sketch with an identified gap, not a complete proof sketch. See exact_sampling.md §60.**
 
 # Theorem PC-c (target): exact sampling of d-regular graphs for d ≤ n^{3/5−δ}
 

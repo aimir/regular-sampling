@@ -3325,6 +3325,40 @@ j → 0.
   written line by line.
 - R1-d (re-run constants) is open.
 
+## 64. R1-d: explicit constants with the q-sliced design (iteration 61)
+
+experiments/pcc_constants.py now includes R1's terms (results/pcc_constants_R1.txt):
+- the NC* correlation and Σk³ terms from the exact B_s decomposition (§60): |Corr| ≤ 96ℓd³ and Σk³-term
+  ≤ 16ℓd³, with k_max ≤ d/2;
+- the cross-slice mismatch s·d/(nd) + s²d²/n + s³d³ per level, with s_ℓ = 4 ln(μ/ℓ)/n (§61, §63).
+
+Total log-loss bound (the success probability per attempt is ≥ ½e^{−total}):
+
+| d | n = 10⁶ | n = 10⁸ | n = 10¹⁰ | dominant term |
+|---|---|---|---|---|
+| n^0.52 | 2.32 | 0.42 | 0.13 | NC* cycle, then R1, then phase L |
+| n^0.55 | 11.1 | 3.29 | 1.05 | R1 mismatch |
+| n^0.58 | 76.1 | 46.5 | 29.0 | R1 mismatch |
+| n^0.60 | 294 | 289 | 288 | R1 mismatch (flat) |
+| n^0.62 | 1.2e3 | 1.8e3 | 2.9e3 | R1 mismatch (growing) |
+
+**Reading.**
+- The horizon is unchanged: the total decreases in n for every exponent below 3/5 and grows above it.
+- The dominant term is now the *crude* third-order remainder s³d³ of the cross-slice mismatch, of order
+  d⁵ log³ n/n³. This is the same order as RP, with a worse constant and log³ n.
+- So at moderate n the guaranteed success probability is astronomically small (e.g. e^{−76} at d = n^0.58,
+  n = 10⁶). The constants are crude. The remainder could be improved by absorbing the third-order *mean*
+  into the stratum as was done for the first two orders.
+- Asymptotically: for d ≤ n^{3/5−δ} the total is o(1).
+
+**Status of PC-c (with R1).**
+- Back to a *complete proof sketch*. The §60 gap is repaired by R1 (§61–§63).
+- Not written line by line:
+  - the perturbation inductions in R1-b and R1-c;
+  - the meet-term residual;
+  - the NC* and NT′ crude bounds noted in §59.
+- Not claimed as a theorem. The best result claimed as proved remains PC-b.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3678,3 +3712,7 @@ j → 0.
 * Iteration 60 (continued):
   - R1-b: the q-slope of ln c_j is −4 ln(μ/j)/n at leading order. A model BR on neighbouring q-slices
     confirms the sign and the bound.
+* Iteration 61:
+  - R1-d: constants re-evaluated with q-slices. The horizon is still n^{3/5}. The crude third-order mismatch
+    term d⁵ log³ n/n³ dominates.
+  - PC-c with R1 is back to a complete proof sketch, not claimed.

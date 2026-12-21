@@ -11,20 +11,40 @@ Phase L: L0 = d/2 + 3 sqrt(d) steps x (4 + 2 + 1)/(nd), plus 1/12 (j-variation, 
 Success >= P(A) * exp(-(1 + o(1)) * total), P(A) >= 1/2."""
 import numpy as np
 
-def total_loss(n, d, m=4, C_RP=4.0):
-    """Closed-form level sums: S0 = sum 1 = L, Sinv = sum 1/l ~ ln L + gamma, S1 = sum l = L(L+1)/2."""
+def level_sum(fun, L, pts=4000):
+    """sum_{l=1}^{L} fun(l) by integrating over log-spaced points (fun smooth in l)."""
+    ls = np.unique(np.concatenate([np.arange(1, min(L, 200) + 1), np.geomspace(1, L, pts)]))
+    ls = ls[ls <= L]
+    vals = fun(ls)
+    # trapezoid in l plus the integer points below 200 are exact
+    small = ls[ls <= 200]; big = ls[ls > 200]
+    tot = fun(np.arange(1, min(L, 200) + 1, dtype=float)).sum()
+    if len(big) > 1:
+        tot += np.trapezoid(fun(big), big)
+    return tot
+
+def total_loss(n, d, m=4, C_RP=4.0, with_R1=True):
+    """Level sums (<= 2 visits per level).  With R1 (q-slices): NC* correlation term from the exact B_s
+    decomposition (|Corr| <= 96 l d^3 with k_max <= d/2, Sigma k^3 term <= 16 l d^3), plus the cross-slice
+    mismatch s d/(nd) + s^2 d^2/n + s^3 d^3 with s = 4 ln(mu/l)/n."""
     mu = (d - 1) ** 2 / 4
     L = mu + 10 * np.sqrt(mu)
     S0, Sinv, S1 = L, np.log(L) + 0.5772, L * (L + 1) / 2
     g = 2 * (m + 2) * (m + 1)
     out = {
         "B-range''": 2 * 10 * m / (n * d) * S0,
-        "NC*": 2 * (10 * (m + 1) / (n * d) * (2 * S0 + 2 * mu * Sinv) + 80 / (n * n * d) * (2 * S1 + 2 * mu * S0)),
+        "NC* (cycle)": 2 * 10 * (m + 1) / (n * d) * (2 * S0 + 2 * mu * Sinv),
+        "NC* (corr+k^3)": 2 * (96 + 16) / (n * n * d) * (2 * S1 + 2 * mu * S0),
         "NT' overlap": 2 * 4 * d / n ** 2 * S0,
         "NT' A": 2 * 4 * g / (n ** 2 * d ** 2) * S1,
         "RP": 2 * C_RP * m ** 4 * d / n ** 3 * S1,
         "f-side": 2 * 100 / n ** 2 * S0,
     }
+    if with_R1:
+        def mism(l):
+            sl = 4 * np.log(np.maximum(mu / l, 1.0) + 1.0) / n
+            return sl * d / (n * d) + sl ** 2 * d ** 2 / n + sl ** 3 * d ** 3
+        out["R1 mismatch"] = 2 * level_sum(mism, L)
     L0 = d / 2 + 3 * np.sqrt(d)
     out["phase L"] = L0 * 7 / (n * d) + 1 / 12
     return out

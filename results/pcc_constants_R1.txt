@@ -1,0 +1,5 @@
+d = n^0.52: n=1e6: total 2.32 (success >= 0.049; largest: NC* (cycle)) | n=1e8: total 0.421 (success >= 0.33; largest: R1 mismatch) | n=1e10: total 0.133 (success >= 0.44; largest: phase L)
+d = n^0.55: n=1e6: total 11.1 (success >= 7.3e-06; largest: R1 mismatch) | n=1e8: total 3.29 (success >= 0.019; largest: R1 mismatch) | n=1e10: total 1.05 (success >= 0.18; largest: R1 mismatch)
+d = n^0.58: n=1e6: total 76.1 (success >= 4.3e-34; largest: R1 mismatch) | n=1e8: total 46.5 (success >= 3.3e-21; largest: R1 mismatch) | n=1e10: total 29 (success >= 1.3e-13; largest: R1 mismatch)
+d = n^0.6: n=1e6: total 294 (success >= 9.8e-129; largest: R1 mismatch) | n=1e8: total 289 (success >= 1.3e-126; largest: R1 mismatch) | n=1e10: total 288 (success >= 4.5e-126; largest: R1 mismatch)
+d = n^0.62: n=1e6: total 1.16e+03 (success >= 0; largest: R1 mismatch) | n=1e8: total 1.82e+03 (success >= 0; largest: R1 mismatch) | n=1e10: total 2.87e+03 (success >= 0; largest: R1 mismatch)
