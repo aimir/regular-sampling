@@ -1,0 +1,1 @@
+multiset DP == brute self-reduction on 120 random sequences (m <= 9); RG(10,3) = 11180820 (OEIS A002829: 11180820); states cached: 347

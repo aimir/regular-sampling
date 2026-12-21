@@ -4156,6 +4156,47 @@ A second-order expansion with drift O(1/m²) and variance O(1/m²) gives E[Δh] 
   - the base case at m₀ = Θ(log n) with polynomial excess;
   - coupling via |S| = d₁ (absorbed into BMART's O(1/m²)).
 
+## 77. Route 4′: the base case is solved by exact counting over degree multisets (iteration 74)
+
+**Lemma BASE (proved).** For a degree sequence d on m vertices, N(d) can be computed exactly in time
+8^m·poly(m). Hence a uniformly random graph with degree sequence d can be generated exactly in the same time.
+- *Proof.*
+  - N(d) depends only on the multiset of d, by relabelling. Expose a vertex of the largest degree d₁. Its
+    neighbourhood is determined, up to the symmetry within classes, by the numbers k_c of chosen vertices in
+    each class c (the remaining vertices of residual degree c), with Σ_c k_c = d₁.
+  - The number of neighbourhoods with a given (k_c) is Π_c C(n_c, k_c), and they all lead to the same child
+    multiset. So N(ms) = Σ_{(k_c)} Π_c C(n_c, k_c)·N(child multiset).
+  - Count the work:
+    - the number of multisets of size m′ ≤ m with entries in [0, m′ − 1] is ≤ C(2m′ − 1, m′) ≤ 4^{m′};
+    - the number of vectors (k_c) is ≤ Π_c(n_c + 1) ≤ 2^{Σn_c} ≤ 2^m;
+    - the integers involved have O(m²) bits.
+  - So memoised recursion takes ≤ 4^m·2^m·poly(m). For sampling, choose (k_c) with probability
+    ∝ Π C(n_c, k_c)N(child) and then uniform subsets within each class. This is exactly uniform by the
+    exact self-reduction. ∎
+- *Check:* experiments/multiset_count.py agrees with the brute self-reduction on 120 random sequences (m ≤ 9).
+  RG(10, 3) = 11180820, matching OEIS A002829. Harness test test_multiset_count_matches_self_reduction.
+- *Use.* With m₀ = C·ln n the cost is n^{O(C)}, polynomial. So route 4′ needs U = exact N for all nodes with
+  m ≤ m₀. This removes §76's base-case bottleneck. At m₀ + 1 the parent's U must be ≥ N, which holds because
+  U = Ĝ·M*·e^Φ with Ĝ a rigorous upper bound on G.
+
+**Updated route-4′ ledger.**
+- *Proved:*
+  - SAR (§73);
+  - ENT-SA and ENT-SA′ (§74, §76);
+  - PB and SAR-POT (§75);
+  - BASE (§77).
+- *From the literature, with statements checked:* Isaev–McKay 2025 Theorem 1.2, which gives P1 on tame nodes,
+  with non-explicit constants.
+- *Probed with a proof sketch:* BMART (β* is a near-martingale, drift O(1/m²)).
+- *Open (the remaining chain for a dense-range theorem):*
+  1. The sup local limit on the tame core: sup_x P_β(X_T = x) ≤ (1 + O(m^{−p}))·(value at the mean),
+     uniformly for C-tame β. To be checked in Isaev–McKay's proof.
+  2. The per-step ratio a(d) ≤ 1 + e_m + Σ_{j∈window} c/(εm) at *every* node with m > m₀, including nodes with
+     many extreme vertices, for the hybrid Ĝ (extreme vertices exposed first, Lemma PB factors).
+  3. The potential (§76) with uniform second-order constants, BMART made rigorous, and γ = Θ(log n/Δ), with
+     m₀ = Θ(γ) so that BASE applies below.
+  4. Constants: either track Isaev–McKay's constants, or state the result as an existence theorem.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4564,3 +4605,4 @@ A second-order expansion with drift O(1/m²) and variance O(1/m²) gives E[Δh] 
   - Lemma ENT-SA′ (exact row identity) proved and checked.
   - BMART: β* drift is O(1/m²) (probe plus sketch), so the potential works in β-coordinates.
   - The bottleneck is now the base case at m₀ = Θ(log n). 65 tests.
+* Iteration 74: Lemma BASE proved (exact counting over degree multisets, 8^m poly(m)); the base case at m₀ = Θ(log n) is solved. The route-4′ ledger is updated. 66 tests.

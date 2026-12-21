@@ -936,3 +936,15 @@ def test_entropy_bound_row_identity():
     for q in p1:
         f = np.convolve(f, [1 - q, q])
     assert abs(lhs - (mod.logM(b, d) + np.log(f[d[0]]))) < 1e-10
+
+
+def test_multiset_count_matches_self_reduction():
+    mod = _load_experiment("multiset_count")
+    from importlib import import_module
+    sar = _load_experiment("sar_sampler")
+    rng = np.random.default_rng(12)
+    for m in range(3, 8):
+        for _ in range(5):
+            d = tuple(int(x) for x in rng.integers(0, m, size=m))
+            assert mod.count_seq(d) == sar.count(d)
+    assert mod.count_seq((3,) * 10) == 11180820
