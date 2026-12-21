@@ -1728,6 +1728,57 @@ Item 2 is now the crux. The anchor types at a target come from sources in differ
 (j+1, q′) or (j+2, …), or with a triple. Their weights h·ρ/UB must coincide, so we need control of the
 density ratios h(j+2, ·)/h(j+1, ·) and of their q-dependence.
 
+## 28. Equal weights are achievable without loss (level model) (iteration 31): item 2 of §26
+
+**Level model.**
+- Strata are the levels s = 0..H (number of doubles), and the initial mass at level s is m_s.
+- Mass M_s at level s leaves by main moves (amount x_s, to level s−1), by jump moves (y_s, to s−2), or is
+  rejected (z_s).
+- Write N_main(ℓ) and N_jump(ℓ) for the total main and jump anchors into level ℓ. By double counting they
+  equal the totals of the forward counts from levels ℓ+1 and ℓ+2. Let κ_ℓ := N_jump(ℓ)/N_main(ℓ) (≈ 2d/n).
+- *Equal weights at target level ℓ* means the per-anchor weights x_{ℓ+1}/N_main(ℓ) and y_{ℓ+2}/N_jump(ℓ)
+  coincide, i.e. y_{ℓ+2} = κ_ℓ·x_{ℓ+1}.
+- At the level of individual anchors, every type-τ switching out of a stratum σ has weight h(σ)ρ_τ(σ)/UB_τ(σ),
+  so weights are uniform within a type. The aggregate condition therefore fixes the type rates
+  ρ_τ(σ) = (outflow of type τ)/M_σ, with f-rejection to UB_τ.
+- Rates are normalised (Σ_τ ρ_τ = 1). By the self-loop argument, a type distribution that does not sum to 1
+  is equivalent to re-drawing, which loses no mass.
+
+**Lemma EW-flow.** Let T_s = Σ_{t≥s} m_t. Suppose that for 2 ≤ s ≤ H,
+T_s ≥ (κ_{s−2}/(1 + κ_{s−2}))·T_{s−1}.     (★)
+Then there are flows x, y ≥ 0 with z ≡ 0 (no rejection at all) that satisfy equal weights at every target
+level ℓ ≤ H − 2. All mass reaches level 0.
+- *Proof.* Every unit of mass that starts at a level ≥ s crosses the cut between s and s−1 exactly once,
+  since moves only go down, by 1 or 2. The crossing flows are x_s, y_s and y_{s+1}, so
+  x_s + y_s + y_{s+1} = T_s. With y_{t} = κ_{t−2}x_{t−1} this reads
+  x_s = (T_s − κ_{s−2}x_{s−1})/(1 + κ_{s−1}), with x₀ = 0.
+  - Define x by this recurrence and y_s := κ_{s−2}x_{s−1}.
+  - *Claim:* 0 ≤ x_s ≤ T_s/(1 + κ_{s−1}). For s = 1 we have x₁ = T₁/(1 + κ₀). Inductively,
+    x_s ≤ T_s/(1 + κ_{s−1}) is clear, and
+    x_s ≥ (T_s − κ_{s−2}T_{s−1}/(1 + κ_{s−2}))/(1 + κ_{s−1}) ≥ 0 by (★).
+  - Subtracting consecutive cut equations gives x_s + y_s = m_s + x_{s+1} + y_{s+2} = M_s, so z ≡ 0.
+  - The only unmet equal-weight condition is at target H−1, whose jump sources would be at level H+1. It
+    costs at most a b-rejection of the jump share at level H−1, which is mass ≤ T_{H−1}. That is negligible
+    when H is past the bulk of the initial distribution. ∎
+- *When (★) holds.* With the configuration model's j distribution (≈ Poisson(μ), μ ≈ (d−1)²/4) restricted to
+  j ≤ H ≤ 2μ, we have T_s/T_{s−1} ≥ 1/3 for s ≤ H. So (★) holds if κ/(1 + κ) ≤ 1/3, i.e. if the jump-anchor
+  fraction φ ≈ 2d/n is at most 1/3. That is d ≤ n/6 (approximately; constants to be made explicit with the
+  exact κ_ℓ).
+- *Check.* experiments/equal_weight_lp.py, results/equal_weight_lp.txt. I solved the equivalent tridiagonal
+  system for n = 10⁴, d ∈ {50, 100, 400, 1000, 2500}, and n = 4·10⁴, d = 3000 (up to 2.3·10⁶ levels).
+  x ≥ 0 throughout, and the mass reaching level 0 equals the total mass to 10⁻⁹.
+  Test: test_lemma_EW_flow_level_model. A first attempt as an LP failed numerically in HiGHS; the cut
+  argument made the LP unnecessary.
+
+**Status of item 2.** Equal weights cost nothing in the level model, where strata are the levels j alone.
+Open:
+- (2a) the refinement to (j, q)-strata, where jump sources sit in (j+2, q″) with several q″, so the cut
+  argument must be done per stratum. Alternatively, keep strata = j and absorb q by potential features (§20);
+  then per-anchor weights depend on q through h, which must be bounded as in §18;
+- (2b) the exact κ_ℓ, and (★) with explicit constants;
+- (2c) lateral and up moves, which create doubles at rate ≈ 4d/n. They add flows within and upward between
+  levels, and the cut argument must count multiple crossings (an S4-type survival argument).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1908,3 +1959,8 @@ density ratios h(j+2, ·)/h(j+1, ·) and of their q-dependence.
   - Lemma F-free proved and checked: the completed-family forward count is a function of (j, q) up to
     relative (16 + o(1))/(n²d).
   - Item 1 of §26 done. Item 2 (equal weights) is the crux.
+* Iteration 31:
+  - Lemma EW-flow proved (cut argument): equal anchor weights with zero rejection exist in the level model
+    under (★), which holds for d ≲ n/6.
+  - Checked numerically up to 2.3·10⁶ levels.
+  - Open refinements (2a)–(2c).

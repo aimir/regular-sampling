@@ -704,3 +704,10 @@ def test_lemma_F_free_forward_count():
         mate, _ = mod.random_pairing(n, d, rng)
         fe, M = mod.f_enum(mate, n, d)
         assert fe == mod.f_formula(M, n, d)[0]
+
+
+def test_lemma_EW_flow_level_model():
+    """Lemma EW-flow (notes/exact_sampling.md §28): nonnegative zero-loss equal-weight flows."""
+    mod = _load_experiment("equal_weight_lp")
+    xs, M0, tot, H = mod.solve(10000, 100)
+    assert xs[1:-1].min() >= -1e-15 and abs(M0 - tot) < 1e-9

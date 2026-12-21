@@ -1,0 +1,6 @@
+n=10000 d=50: 899 levels; min x_s = 1.410e-30 (>= 0: True); mass reaching level 0 = 1.000000000000 of 1.000000000000
+n=10000 d=100: 3049 levels; min x_s = 2.397e-32 (>= 0: True); mass reaching level 0 = 1.000000000003 of 1.000000000003
+n=10000 d=400: 42199 levels; min x_s = 2.727e-34 (>= 0: True); mass reaching level 0 = 0.999999999989 of 0.999999999989
+n=10000 d=1000: 255499 levels; min x_s = 4.453e-35 (>= 0: True); mass reaching level 0 = 0.999999999950 of 0.999999999950
+n=10000 d=2500: 1576249 levels; min x_s = 6.828e-36 (>= 0: True); mass reaching level 0 = 1.000000001069 of 1.000000001069
+n=40000 d=3000: 2266499 levels; min x_s = 1.227e-35 (>= 0: True); mass reaching level 0 = 0.999999999869 of 0.999999999869
