@@ -1412,6 +1412,50 @@ which assumed balanced flow.
 - Lemma FB is a rigorous tool for proving such obstructions. Making them rigorous needs a lower bound on
   V_max at typical graphs and an upper bound at codegree-uniform graphs.
 
+## 22. Numerical check of step 1 of the C4 imbalance (iteration 25)
+
+**Exact fast count.** For a simple d-regular G the class-A inverse count b(G) of Lemma IR-2 equals
+Σ_{u≠w} Σ_{v∈N(u)∩N(w)} [G_{uw} − (A g_{uw})_v − g_{uw}(v)]. Here, with N′ = N(v′) and the notation of the
+code,
+- g_{uw}(v′) = a·c − e, the number of ordered (u′, w′) with u′ ∈ N′ ∖ (N(u) ∪ {u, w}),
+  w′ ∈ N′ ∖ (N(w) ∪ {u, w}), and u′ ≠ w′;
+- G_{uw} = Σ_{v′} g_{uw}(v′).
+
+The condition v′ ≁ v removes v from N(v′) automatically, which is why only u and w enter g. The formula
+costs O(n⁴) and was checked against brute force (test_classA_count_fast_formula).
+
+**Observation.** For simple regular graphs S₁ (Lemma IR-2) is the same for every graph, so b varies only
+through R.
+
+**Data** (experiments/c4_imbalance_check.py, results/c4_imbalance_check.txt; random regular graphs from a long
+switch chain, approximately uniform, mean of 3):
+
+| graph | n | d | #C4 vs random | b vs random − 1 | naive prediction 2d²δ/n² |
+|---|---|---|---|---|---|
+| Paley(61) | 61 | 30 | −1.83% | −3.17e-2 | −8.9e-3 |
+| Paley(89) | 89 | 44 | −1.24% | −2.22e-2 | −6.1e-3 |
+| Paley(101) | 101 | 50 | −1.04% | −1.89e-2 | −5.1e-3 |
+| L₃(11) | 121 | 30 | +0.98% | +1.80e-2 | +1.2e-3 |
+| L₄(13) | 169 | 48 | −1.09% | +4.33e-3 | −1.8e-3 |
+| L₄(17) | 289 | 64 | +2.84% | +9.61e-3 | +2.8e-3 |
+
+**Reading.**
+- *Paley graphs* (all codegrees ≈ d²/n, the Cauchy–Schwarz extremal case) have a b deficit of about
+  1.9/n per step: 1.93/n, 1.98/n and 1.91/n. This is exactly the order 2/n used in step 5 of §21.
+  The naive coefficient underestimates it about 3.6× here, as expected in the dense regime, where
+  higher Bonferroni orders and (1 − d/n) factors are Θ(1).
+- *Latin-square graphs* (rows and columns are cliques, so many triangles) have *higher* b even when their
+  #C4 is lower. So the persistent statistics include triangle-type counts, not #C4 alone. The b-sensitivity
+  is a combination of several cycle statistics, and the inventory of §21 must include triangles. (Triangle
+  counts also persist from ancestors to the output.)
+- Only the last step (targets at j = 0) is tested here. Persistence along ancestor chains (step 3 of §21) is
+  not tested.
+
+**Consequence.** Step 1 of the §21 heuristic is supported in order of magnitude: about 2/n per step for the
+codegree-uniform extremal family. If deficits of order c/n per step persist along ancestor chains
+(step 3), any scheme on GW's switching family has success ≤ exp(−c′d²/n) by Lemma FB. The remedy (route 1″)
+must compensate a combination of persistent cycle statistics (#C4, triangles, …), not only #C4.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1565,3 +1609,8 @@ which assumed balanced flow.
   - Heuristic: the pure type-I family has κ ≲ exp(−c·d²/n) because of #C4 persistence, which limits it to
     √(n log n). This corrects §20 and supersedes the n^{k/(k+1)} heuristic.
   - Remedy: a #C4-compensating booster with share ≈ 2d/n (route 1″).
+* Iteration 25:
+  - Exact O(n⁴) class-A count (validated) applied to Paley, Latin-square and random regular graphs.
+  - Paley deficit ≈ 1.9/n per step supports the order in step 1 of the §21 obstruction. Latin-square
+    graphs show that triangle counts also matter.
+  - Persistence (step 3) is untested.

@@ -646,3 +646,12 @@ def test_lemma_FB_flow_bound():
     wa = _load_experiment("weighted_acceptance_real")
     bound, ratio, reach = mod.vmax(6, 2)
     assert wa.run(6, 2)[-1] <= bound + 1e-12 and 0 < ratio <= 1
+
+
+def test_classA_count_fast_formula():
+    """O(n^4) formula for the class-A inverse count on simple graphs equals brute force (§22)."""
+    mod = _load_experiment("c4_imbalance_check")
+    A = mod.random_regular(12, 4, 1)
+    assert mod.b_fast(A) == mod.b_brute(A)
+    L = mod.latin_square_graph(5, 3)
+    assert mod.b_fast(L) == mod.b_brute(L)
