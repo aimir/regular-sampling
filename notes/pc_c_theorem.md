@@ -1,6 +1,6 @@
 # Theorem PC-c (target): exact sampling of d-regular graphs for d ≤ n^{3/5−δ}
 
-**Status: every checklist step is marked proved (iteration 52). A consistency review is pending (exact_sampling.md §57). Until it is done, PC-c is not claimed.** Each step cites its lemma in `exact_sampling.md` and is marked **proved**,
+**Status (iteration 52): every checklist step is marked proved. The first consistency review (exact_sampling.md §57) found two items needing full write-ups: (c) rare removal patterns, and (d) the jump-rate drift at the top of the range, where ρ_J = Θ(1). PC-c is not yet claimed.** Each step cites its lemma in `exact_sampling.md` and is marked **proved**,
 **partial** (proof written, a constant or sub-case missing), or **open**. This document is the checklist for
 turning route 1″ into a theorem. Until every step is marked proved, the best *proved* result remains
 Theorem PC-b (`pc_b_theorem.md`), d ≤ C√n(log n)^{1/4}.

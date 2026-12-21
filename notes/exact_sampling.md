@@ -2937,13 +2937,71 @@ s ≤ H.
 
   Hence σ_s/σ_{s−1} ≥ (15/16)²(d − 2)²/(4s)·(1 − o(1)) ≥ (15/16)²·4(d − 2)²/(nd)·(1 − o(1)) for s ≤ nd/16,
   i.e. ≈ 3.5·d/n.
-- *Comparison.* 3.5 > 128/27 ≈ 4.74 fails at the very top of the range, so take the cap H := ⌊nd/24⌋
-  instead. Then σ_s/σ_{s−1} ≥ (15/16)²·6(d − 2)²/(nd) ≈ 5.3·d/n > 4.74·d/n ≥ κ, and (★) holds for every
+- *Comparison.* With H = nd/16 the lower bound ≈ 3.5·d/n is *below* the upper bound 128/27 ≈ 4.74·d/n at the
+  very top of the range, so the cap H := ⌊nd/24⌋ is taken instead. Then σ_s/σ_{s−1} ≥ (15/16)²·6(d − 2)²/(nd) ≈ 5.3·d/n > 4.74·d/n ≥ κ, and (★) holds for every
   s ≤ H. The INIT′ Markov bound still gives P(Λ₀ > nd/24) ≤ 6d/n·(1 + o(1)) = o(1). ∎
 
 **Effect on the PC-c checklist.** Step 3 is proved (INIT′, with H = nd/24). Step 11 is proved ((★) explicit
 for s ≤ nd/24). Step 14 is refined to COMB′. Every step of the checklist is now marked proved. What remains
 is the **consistency review** of the assembled proof (§57).
+
+## 57. Consistency review of the PC-c assembly (iteration 52, continued)
+
+I re-read the assembled argument (pc_c_theorem.md together with §18–§56) for hidden assumptions. Findings:
+
+**(a) q′ is not needed as a stratum coordinate. Resolved, and simplifies the design.**
+- The completed family counts at the *point* level. There the weighted 2-path count is
+  F = nd² − nd − 4j, with no q at all.
+  - The q-dependence of §17 came from GW's *simple* 2-paths, which exclude double edges.
+- In Lemma B-range″, q′ enters Φ only through −9Σ_x(σ_x − d)² = −9q′ (and −2Σσ²). Relative to F² ≈ n²d⁴
+  this is ≤ 9q′/(n²d⁴) ≤ 144K²/(nd⁴), which is negligible.
+- In Lemma F-main, q enters as −128q, relative O(q/(jn²d²)) = O(1/(n³d²)).
+- So strata (j, t, w) suffice. The q-variation is absorbed into B_min at negligible cost. The §51 remark
+  ("phase-M strata use q′") is superseded. This matters: with q′ as a coordinate, equal weights would need
+  c to depend on q′, and the per-source rates could not match several targets' c. With strata (j, t, w)
+  the slice structure that Lemma BR assumes is exactly right.
+
+**(b) Phase L strata ignore j, t and w. Acceptable, at an O(1) cost.**
+- B_loop depends on j through F_L = Σ_v [s_v² − Σ_y M_{vy}²], with relative slope 4/(nd²) per unit of j.
+- Within the cap j ≤ H = nd/24, mean − min ≤ 4(H − μ)/(nd²) ≤ 1/(6d) per step. Over L₀ ≤ d/2 + o(d) steps
+  this is ≤ 1/12 + o(1), an O(1) factor in the success probability.
+- Including a coarse j-coordinate would remove it, but this is not needed for polynomial time.
+
+**(c) Rare removal patterns. Small gap, now closed.**
+- A further removed pair may be a half of a *triple* or *quadruple* (not just a double). These patterns
+  change Λ by −2 or −3 and are assigned under-weighted rates (r ≤ 1).
+- Lemma UW needs max − mean of their anchor counts. The anchors are 2-path pairs in which a target edge
+  u₂v₂ is a double (the source had a triple there). Their count is Σ_{doubles u₂v₂}(local 2-path products),
+  which is a function of (j, t, w) plus local correlation terms bounded like Lemma NC* (b), by ≤ C·jd³K.
+  This is relative O(jK/(n²d)) per step, and O(Kd³/n²) in total.
+- It is the same order as §55's NT′ term.
+
+**(d) Lemma SV's hypothesis ρ_J ≤ 6d/n, from the per-state rates. Closed.**
+- The per-state jump rate is ρ_J(s) = c_{s−2}UB_J(s)/h_s.
+- From (PS), h_s ≥ c_{s−1}UB_m(s) and c_{s−2}/c_{s−1} = r_{s−1} ≤ 2 + 2μ/(s − 1) (§55 (c)).
+- So ρ_J ≤ r_{s−1}·UB_J(s)/UB_m(s) ≤ (2 + 2μ/(s−1))·(8(s − 1)/A₀)·(1 + o(1)) ≤ (16(s−1) + 16μ)/A₀·(1 + o(1)).
+- For s ≤ H = nd/24 and A₀ ≥ (3/4)nd this is ≤ (16/(3·24)·4 + 16μ·4/(3nd))(1 + o(1)) ≤ (0.9 + 5.4d/n)… The
+  first term is a *constant*, not O(d/n).
+
+**So (d) is a real gap.** Near the top of the range (s ≈ nd/24), r is bounded but UB_J/UB_m ≈ 8s/(nd) is
+constant. The jump rate is then Θ(1), not O(d/n), and Lemma SV's coincidence bound for jumps (X ≤ 4 with
+probability ρ_J) no longer gives drift −1/2.
+- *Repair.* Use the jump type's own coincidence bound instead of the crude X ≤ 4. A jump's two new edges at
+  u₁ and v₁ coincide with probability ≤ 2d/n each, exactly as for main moves, since the computation of
+  Lemma SV applies to any removal pattern whose further pairs are uniform in their class. This holds when
+  the class (double-halves) is large, i.e. j ≫ d. At small j the jump rate is ≤ r·8(j−1)/A₀ = O(μ/(nd)) =
+  O(d/n), and the crude bound suffices.
+- *Conclusion.* E[ΔΛ] ≤ −1 + 8d/n·(1 + o(1)) + O(d/n), so d ≤ n/64 still gives drift −1/2. (Sketch; the
+  per-class coincidence bound for double-half pairs is a short computation like Lemma SV's.)
+
+**Review verdict.**
+- (a) is resolved, and simplifies the design.
+- (b) is an O(1) factor.
+- (c) and (d) are closed by short arguments, given here in sketch form. They should be written as full
+  lemmas, with the per-class coincidence bound in (d) computed explicitly, before PC-c is claimed.
+
+So PC-c is **not yet claimed**. It now rests on two short write-ups ((c) and (d)), and on a second review
+pass after them.
 
 ## Progress log
 
@@ -3256,3 +3314,10 @@ is the **consistency review** of the assembled proof (§57).
   - Lemma INIT′: P(𝒜) ≥ 1/2 via Markov with H = nd/24, no concentration needed.
   - Condition (★) explicit: σ-ratio ≥ 5.3d/n > κ ≤ 4.74d/n on s ≤ nd/24.
   - All PC-c checklist steps are marked proved; a consistency review is pending.
+* Iteration 52 (continued):
+  - Consistency review. (a) q′ strata are unnecessary: point-level counts are q-free to relative O(K²/(nd⁴)).
+  - (b) Phase-L j-variation costs an O(1) factor.
+  - (c) Rare removal patterns handled by Lemma UW.
+  - (d) Found a real gap: ρ_J is Θ(1) near the top of the range. Repaired by a per-class coincidence bound
+    (sketch).
+  - PC-c not yet claimed.
