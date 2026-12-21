@@ -1,0 +1,4 @@
+n=6 d=2: 10395 states, 345600 loop moves; max rel |V-h| = 1.7e-15; output spread over simple pairings = 2.9e-15; success prob = 0.8452
+n=7 d=2: 135135 states, 8467200 loop moves; max rel |V-h| = 4.1e-15; output spread over simple pairings = 3.1e-15; success prob = 0.8915
+
+[exited with code 0]

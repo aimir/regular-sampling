@@ -807,3 +807,11 @@ def test_lemma_NT_triple_source_anchor_count():
     c4m = _load_experiment("c4_imbalance_check")
     A = c4m.random_regular(12, 4, 2)
     assert mod.nt_formula(A) == mod.nt_brute(A)
+
+
+def test_route1pp_pipeline_exact_uniformity():
+    """Route 1'' pipeline (loops then multi-edges, completed families, weighted acceptance) from ALL
+    pairings: exactly uniform over simple pairings at n = 6, d = 2 (notes/exact_sampling.md §49)."""
+    mod = _load_experiment("pipeline_exact")
+    e, spread, tot, nl, ns = mod.run(6, 2)
+    assert nl > 0 and e < 1e-9 and spread < 1e-9 and tot > 0.8

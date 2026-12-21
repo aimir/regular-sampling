@@ -2652,6 +2652,31 @@ phase L the only alternative type is vertex-identity-driven, so under-weighting 
 inclusion–exclusion as Lemma B-loop. Remaining items: 1 (multigraph versions of Lemmas NT and NC, and
 quadruple analogues), 3 (the INIT concentration details), 4 (constants), 5 (assembly).
 
+## 49. End-to-end exact check of the route-1″ pipeline (iteration 47, continued)
+
+**Implementation** (experiments/pipeline_exact.py).
+- *Start:* uniform over *all* pairings (configuration model, loops and doubles included, no initial
+  restriction at d = 2).
+- *Phase L:* completed loop switchings (loop pair at v plus two non-loop pairs, five distinct vertices, all
+  coincidences allowed).
+- *Phase M:* the completed d-switching family with jump moves (§24).
+- Strata (L, j); weighted acceptance with exact minima (Lemma WA-cyc); UB = max f per stratum; rate 0.95.
+- The exact law is computed by a sparse linear solve.
+
+**Result** (results/pipeline_exact.txt):
+
+| n, d | states | loop moves | max \|V − h\|/h | output spread | success |
+|---|---|---|---|---|---|
+| 6, 2 | 10,395 | 345,600 | 1.7e-15 | 2.9e-15 | 0.8452 |
+| 7, 2 | 135,135 | 8,467,200 | 4.1e-15 | 3.1e-15 | 0.8915 |
+
+- The whole pipeline, from the raw configuration model to simple graphs, is *exactly uniform*. It passes
+  the harness requirement (test_route1pp_pipeline_exact_uniformity, n = 6).
+- The success probability is *per attempt from all pairings*; it is not restricted to an initial set.
+- *Limits of this check.* d = 2 has no triples or quadruples, and no lateral coincidences of the
+  adjacent-centre kind. The sizes are far from asymptotic. It confirms exactness and correct wiring of the
+  phases, not the efficiency bounds.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2928,3 +2953,6 @@ quadruple analogues), 3 (the INIT concentration details), 4 (constants), 5 (asse
   - Lemma LP: phase L has no lateral or up moves (ΔL ≤ −1). Loop-jump anchors are vertex-identity driven,
     so under-weighting (Lemma UW) suffices and no equal-weight lemma is needed.
   - Phase-L loss is o(1).
+* Iteration 47 (continued):
+  - End-to-end exact check: loop phase then multi-edge phase from all pairings is exactly uniform at
+    n = 6, 7 (d = 2), with success 0.85 and 0.89. Harness test added.
