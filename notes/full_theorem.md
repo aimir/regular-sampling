@@ -1,0 +1,146 @@
+# Theorem FULL: exact uniform sampling of d-regular graphs for every d (assembled argument)
+
+**Status (iteration 99).**
+- This document assembles route 4′ (sequential acceptance–rejection over vertex exposure, `exact_sampling.md`
+  §73–§98) together with PC-b (`pc_b_theorem.md`) into one argument for **every** 1 ≤ d ≤ n − 1.
+- It depends on results from the literature whose statements I checked but whose proofs I did not:
+  - Isaev–McKay, arXiv:2508.18731, Theorems 1.2 and 1.4;
+  - Huber's linear Bernoulli factory, arXiv:1308.1562;
+  - the success-probability bounds of a McKay–Wormald-type sampler (McKay–Wormald 1990; Arman–Gao–Wormald,
+    arXiv:1905.03446, Lemmas 8 and 16).
+- Several steps are written at outline level; see §F7.
+- **It has not been independently verified and is not claimed.** The best result claimed as proved remains
+  PC-b (d ≤ C√n(log n)^{1/4}).
+
+## F1. Statement
+
+**Theorem FULL (existence form).** There is an algorithm that, given n and 1 ≤ d ≤ n − 1 with nd even, outputs an
+*exactly* uniformly random d-regular graph on [n] in expected time poly(n).
+
+"Existence form" means that the algorithm uses finitely many constants that exist by the cited asymptotic theorems
+(whose O(·) constants are not explicit) but are not computed: a cutoff m₁, an error constant c_p, a weight bound
+B*, and a fallback-excess constant Γ.
+
+*Reductions.*
+- Complementation gives d ≤ (n − 1)/2.
+- Fix α₀ := 1/4.
+  - For d ≤ n^{α₀} ≤ C√n(log n)^{1/4}, use PC-b (proved).
+  - For n^{α₀} ≤ d ≤ (n − 1)/2, use Algorithm SAR-FULL below, with σ := 1/8.
+
+## F2. Algorithm SAR-FULL (n^{1/4} ≤ d ≤ (n − 1)/2)
+
+Write λ := d/(n − 1). The vertices are exposed one at a time; a node is a partial graph, with residual set R
+(m := |R|) and residual degrees y. For each vertex, ratio r_j := y_j/(λ(m − 1)).
+
+*Constants, in order:*
+- ε, K, defining the inner band [ε, K], outer band [ε/2, ε) ∪ (K, 2K], and formula band [ε/4, 4K];
+- (η₀, δ) for TAME-λ in the formula band;
+- η₁ for JOINT-λ;
+- p := 3 and σ := 1/8;
+- λ₀ := c/(2K⁴), the sparse/dense split;
+- m₀ := max(m₁, C log n).
+
+*Node types:*
+1. **BASE** (m ≤ m₀): U := N(y), exact counting over degree multisets; sample the rest exactly.
+2. **HAND-OFF** (λ(m − 1) ≤ 2Bm^σ, the first level where the residual degree drops to this value, and no severe
+   vertex): run a McKay–Wormald-type sampler once (f/b-rejection with stratum bounds). U := 1/c_y, with c_y
+   computed by the CPROB recursion (§96).
+3. **FALLBACK** (some vertex severe, i.e. ratio ∉ [ε/2, 2K], or more than δm outliers at deviation > η₀λm):
+   - if λ ≥ λ₀: BASE counting (cost 8^m);
+   - if λ < λ₀: the McKay–Wormald-type sampler with U := 1/c_y, as in 2.
+4. **OUT-OF-BAND** (no fallback condition, some vertex outside the inner band): expose the most extreme out-of-band
+   vertex. The node is *implicit* (U := Σ_S U(child_S)) if some child can be a fallback node, and explicit otherwise
+   (U := F_p(y)K_m).
+5. **TAME** (otherwise): expose the lowest-indexed vertex; U := F_p(y)K_m, with F_p the Isaev–McKay Theorem 1.2
+   expression at the exact β*(y).
+
+*Steps:*
+- *Explicit nodes:* SAR-BF (§82), with the proposal q = 0.95·(β*-conditional Bernoulli) + 0.05·uniform, weight bound
+  B̃ = B* (TILT, §94; inflated by the implicit-child envelopes as in §95), and a Huber linear factory with
+  δ = m^{−2}.
+- *Implicit nodes:* repeat-until-accept with the nested Coin oracle (IMPLICIT, §95).
+- *At the root:* start from y = (d, …, d). On rejection, restart.
+
+Here K_m := Π_{k≤m}(1 + c_pk^{−p})²(1 + k^{−2})(1 + e^{−ck^{2σ}}). The last factor absorbs the expected fallback
+excess (§98).
+
+## F3. Exactness
+
+By Lemma SAR (§73), with the extensions HANDOFF (§91) and IMPLICIT (§95), it suffices that:
+1. Σ_S U(child_S) ≤ U(node) at every explicit node;
+2. implicit nodes satisfy it with equality by definition;
+3. the steps are performed with exactly the probabilities U(child)/U(node).
+
+- *(1) Explicit nodes* (TAME, OUT-OF-BAND explicit; y formula-valid by TAME-λ).
+  - Every child type satisfies U(child) ≤ (1 + c_pm^{−p})²N(child)K_{m−1}·(1 + E_unif[excess]):
+    - formula children by Theorem 1.2;
+    - implicit children by induction from their leaves;
+    - HAND-OFF and FALLBACK children: U = N·(excess), with excess ≤ Γ (hand-off), e^{O((λm)³/m)} (sparse fallback)
+      or exact (BASE).
+  - The expected excess along descendants is ≤ e^{−ck^{2σ}}-small by QUEUE, KFOLD-λ and JOINT-λ (§97–§98).
+  - Then Σ U(child) ≤ (1 + c_pm^{−p})²K_{m−1}N(y)(1 + …) ≤ U(y)/(1 + m^{−2}).
+- *(3) Steps.*
+  - *SAR-BF* (exact given Huber's factory) needs ρ ≤ 1 − m^{−2} (shown above) and w(S) ≤ B̃ for every S. The latter
+    holds by TILT for formula-valid children, and by the IMPLICIT envelopes (SWAP on formula-valid children) for
+    implicit children.
+  - The rational proposal and lazy exact comparisons are as in dense_theorem.md D10(3, 4).
+- Leaves have U = 1. So every graph is output with probability 1/U(root): **exactly uniform**.
+
+## F4. Acceptance
+
+U(root)/N(root) ≤ (1 + c_pn^{−p})K_n·(1 + o(1)). K_∞ is finite, and the hand-off factor Γ appears at most once
+along any path. So acceptance is ≥ 1/(ΓK_∞(1 + o(1))) = Θ(1).
+
+## F5. Expected running time (per attempt; O(1) attempts)
+
+Sum over stages m:
+- *TAME / OUT-OF-BAND explicit steps:* poly(m) each. That covers SAR-BF coins (B* = O(1) constant), Newton for β*,
+  the evaluation of F_p (O(m^{2r₀}) with r₀ = 2⌈(1 + p)/σ⌉ − 2 = 62), and the factory overhead O(B*m²). Polynomial,
+  with a large exponent.
+- *Implicit steps:* e^{O(1)}·poly per exposed out-of-band vertex. The number of out-of-band vertices at a time is
+  ≤ ελm/4 unless a fallback is imminent (QUEUE).
+- *FALLBACK:* the cost is 8^m·poly (dense), or the hand-off sampler's poly(m)/P_succ (sparse). The probability is
+  ≤ e^{−Θ((λm)²)} + e^{−Θ(δη₀²λm²)} (QUEUE plus KFOLD-λ, and JOINT-λ). Since (λm)² ≥ m^{2σ+…} and
+  λ(m − 1) ≥ 2Bm^σ above the hand-off, the products are o(1/n), *provided m ≥ C log n*, which holds above BASE.
+- *HAND-OFF:* once per attempt, poly(m)·Γ.
+
+Total: poly(n).
+
+## F6. Dependencies
+
+| item | where | status |
+|---|---|---|
+| SAR, VISIT, BASE | §73, §80, §77 | proved |
+| HANDOFF, IMPLICIT, CPROB | §91, §95, §96 | proved; IMPLICIT and CPROB checked executably |
+| SAR-BF | §82 | proved given Huber's factory |
+| HYP, R3(a, b) | §81 | proved |
+| MV, LIP-λ, TAME, TAME-λ | §84, §88, §92, §95 | proved |
+| SWAP (i) exact identity | §94 | proved, checked |
+| SWAP (ii), TILT | §94 | proved given Theorem 1.4 |
+| DOM, KFOLD, KFOLD-λ | §90, §97 | proved given Theorem 1.4 |
+| QUEUE | §98 | proved (deterministic) |
+| JOINT / JOINT-λ | D6, §98 | dense written; λ-version outlined (Bernstein) |
+| consistency (U ≈ N) | Theorem 1.2 | literature |
+| fallback/hand-off success bounds | McKay–Wormald 1990; AGW Lemmas 8 and 16 | literature, partly unread |
+| PC-b (d ≤ n^{1/4}) | pc_b_theorem.md | proved |
+
+## F7. Known soft spots (for the verification pass)
+
+1. **JOINT-λ** is outlined, not written line by line (Bernstein bound and the comparison factor with |Σκ| = O(1/λ)).
+2. **The fallback sampler's success bound** for sequences with Δ ≤ 2Kλm but Δ⁴ possibly ≫ M. The bound
+   P_succ ≥ c·e^{−O(Δ⁴/M)} is taken from AGW Lemma 16 and the analogue of AGW Lemma 8. Whether Lemma 8's initial-set
+   survival holds beyond Δ⁴ = O(M) has *not* been checked. If it fails, the excess is larger, and the race of §98
+   must be redone (it has slack: excess exponent λ(λm)² against the rate (λm)²).
+3. **Uniformity of Theorem 1.2's and 1.4's constants** over the formula band for all m ≥ m₁. This is asserted by the
+   paper's §1.1 discipline; I have not checked it in the proofs.
+4. **Bookkeeping of bands and hysteresis** in the implicit/explicit split, and the claim that formula-valid
+   children cover all children of OUT-OF-BAND nodes except fallback ones.
+5. **The race at the boundary λ ≈ λ₀** between the dense (BASE) and sparse (hand-off) fallbacks. Both should work
+   in an overlap region, but the constants are not written.
+6. Everything listed in dense_theorem.md D8 and D10.
+
+## F8. What this would mean
+
+If the soft spots are resolved and verified, this gives exact expected-polynomial-time uniform sampling of
+d-regular graphs for **all** d, which is the goal's full resolution (a). As it stands it is an assembled argument
+with outlined pieces and unverified literature dependencies. It is **not** claimed.

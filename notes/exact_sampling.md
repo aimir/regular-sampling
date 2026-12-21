@@ -5893,3 +5893,6 @@ e^{−Θ((λm)²)}, whose excess or cost is smaller.
 * Iteration 98:
   - Sparse-end gap closed by design: three bands, immediate exposure of out-of-band vertices, and fallback nodes (DEG with excess e^{O((λm)³/m)}, or BASE).
   - Lemma QUEUE proved (fallback only after Θ(λm) simultaneous out-of-band vertices, rate e^{−Θ((λm)²)}). JOINT-λ written in outline.
+* Iteration 99:
+  - Theorem FULL assembled in notes/full_theorem.md: algorithm SAR-FULL, exactness, acceptance, running time, dependency table, and six soft spots.
+  - Not verified, not claimed. The best proved result remains PC-b.
