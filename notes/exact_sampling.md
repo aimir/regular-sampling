@@ -2762,6 +2762,23 @@ Adding the ranges gives the claim. Here min B ≥ F² − 9n d⁴ − O(m²nd²)
 **Consequence.** Step 9 of PC-c is proved for all multiplicities up to 4. Phase-M strata use q′ in place of
 q; the q-potential arguments of §18 apply verbatim, since q′ enters Φ exactly as q did.
 
+## 52. Lemma F-multi: forward count for removing part of any multi-edge (iteration 49, continued): step 8 of PC-c
+
+**Lemma F-multi.** The moves "remove two (ordered) pairs of a multiplicity-m edge uv, with p₁, p₃ at u, plus
+two further oriented pairs, with six distinct vertices" number Σ_{edges of multiplicity m} 2m(m−1)·C(u, v),
+where C(u, v) = A² − Σ_{x∉{u,v}} a_x² + Σ_{x<y; x,y∉{u,v}} (2M_{xy})², A = 2(nd/2 − (2d − M_{uv})) and
+a_x = 2(d − M_{xu} − M_{xv}).
+- *Proof.* There are m(m−1) ordered choices of (p₁, p₃) among the m pairs at u, times 2 orientations. C is
+  the inclusion–exclusion of Lemma F-free, unchanged since it depends on uv only through M_{uv}. ∎
+- *Checks.* m = 2 is Lemma F-free; m = 3 is Lemma F-triple (9 pairings); m = 4 by enumeration on 4 pairings
+  with quadruples, (n, d) ∈ {(7, 4), (8, 5)} (experiments/f_multi_check.py, results/f_multi_check.txt).
+- *Freeness.* As in Lemma F-free, C is a function of (j, t, w) up to local O(d²) terms, so the relative
+  variation is O(1/(n²d)) within a stratum.
+
+**Effect on the PC-c checklist.** Step 8 is proved for all removal patterns up to multiplicity 4. (The jump
+type with a triple- or quadruple-half as the further pair is covered the same way as Lemma F-jump, with
+D_s counting the oriented halves of each multiplicity class.)
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3053,3 +3070,6 @@ q; the q-potential arguments of §18 apply verbatim, since q′ enters Φ exactl
   - Lemma B-range″ proved and checked: the general-multiplicity anchor count is a profile function plus a
     variation ≤ (10m + o(1))/(nd).
   - Step 9 of PC-c is done.
+* Iteration 49 (continued):
+  - Lemma F-multi (any multiplicity) checked for quadruples.
+  - Step 8 of PC-c is done.

@@ -1,0 +1,2 @@
+n=7 d=4: quadruple-part forward count enumeration == formula (2 pairings)
+n=8 d=5: quadruple-part forward count enumeration == formula (2 pairings)
