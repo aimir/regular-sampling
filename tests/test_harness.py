@@ -756,3 +756,14 @@ def test_lemma_F_jump_forward_count():
         mate, _ = s0.random_pairing(n, d, rng)
         fe, M = mod.f_jump_enum(mate, n, d)
         assert fe == mod.f_jump_formula(M, n, d)
+
+
+def test_lemma_BR_per_state_balance():
+    """Lemma BR (notes/exact_sampling.md §36): virtual sizes turn (PS) into the EW-flow system."""
+    import random
+
+    mod = _load_experiment("br_check")
+    rng = random.Random(2)
+    for _ in range(20):
+        r = mod.run(rng.randint(20, 60), rng.uniform(0.001, 0.05), rng)
+        assert r is not None and r < 1e-12

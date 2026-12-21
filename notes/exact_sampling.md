@@ -2170,6 +2170,9 @@ algorithm's rates are valid (ρ ≥ 0, Σρ = 1), and the only losses are the b-
 - *Size of the parameters.* From the formulas, R_s ≈ (n²d⁴)·32(s+2)(s+1)nd/(16(s+1)(s+2)n⁴d⁴) = 2d/n, so
   κ_s ≈ 2d/n. Also σ_{s+1}/σ_s ≈ B/UB_m ≈ n²d⁴/(4(s+1)n²d²) = d²/(4(s+1)) ≈ μ/(s+1). So T_s is Poisson-like,
   and (★) holds on the range for d ≲ n/6, as in §28.
+- *Check.* experiments/br_check.py, results/br_check.txt: 200 random instances (random positive UB_m, UB_J,
+  B_min, with jump/main ratio 0.001–0.05). All have nonnegative flows, and the (PS) residual is ≤ 9e-16
+  (test_lemma_BR_per_state_balance).
 - *Status.* This removes the gap identified in §35: everything the algorithm needs is computable from
   explicit per-state formulas. The aggregate counts were only an analysis device. The constants in (★),
   R_s and B_min must still be made explicit from the formulas.
