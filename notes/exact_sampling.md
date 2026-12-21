@@ -4197,6 +4197,59 @@ A second-order expansion with drift O(1/m²) and variance O(1/m²) gives E[Δh] 
      m₀ = Θ(γ) so that BASE applies below.
   4. Constants: either track Isaev–McKay's constants, or state the result as an existence theorem.
 
+## 78. Route 4′: item 1 (sup bound) reduced; a new obstruction P3 for non-product formulas (iteration 75)
+
+**Lemma SUP (proved).** For every β and every integer vector x, P_β(X = x) ≤ G(x) := P_{β*(x)}(X = x).
+- *Proof.* P_β(X = x) = N(x)/M_β(x) and G(x) = N(x)/M*(x), and M*(x) ≤ M_β(x). ∎
+- *Use.* The sup over x of the core's local probability reduces to the supremum of the *own-mean* local
+  probability G over the relevant x, which Isaev–McKay Theorem 1.2 evaluates on tame x.
+- *Caveat (computed, not small).* sup_x G(x)/G(x̄) is e^{O(1)}, *not* 1 + O(m^{−p}). Write
+  log G ≈ −½ log det L(β*) + ….
+  - Its gradient in β* has O(1) components, since ∂log v_j/∂β_j = O(1)(1 − 2p).
+  - So maximising log G(x) − D(x), with D ≈ ½Λm‖η‖², gains ‖a‖²/(2Λm) = O(1).
+  - So a "sup-core" hybrid costs a static e^{O(1)}. That is harmless at the root, but it is *not* automatically
+    step-consistent. Item 2 (§77) cannot be closed by a sup bound alone.
+
+**New obstruction P3 (efficient exact sampling of the next neighbourhood).** SAR must draw S with probability
+U(child_S)/U(d) exactly.
+- For product-form formulas, Π_j w_j(s_j)·φ(Σ_{j∈S}a_j), a DP does it (§73). The McKay–Wormald formula is of
+  this form.
+- The Isaev–McKay formula F_p(child) depends on β*(child), a global non-linear function of S, so it is
+  *not* of product form.
+- *Attempts, each with the reason it fails:*
+  - (a) *Rejection from the β-model proposal q(S)* (conditional Bernoulli, exactly samplable). Single-shot
+    acceptance needs B̃ ≥ max_S U(child_S)/(q(S)U(d)). By ENT-SA′ and Lemma SUP this ratio is
+    ≤ P_β(row = d₁)·G_f(child)/G_f(d)·K/K′, which is e^{O(1)} in the worst case over S. Single-shot rejection
+    multiplies U by B̃ per step, giving e^{O(m)} in total. **Fails** unless B̃ = 1 + O(m^{−2}) uniformly in S.
+  - (b) *Repeat until accept, then reject the attempt separately.* This needs ΣU(child)/U(d) exactly, which
+    is not computable. **Fails.**
+  - (c) *Path-dependent U.* Exactness forces Π_path U(c)/U(p) = 1/U(root) for every leaf, so U cannot be
+    tied to the proposal. **Fails.**
+  - (d) *Edge-by-edge exposure* (binary children, trivial sampling). The nodes are then d-factors of K_m
+    minus a partial star at vertex 1. Theorem 1.2 applies while vertex 1 has ≥ τ_Q·m allowed pairs
+    (min-degree condition (d)), but the last < τ_Q·m pairs need C(r, k) = e^{Θ(m)} enumeration.
+    **Fails as stated.** Possible repair: a host-graph version where vertex 1's few remaining pairs are
+    handled by a separate local factor. Open.
+  - (e) *A second-order product-form surrogate* (Taylor-expand log F_p(child) in s to second order, with a
+    low-rank quadratic part, and DP over the linear statistics). The third-order remainder is O(1) in the
+    worst case over S. Open whether a "typical-S" restriction plus a crude bound elsewhere can be made
+    consistent.
+- *Low-degree vertices.* Theorem 1.2 needs per-vertex variance → ∞. A vertex of residual degree ≤ K (or
+  ≥ m − 1 − K) has only C(m − 1, K) ≤ m^K neighbourhoods, so it can be exposed with exact enumeration.
+  Residual degree 0 or m − 1 is removed exactly. Such vertices arise with probability e^{−Θ(m)} each.
+
+**Ledger (route 4′).** Proved: SAR, ENT-SA, ENT-SA′, PB, SAR-POT, BASE, SUP. Open:
+1. item 2, per-step consistency at nodes with extreme or low-degree vertices;
+2. item 3, a rigorous potential;
+3. **P3**, exact sampling of S from a non-product U; attempts (a)–(c) are dead, (d)–(e) are open;
+4. constants.
+
+P3 is the most basic gap: without it even the tame part of the algorithm is not implementable in polynomial
+time. The McKay–Wormald formula has the right product form but only ≈ m^{−2} consistency empirically (§73),
+and it degrades beyond typical spread. **Next:** pursue a product-form formula with provable O(m^{−1−ε})
+consistency, i.e. a higher-order MW-type expansion, from the explicit p_j terms of Isaev–McKay Theorem 1.5
+generalised to near-regular sequences.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4606,3 +4659,6 @@ A second-order expansion with drift O(1/m²) and variance O(1/m²) gives E[Δh] 
   - BMART: β* drift is O(1/m²) (probe plus sketch), so the potential works in β-coordinates.
   - The bottleneck is now the base case at m₀ = Θ(log n). 65 tests.
 * Iteration 74: Lemma BASE proved (exact counting over degree multisets, 8^m poly(m)); the base case at m₀ = Θ(log n) is solved. The route-4′ ledger is updated. 66 tests.
+* Iteration 75:
+  - Lemma SUP proved (sup reduced to the own-mean probability, with an e^{O(1)} caveat).
+  - New obstruction P3 (exact sampling of the next neighbourhood for non-product formulas): attempts (a)–(c) dead, (d)–(e) open.
