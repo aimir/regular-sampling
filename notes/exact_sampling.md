@@ -4749,6 +4749,55 @@ and implicitly assumed that "all degrees in [εm, (1 − ε)m]" implies tameness
   - R5;
   - R6 (existence form).
 
+## 88. Lemma TAME (proved): Z3 nodes are tame (iteration 86)
+
+**Lemma TAME.** Let d be a degree sequence on [m] and suppose:
+- B ⊆ [m] with |B| ≥ (1 − δ)m and |d_j − d̄_B| ≤ η₀m for j ∈ B, where d̄_B := mean_{j∈B}d_j;
+- O := [m] ∖ B, so |O| ≤ δm;
+- all d_j ∈ [εm, (1 − ε)m], with 0 < δ < ε/2.
+
+Define the explicit point β̂:
+- β̂_j := b for j ∈ B, where λ(2b) = d̄_B/(m − 1);
+- β̂_j := logit(d_j/|B|) − b for j ∈ O, which is well defined because d_j/|B| ∈ [ε, (1 − ε)/(1 − δ)] ⊂ (0, 1).
+
+Let T := 1, let w̲ := min λ′ on [−X − 2, X + 2] with X := max_{j,k}|β̂_j + β̂_k|, and let
+K := (1/(2w̲) + 1/(4w̲²))·m/(m − 2). **If (η₀ + 2δ)K < 1, then β*(d) exists and ‖β* − β̂‖_∞ ≤ (η₀ + 2δ)K < 1.**
+In particular spread(β*) ≤ spread(β̂) + 2 ≤ 2logit(1 − ε/2) + 2·|logit(1 − ε)| + 2 =: C(ε).
+
+*Proof.*
+1. *Residual of β̂.* Write F_j(β) := Σ_{k≠j}λ(β_j + β_k).
+   - For j ∈ B: F_j(β̂) = (|B| − 1)·d̄_B/(m − 1) + Σ_{k∈O}λ(b + β̂_k). So |F_j(β̂) − d_j| ≤ |d̄_B − d_j| + d̄_B·|O|/(m − 1) + |O|
+     ≤ (η₀ + 2δ)m.
+   - For j ∈ O: F_j(β̂) = |B|·d_j/|B| + Σ_{k∈O∖j}λ(β̂_j + β̂_k). So |F_j(β̂) − d_j| ≤ δm.
+   - Hence r̂ := F(β̂) − d has ‖r̂‖_∞ ≤ ρm with ρ := η₀ + 2δ.
+2. *A priori bound (LIP, scaled).* Consider the homotopy F(β) = d + (1 − θ)r̂, θ ∈ [0, 1], starting at β = β̂.
+   Let η := β − β̂ for a solution with ‖η‖_∞ ≤ T. It satisfies Σ_{k≠j}[λ(β̂_j + β̂_k + η_j + η_k) − λ(β̂_j + β̂_k)] = −θr̂_j,
+   with |θr̂_j| ≤ ρm.
+   - The max-principle argument of LIP(i) (§84) goes through verbatim with "1" replaced by ρm and m − 2 by m − 1,
+     with the slopes taken on [−X − 2T, X + 2T].
+   - It gives ‖η‖_∞ ≤ ρm·(1/(2w̲) + 1/(4w̲²))/(m − 1) ≤ ρK.
+3. *Continuation.* If ρK < T, the set of θ with a solution of norm ≤ T is open (the Jacobian is a positive-definite
+   weighted signless Laplacian) and closed (by compactness, since ‖η‖ ≤ ρK < T strictly). It contains 0, so
+   it is all of [0, 1]. ∎
+4. *The explicit spread bound.* |b| ≤ ½|logit(1 − ε)|, and for j ∈ O, |β̂_j + b| ≤ logit(1 − ε/2) when δ ≤ ε/2. ∎
+
+- *Check:* experiments/tame_check.py, 16 random sequences (m = 40, 80; λ = 0.5, 0.3; ε = 0.1, η₀ = 0.02, δ = 0.05).
+  The max ratio of the fitted spread to spread(β̂) + 2 is 0.63 (results/tame_check.txt).
+- *Consistency with §87.* The two-group boundary example has δ = ½ > ε/2, outside the lemma, as it must be.
+
+**Consequence.** Every node that is neither Z1 (an extreme degree) nor Z2 (≥ δm outliers at deviation η₀m) is
+C(ε)-tame. So Isaev–McKay Theorem 1.2 applies there with constants depending only on (λ, ε, η₀, δ, p).
+Choose δ, η₀ small enough relative to ε, so that (η₀ + 2δ)K(ε) < 1.
+
+**Ledger for Theorem DENSE.**
+- Proved: …, R2′, TAME.
+- Open:
+  - JOINT (the Z2 tail e^{−Θ(m²)});
+  - the k-fold Z1 bound;
+  - adaptive-order bookkeeping;
+  - R5;
+  - R6 (existence form).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5187,3 +5236,4 @@ and implicitly assumed that "all degrees in [εm, (1 − ε)m]" implies tameness
 * Iteration 85:
   - Failed assumption recorded: degree bounds do not imply tameness (two-group boundary example, checked).
   - Extreme zone refined into Z1/Z2/Z3, with lemmas TAME and JOINT to prove.
+* Iteration 86: Lemma TAME proved (an explicit approximate solution plus LIP-type continuation) and checked numerically. Z3 nodes are tame.

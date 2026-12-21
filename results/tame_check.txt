@@ -1,0 +1,1 @@
+TAME: max fitted spread / (spread(beta_hat) + 2T) = 0.630 (<= 1)
