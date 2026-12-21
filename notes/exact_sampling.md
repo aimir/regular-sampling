@@ -4577,8 +4577,9 @@ max_{j≠k}(β_j + β_k) + 2T], and put
 
 *Explicit regime.* For a C-tame parent at density λ ∈ [c, 1 − c], all β_j + β_k lie in
 [logit(λ_min) − C, logit(λ_max) + C], an interval fixed by (c, C). So w̲(T) ≥ w₀(c, C, T) > 0, and B(T) < T holds
-for all m ≥ m₁(c, C), explicitly. For example, at λ = ½ and C = 1 with T = 1, w̲ ≥ λ′(2) ≈ 0.105 and
-B ≤ (4.77 + 22.7)/(m − 2), so m ≥ 30 suffices.
+for all m ≥ m₁(c, C), explicitly. For example, at λ = ½ and C = 1 with T = ½, the range is |x| ≤ C + 2T = 2, so w̲ ≥ λ′(2) ≈ 0.105 and
+B ≤ (4.77 + 22.7)/(m − 2) < ½ for m ≥ 57. (An earlier draft of this line used T = 1 with λ′(2); the correct
+range for T = 1 is |x| ≤ 3, giving λ′(3) ≈ 0.045 and m ≥ 136.)
 - *Check:* experiments/lip_check.py runs over all 5394 children of 12 nodes (m = 10, 12, 14; λ ≈ 0.5, 0.3), with
   w̲ evaluated on the actually traversed range.
   - 123 children lie on the Erdős–Gallai boundary (β* diverges). This is the small-m effect excluded by (ii)'s
