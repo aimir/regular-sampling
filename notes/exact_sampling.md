@@ -6161,3 +6161,4 @@ by FB′ in one run, with no rare-event analysis needed. Below m₀ = C log n, B
   - The Γ factor is added to U at formula nodes (it was missing; hand-off children have U ≤ ΓN).
   - Isaev–McKay hypotheses (a)–(e) checked for our nodes.
   - The harness-rule status of each component is recorded.
+* Iteration 106: started the consolidated proof notes/full_proof.md. Part I (framework: SAR, VISIT, HANDOFF, IMPLICIT, SAR-BF, CPROB, BASE, with their checks) is written; Parts II–V are next.

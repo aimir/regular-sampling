@@ -82,4 +82,4 @@ Self-contained PC-c write-up in progress (Part I, exactness, is done): [`notes/p
 
 Dense band d ≥ cn (route 4′, an assembled argument that has not been independently verified and is not claimed): [`notes/dense_theorem.md`](notes/dense_theorem.md).
 
-Full range, every d (route 4′ plus a McKay–Wormald hand-off plus PC-b; an assembled argument with parts still in outline, not independently verified, not claimed): [`notes/full_theorem.md`](notes/full_theorem.md).
+Full range, every d (route 4′ plus a McKay–Wormald hand-off plus PC-b; an assembled argument with parts still in outline, not independently verified, not claimed): [`notes/full_theorem.md`](notes/full_theorem.md); consolidated proof in progress: [`notes/full_proof.md`](notes/full_proof.md).
