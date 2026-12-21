@@ -2403,6 +2403,50 @@ exploratory.
   - (b) the lossy end region, with heuristic cost O(√(d/n)).
 - Both are consistent with the n^{3/4} horizon of the double phase.
 
+## 43. Under-weighting principle: triple-part anchors need no equal weights (iteration 43)
+
+**Numerics (results/ew_threshold.txt; per-state slice model of §42 with triple creation).** Bisecting the
+smallest j₀ for which exact equal weights (main, jump *and* triple-part) are feasible on j ≥ j₀:
+- d = 30: j₀/μ = 0.53, 0.66, 0.70, 0.71 for n = 400, 1600, 6400, 25600;
+- d = √n: j₀/μ ≈ 0.60–0.64 for d = 16..48.
+
+So exact equal weights for triple-part anchors are infeasible on a *constant fraction* of the phase. A
+worst-case accounting (≤ 1/(6n) per step) would then give ≈ d²/(34n), back to the √n barrier. My §42
+threshold √(3nd/8) was wrong; it ignored the depletion of triple mass below the bulk.
+
+**The correct accounting (Lemma UW).**
+- *Setting.* Under weighted acceptance the visit density is *constant on each stratum* (Lemma WA-cyc).
+  So the mass passing through a stratum is uniform over its states, and the b-rejection loss at a step is
+  E_unif[(W(y) − L)/W(y)] with L = min_y W(y). Only *min versus mean* of W matters, not the full range.
+- *Lemma UW.* Suppose a class of anchors with per-target count N(y) carries weight r·c instead of c, with
+  r ≤ 1 ("under-weighted"). Then W(y) = c·(B(y) − (1 − r)N(y)), and the extra loss over the equal-weight
+  case is at most (1 − r)·(max_y N(y) − E_unif N(y))/min B. If instead r > 1 ("over-weighted"), the extra
+  loss is (r − 1)·(E_unif N − min_y N)/min B.
+  - *Proof.* L ≥ c·(min B − (1 − r)max N), and E W ≤ c·(E B − (1 − r)E N). The B part is the equal-weight
+    loss already accounted for. ∎
+- *Application to triple-part anchors.* Always choose r ≤ 1, which is feasible: lowering the triple-part
+  rate is always allowed. The leftover rate goes to self-loop normalisation, which loses no mass.
+  - The completed triple-source anchors N_T(y) are maximised by triangle-free targets, because the
+    overlaps through common neighbours of the adjacent centres are excluded.
+  - So max N_T − E N_T ∝ E_unif[Tri]·d² ≈ (d³/6)·d², a first moment over uniform states of the stratum,
+    which is essentially a configuration-model calculation.
+  - Relative to B ≈ n²d⁴ this is O(d/n²) per step. Cumulatively it is O(μ·d/n²) = O(d³/n²), bounded for
+    d ≤ n^{2/3}.
+- Clique-rich graphs, which §39–§42 worried about, sit on the *high* side of W. They lose only their own
+  excess, which by uniformity is a negligible share of the mass.
+
+**Consequences.**
+1. No 2-D equal-weight lemma is needed for triple-part types. Within each t-slice, only main and jump need
+   exact equal weights (Lemma BR, 1-D). Triple-part rates are set at or below the equal-weight level and
+   computed by WA-iter. Exactness holds for any choice.
+2. This principle also corrects §21 and §42 bookkeeping. An intrinsic obstruction (Lemma FB) arises only
+   when the *low* side of W is far from the mean. For GW's family the low side was Paley-like (few 4-cycles,
+   −2/n per step), hence the obstruction. For under-weighted triple anchors the low side is triangle-free,
+   which is close to typical.
+3. The horizon of route 1″ becomes min(n^{2/3} (from the d³/n² term), n^{3/4} (Lemma NC), n/64 (Lemma SV)),
+   so n^{2/3} up to log factors, *heuristically*. The remaining rigorous items are the first-moment bound
+   E_unif[Tri] for the relevant strata and the items listed before.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2652,3 +2696,10 @@ exploratory.
     weight c_{0,0}. Exact equal weights are infeasible near the end.
   - Heuristic cost of letting triple-source anchors be under-weighted for j < √(nd): O(√(d/n)) total.
   - EW-2D reduced to a perturbative lemma for j ≥ √(nd).
+* Iteration 43:
+  - Feasibility thresholds measured: exact triple-part equal weights fail below ≈ 0.6–0.7μ.
+  - Lemma UW (under-weighting): with uniform visits on strata, only max − mean (r < 1) or mean − min
+    (r > 1) of an anchor class matters.
+  - Triple-part anchors under-weighted cost O(d/n²) per step through E[Tri]. No 2-D equal-weight lemma is
+    needed.
+  - Route 1″ horizon is heuristically n^{2/3}.

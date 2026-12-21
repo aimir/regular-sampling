@@ -83,3 +83,82 @@ if __name__ == "__main__":
     for n, d, tm in [(400, 30, 15), (800, 30, 8)]:
         c = run_global(n, d, tm)
         print(f"global PS n={n} d={d} t<= {tm}: finite={np.isfinite(c).all()}, sign pattern: min {c.min():.2e}, max {c.max():.2e}")
+
+
+def run_bulk(n, d, tmax, j0):
+    """Obligations only for j >= j0; report min scaled flow over levels j >= j0 in every slice."""
+    A = n * d
+    mu = (d - 1) ** 2 / 4
+    H = int(mu + 8 * np.sqrt(mu) + 5)
+    j = np.arange(H + 3, dtype=float)
+    B = np.full(H + 3, float(n * d * d) ** 2)
+    UBm = 4 * j * A * A
+    UBJ = 4 * j * 8 * np.maximum(j - 1, 0) / (n * d) * A * A
+    cprev = None; worst = np.inf
+    for t in range(tmax + 1):
+        UBT = 12 * t * A * A
+        obl = np.zeros(H + 3)
+        if cprev is not None:
+            obl[j0:H] = cprev[j0:H] * UBT
+        c, x = slice_solve(H, B, UBm, UBJ, 1.0 - obl)
+        xs = x[max(j0, 1):H + 1]
+        worst = min(worst, (xs / np.abs(x).max()).min())
+        cprev = c
+    return worst
+
+if __name__ == "__main__":
+    for n, d, tm in [(400, 30, 15), (800, 44, 20)]:
+        for j0 in [int(np.sqrt(3 * n * d / 8)), 20, 5, 1]:
+            print(f"bulk-only obligations n={n} d={d} j0={j0}: min scaled flow on j>=j0 = {run_bulk(n, d, tm, j0):.2e}")
+
+
+def run_bulk_creation(n, d, tmax, j0):
+    """As run_bulk, plus triple-creation arrivals: per target (j,t) about
+    N_cr = 32 mu^2 t A^2 / (tau n^2) anchors from (j+2,t-1), carrying weight c_{j+1,t-1} (known from slice t-1)."""
+    A = n * d
+    mu = (d - 1) ** 2 / 4; tau = (d - 1) ** 3 / (12 * n)
+    H = int(mu + 8 * np.sqrt(mu) + 5)
+    j = np.arange(H + 3, dtype=float)
+    Btot = float(n * d * d) ** 2
+    UBm = 4 * j * A * A
+    UBJ = 4 * j * 8 * np.maximum(j - 1, 0) / (n * d) * A * A
+    cprev = None; worst = np.inf
+    for t in range(tmax + 1):
+        UBT = 12 * t * A * A
+        Ncr = 32 * mu ** 2 * t * A * A / (tau * n * n)
+        B = np.full(H + 3, Btot - Ncr)
+        mp = np.ones(H + 3)
+        if cprev is not None:
+            mp[j0:H] -= cprev[j0:H] * UBT
+            mp[0:H - 1] += cprev[1:H] * Ncr    # c_{j+1,t-1} N_cr
+        c, x = slice_solve(H, B, UBm, UBJ, mp)
+        xs = x[max(j0, 1):H + 1]
+        worst = min(worst, (xs / np.abs(x).max()).min())
+        cprev = c
+    return worst
+
+if __name__ == "__main__":
+    for n, d, tm in [(400, 30, 15), (800, 44, 20)]:
+        for j0 in [int(np.sqrt(3 * n * d / 8)), 20, 5, 1]:
+            print(f"with creation n={n} d={d} j0={j0}: min scaled flow on j>=j0 = "
+                  f"{run_bulk_creation(n, d, tm, j0):.2e}")
+
+
+def threshold(n, d, tmax):
+    """Smallest j0 (bisection) for which all slice flows on j >= j0 are nonnegative."""
+    mu = (d - 1) ** 2 / 4
+    lo, hi = 1, int(mu + 8 * np.sqrt(mu))
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if run_bulk_creation(n, d, tmax, mid) >= -1e-12:
+            hi = mid
+        else:
+            lo = mid
+    return hi, mu
+
+if __name__ == "__main__":
+    for n, d in [(400, 20), (400, 30), (400, 40), (1600, 30), (1600, 40)]:
+        j0, mu = threshold(n, d, 15)
+        pred = mu * (12 / d ** 2) ** (1 / 3)
+        print(f"n={n} d={d}: feasibility threshold j0 = {j0} (mu = {mu:.0f}, j0/mu = {j0/mu:.2f}); "
+              f"mu*(12/d^2)^(1/3) = {pred:.0f}, ratio {j0/pred:.2f}")
