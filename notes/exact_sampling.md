@@ -4912,6 +4912,56 @@ for m ≥ C′ ln n and H(ε) < KL(ε‖λ′). That holds for small ε(λ) (§8
 - §89's "gap" is closed by KFOLD; (iii) there was wrong because it conflated residual degree with
   accumulated exposure.
 
+## 91. Towards the full range: route 4′ for d = n^α, and a hand-off to a sparse exact sampler (iteration 91)
+
+**Lemma HANDOFF (proved).** In SAR, let H be a set of tree nodes (no element an ancestor of another) such that
+for each v ∈ H an algorithm A_v is available. A_v outputs each completion G of v with probability *exactly*
+c_v, a computable number, and otherwise fails. Put U(v) := 1/c_v for v ∈ H. Keep SAR's superadditivity
+condition at all other nodes, and on reaching v ∈ H run A_v once. Then every graph is output with probability
+exactly 1/U(root).
+- *Proof.* For G whose path passes through v ∈ H: P = Π_{root→v}U(child)/U(parent)·c_v = (U(v)/U(root))·c_v = 1/U(root).
+  Paths avoiding H are as in Lemma SAR. Note c_v·N(v) ≤ 1, so U(v) ≥ N(v), and superadditivity at H's parents is
+  an ordinary condition on the numbers U(v) = 1/c_v. ∎
+- *Use.* Run route 4′ from the root while the Isaev–McKay formula applies, then hand off to a sparse exact
+  sampler whose per-graph output probability is computable. Switching-based exact samplers (McKay–Wormald
+  1990; Gao–Wormald; Arman–Gao–Wormald) are designed so that every graph has the *same, explicitly
+  computable* output probability per run. *To check against the sources:* the explicit formula for c_v and a
+  uniform lower bound on the success probability P_succ = c_v·N(v).
+- *Superadditivity at the hand-off boundary.* With P_succ(v) ≥ 1/Γ for every hand-off node,
+  U(v) = N(v)/P_succ(v) ≤ ΓN(v). So inflate U above the boundary by the constant Γ (U = Γ·F_p·K_m). All of D3's
+  inequalities go through with Γ multiplying both sides, and acceptance drops by a factor ≤ Γ.
+
+**Route 4′ for d = n^α (0 < α < 1).**
+- The residual density stays λ = d/(n − 1) = n^{α−1} at every level, with residual degrees ≈ λm.
+- Isaev–McKay Theorem 1.2 needs Λ ≥ Bm^{σ−1}, i.e. λm ≥ Bm^σ (residual degree at least a fixed power of m). That
+  holds while m ≥ m_lo := (B/λ)^{1/(1−σ)} ≈ n^{(1−α)/(1−σ)}.
+- At m_lo the residual degrees are D ≈ λm_lo ≈ m_lo^σ, a sparse near-regular sequence on m_lo vertices. Hand off to
+  McKay–Wormald's DEG, which requires Δ = O(M^{1/4}), i.e. D ≲ m^{1/3}: satisfied when σ < 1/3.
+- **If all of this goes through, routes 4′ and hand-off cover every d ≥ n^α for every fixed α > 0, and DEG or PC-b
+  alone covers d ≤ n^{1/3}. That would be the FULL range.**
+
+**Obligations (new, precise).**
+1. *λ-scaled re-derivation* of the §83–§90 lemmas with λ → 0:
+   - LIP's bound must scale as 1/(λm), not 1/(w̲²m), which would force m ≫ λ^{−2}. Redo the max-principle with
+     slopes relative to λ: g(t) ≈ λ(e^t − 1)-type for small λ.
+   - DETR: V₁ ≈ λm, w ≈ λ.
+   - QINV and CUM: Q_w ~ λm, Var Z ~ 1/(λm), and the cumulant terms are O(1) when λm ≥ m^σ (Isaev–McKay Lemma 3.5
+     scaling).
+   - TAME: thresholds relative to λm.
+   - KFOLD and Z1: extreme means degree < ελm. The rates are KL-type multiplied by λm, and the brute-force
+     cost is C(m, ελm) = e^{λm·H′(ε)}; the race is the same, scaled.
+   - JOINT: Hoeffding with variance ~ λ gives e^{−cδη₀²λm²}, against the comparison factor e^{O(m log m)}. That
+     needs λm ≫ log m, which holds.
+2. *DEG's exact per-graph probability and its uniform success bound* for near-regular sequences with
+   D ≈ m^σ, σ < 1/3 (McKay–Wormald 1990, J. Algorithms 11, 52–67). To be read from the source.
+3. *Atypical hand-off nodes:* a hand-off node may be atypical, with larger max degree. Extreme or outlier
+   zones at the hand-off level have probability e^{−Θ(D)}, and D = m^σ ≥ (log n)^{…} only if σ·log m ≫ log log n.
+   Check the cost race at this level.
+4. Everything in dense_theorem.md D8, again.
+
+**Status.** A plan. If obligations 1–3 hold, the program would give an exact expected-polynomial-time sampler
+for the full range (the goal's (a)), subject to verification. Nothing new is claimed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5362,3 +5412,7 @@ for m ≥ C′ ln n and H(ε) < KL(ε‖λ′). That holds for small ε(λ) (§8
   - It depends on Isaev–McKay Theorem 1.2 and Huber's factory (statements checked). Four soft spots are listed.
   - Not independently verified, not claimed.
 * Iteration 90: Review 1 of Theorem DENSE (dense_theorem.md §D10): 6 bookkeeping issues, each fixed (hysteresis constants, Z1 recursion costs, rational proposal, lazy comparisons, cost of evaluating F_p, VISIT at Z1). No structural gap found. Still unverified and unclaimed.
+* Iteration 91:
+  - Lemma HANDOFF proved: SAR can hand off to any exact sampler with a computable per-graph probability.
+  - Plan for the full range: route 4′ down to m_lo ≈ n^{(1−α)/(1−σ)}, then McKay–Wormald DEG.
+  - Obligations: λ-scaling of the lemmas, DEG's computable probability (source check), and hand-off atypicality.
