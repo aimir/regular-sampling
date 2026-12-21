@@ -2076,6 +2076,64 @@ C_J = 2[D_s·A_s − Σ_{x∉{u,v}} a^D_x a^S_x], with
 **f side of the revised route 1″, phase 3: complete.** Lemmas F-free, F-main and F-jump cover it.
 Triple-part removals (the source has a triple) are analogous but not written.
 
+## 35. Lemma SV: survival and running time with lateral and up moves (iteration 37)
+
+**Setting.**
+- The revised route 1″, double-edge phase: states have multiplicities ≤ 3 and no loops, with j doubles and
+  t triples.
+- Potential Λ := j + 2t.
+- A performed move removes one double or a triple-part (ΔΛ = −1 or −2), plus |D| double-halves (−1 each),
+  and creates four new edges u₁u₂, u₁u₃, v₁v₂, v₁v₃. A new edge that coincides with an existing edge raises
+  Λ by exactly 1: single → double gives +1; double → triple gives −1 + 2 = +1.
+- So ΔΛ ≤ −1 + X, where X is the number of coincidences.
+
+**Lemma SV.** Suppose j ≤ nd/8 (true for the initial cap H ≤ 2μ when d ≤ n/4, and Λ only decreases in
+expectation). Suppose also the jump rate satisfies ρ_J ≤ 6d/n (in the EW-flow solution ρ_J(s) = y_s/M_s ≤ 3κ,
+because T_{s−1}/T_s ≤ 3 on the range). Then, for every state, conditional on a move being performed,
+E[ΔΛ] ≤ −1 + 8d/n·(1 + o(1)) + 24d/n. Hence for d ≤ n/64, E[ΔΛ] ≤ −1/2. By the additive drift theorem
+(He–Yao 2001), the expected number of performed moves before Λ = 0 or rejection is at most 2Λ₀. Every move
+costs polynomial time (the forward and inverse counts are explicit formulas), so the expected running time of
+the phase is polynomial.
+
+*Proof.*
+- *Uniformity of the performed move.* Conditional on being performed, a move of D-type τ from x is uniform
+  over the f_τ(x) valid moves. This holds because f-rejection to UB_τ is applied to a uniform choice.
+- *Main type.* Fix the oriented double (u₁, v₁). The new edge u₁v(p₅) is a coincidence only if
+  v(p₅) ∈ N(u₁). At most d·d oriented pairs have their first endpoint in N(u₁). The valid (P, Q) number at
+  least A_s(A_s − 4d), where A_s ≥ nd − 4d − 4j ≥ nd/2 − 4d. So
+  P(coincidence at u₁v(p₅)) ≤ d²/(A_s − 4d) ≤ 2d/n·(1 + O(1/n)). The four new edges give E[X] ≤ 8d/n·(1 + o(1)).
+- *Jump type.* Bound crudely by X ≤ 4. It is chosen with probability ≤ ρ_J ≤ 6d/n, contributing ≤ 24d/n.
+- *Triple-part types.* These have ΔΛ ≤ −2 + X; bound them like jumps. Their rate is even smaller, d/(12n)
+  (§23).
+- *Combining.* E[ΔΛ] ≤ −1 + 8d/n(1 + o(1)) + 24d/n ≤ −1/2 for d ≤ n/64 and n large.
+- *Drift theorem.* Λ ≥ 0, and rejection stops the process; treat it as jumping to an absorbing state with
+  Λ = 0. The additive drift theorem gives E[T] ≤ Λ₀/(1/2). ∎
+
+**Remarks.**
+- The constant 64 is crude. It comes from the worst-case X ≤ 4 for jumps. A per-type bound like the main
+  type's would improve it to about n/16.
+- Lemma SV bounds the running time *per attempt*. The success probability per attempt is the separate
+  quantity controlled by the flow and rejection lemmas: B-range′, NC, F-* and EW-flow′.
+
+**Status of route 1″, double-edge phase, for d ≤ min(n/64, n^{3/4−ε}).**
+- *Exactness:* any parameters (Lemmas WA-cyc and WA-iter).
+- *Per-attempt time:* polynomial (Lemma SV).
+- *Success-probability loss:*
+  - f side: O(K/(n²d)) per step (Lemmas F-free, F-main, F-jump);
+  - b side: O(1/(nd)) per step (B-range′), plus the C-mismatch O(K/n² + K²/(n²d)) (Lemma NC; constant C₀
+    not explicit);
+  - equal weights: lossless (EW-flow′; aggregate model).
+- *Gap between the aggregate model and the algorithm:* the EW-flow solution uses aggregate counts N_τ(ℓ),
+  which the algorithm cannot compute (they involve |S_ℓ|). Per-state, the algorithm needs ρ_τ(σ) from h and
+  per-state UB and B bounds (WA-iter). Showing that the per-state version achieves the aggregate flow up to
+  the same small losses is a bridging lemma still to prove (item (vi)).
+
+**Remaining:**
+- (i) C₀ in Lemma NC;
+- (ii) triple-part removals and the triple and loop phases, plus the initial set and caps;
+- (vi) the bridging lemma from aggregate flows to per-state rates;
+- (vii) final assembly.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2290,3 +2348,7 @@ Triple-part removals (the source has a triple) are analogous but not written.
   - Lemma F-jump proved and checked: jump forward count free up to relative O(K/(jn)).
   - A bug in the check script (numpy bool addition) was found and fixed; the formula was right.
   - The phase-3 f side of the revised route 1″ is complete.
+* Iteration 37:
+  - Lemma SV proved (drift of Λ = j + 2t): polynomial expected time per attempt for d ≤ n/64.
+  - Identified a gap: EW-flow uses aggregate counts the algorithm cannot compute. A bridging lemma
+    (item vi) is needed.
