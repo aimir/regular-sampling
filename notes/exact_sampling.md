@@ -3294,7 +3294,9 @@ where N_C(j, q) = N₀(j) − 16nd²q·(1 + o(1)) (§60) and B_eq = B − N_C. T
 |∂_q ln c_j(q)| ≤ (4 + o(1))·ln(μ/j)/n + O(1/(nd)) for j ≤ μ.
 - *Sketch.* Neglecting the jump term (relative O(d/n)) and m (relevant only above the bulk), the per-level
   ratio is c_{j−1}/c_j = B_eq/(UB_m − N_C). Its q-derivative is
-  ∂_q ln(c_{j−1}/c_j) = 16nd²/B_eq − 16nd²/(UB_m − N_C)·(−1)·(−1) ≈ 16nd²/B − 16nd²/(4jA²) ≈ −4/(jn).
+  ∂_q ln(c_{j−1}/c_j) = ∂_q ln B_eq − ∂_q ln(UB_m − N_C) = 16nd²·(1/B_eq − 1/(UB_m − N_C))
+                      ≈ 16nd²/B − 16nd²/(4jA²) ≈ −4/(jn),
+  using A = nd and B ≫ 4jA².
   Summing from the top of the slice down to level j gives −4Σ_{ℓ=j}^{μ} 1/(ℓn) ≈ −4 ln(μ/j)/n. The jump and
   m terms perturb each level by relative O(d/n + m/(c·UB)). Their q-derivatives are bounded by the same
   16nd²/UB factor times O(d/n), so they add O(1/(nd)) per level, summing to O(1/(nd)). *Not written line by
