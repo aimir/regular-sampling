@@ -2294,6 +2294,40 @@ They carry the D-type weight, equalised by Lemma BR in the same way as jump move
   recorded with its reason.
 - Phase ordering and the interaction of loops and triples are open.
 
+## 40. Triples during the double phase: 2-D strata needed; equal-weight flows on (j, t) open (iteration 40)
+
+**Fact (first-order rates).** In the double-edge phase, a new edge lands on an existing double with
+probability ≈ k/n ≈ 2j/n², so ≈ 8j/n² per move. Over the ≈ μ ≈ d²/4 moves this creates ≈ d⁴/(2n²) triples,
+which is ≫ 1 for d ≫ √n. They are removed again by triple-part moves (forward share 12t/(4j + 12t)). The
+steady-state t ≈ d⁴/(6n²) (n^{0.4}/6 at d = n^{0.6}).
+- So triples cannot be excluded by rejection in phase 3. Rejection does work in the loop phase, where only
+  ≈ 3d³/(4n²) triples are created, which is o(1) for d ≪ n^{2/3}.
+- Strata must therefore be (j, t). Equal weights between the D-types main (→ (j−1, t)), jump (→ (j−2, t))
+  and triple-part (→ (j, t−1)) need a 2-D analogue of Lemmas EW-flow and BR.
+
+**Attempts this iteration (recorded honestly).**
+1. Square linear system for c on the (j, t) grid: singular. Top strata have outflow but no inflow, so their
+   c columns are empty, and |S_{j,t}| underflows.
+2. LP: maximise the mass absorbed at (0, 0), subject to conservation with rejection slack z ≥ 0.
+   - With raw scaling it returned loss 1.0 even in the near-1-D limit, where Lemma EW-flow guarantees
+     loss 0. The cause: coefficients near (0, 0) are ≈ 10⁻⁹⁰ (|S| spans 90 orders of magnitude), below
+     HiGHS's tolerance.
+   - After the change of variables γ_w = c_w·|S_{main source of w}|, HiGHS failed with status "Not Set".
+3. *Conclusion:* no numerical evidence either way. The script is kept as experiments/ew_2d_check.py, marked
+   INCONCLUSIVE.
+
+**What to try next (proof first).**
+- *2-D cut argument.* Order the strata by Λ = j + 2t. Every D-typed move lowers Λ by 1 or 2, so cuts
+  {Λ ≥ s} are crossed once, as in Lemma EW-flow. Within a Λ-level the strata differ in t, and the
+  equal-weight conditions couple neighbouring t. A recurrence over Λ with vector unknowns (c_{·,t}) may
+  work. Positivity needs a matrix version of condition (★), plausible because the t-couplings are weak:
+  shares 12t/(4j) and 8j/n².
+- *Alternatively,* keep strata = j with t as a coordinate of the potential h (WA-pt), and absorb the
+  t-dependence of f and B as bound slack. The f dependence on t is first order (12tA² vs 4jA²), so this
+  needs UB per (j, t) anyway.
+
+**Status:** open. Route 1″ for d ≫ √n needs this 2-D equal-weight result, besides the items already listed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2528,3 +2562,8 @@ They carry the D-type weight, equalised by Lemma BR in the same way as jump move
     loop sources. Without them there is a triangle-driven intrinsic imbalance of exp(−c·d²/n) for
     clique-rich graphs.
   - Remedy: triples before loops, with loop-pair D-types. The loop/triple interaction is open.
+* Iteration 40:
+  - Showed that triples are created ≈ d⁴/(2n²) times in phase 3, so (j, t) strata are needed.
+  - Two numerical formulations of 2-D equal-weight flows failed for numerical reasons. Inconclusive,
+    recorded.
+  - Proposed a 2-D cut argument over Λ = j + 2t as the next proof attempt.
