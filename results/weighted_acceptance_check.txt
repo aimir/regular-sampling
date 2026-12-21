@@ -1,0 +1,2 @@
+Lemma WA: 300/300 instances, visit probability exactly constant on every stratum (Fraction arithmetic) and equal to h(stratum).
+Contrast: GW-style unweighted per-type b-rejection non-uniform in 300/300 instances.

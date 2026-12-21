@@ -1,0 +1,2 @@
+n=6 d=2: 6040 states, 7 strata (j,c,z), 4480 targets fed by >1 source stratum; max rel |visit-h| = 0.0e+00; output spread before final equalisation = 0.44, after = 0.0e+00; success prob = 0.5118
+n=7 d=2: 79008 states, 10 strata (j,c,z), 59520 targets fed by >1 source stratum; max rel |visit-h| = 0.0e+00; output spread before final equalisation = 0.27, after = 0.0e+00; success prob = 0.5175

@@ -581,3 +581,33 @@ def test_lemma_S4_upmoves():
     for _ in range(60):
         spread, succ, b4, b3, b4m, b3m = mod.run(rng)
         assert spread < 1e-9 and b4 <= succ + 1e-12 and b4m <= succ + 1e-12
+
+
+def _load_experiment(name):
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "experiments" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_lemma_WA_weighted_acceptance_abstract():
+    """Lemma WA (notes/exact_sampling.md §18): exact constancy on strata with multi-source targets."""
+    import random
+
+    mod = _load_experiment("weighted_acceptance_check")
+    rng = random.Random(11)
+    for _ in range(40):
+        inst = mod.instance(rng)
+        visit, h = mod.run(*inst)
+        strat = inst[1]
+        assert all(visit[x] == h[strat[x]] for x in visit)
+
+
+def test_lemma_WA_real_switching_chain():
+    """Lemma WA on class-A d-switchings, n = 6, d = 2: exactly uniform output."""
+    mod = _load_experiment("weighted_acceptance_real")
+    ns, nst, ms, worst, raw, spread, tot = mod.run(6, 2)
+    assert ms > 0 and worst < 1e-12 and spread < 1e-12 and tot > 0.4

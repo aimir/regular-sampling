@@ -1094,6 +1094,95 @@ for F(j, q) − F(j, 0) = 8q, either an arrival source whose count decreases in 
 (§13, §7 show the natural ones fail) or a stratification by q whose multi-source splitting does not depend on
 the finer histogram.
 
+## 18. Weighted acceptance: strata with non-uniform densities (iteration 21)
+
+This is a modification of the GW framework that removes the "one source stratum per target" design rule
+(reg2_spec §3). It also gets around the per-source obstruction of §17.
+
+**Setting.**
+- Ω is a finite state space with a level function lev: Ω → {0, …, H}, partitioned into strata. Each stratum
+  lies within one level. Write σ(x) for the stratum of x.
+- Start: X₀ = x with probability m(σ(x)), a sub-probability that is constant on strata (an initial set with
+  uniform mass).
+- From x with lev(x) > 0: choose type τ with probability ρ_τ(σ(x)) (with Σ_τ ρ_τ ≤ 1, remainder = reject).
+  Choose a uniformly random switching S among the f_τ(x) switchings of type τ from x. Reject with
+  probability 1 − f_τ(x)/UB_τ(σ(x)), where UB_τ(σ) ≥ max_{x∈σ} f_τ(x). Every switching strictly lowers the level.
+- So each particular switching S of type τ out of x is performed with probability
+  w(S) := ρ_τ(σ(x))/UB_τ(σ(x)), which depends only on the source stratum.
+- On arriving at y by S: accept with probability a(S) = L(σ(y))/W(y), where
+  W(y) := Σ_{(x, τ, S): S of type τ takes x to y} h(σ(x))·w(S),
+  and h and L are numbers attached to strata, defined below. On rejection, restart.
+- Output: a state of level 0, accepted at the end with probability h_min/h(σ(y)).
+
+**Definition of h and L**, by decreasing level:
+- For a stratum σ at level H, h(σ) := m(σ).
+- For a stratum σ′ at level ℓ < H, the values h(σ) for strata above ℓ are already known, so W(y) is a
+  determined number for every y ∈ σ′. Let L(σ′) be any number with 0 ≤ L(σ′) ≤ min_{y∈σ′} W(y), and set
+  h(σ′) := m(σ′) + L(σ′).
+- Since L(σ′) ≤ W(y), every a(S) ≤ 1.
+
+**Lemma WA.**
+- *Claim.* For every state y, P(the process visits y) = h(σ(y)). Consequently the output is exactly uniform on
+  level 0, and it is produced with probability |Ω₀|·h_min.
+- *Proof.* Induction on decreasing level. At level H nothing arrives, so P(visit y) = m(σ(y)) = h(σ(y)).
+  At level ℓ < H, a state y is visited either initially (probability m(σ(y))) or by a single accepted arrival.
+  Levels strictly decrease, so these events are disjoint, and every source x has a higher level. By
+  induction P(visit x) = h(σ(x)), so
+  P(visit y) = m(σ(y)) + Σ_{(x,τ,S)→y} h(σ(x))·w(S)·L(σ(y))/W(y) = m(σ(y)) + L(σ(y)) = h(σ(y)).
+  At level 0, output y with probability h(σ(y))·h_min/h(σ(y)) = h_min. ∎
+- *Checks.*
+  - Abstract: experiments/weighted_acceptance_check.py, results/weighted_acceptance_check.txt. 300 random
+    instances with multi-source targets and two types, some skipping levels, in exact Fraction arithmetic.
+    Visit probability equals h(stratum) in all 300. The GW-style rule (uniform bookkeeping, unweighted
+    per-type LB/b) is non-uniform in all 300.
+  - Real chain: experiments/weighted_acceptance_real.py, results/weighted_acceptance_real.txt. The phase-3
+    class-A d-switchings on all pairings for (n, d) = (6, 2) and (7, 2), with strata (j, #components, which
+    of vertices 0, 1 lie on doubles). At n = 7, 59,520 targets are fed by more than one source stratum.
+    Visit = h exactly, and the output is exactly uniform over simple pairings after the final equalisation
+    (spread before it: 0.27–0.44).
+  - Tests: test_lemma_WA_weighted_acceptance_abstract and test_lemma_WA_real_switching_chain.
+
+**What it changes.**
+1. GW is the special case with one stratum per level and per-type bounds. The design rule "at most one
+   source stratum per (type, target, class)" comes from uniform densities with unweighted per-source
+   b-rejection; it is not intrinsic. Under WA, any number of source strata may feed a target.
+2. The §17 obstruction (per-source bounds Σ_s min b_s ≪ min Σ_s b_s) does not apply. WA needs a lower
+   bound on the weighted total W(y), not on each source's share.
+3. f-side terms that depend on the source stratum are removed by letting UB depend on that stratum.
+4. Remaining requirements:
+   - a computable L(σ′) close to min W, and polynomially many strata;
+   - the number of levels may be large, since the process simply runs downward.
+   - Cycling moves (GW class B, or up-moves) are not covered: Lemma WA as proved needs strictly decreasing
+     levels. Extending it to cycles turns h = m + L(h) into a fixed-point problem. Open; the analogue of
+     GW's Lemma `l:equalised` should go through, since L is monotone in h, but it is not written.
+
+**Application to q (heuristic; not proved).**
+- Take phase-3 strata (j, q) with the per-vertex double cap K of reg2_spec §6.
+- f side: UB(j, q) removes the f-side q dependence.
+- b side: W(y) = Σ_S h(j, q′ + Δ_S)/UB(j, q′ + Δ_S), where Δ_S = k′_u + k′_w ≤ 2K for the endpoints u, w
+  of the double that S re-creates.
+- Write g = h/UB. Its log-slope in q builds up from the stage-0 tilt F(j, q)/F(j, 0) = 1 + 8q/(nd²)
+  (Lemma IR-0), at most about 8J/(nd²) ≈ 2/n in total. So
+  W(y) = g(j, q′)·[b(y) + β·Σ_S Δ_S + O(β²K²)·b(y)], where β is the current slope.
+- The mean of Δ over inverse anchors is a function of (j, q) up to the neighbour term
+  −2Σ_{vx single} k_v k_x, whose relative size is at most K/d.
+- So per step the q term goes from relative 8q/(nd²) (§17, cumulative d⁴/(12n²)) to
+  O(β·(j/n)·K/d), with cumulative O(d⁴K/(n²d)).
+- With K = O(d²/n + log n) this is O(d⁵/n³ + d³ log n/n²). That would make the q term polynomial up to
+  about d ≈ n^{3/5}, not n^{1/2}(log n)^{1/4}.
+- C4D (reg2_spec §8) should demote the same way with strata (j, q, C4D), still polynomially many. tr A⁶ is
+  handled by Lemma Sp.
+
+**What a proof of a range n^{1/2+ε} by this route still needs** (so route 1′ is reopened, not finished):
+- (a) explicit L(j, q, c) and UB(j, q, c) valid over each stratum at second-order precision, including the
+  linear Σ_S Δ_S correction and an a-priori bound on the slopes of log h in q and c, proved by induction
+  from h = m + L;
+- (b) phases 0–2 for d up to n^{1/2+ε}, where edge multiplicities up to about 1/(1/2 − ε) occur;
+- (c) class B and other cycling moves: either the fixed-point version of WA, or a redesign that
+  strictly decreases a level;
+- (d) the remaining second-order terms of the §10 inventory, which the heuristic of route 1′ (§10,
+  n^{k/(k+1)}) puts at n^{2/3} for two layers.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1223,3 +1312,9 @@ the finer histogram.
   - Lemma IR-0: the stage-0 count is F(j, q) = nd(d−1) − 8jd + 12j + 8q, verified exactly on 80 multigraphs.
   - Heuristic: the q term costs exp(Θ(d⁴/n²)), which matches the PC-b endpoint C√n(log n)^{1/4}.
   - Relaxation-based per-source splitting with (j, q)-strata is blocked by k-histogram dependence (§17).
+* Iteration 21:
+  - Lemma WA (weighted acceptance) proved and checked exactly: 300 abstract instances, and the real
+    d-switching phase at n = 6, 7.
+  - It removes the "one source stratum per target" design rule and the §17 per-source obstruction.
+  - Heuristic: with (j, q)-strata, the q term is demoted from cumulative d⁴/n² to O(d⁵/n³ + d³ log n/n²).
+  - Route 1′ is reopened. Open steps (a)–(d) are listed in §18.

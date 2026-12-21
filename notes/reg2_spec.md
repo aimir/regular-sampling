@@ -73,6 +73,8 @@ consistent: each class's q equals Q of the level of the standard type-I source t
 produce it. Hence ρ_τ(s) = Q(ℓ(s) + offset_τ)·UB_τ(s)/σ(s), as in GW's (recrho). Feasibility
 (ρ ≥ 0, Σ_τ ρ_τ ≤ 1) and the t-rejection 1 − Σ_τ ρ_τ remain to be estimated.
 
+**Superseded (iteration 21).** The design rule above holds only under uniform per-stratum densities with unweighted per-type b-rejection. Lemma WA (exact_sampling.md §18) removes it: acceptance L/W with the weighted total W allows any number of source strata per target.
+
 ## 4. Generalised framework (not needed after the correction in §3; kept for reference)
 
 Let the acceptance in step (iii) depend on the class: accept with probability
