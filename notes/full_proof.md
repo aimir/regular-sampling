@@ -239,14 +239,15 @@ test_swap_switching_identity.)
 Let v be a node whose residual sequence y is C-tame, and whose children are all C-tame and satisfy II.1. Let β := β*(y),
 and let q_β(S) := Π_{j∈S}e^{β_j}/e_{y₁}(e^β) be the conditional-Bernoulli law of vertex 1's row (exactly samplable by a DP
 over |S|). Then the true conditional law P_unif(row = S | y) = N(child_S)/N(y) satisfies
-  max_S LR(S)/min_S LR(S) ≤ exp(3c₁y₁/(λ_res(m − 1)) + 2Σ‖η‖) =: e^{K₃}, LR(S) := P_unif(row = S | y)/q_β(S),
+  max_S LR(S)/min_S LR(S) ≤ exp((c₁ + 2c₂)·y₁/(λ_res(m − 2))) =: e^{K₃}, LR(S) := P_unif(row = S | y)/q_β(S),
+where c₁ is SWAP(ii)'s constant and c₂ is the constant in MV (a)'s bound ‖η‖_∞ ≤ c₂/(λ_res m),
 and hence LR(S) ≤ e^{K₃} for all S. For C-tame y, y₁ ≤ λ_res(m − 1)e^{2C}, so K₃ = O_C(1), uniformly in λ and m.
 
 *Proof.*
 1. For S′ = S − a + b we have child_{S′} = child_S + e_a − e_b and q_β(S′)/q_β(S) = e^{β_b−β_a}.
 2. By SWAP(ii) at x = child_S, LR(S′)/LR(S) = e^{(β*_b(x) − β_b) − (β*_a(x) − β_a)}(1 + θ).
-3. By MV (a), the exponent is at most 2‖β*(child_S) − β|‖_∞ = O(1/(λ_res m)), so each swap changes LR by a factor
-   1 ± O(1/(λ_res m)).
+3. By MV (a), the exponent is at most 2‖β*(child_S) − β|‖_∞ ≤ 2c₂/(λ_res m), so each swap changes LR by a factor in
+   [e^{−(c₁+2c₂)/(λ_res(m−2))}, e^{(c₁+2c₂)/(λ_res(m−2))}].
 4. Any two y₁-subsets are joined by ≤ y₁ swaps through y₁-subsets, all of them children.
 5. Finally E_{q_β}[LR] = Σ_S P(row = S | y) = 1. ∎
 (Checked: experiments/swap_check.py (b), with exact counts.)
