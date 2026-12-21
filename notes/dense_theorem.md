@@ -164,3 +164,54 @@ Known soft spots that need an independent check:
   - PC-c′ (d ≤ n^{2/3−δ}) is written but unverified.
   - PC-b (d ≤ C√n(log n)^{1/4}) is proved.
 - **Gap to the full goal:** o(n) > d ≳ n^{2/3}, plus verification of PC-c′ and of this document.
+
+## D10. Review 1 (iteration 90): issues found and fixes
+
+A line-by-line pass over D2–D7. None of the issues is structural. Each is fixed below, and §D2's constants are
+amended accordingly.
+
+1. **Hysteresis constants (soft spot 1), made precise.**
+   - Zones are decided with (ε, η₀, δ). Formula validity is always invoked through TAME with (ε/2, 2η₀, 2δ).
+   - A child's degrees and its bulk mean move by ≤ 1 from the parent's:
+     - a Z3 parent's child has all degrees ≥ εm − 1 ≥ (ε/2)m;
+     - its outliers at deviation 2η₀m form a subset of the parent's outliers at deviation 2η₀m − 2 ≤ η₀m, so there
+       are < δm of them.
+   - So every child of a Z3 node satisfies TAME's hypotheses with (ε/2, 2η₀, 2δ).
+   - **Amend D2:** choose (η₀, δ) with 2δ < ε/4 and (2η₀ + 4δ)·K(ε/2) < 1.
+   - The same argument covers soft spot 2 (SAR-BF weights for Z1/Z2 children of Z3 parents): such children are
+     formula-valid, so U(child) ≤ (1 + c_p m^{−p})²F_p(child)K_{m−1} and w ≤ B̃′.
+2. **The cost of Z1 recursion includes non-Z3 grandchildren.** U at a Z1 node is an exact sum. Its children can
+   themselves be Z1 (nested, counted by KFOLD) or Z2 (exact counting, cost 8^m).
+   - A Z2 child of a Z1 parent requires the parent to have ≥ δm − 1 outliers at deviation η₀m − 2. By JOINT with
+     (δ/2, η₀/2) that has probability e^{−Θ(m²)}, against cost C(m, εm)·8^m. Negligible.
+   - Vertices can *become* extreme during the recursion (degree in [εm, εm + k] at the start). Count them in
+     KFOLD with threshold 2ε, since k ≤ εm in the relevant range. **Amend D2:** require H(ε) < ½KL(2ε‖λ).
+3. **The proposal must be exactly computable.** β*(y) is irrational. Use a rational β̃ with ‖β̃ − β*‖_∞ ≤ m^{−4}
+   (Newton's method converges quadratically in the tame region).
+   - Define q from β̃, the *same* q for sampling and for w(S) = U(child)/(q(S)U(y)).
+   - The R2′ bound used M_β(y) = M*(y) at β = β*. With β̃, M_{β̃}(y)/M*(y) ≤ exp(Σ_{j<k}|Δ(β_j + β_k)|·1 + …) ≤ e^{m²·2m^{−4}} = 1 + o(1),
+     so B̃ gains a factor 1 + o(1). Absorb it into B̃′.
+4. **Exact comparisons.** Every coin compares V ~ Unif(0, 1) with a computable real (w(S)/B̃′, or U(child)/U(node)).
+   Generate V's bits lazily and compute the real to increasing precision.
+   - P(more than t bits are needed) ≤ 2^{−t+O(1)}, so the expected precision is O(1) beyond the working precision.
+   - Each evaluation at precision t costs poly(m, t). This is standard (e.g. the "lazy evaluation" device for
+     exact acceptance–rejection) and is recorded as a remark.
+5. **Cost of evaluating F_p.** In the dense case σ can be taken arbitrarily close to 1. With p = 3 this gives
+   ℓ₀ = 8 and r₀ = 6.
+   - κ_r(R_{ℓ₀}(Y)) is a finite sum over connected Wick pairings of r copies of ≤ (m²/2)·ℓ₀ monomials, with
+     covariance entries from Q_w^{−1}. That is O(m^{2r₀}·C(ℓ₀, r₀)) = O(m^{12}) arithmetic operations.
+   - Polynomial, but heavy. Fine for the theorem.
+6. **VISIT corollary for Z1 nodes.** U(Z1 node) is the exact sum of its children's U. By induction from the
+   leaves (Z3 with F·K ≤ (1 + c_p m^{−p})NK, Z2/BASE with U = N), U(Z1 node) ≤ (1 + c_p m^{−p})K_{m−1}N. So VISIT's
+   (1 + o(1)) comparison holds at Z1 nodes too.
+7. **Checked and correct as written.**
+   - D3's chain Σ U(child) ≤ U(y)/(1 + m^{−2}).
+   - D4's acceptance ≥ (1 − o(1))/K_∞.
+   - D6's Hoeffding constant: the sum has ≤ |J|m terms with ranges ≤ 2, so the exponent is
+     2(|J|η₀m/4)²/(4|J|m) = |J|η₀²m/32 = δη₀²m²/64.
+   - D7's Z1 sum (binomial theorem).
+
+**Status after Review 1.** No structural gap found. The amendments are bookkeeping: hysteresis constants, the
+2ε threshold, the rational proposal, and lazy comparisons. Theorem DENSE remains *assembled but not
+independently verified*, and dependent on Isaev–McKay Theorem 1.2 and Huber's factory, whose proofs I have not
+checked. Not claimed.

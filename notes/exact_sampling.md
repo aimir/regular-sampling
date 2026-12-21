@@ -5361,3 +5361,4 @@ for m ≥ C′ ln n and H(ε) < KL(ε‖λ′). That holds for small ε(λ) (§8
   - Theorem DENSE is assembled in notes/dense_theorem.md: the algorithm, exactness, acceptance Θ(1), zone probabilities, JOINT and adaptive order written out, and the running time.
   - It depends on Isaev–McKay Theorem 1.2 and Huber's factory (statements checked). Four soft spots are listed.
   - Not independently verified, not claimed.
+* Iteration 90: Review 1 of Theorem DENSE (dense_theorem.md §D10): 6 bookkeeping issues, each fixed (hysteresis constants, Z1 recursion costs, rational proposal, lazy comparisons, cost of evaluating F_p, VISIT at Z1). No structural gap found. Still unverified and unclaimed.
