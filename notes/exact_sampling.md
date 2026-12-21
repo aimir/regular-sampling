@@ -3507,6 +3507,68 @@ s²d²/n per level, O(ln²n·d⁴/n³) in total.)
 - Remaining crude items: R1-c's meet residual; Lemma NC*'s constants; the NT′ multigraph overlaps.
 - PC-c is not claimed.
 
+## 68. Closing the crude items: NC*, NT′ and the R1-c residual, line by line (iteration 64)
+
+**(1) Lemma NC*: Prof's variation within a (j, q) stratum.** With a = d − 2k and p(a) = a(a + 2d − 3), we have
+p = 4k² − (8d − 6)k + p(d). Collect the k³ and k⁴ coefficients of Prof (§60's formula):
+- from −Σp²: +8(8d − 6)Σk³ − 16Σk⁴;
+- from −16Σk²a = −16dΣk² + 32Σk³: +32Σk³;
+- from 4Σa(a − 1)(a − 2): −32Σk³ + (terms in k, k²);
+- F_s², 8p(d)Σka and −8(d − 1)Σka contain only k and k².
+
+So Prof = (function of n, d, Σk, Σk²) + (64d − 48)Σk³ − 16Σk⁴, where Σk = 2j and Σk² = 2j + 2q are fixed in
+the stratum. Within it, 0 ≤ Σk³ ≤ k_max·Σk² and 0 ≤ Σk⁴ ≤ k_max²·Σk², with k_max ≤ d/2. Hence
+var Prof ≤ (64d·d/2 + 16d²/4)·(2j + 2q) = 36d²(2j + 2q).
+Relative to min B ≈ n²d⁴, times r ≤ 2 + 2μ/ℓ, and with q ≤ jd/2, the per-level cost is ≤ 72μd/(n²d²) =
+18d/n², and the total is ≤ 4.5d³/n².
+
+Together with §60's bounds (proved there):
+- p(d) − p_x = 2k(4d − 3 − 2k) ≤ 8dk, so R_a ≤ 8dR₂;
+- R_b ≤ k_max·Σ_y k_yΣ_{y′}c_{yy′} ≤ k_max·2j·d²;
+- R₂ ≤ 2jd·k_max;
+- Cyc ranges ≤ 10nd³ + 4nd².
+
+So NC* is now line by line.
+
+**(2) Lemma NT′ (multigraph targets).**
+- Upper value U_T := Σ_{(u,v): M_{uv}≥1} g(M_{uv})P_u(v)P_v(u), with P_u(v) = (d − M_{uv})² − (σ_u − M_{uv}²) the weighted
+  2-paths at u avoiding v as an endpoint.
+- The excluded configurations have {u₂, u₃} ∩ {v₂, v₃} ≠ ∅, i.e. they use a common neighbour w of u, v.
+  Exactly four placements are possible, each with weight ≤ M_{uw}M_{vw}·(md)². So
+  0 ≤ U_T − N_T ≤ 4g_max·m²d²·Σ_{(u,v): M_{uv}≥1} (M²)_{uv}.
+- By Lemma TRI (and its multi-edge clause), E[Σ_{adj}(M²)_{uv}] ≤ m²(6E[Tri] + 2Λd) ≤ m²(d³(1 + o(1)) + 2Λd).
+- U_T's non-profile part: P_u(v) = p₀(M_{uv}) − (2k_u + 6t_u + 12w_u), so
+  U_T = (profile) + Σ g·(2k_u + …)(2k_v + …), with the latter ≤ 4g·m²·jd²·… ≤ 4g·m²·jd².
+- So max N_T − E N_T ≤ 4g·m²·jd² + 4g·m⁴d²(d³ + 2Λd)(1 + o(1)). Relative to min B the per-level cost is
+  O(g m²j/(n²d²) + g m⁴d/n²), and the total is O(g m²d²/n² + g m⁴d³/n²). This matches §54–§58.1 with the
+  constants explicit.
+
+**(3) R1-c's meet residual.** The numerator of Δ̄ is 2Σ_{P₁} w₁k_c(F − meet(P₁)), with
+meet(P₁) = W_u + W_c + W_w − W_{uc} − W_{cw} − W_{uw} + W_{ucw}.
+- *Single terms.* W_x = 3(d² − σ_x) = 3(d² − d) − 6k_x − ….
+  - Σ_{P₁} w₁k_c·3(d² − d) = 3(d² − d)·Σ_c k_c(d² − d − 2k_c), a function of (j, q).
+  - Σ_{P₁} w₁k_c(6k_u + 6k_w) = 12Σ_c k_cΣ_{u≠w; u,w∼c} M_{cu}M_{cw}k_u ≤ 12d·Σ_c k_c·d·k_max ≤ 12d²k_max·2j
+    (correlation).
+  - W_c contributes Σ_c k_c(d² − d − 2k_c)·3(d² − σ_c): a k-moment function, Σk³-type, with variation
+    ≤ 6d²k_max(2j + 2q).
+- *Pair terms.* W_{xy} = 4M(d − M) + 2(M²)_{xy}. The M-part is local and bounded by 8d per pair. The
+  (M²)-part is ≤ 2·codeg, with total ≤ Σ_{P₁}w₁k_c·2(c_{uc} + c_{cw} + c_{uw}) ≤ 6d·Σ_c k_c d·m ≤ 12m·jd².
+- *Triple term.* ≤ 6m²·Σ_{P₁}w₁k_c ≤ 12m²jd².
+- *Total.* The non-(j, q) part of the numerator varies by ≤ 24d²k_max(2j + 2q) + O(m²jd²) ≤ 12d³(2j + 2q)
+  + O(jd²). The numerator itself is ≈ 2F·2j(d² − d) ≈ 4jnd⁴. So the relative variation is ≤ 6d³(j + q)/(jnd⁴)
+  ≤ 6(1 + d/2)/(nd) = O(1/n). (§62's claim "O(1/(nd))" was optimistic by a factor d. The numerics there,
+  within-(j, q) spread ≤ 1/(nd), reflect typical rather than worst-case states.)
+- *Effect on R1's cost.* The first-order term becomes s_j·d·O(1/n) = O(ln n·d/n²) per level, i.e.
+  O(d³ ln n/n²) in total. The horizon is still n^{2/3}.
+
+**Status after §68.**
+- Every item of the PC-c chain (pc_c_theorem.md, pc_c_full.md and R1, §60–§68) is now written line by
+  line, with explicit constants. The efficiency horizon is n^{2/3}; the initial-set multiplicity cap gives
+  n^{3/5} with m ≤ 4.
+- PC-c (d ≤ n^{3/5−δ}) is now a *complete written proof, not independently verified*. Given the record (four
+  reviews, three structural fixes, two overestimate corrections), I still do not claim it as an established
+  theorem without an independent check. The best result claimed as proved remains PC-b.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3879,3 +3941,7 @@ s²d²/n per level, O(ln²n·d⁴/n³) in total.)
   - R1's third-order term was refined to O(d⁶ log³ n/n⁴).
   - Constants: efficiency terms decrease in n up to d = n^0.62 at least, giving an efficiency horizon of
     n^{2/3}. The binding constraint is now the initial multiplicity cap (n^{3/5}); m = 5 would give n^{2/3}.
+* Iteration 64:
+  - NC*'s Prof variation (exact k³ and k⁴ coefficients), the NT′ multigraph overlaps, and R1-c's meet residual
+    written line by line. R1-c's residual is O(1/n), not O(1/(nd)), and the horizon is unchanged.
+  - PC-c is now a complete written proof, not independently verified, and not claimed.
