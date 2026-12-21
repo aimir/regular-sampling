@@ -3253,6 +3253,39 @@ in §36 and §56, slice by slice. No 2-D flow lemma is needed.
 record (§60 lesson), (R1-a) to (R1-d) must be written line by line, and the §59 table re-run, before any
 claim.
 
+## 62. R1-c: the anchor-weighted mean shift is a (j, q)-function (iteration 60)
+
+**Exact identity.** For a phase-M target with M ≤ 2,
+Σ_{(P₁,P₂) disjoint} w₁w₂(k_{c₁} + k_{c₂}) = 2Σ_{P₁} w₁ k_{c(P₁)}·(F − meet(P₁)),
+with meet(P₁) = W_u + W_c + W_w − W_{uc} − W_{cw} − W_{uw} + W_{ucw} (the point-level weights of Lemma B-range′).
+The identity summed without the factor k reproduces B exactly (assertion in the script).
+
+**Leading term.** The weighted 2-paths centred at c number d² − σ_c = d² − d − 2k_c. So the leading part of the
+numerator is
+2F·Σ_c k_c(d² − d − 2k_c) = 2F·[2j(d² − d) − 2(2j + 2q)],
+a function of (j, q) only. Hence Δ̄(y) = 4[j(d² − d) − 2j − 2q]/F·(1 + R(y)), where R comes from the meet terms.
+- Σ_{P₁} w₁k_c·meet(P₁) is a sum of local products, of size ≤ 9d⁴·Σ_c k_c·(d²)/…, i.e. relative O(1/n)
+  overall.
+- Its non-(j, q) part involves k-correlations and codegrees, and is relative O(1/(nd)) (as in Lemma NC* (b)).
+- *Not written line by line:* the full expansion of the meet-term correlations.
+
+**Numerical check** (experiments/delta_bar_check.py, results/delta_bar_check.txt; random multigraphs grouped
+by (j, q)):
+
+| n, d | relative spread of Δ̄ overall | within (j, q): median | within (j, q): max | 1/(nd) |
+|---|---|---|---|---|
+| 50, 8 | 1.45 | 8.6e-4 | 2.0e-3 | 2.5e-3 |
+| 80, 10 | 1.24 | 2.8e-4 | 4.6e-4 | 1.3e-3 |
+
+Δ̄ is determined by (j, q) up to relative O(1/(nd)), as R1-c requires. R1-c is supported numerically and
+proved at leading order; the meet-term residual is bounded at the same rigour as NC* (b).
+
+**R1 status.**
+- R1-a (BR per q-slice) is immediate.
+- R1-b (slope bound) is open.
+- R1-c is done at leading order, with a numerical check.
+- R1-d (re-evaluate constants) is open.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3600,3 +3633,6 @@ claim.
   - The cross-slice mismatch factor e_a has slope O(log n/n) per unit q. Its mean over anchors is a
     stratum function, and the residual costs O(d³ log² n/n²).
   - Items R1-a to R1-d listed.
+* Iteration 60:
+  - R1-c: the leading term of the anchor-weighted mean shift is 4[j(d² − d) − 2j − 2q]/F, a function of
+    (j, q). Numerically the within-(j, q) spread is ≤ 1/(nd), against O(1) overall.

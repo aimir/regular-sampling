@@ -1,0 +1,2 @@
+n=50 d=8: Delta_bar across all samples: rel spread 1.445; within (j,q) groups (27 groups >=5): median rel spread 8.61e-04, max 2.01e-03; 1/(nd) = 2.5e-03
+n=80 d=10: Delta_bar across all samples: rel spread 1.235; within (j,q) groups (17 groups >=5): median rel spread 2.81e-04, max 4.57e-04; 1/(nd) = 1.3e-03
