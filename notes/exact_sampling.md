@@ -2606,6 +2606,52 @@ stated at the precision needed, but its second-moment details are not written ou
 **Consequence.** Restricting the initial pairing to the initial set costs a factor 1 − o(1) in success
 probability. Item 3 of §46 is done, except for the details of (4).
 
+## 48. Lemma LP: the loop phase needs no equal-weight lemma (iteration 47): item 2 of §46
+
+**Move types in phase L.**
+- *Main:* the loop pair (p₁, p₂) at v plus two non-loop pairs P, Q. This lowers L_tot by 1.
+- *Loop-jump:* P or Q is itself a loop pair (at w). This lowers L_tot by 2. In the target the anchor is the
+  overlap configuration a = x of Lemma B-loop: the 2-path (w, v, z) and the pair (w, b).
+- *Removed pairs that are double-halves* change j, which only rides along. They are not a separate type
+  w.r.t. L, since source and target levels are the same as for main.
+- *No lateral or up moves in L.* The three new edges join distinct vertices, so no coincidence creates a
+  loop. Hence ΔL_tot ≤ −1 for every performed move.
+
+**Lemma LP.** In phase L, run weighted acceptance (Lemmas WA-cyc and WA-iter) with:
+- strata = (L_tot, number of double loops);
+- main rate ρ_m(L) = c_{L−1}·UB_m(L)/h_L;
+- loop-jump rate ρ_J(L) ≤ c_{L−2}·UB_J(L)/h_L (under-weighted, r ≤ 1);
+- the rest of the rate as self-loop, normalised away.
+
+Then:
+- (i) the output of phase L is exactly uniform on each stratum of the next phase's initial distribution (any
+  parameters);
+- (ii) the number of moves is at most L₀ ≤ (d − 1)/2 + O(√(d log n)) on the initial set;
+- (iii) the success-probability loss over the phase is O(L₀·(1/(nd) + K_ℓ/n²)) = O(1/n + d^{1/2}/n²) = o(1).
+
+*Proof.*
+- (i) This is Lemma WA-cyc with these rates. h_L = m + c_L·B_min(L) is computed top-down (L decreases
+  strictly, so WA-iter with one pass is exact).
+- (ii) This follows from ΔL ≤ −1 together with Lemma INIT (4).
+- (iii) The per-step losses are:
+  - f-slack, O(1/(nd)), by Lemma F-loop (free given the loop profile; j and t enter at O(1/n²));
+  - b-slack of the main anchors, O(1/(nd)), by Lemma B-loop (the only persistent statistic, tr M³, has
+    relative weight ≤ 4/(nd));
+  - the loop-jump under-weighting term from Lemma UW, (1 − r)(max N_LJ − E N_LJ)/min B.
+
+  The loop-jump count is N_LJ(y) = Σ_{(x,v,z)} w·(oriented non-loop pairs at x avoiding v, z). It is a sum of
+  local degree and multiplicity products, like the t₁ term of Lemma B-loop. So max − mean is
+  O(d²K_ℓ + d²)·F, and relative to min B ≈ n²d³ this is O(K_ℓ/n²). No persistent cycle statistic enters,
+  because a = x is a *vertex* identity, not an adjacency. Summing over L₀ steps gives (iii). ∎
+
+**Contrast with phase M.** In phase M, jump anchors (u₂ ∼ v₂) *are* adjacency-driven (4-cycles), so their
+weights must be equalised (Lemma BR). An extreme of either sign would otherwise sit at atypical graphs. In
+phase L the only alternative type is vertex-identity-driven, so under-weighting suffices.
+
+**Status.** Item 2 of §46 is done, modulo writing out the N_LJ formula; the bound above uses the same
+inclusion–exclusion as Lemma B-loop. Remaining items: 1 (multigraph versions of Lemmas NT and NC, and
+quadruple analogues), 3 (the INIT concentration details), 4 (constants), 5 (assembly).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2878,3 +2924,7 @@ probability. Item 3 of §46 is done, except for the details of (4).
 * Iteration 46 (continued):
   - Lemma INIT: first-moment bounds for triple loops, 5-fold edges and per-vertex double caps.
     Concentration (4) is stated as standard.
+* Iteration 47:
+  - Lemma LP: phase L has no lateral or up moves (ΔL ≤ −1). Loop-jump anchors are vertex-identity driven,
+    so under-weighting (Lemma UW) suffices and no equal-weight lemma is needed.
+  - Phase-L loss is o(1).
