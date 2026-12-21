@@ -5482,6 +5482,47 @@ probability e^{−c₀D²} for D ≥ D₀(c₀, K₁, C). Below D₀ the level i
 configuration-model estimate written only in outline here. It no longer depends on AGW Lemma 8 or 16, because
 FB's own f̄ and b̲ are explicit and proved valid (FB-B, FB-F).
 
+## 100. JOINT-λ by row-exposure domination; the comparison route fails in the sparse range (iteration 101)
+
+**Failed attempt (recorded).** §98 outlined JOINT-λ via the comparison principle (§89):
+P(A | prefix at stage s) ≤ P_β(A)/P_β(deg = y_s).
+- The denominator costs e^{(s/2)log(Cλs) + O(s^{1−σ})}. Typicality at stage s needs λs ≳ m/η₁², and the event's rate is
+  only ≈ δη₀²λm².
+- So the comparison needs λ²m ≫ log(…). For d < √n (λ²m ≤ d²/n < 1) this **fails**; at the root (s = n) it needs
+  m ≫ n√(log n/d) > n.
+- The comparison principle is therefore unusable for sparse λ.
+
+**JOINT-λ (proved, given TILT, i.e. given Isaev–McKay Theorem 1.4).** Fix a stage m above the BASE cutoff, with
+D := λ(m − 1). Let A be the event that at least δm vertices j ∈ R_m have |y_j − D| > η₀D. (Define Z2 relative to D rather
+than to the residual mean; TAME-λ then applies with d̄_B within η₀D of D.) Then
+  P(A) ≤ 2^{m+1}·exp(−δm·[η₀²D/600 − K₃ − log(C√(λn))]),
+which is ≤ e^{−δη₀²Dm/1200} once D ≥ D₁(δ, η₀, K₃) log n.
+- *Proof.*
+  1. *Reduction.* A implies that for some J ⊆ R_m with |J| = δm/2 and a sign ±, Σ_{j∈J}±(y_j − D) ≥ |J|η₀D. There are
+     ≤ 2^{m+1} choices of (J, ±).
+  2. *Exposure.* Fix (J, +). Expose the rows of the vertices of J at the *root* (residual exactly d-regular on n
+     vertices), one at a time. When row j is exposed, its edges to earlier J-vertices are already fixed. Its new
+     elements in later J-vertices contribute weight 2 to S := Σ_{j∈J}y_j = 2e(J) + e(J, R_m ∖ J), and its new elements
+     in R_m ∖ J contribute weight 1. So S = Σ_j X_j, with X_j a weighted count of row j's new elements.
+  3. *Domination.* After i ≤ δm/2 ≤ δn exposures the node is tame (TAME-λ with outlier fraction ≤ δ). By TILT (§94), the
+     conditional law of row j is ≤ e^{K₃}·q_j pointwise, where q_j is the β*-conditional-Bernoulli law. Since
+     e^{θX_j} ≥ 0, E[e^{θX_j} | past] ≤ e^{K₃}E_{q_j}[e^{θX_j}].
+  4. *Conditional Bernoulli to product.* E_{q_j}[·] ≤ E_{product}[·]/P_product(|row| = y) ≤ C√(λn)·E_{product}[·], since
+     the size probability is ≥ (C√(λn))^{−1} by the local limit for a Poisson-binomial with variance ≈ λn.
+     Under the product law the elements are independent Bernoulli(p) with p ∈ λ(1 ± O(η₁)): the node is
+     near-regular, with β-spread O(η₁) by LIP-type bounds.
+  5. *Chernoff.* Multiplying over j, E[e^{θ(S − ES_prod)}] ≤ (e^{K₃}C√(λn))^{|J|}·exp(Σ p(e^{wθ} − 1 − wθ)), with
+     |ES_prod − |J|D| ≤ |J|η₀D/2 for η₁ ≪ η₀. The variance proxy is V ≤ 4|J|mλ(1 + O(η₁)). Bernstein's form, with
+     t = |J|η₀D/2 and θ = t/(V + 2t/3), gives exp(−t²/(2(V + 2t/3))) ≤ exp(−|J|η₀²D/300).
+  6. *Union.* Combine with the prefactor (e^{K₃}C√(λn))^{|J|} and |J| = δm/2, then take the union over (J, ±). ∎
+- *Use.* Z2 has rate Θ(δη₀²D·m) ≫ m·ln 8 when D ≥ D₂, so BASE is a valid Z2 fallback at every level above the BASE
+  cutoff, in the dense and the sparse range alike. *This also replaces the comparison-based D6 of
+  dense_theorem.md*, which stays valid there because λ is constant.
+- The same row-domination technique is what KFOLD/KFOLD-λ use (§90, §97), so the whole rare-event analysis now
+  runs through TILT and Theorem 1.4 only.
+
+**Status of FULL's soft spot 1.** Resolved: JOINT-λ is now proved given Theorem 1.4.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5969,3 +6010,6 @@ FB's own f̄ and b̲ are explicit and proved valid (FB-B, FB-F).
 * Iteration 100:
   - Sampler FB with explicit f̄ and b̲ (Lemmas FB-B and FB-F proved) and computable c (CPROB). FB-INIT is classical (outline).
   - FALLBACK-SUCC: excess e^{O(D)} = e^{o(D²)}, which resolves FULL's soft spot 2 down to FB-INIT.
+* Iteration 101:
+  - Failed attempt recorded: comparison-based JOINT fails for sparse λ.
+  - JOINT-λ proved via row-exposure domination (TILT plus Bernstein), which resolves FULL's soft spot 1.

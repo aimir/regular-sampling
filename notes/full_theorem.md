@@ -119,14 +119,16 @@ Total: poly(n).
 | SWAP (ii), TILT | §94 | proved given Theorem 1.4 |
 | DOM, KFOLD, KFOLD-λ | §90, §97 | proved given Theorem 1.4 |
 | QUEUE | §98 | proved (deterministic) |
-| JOINT / JOINT-λ | D6, §98 | dense written; λ-version outlined (Bernstein) |
+| JOINT / JOINT-λ | §100 | proved given Theorem 1.4 (row-exposure domination) |
 | consistency (U ≈ N) | Theorem 1.2 | literature |
-| fallback/hand-off success bounds | McKay–Wormald 1990; AGW Lemmas 8 and 16 | literature, partly unread |
+| fallback sampler FB (FB-B, FB-F, CPROB) | §99 | proved; FB-INIT classical (outline) |
+| hand-off success bound (D ≈ m^{1/8}) | FB at Δ⁴ = o(M), or McKay–Wormald 1990 | FB covers it; FB-INIT outline |
 | PC-b (d ≤ n^{1/4}) | pc_b_theorem.md | proved |
 
 ## F7. Known soft spots (for the verification pass)
 
-1. **JOINT-λ** is outlined, not written line by line (Bernstein bound and the comparison factor with |Σκ| = O(1/λ)).
+1. **JOINT-λ:** *resolved (iteration 101):* proved in exact_sampling.md §100 by row-exposure domination (TILT plus
+   Bernstein). The comparison route outlined earlier fails for sparse λ and is recorded as a failed attempt there.
    Also: with p = 3 and σ = 1/8, F_p needs cumulants up to order r₀ = 62, at cost O(m^{124}). Taking p = 1, which
    makes K_n polynomial instead of bounded, gives r₀ = 30. Polynomial but absurd; fine for the theorem.
 2. **The fallback sampler's success bound.** *Refinement (iteration 99):* split the sparse-side fallback by level.
