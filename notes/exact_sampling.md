@@ -4250,6 +4250,60 @@ and it degrades beyond typical spread. **Next:** pursue a product-form formula w
 consistency, i.e. a higher-order MW-type expansion, from the explicit p_j terms of Isaev–McKay Theorem 1.5
 generalised to near-regular sequences.
 
+## 79. Route 4′, P3: near-regular nodes are DP-friendly; the precise remaining obstruction is the "intermediate zone" (iteration 76)
+
+**Near-regular nodes (spread ≤ m^{1−ε}).** On these nodes the formula can be made DP-samplable.
+- *Mechanism.* With an explicit approximate β (Isaev–McKay Theorem 1.3: β_j = ½log(λ/(1 − λ)) + γ_j,
+  γ_j ≈ (d_j − d̄)/(Λ(m − 2))), every quantity in Theorem 1.2 (M, |A|, the cumulants) becomes, after Taylor
+  expansion in u_j := (d_j − d̄)/m, a function of
+  - single-vertex terms Σ_j g(d_j) (product form), and
+  - finitely many *power sums* P_a(y) = Σ_j (y_j − ȳ)^a, a ≤ A.
+- *Truncation error.* The expansion is analytic in u with radius r₀ > 0. At spread ≤ m^{1−ε}, truncating at
+  order A costs (m^{−ε}/r₀)^A ≤ m^{−p} once A ≥ (p + 1)/ε, a *fixed* number.
+- *DP-friendliness (proved, elementary).* For a child y = d − 1_S,
+  P_a(y) − P_a(d)|_{j≥2} = Σ_{j∈S}[(d_j − 1 − ȳ′)^a − (d_j − ȳ′)^a] + (mean-shift terms that depend only on |S|).
+  These are *linear statistics of S with integer coefficients* of size ≤ m^a, after clearing denominators.
+  - A DP over (|S|, the A linear statistics) has ≤ m^{O(A²)} states, which is polynomial for fixed A.
+  - It samples S ∝ (product weights)·Ψ(statistics) exactly, as in §73.
+- *Status.* The derivation of the explicit power-sum form from Theorem 1.2/1.3, with uniform constants, is
+  *not written*. It is a standard but long Taylor computation; the McKay–Wormald formula is its A = 2
+  truncation. **P3 is resolved for near-regular nodes modulo this derivation.**
+
+**The intermediate zone: the precise obstruction.**
+- Nodes with spread between m^{1−ε} and Θ(m) that are still tame are reached with probability
+  exp(−Θ(m^{1−2ε})) at the low end, down to exp(−Θ(m)) at the top.
+- By the potential argument (§75–76), the bound used there may exceed the truth by at most the inverse of
+  that probability. Every product-form-samplable bound found so far has excess e^{Θ(m)}:
+  - M*·Π_j PB-factors (constant factor per vertex, and the sequential variances shrink, giving e^{m/2});
+  - β-model rejection with a worst-case envelope, e^{O(1)} per step.
+- *The race:* exp(−Θ(m^{1−2ε})) does not beat e^{Θ(m)}. At spread Θ(m) the constants would have to be
+  compared, and no bound with *per-step* excess 1 + O(m^{−1−ε}) that is product-samplable is known for general
+  tame β.
+- *Attempts in this zone, with the reason each fails:*
+  - (i) Power-sum expansion with A growing: A ≈ p·log m/log(1/c) terms, so m^{O(log m)} DP states,
+    quasi-polynomial. **Fails** (by a log).
+  - (ii) Low-rank expansion of the β-model kernel κ(β_j + β_k), κ(t) = e^t/(1 + e^t)². κ is analytic only in
+    a strip, so its eigenvalues decay geometrically, giving Θ(log m) modes for m^{−2} accuracy and a
+    quasi-polynomial DP. **Fails** (by a log).
+  - (iii) Hubbard–Stratonovich linearisation of the quadratic Gaussian factor exp(½δᵀKδ/m²). It is a
+    positive mixture of product forms only for positive-semidefinite K. The relevant kernel κ(x + y) is a
+    Hankel kernel of an alternating series κ(t) = Σ_n(−1)^{n+1}n·e^{−n|t|}, which is not completely
+    monotone, so K is indefinite. **Fails as stated.** It might be repaired by splitting K = K₊ − K₋ and
+    bounding the K₋ part by its average, but that costs ≈ μ₋Λ/m per step, which is not summable unless
+    μ₋ = O(m^{−1−ε}).
+- *What would close it:*
+  - (α) a product-samplable bound with per-step excess 1 + O(m^{−1−ε}) on all tame nodes; or
+  - (β) a proof that the sampler reaches spread ≥ m^{1−ε} with probability ≤ exp(−c·m), while the
+    intermediate-zone bound has excess ≤ exp(c′·m) with c′ < c, i.e. explicit constants; or
+  - (γ) a different exposure order that keeps nodes near-regular *deterministically*. This is impossible
+    for adversarial children (§74), but perhaps achievable for all children with non-negligible U-weight.
+
+**Ledger (route 4′).**
+- Proved: SAR, ENT-SA, ENT-SA′, PB, SAR-POT, BASE, SUP; the DP-friendliness of power-sum formulas.
+- Unwritten but standard: the power-sum expansion from Isaev–McKay with uniform constants.
+- Open: the intermediate zone (α/β/γ); the rigorous potential; the per-step bound at nodes with low-degree
+  vertices; constants.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4662,3 +4716,6 @@ generalised to near-regular sequences.
 * Iteration 75:
   - Lemma SUP proved (sup reduced to the own-mean probability, with an e^{O(1)} caveat).
   - New obstruction P3 (exact sampling of the next neighbourhood for non-product formulas): attempts (a)–(c) dead, (d)–(e) open.
+* Iteration 76:
+  - P3 is resolved for near-regular nodes (power-sum formulas are DP-samplable with a fixed number of statistics), modulo the expansion derivation.
+  - The obstruction is isolated as the intermediate zone (tame, spread ≥ m^{1−ε}). Attempts (i)–(iii) fail, each with a recorded reason.
