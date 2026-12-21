@@ -5825,6 +5825,27 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
 - So Theorem FULL's argument now uses only Parts I–V plus [IM], [H], [LS], [Ho] and [Da]. PC-b remains a separately proved
   result (d ≤ C√n(log n)^{1/4}) and is the best result claimed so far.
 
+## 107. Source checks for Huber's factory and Lu–Székely as used (iteration 113)
+
+- **[H]** arXiv:1308.1562v2 (CPC 25 (2016) 577–591), read by a fetch agent.
+  - Theorem 1: "The algorithm of Section 2 is a Bernoulli factory with running time sup_{p∈[0,(1−ε)/C]} E[T] ≤ 9.5 ε^{−1} C."
+  - The inputs are C, ε and the p-coin; p is not needed. The output is exactly Bern(Cp) (Definition 1; optional stopping on
+    a bounded martingale), and T < ∞ almost surely. A sharper version is Theorem 3.
+  - Our use in SAR-BF: C = B̃ ≥ B* = 2e^{K₃} > 1, ε = m^{−2}/2, p = ρ/B̃ ≤ (1 − ε)/C. **Consistent.**
+- **[LS]** The statements recorded verbatim in §101 were re-checked against their use in full_proof.md III.2.
+  - Only y(ε) ≤ 2 and y(ε) → 1 are available, so "(1 + O(ε_m))" in front of λ₁ + E₃ was reworded as y(ε_m).
+  - No rate is needed:
+    - FB needs only e^{−O(D)};
+    - for FB′, E₂L + E₃ → 0;
+    - the conditional bounds use 1 − 2Σ_{i~B}Pr(A_i).
+  - Theorem 3's negative dependency also covers events compatible with the conditioning event B (e.g. a double loop
+    containing a given loop), in the right direction.
+- **Remaining external trust points** of Theorem FULL:
+  - the *proofs* in [IM] (statements checked, §105);
+  - [LS] Theorems 1 and 3 (statements checked);
+  - [H] Theorem 1 (statement checked);
+  - Hoeffding's binomial domination and Darroch's mode theorem (classical).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6337,3 +6358,4 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
 * Iteration 112: second check pass of full_proof.md IV–V (§105): constant-level fixes only (c₀ with η₁/2, a D lower bound in V.1(7), QUEUE window below the root). Isaev–McKay §1.1 re-read verbatim; Assumptions 1.1, Theorems 1.2 and 1.4 and the constants passage quoted in full_proof.md II.1; F_p matches; Theorem 1.4 with approximate β (‖δ‖₁ ≤ 2) now gives SWAP(ii) step 2 directly, removing a hidden QINV-for-non-complete-host dependency.
 * Iteration 112 (continued): counting proofs FB-F, FB-B, FB-L written out in full_proof.md III.1. FB-L's backward bound had an undercounting term (4jM + 4jΔM for doubles at v; correct 8jΔM), confirmed numerically (old per-term bound exceeded in 8/16 pairings), fixed. CPROB stated with per-edge b̲_t(t′). [IM] cumulant sum shown real.
 * Iteration 113: Theorem FULL's range d ≤ n^{1/4} is now covered by FB′ at the root (FB′-SUCC(b) with d³/n → 0), so the argument no longer depends on PC-b (§106).
+* Iteration 113 (continued): FB′ checked exactly in the harness (fbprime_toy, 76 tests). Huber's Theorem 1 and Lu–Székely's Theorems 1/3 checked against their use (§107); FB-INIT reworded to use only y(ε) ≤ 2, y → 1.

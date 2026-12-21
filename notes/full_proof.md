@@ -91,6 +91,11 @@ to arbitrary precision.
   V < w(S)/B̃ by refining both reals lazily; the expected number of refinements is O(1).
 - Feed base coins to Huber's linear Bernoulli factory [H] for f(p) = B̃p on p ≤ (1 − δ)/B̃. It returns heads with
   probability exactly ρ, using O(B̃/δ) base coins in expectation.
+  - [H, Theorem 1], checked against arXiv:1308.1562v2 (§107): "The algorithm of Section 2 is a Bernoulli factory with
+    running time sup_{p∈[0,(1−ε)/C]} E[T] ≤ 9.5 ε^{−1} C."
+  - The factory needs C > 1 and ε > 0, but not p. Its output is exactly Bern(Cp), by optional stopping on a bounded
+    martingale, and it terminates almost surely.
+  - Here C = B̃ ≥ B* = 2e^{K₃} > 1, ε = δ, and p = ρ/B̃.
 - On tails, reject. On heads, draw the child by rejection: propose S ~ q and accept with probability w(S)/B̃. The
   child is then ∝ U(child_S), using O(B̃/ρ) proposals in expectation. This stage runs only after heads, which has
   probability ρ, so its unconditional expected cost is O(B̃).
@@ -441,10 +446,19 @@ Let A′ be: no vertex with ≥ 2 loop pairs, and no non-loop multiplicity ≥ 3
 all". Under the uniform pairing, with λ₁ := Σ_vC(y_v, 2)/(M − 1), E₂L := Σ_vC(y_v, 4)·3/((M − 1)(M − 3)) and
 E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3!/((M − 1)(M − 3)(M − 5)), and provided every bad canonical event's conflict sum is
 ≤ ε_m = O(1/m):
-- **(FB)** P(no loops, no multiplicity ≥ 3) ≥ exp(−(1 + O(ε_m))(λ₁ + E₃) − O((λ₁ + E₃)/M));
-- **(FB′)** P(A′) ≥ exp(−(1 + O(ε_m))(E₂L + E₃) − o(1));
+- **(FB)** P(no loops, no multiplicity ≥ 3) ≥ exp(−y(ε_m)(λ₁ + E₃) − y(ε_m)²(λ₁ + E₃)/(M − 1));
+- **(FB′)** P(A′) ≥ exp(−y(ε_m)(E₂L + E₃) − o(1));
 - in both cases, conditionally on the respective event, E[j | ·] ≤ (1 + O(ε_m))μ₂ and (for FB′) E[ℓ | ·] ≤ (1 + O(ε_m))λ₁,
   with μ₂ := Σ_{u<v}C(y_u, 2)C(y_v, 2)·2/((M − 1)(M − 3)).
+Here y(ε) is [LS]'s function: 1 ≤ y(ε) ≤ 2 and y(ε) → 1 as ε → 0. No rate is used: FB needs only y ≤ 2 (the bound
+e^{−O(D)}), FB′ has E₂L + E₃ → 0, and the conditional bounds use Π_{i~B}(1 − Pr(A_i)y) ≥ 1 − 2Σ_{i~B}Pr(A_i) = 1 − O(ε_m).
+*[LS] as used* (§101, read verbatim from arXiv:0905.3983v4):
+- Theorem 1 needs 0 < ε < ¼, Pr(A_i) < ε and Σ_{j~i}(Pr(A_j) + 2Pr(A_j)²) < ε for all i. It gives
+  - (i) Pr(∧_SĀ | ∧_TĀ) ≥ Π_S(1 − Pr(A_i)y(ε)), and
+  - (ii) Pr(∧Ā) ≥ exp(−ΣPr(A_i)y − ΣPr(A_i)²y²).
+- Theorem 3 says that the conflict graph of any collection of canonical matching events is a negative dependency
+  graph. This includes events compatible with B, such as a double loop containing a given loop. For those,
+  Pr(D | B) > Pr(D), which is the direction negative dependency allows.
 
 *Proof.*
 1. All bad events are canonical (they ask that the matching contain a given partial matching), so by [LS, Thm 3] their
