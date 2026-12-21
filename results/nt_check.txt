@@ -1,0 +1,1 @@
+N_T formula == brute force on rand(12,4), rand(14,6), L_3(5), Paley(13)

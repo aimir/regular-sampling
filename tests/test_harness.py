@@ -799,3 +799,11 @@ def test_lemma_F_triple_forward_count():
     mate, _ = mod.random_pairing_triples(8, 4, rng)
     fe, M = mod.f_triple_enum(mate, 8, 4)
     assert fe == mod.f_triple_formula(M, 8, 4)
+
+
+def test_lemma_NT_triple_source_anchor_count():
+    """Lemma NT (notes/exact_sampling.md §45): triple-source anchor count formula."""
+    mod = _load_experiment("nt_check")
+    c4m = _load_experiment("c4_imbalance_check")
+    A = c4m.random_regular(12, 4, 2)
+    assert mod.nt_formula(A) == mod.nt_brute(A)

@@ -2492,6 +2492,37 @@ These sit at about 0.64·d³/6 and are far below the bound (683 and 2304), with 
   inclusion–exclusion like Lemma B-free, restricted to adjacent centres, with the overlap term
   Σ_{edges} c(u, v) = 6Tri; it is not yet written out.
 
+## 45. Lemma NT: the triple-source anchor count against triangles (iteration 45)
+
+**Lemma NT (simple d-regular targets).** The number of completed triple-source anchors is
+N_T = Σ_{ordered edges uv} [((d−1)(d−2))² − 4c_{uv}(d−2)² + 2c_{uv}(c_{uv} − 1)].
+Each anchor consists of an ordered edge (u, v), ordered 2-paths u₂–u–u₃ (u₂, u₃ ∈ N(u)∖{v}) and v₂–v–v₃
+(v₂, v₃ ∈ N(v)∖{u}), with six distinct vertices.
+
+*Proof.* Per ordered edge, the unrestricted count is ((d−1)(d−2))². Remove the overlaps
+E₁: u₂ = v₂, E₂: u₂ = v₃, E₃: u₃ = v₂ and E₄: u₃ = v₃. Each needs a common neighbour of u and v, and there
+are c = c_{uv} of them.
+- |E_i| = c(d−2)².
+- The only nonempty pairwise intersections are E₁ ∩ E₄ and E₂ ∩ E₃, each of size c(c − 1). The others force
+  u₂ = u₃ or v₂ = v₃.
+- There are no triple intersections.
+
+So the union has size 4c(d−2)² − 2c(c − 1). ∎
+
+*Check.* experiments/nt_check.py, results/nt_check.txt: formula = brute force on rand(12, 4), rand(14, 6),
+L₃(5) and Paley(13) (test_lemma_NT_triple_source_anchor_count).
+
+**Corollary.** Write A₀ := nd((d−1)(d−2))². Use Σ_{ordered edges} c = 6Tri and Σ c² ≤ d·Σ c = 6d·Tri. Then
+N_T(y) = A₀ − (24(d−2)² + 12)Tri + 2Σc², and so for d ≥ 3:
+- max_y N_T ≤ A₀, since −24(d−2)²Tri + 12d·Tri ≤ 0;
+- A₀ − N_T(y) ≤ (24(d−2)² + 12)·Tri(y).
+
+Hence, by Lemmas UW and TRI, the per-step extra loss from under-weighting triple-source anchors is at most
+(24d² + 12)·E[Tri]/min B ≤ (24d²)(d³/6)(1 + o(1))/(n²d⁴(1 − o(1))) = (4 + o(1))·d/n².
+Over μ ≈ d²/4 steps this totals ≤ (1 + o(1))·d³/n². That is O(1) for d ≤ n^{2/3}, now with an explicit
+constant (simple-graph targets). For multigraph targets the same inclusion–exclusion holds with
+multiplicity weights. The corrections are local to doubles and of relative size O(K/d); not written.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2752,3 +2783,7 @@ These sit at about 0.64·d³/6 and are far below the bound (683 and 2304), with 
   - Lemma TRI proved by a single-edge switching: E_unif[Tri] ≤ (d³/6)(1 + o(1)) + (j + t)d on any stratum.
   - Sanity-checked on configuration-model samples.
   - With Lemma UW, the triple-anchor under-weighting loss is O(d³/n²) in total.
+* Iteration 45:
+  - Lemma NT proved and checked: the explicit N_T formula, with A₀ − N_T ≤ (24(d−2)² + 12)Tri.
+  - Combined with Lemmas UW and TRI: the triple-anchor under-weighting costs ≤ (1 + o(1))d³/n² in total,
+    with explicit constant.
