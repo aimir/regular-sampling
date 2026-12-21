@@ -848,3 +848,13 @@ def test_lemma_NLJ_loop_jump_anchor_count():
     rng = random.Random(10)
     mate, M, l = fl.random_pairing_loops(9, 4, rng)
     assert mod.nlj_formula(M, l, 4) == mod.nlj_brute(M)
+
+
+def test_nt_multigraph_overlap_bound():
+    mod = _load_experiment("nt_multi_check")
+    rng = np.random.default_rng(1)
+    for n, d in [(8, 3), (10, 4)]:
+        M = mod.loopless_multigraph(n, d, rng)
+        U, N = mod.U_and_N(M)
+        M2 = M @ M
+        assert 0 <= U - N <= 4 * M.max() ** 2 * d * d * int(M2[M > 0].sum())

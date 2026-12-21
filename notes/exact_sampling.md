@@ -3561,6 +3561,8 @@ meet(P₁) = W_u + W_c + W_w − W_{uc} − W_{cw} − W_{uw} + W_{ucw}.
 - *Effect on R1's cost.* The first-order term becomes s_j·d·O(1/n) = O(ln n·d/n²) per level, i.e.
   O(d³ ln n/n²) in total. The horizon is still n^{2/3}.
 
+*Numerical sanity check of (2):* experiments/nt_multi_check.py, with g ≡ 1 and point-weighted counts. On 60 random loopless configuration multigraphs (n ≤ 12), 0 ≤ U − N ≤ 4m²d²Σ_adj(M²)_uv holds, with max ratio 0.344 (results/nt_multi_check.txt). There is a test in the harness.
+
 **Status after §68.**
 - Every item of the PC-c chain (pc_c_theorem.md, pc_c_full.md and R1, §60–§68) is now written line by
   line, with explicit constants. The efficiency horizon is n^{2/3}; the initial-set multiplicity cap gives
@@ -3945,3 +3947,4 @@ meet(P₁) = W_u + W_c + W_w − W_{uc} − W_{cw} − W_{uw} + W_{ucw}.
   - NC*'s Prof variation (exact k³ and k⁴ coefficients), the NT′ multigraph overlaps, and R1-c's meet residual
     written line by line. R1-c's residual is O(1/n), not O(1/(nd)), and the horizon is unchanged.
   - PC-c is now a complete written proof, not independently verified, and not claimed.
+* Iteration 65: the NT′ overlap bound was sanity-checked numerically on random multigraphs (max ratio 0.34). 59 tests.

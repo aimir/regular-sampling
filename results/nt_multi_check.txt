@@ -1,0 +1,1 @@
+NT' overlap bound holds on 60 random multigraphs; max (U-N)/bound = 0.344
