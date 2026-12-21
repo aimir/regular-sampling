@@ -5846,6 +5846,53 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
   - [H] Theorem 1 (statement checked);
   - Hoeffding's binomial domination and Darroch's mode theorem (classical).
 
+## 108. Constructiveness of Theorem FULL: a precise obstruction (iteration 114)
+
+**Question.** Can SAR-FULL be made *constructive*, i.e. exactly uniform with explicitly known constants? (§74 already
+noted that c_p is not explicit; this section settles which constants matter and why the dependence cannot be removed
+inside this design.)
+
+**Exactness-critical inequalities** (full_proof.md V.5′).
+- (E1) Superadditivity at formula nodes. Needs IM1's error bound c_pm^{−p} for m ≥ m₁.
+- (E2) The SAR-BF envelope w(S) ≤ B̃ for all S. Needs TILT, i.e. Theorem 1.4's O(1/(Λm)) constant.
+- (E3) Hand-off excess U ≤ ΓN. Needs FB′-SUCC(b).
+- (E4) The LEAF-COIN envelope. Needs FB-SUCC(a).
+All other constants affect only running time.
+
+**Monotonicity (proved).**
+- Raising c_p, m₁, K₃, Γ or C_FB only weakens (E1)–(E4).
+- So exactness holds for all parameters above an unknown threshold Θ₀, with running time f(Θ)·n^{O(1)}.
+
+**Obstruction (recorded).** (E1) and (E2) are inequalities about exact counts N. They are certified only through
+[IM] Theorems 1.2 and 1.4, whose n₀ and O(·) constants are not explicit. Neither can be checked at run time:
+- ρ_v is a sum over exponentially many children;
+- a violation of (E2) at an unproposed child biases the base coin with no observable trace;
+- Huber's factory outside its domain does not output Bern(ρ).
+
+**Certified alternatives tried, and why they fail.**
+- *U := M* = inf_β M_β (ENT-SA, §74).* It is provably superadditive with explicit constants, but has per-level excess
+  Θ(√(Λm)), so acceptance is e^{−Θ(n log n)}.
+- *Hybrids.*
+  - Σ_c min(a_c, b_c) ≤ min(A, B) needs *both* a and b superadditive, so min(formula, M*) inherits the uncertified
+    formula.
+  - U(v) := max(formula, ΣU(c)/(1 − ε)) is automatically superadditive. But U(child) then needs the child's own
+    subtree sum, so every coin recurses to the leaves: exponential.
+- *Growing parameters Θ(n) → ∞.* One algorithm becomes exact for n ≥ n*, but n* is unknown.
+
+**What would remove it.** An explicit-constant asymptotic enumeration with relative error O(m^{−1−c}), uniformly over
+tame degree sequences on K_m with Λ ≥ Bm^{σ−1}, plus the matching explicit edge-probability bound. That is an
+explicit-constant version of [IM] Theorems 1.2 and 1.4, a substantial project outside this session's scope.
+
+**Consequences for the goal's accounting.**
+- **Theorem FULL (every d)** is a complete written proof, given the statements of [IM], [LS] and [H]. It has had three
+  self-check passes and no independent verification, and it is of *existence* form: the threshold Θ₀ is unknown.
+- **Constructive exact samplers** (all constants explicit, exactness checkable):
+  - *PC-b, d ≤ C√n(log n)^{1/4}: proved.* Its validity conditions are explicit inequalities that hold for n ≥ C₀d.
+  - *FB′ for d ≤ n^{1/4}:* exactness is unconditional (CPROB computes c exactly; repeat until success). Only its
+    running-time bound uses asymptotics.
+- The next candidate for a constructive result well past √n is *PC-c′ (d ≤ n^{2/3−δ})*. It is switching-based with
+  explicit constants, written but not verified (pc_c_full.md, §69).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6360,3 +6407,4 @@ counting term (FB-L) and one notational gap (CPROB). The remaining trust points 
 * Iteration 113: Theorem FULL's range d ≤ n^{1/4} is now covered by FB′ at the root (FB′-SUCC(b) with d³/n → 0), so the argument no longer depends on PC-b (§106).
 * Iteration 113 (continued): FB′ checked exactly in the harness (fbprime_toy, 76 tests). Huber's Theorem 1 and Lu–Székely's Theorems 1/3 checked against their use (§107); FB-INIT reworded to use only y(ε) ≤ 2, y → 1.
 * Iteration 113 (continued): third pass over full_proof.md Parts I–II (QINV, MV, SWAP, TILT, TAME-λ, SAR, HANDOFF, LEAF-COIN, SAR-BF, CPROB, BASE): no new errors. Constants of V.1 checked to be chosen in a non-circular order. README status updated.
+* Iteration 114: third pass over full_proof.md III–V (no new errors). Constructiveness analysed (§108, full_proof.md V.5′): exactness depends on (E1)–(E4); (E1)/(E2) need explicit [IM] constants, which do not exist; exactness is monotone in the constants, so FULL is an existence theorem with an unknown threshold Θ₀. Obstruction and failed certified alternatives (M*, min/max hybrids, growing Θ) recorded. Next candidate for a constructive result past √n: verify PC-c′.

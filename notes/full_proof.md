@@ -799,6 +799,36 @@ Total: poly(n) per attempt, and O(1) attempts in expectation (V.4). ∎
 (Earlier drafts claimed "contribution o(1/n)" per stage. That is not needed and not true at the lowest levels, where
 e^{−c₀D²} can exceed 1/n. What is needed, and proved above, is a poly(n) bound per stage.)
 
+### V.5′ Constructiveness: which constants exactness depends on (§108)
+
+*Exactness-critical inequalities.* Lemma SAR, I.5 and I.7 need, at every formula node v:
+- (E1) Σ_cU(c) ≤ U(v)/(1 + m^{−2}), from IM1 with error c_pm^{−p} for m ≥ m₁;
+- (E2) w(S) ≤ B̃ for **every** child S, from TILT, i.e. from [IM] Thm 1.4's O(1/(Λm)) constant through K₃;
+- (E3) U(hand-off child) ≤ ΓN, from FB′-SUCC(b);
+- (E4) B̃ ≥ w(S)/P_succ at FB-fallback children, from FB-SUCC(a).
+Every other constant (ε, K, η_T, δ_T, η₁, h's, c₀, c₁, c₂, C_*, L) affects only the running time.
+
+*Monotonicity.* Let Θ := (c_p, m₁, K₃, Γ, C_FB) be set to common values. Raising any of them only weakens (E1)–(E4):
+- larger c_p raises K_m/K_{m−1};
+- larger m₁ turns more nodes into BASE nodes, whose U = N;
+- larger K₃, Γ and C_FB enlarge B* and B̃, or the allowed excess at hand-off children.
+So there is a threshold Θ₀ such that SAR-FULL(Θ) is exactly uniform for **every** Θ ≥ Θ₀, in expected time
+poly_Θ(n) = f(Θ)·n^{O(1)}.
+
+*Why exactness cannot be certified at run time.*
+- ρ_v = ΣU(c)/U(v) is a sum over exponentially many children.
+- A violation of (E2) at an unproposed S silently biases the base coin.
+- When (E1) fails, Huber's factory is run outside its domain [0, (1 − ε)/C], and its output law is then not Bern(ρ).
+
+*Status.* (E3) and (E4) can be made explicit: all their ingredients are explicit, namely FB-F, FB-B and FB-L, CPROB,
+Markov, and [LS] Theorem 1 with its explicit y(ε). (E1) and (E2) cannot be made explicit without an explicit-constant
+version of [IM] Theorems 1.2 and 1.4: n₀(p, B, C, σ, τ_Q, ε) and the O(·) constants. So Theorem FULL is an **existence**
+theorem: some explicitly described algorithm family, with an unknown threshold Θ₀, is exact.
+- Letting Θ = Θ(n) → ∞ slowly gives one algorithm that is exact for all n ≥ n*, with n* unknown. That does not
+  remove the problem for small n.
+- A constructive sampler for all d would need an explicit relative error O(m^{−1−c}) for N(y), uniformly over tame y on
+  K_m at every density Λ ≥ Bm^{σ−1}, together with the matching explicit edge-probability bound.
+
 ### V.6 What this proof depends on
 
 - [IM] Theorems 1.2 and 1.4, including the uniformity of their constants;
