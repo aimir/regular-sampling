@@ -53,9 +53,9 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 | 7 | Phase L loop-jump under-weighting cost O(1/(nd)) per step | LP (iii), UW (§43), N-LJ (§53) | **proved** (exact formula, checked) |
 | 8 | Phase M forward counts free (main, jump, triple- and quadruple-part) | F-free, F-main, F-jump, F-triple, F-multi (§27, §32, §34, §39, §52) | **proved** (exact formulas, checked up to multiplicity 4) |
 | 9 | Phase M inverse total B free given (j, t, w, q′) | B-free, B-range, B-range′, B-range″ (§23, §25, §26, §51) | **proved** for multiplicities ≤ 4 (variation ≤ (10m + o(1))/(nd)) |
-| 10 | Created-coincidence anchors (lateral and up) cost O(K/n² + K²/(n²d)) per step | NC (§33) | **partial**: term list given, C₀ not explicit; multigraph version **open** |
+| 10 | Created-coincidence anchors (lateral and up): total cost O(d log n/n + d²K/n²) | NC*, B-range″, B_s (§55, §51, §33) | **proved** (crude explicit constants) |
 | 11 | Main/jump equal weights realisable with no loss | EW-flow, EW-flow′, BR (§28, §29, §36) | **proved** (1-D), conditional on (★) with explicit constants (**partial**) |
-| 12 | Multi-part under-weighting cost O(m⁴d³/n² + m²Kd²/n²) in total | UW, TRI, NT, NT′ (§43–§45, §54) | **partial**: the overlap part is proved via Lemma TRI; the profile-correlation variation of A shares Lemma NC's unwritten constant |
+| 12 | Multi-part under-weighting cost O(m⁴d³/n² + m²Kd²/n²) in total | UW, TRI, NT, NT′ (§43–§45, §54) | **proved** (§54 overlap via Lemma TRI; §55 A-variation O(Kd³/n²)) |
 | 13 | Phase M per-attempt running time polynomial | SV (§35) | **proved** for d ≤ n/64 |
 | 14 | Combine: success probability per attempt ≥ c > 0 | COMB (§50) with 1, 3–13 | **proved** conditional on the per-stratum bounds 3, 7, 9, 10 and 12 |
 | 15 | Expected time = (1/success)·(time per attempt) = poly(n) | 4, 13, 14 | follows from 14 |

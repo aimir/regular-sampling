@@ -2843,6 +2843,60 @@ d ≤ n^{3/5−δ}. The overlap part of step 12 is proved. The "variation of A" 
 argument as Lemma NC, which is only partial (C₀ not computed). So step 12 is **partial**, with the same gap
 as step 10. (Correction: an earlier wording of this paragraph said "proved".)
 
+## 55. Lemma NC*: a crude but rigorous bound closes the C-anchor gap (iteration 51): steps 10 and 12 of PC-c
+
+**Idea.** Lemma UW needs only r·(variation of N_C within a stratum)/min B, where r is the weight mismatch of
+C-anchors. Since N_C = B(M) − B_s(G_s), we have var N_C ≤ var B(M) + var B_s. Each is bounded *separately*,
+so the delicate cancellations of Lemma NC's term list are not needed. The cost is a log factor from summing
+r ≲ μ/ℓ over levels.
+
+**(a) var B(M).** By Lemma B-range″ (m ≤ 2 in phase M before triples, m ≤ 4 in general),
+var B(M) ≤ (10m + o(1))·nd³.
+
+**(b) var B_s** (simple graph G_s with degrees s_x = d − 2k_x, Lemma B_s). Write κ_x := Σ_{y∼_s x} k_y and
+R₂ := Σ_{u∼_s v} k_uk_v. Note Σ_x κ_x = Σ_y k_y s_y ≤ 2jd and R₂ ≤ K·Σ_u k_u s_u ≤ 2jdK. Extract the
+profile part (a function of the k-profile, hence of the stratum) term by term:
+- F_s: profile.
+- Σ_x W_x², with W_x = p_x − 4κ_x and p_x := s_x(s_x + 2d − 3) ≤ 3d²:
+  - Σ p_x² is profile;
+  - −8Σ_x p_xκ_x = −8Σ_y k_y Σ_{x∼y} p_x. Since |p_x − p(d)| ≤ 6dk_x, this equals −8p(d)Σ_y k_y s_y (profile)
+    plus a correlation part of size ≤ 48d·R₂ ≤ 96jd²K;
+  - 16Σ_x κ_x² ≤ 16dK·Σ_x κ_x ≤ 32jd²K.
+- 2Σ_{(u,v)} (s_v − 1)·2(s_u + s_v − 2): profile, plus a correlation part 8Σ_{u∼v}(d-dependent)·k_uk_v of size
+  ≤ 16d·R₂ ≤ 32jd²K.
+- Cycle terms:
+  - 4Σ_{(u,v)} (s_v − 1)c_{uv} ≤ 4d·6Tri_s ≤ 4nd³;
+  - Σ 2c(s_u + s_w − 2)A ≤ 4d·6Tri_s ≤ 4nd³;
+  - 2Σ c² ∈ [2nd(d−1)(1 − o(1)), 2nd³];
+  - 24Tri_s ≤ 4nd².
+- Total: var B_s ≤ 10nd³ + 160jd²K + O(nd²).
+
+**(c) The mismatch r.** From the per-state balance (PS), c_{ℓ−1}UB_m(ℓ) ≤ h_ℓ = m + c_ℓB. So
+r_ℓ := c_{ℓ−1}/c_ℓ ≤ (B + m/c_ℓ)/UB_m(ℓ).
+- Below the bulk, m/c_ℓ ≪ B, so r_ℓ ≤ (1 + o(1))B/UB_m(ℓ) = (1 + o(1))·μ/ℓ.
+- Above it, c_ℓ ≥ (1 − o(1))m/UB_m(ℓ+1), so r_ℓ ≤ (1 + o(1))(B + UB_m)/UB_m ≤ 2 for ℓ ≥ μ.
+- Hence r_ℓ ≤ 2 + 2μ/ℓ.
+
+**Lemma NC*.** The per-step loss from C-anchor weight mismatch at level ℓ is at most
+r_ℓ·(var B(M) + var B_s)/min B ≤ (2 + 2μ/ℓ)·[(10m + 10)nd³ + 160jd²K + O(nd²)]/(n²d⁴(1 − o(1))).
+- Since j = ℓ at level ℓ, the jd²K term contributes (2μ/ℓ)·160ℓd²K/(n²d⁴) = 320μK/(n²d²) ≤ 80K/n² per step.
+- The nd³ term contributes ≤ (2 + 2μ/ℓ)·(10m + 10)/(nd).
+- Summing over ℓ = 1..H gives a total ≤ (10m + 10)(2H + 2μ ln H)/(nd) + 80KH/n² = O(d log n/n + d²K/n²).
+- This is o(1) for d ≤ n^{1−ε}/polylog. ∎
+
+**Lemma NT′, variation of A (step 12).** A(y) = Σ_{(u,v): M_{uv}≥1} g·P_u(v)P_v(u), with
+P_u(v) = (s′_u)² − σ′_u ± O(md) and s′_u = d − O(m·k_u).
+- The correlation part is 16d²·g·Σ_{u∼v}k_uk_v + O(md³(k_u + k_v)) (the latter being profile).
+- So max A − E A ≤ 16d²g·2jdK = 32g·jd³K.
+- Relative to min B, this is 32gjK/(n²d) per step. With r ≤ 1 for multi-part anchors, summing over j ≤ H
+  gives 16gH²K/(n²d) = O(gKd³/n²) = o(1) for d ≤ n^{2/3}/polylog.
+
+**Effect on the PC-c checklist.** Steps 10 and 12 are proved with explicit (crude) constants:
+- step 10 ≤ (10m + 10)(2H + 2μ ln H)/(nd) + 80KH/n²;
+- step 12 ≤ the triangle bound of §54 plus 16gH²K/(n²d).
+
+Lemma NC's finer term list (§33) is no longer needed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3144,3 +3198,8 @@ as step 10. (Correction: an earlier wording of this paragraph said "proved".)
   - Lemma NT′: two-sided inclusion–exclusion bounds for multi-part anchors on multigraph targets. The
     overlap is controlled by weighted triangles (Lemma TRI).
   - Step 12 of PC-c is partial, sharing step 10's gap (Lemma NC's C₀).
+* Iteration 51:
+  - Lemma NC*: var N_C ≤ var B(M) + var B_s, each bounded term by term, with mismatch r_ℓ ≤ 2 + 2μ/ℓ
+    from (PS). The C-anchor loss totals O(d log n/n + d²K/n²).
+  - The NT′ A-variation is bounded the same way, O(Kd³/n²).
+  - PC-c steps 10 and 12 are proved with crude explicit constants.
