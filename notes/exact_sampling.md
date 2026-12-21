@@ -5747,6 +5747,50 @@ fixed in full_proof.md (Parts I.7, II.4, III, IV and V were rewritten). The reas
 **Status.** Theorem FULL's argument is again complete in draft, now without implicit nodes. It has had one self-check
 pass, which found real errors. A second pass is next. **Not claimed.**
 
+## 105. Second check pass of full_proof.md Parts IV–V, and a re-read of Isaev–McKay §1.1 (iteration 112)
+
+**Second pass over the rewritten Parts IV–V.** Every step was re-derived. No new gap was found; the fixes are at the
+level of constants:
+- QUEUE's rate constant c₀ must use min(ε/(4c_K), η₁/2), because k′ ≥ min(εD/(4c_K), η₁D − 1).
+- V.1(7) needed D ≥ 2560(ln 8 + 3)/(δ_Zη_Z²). In the BASE regime, (Z)'s term with k₀ = ⌈δ_Zm/8⌉ must beat 8^m.
+- QUEUE's window must fit below the root (m + T′ ≤ n). It does: at the root every ratio is 1, and reaching a
+  near-severe ratio takes more than T′ steps.
+
+Items re-verified in this pass:
+- RD(i): the deterministic near-regularity bound, 3η₁D_s ≤ 4η₁D′.
+- KFOLD-λ: the A_j + X_j split. A_j ≤ k ≤ D_m/64, and the co-degree is ≥ N_j − X_j. The multiplicative upper threshold
+  7θ_hi/8 is needed for large θ_hi.
+- JOINT-λ: Σ_j(#later − #earlier) = 0 gives the product-law mean; Bernstein gives rate k₀η²D/40; log C_s = O(log m) also at
+  s = n, because then m ≥ d/L.
+- ORDER:
+  - |X| and x* each change by ≤ 1 per step, so the first failure has |X| ≤ x* + 2;
+  - the relaxed thresholds (17ε/16, K − 1/16) follow from η₁ ≤ ε/(16(1 + 2K));
+  - the single-vertex tail beyond s needs 1/λ ≤ m̂.
+- V.3(iii): the FB-SUCC hypotheses in Part III's units (D″ = M/(m − 1) ∈ [εD′/4, 4KD′], K₁ = 4(2K + 1)/ε, κ = ε/(32K)).
+- V.5: every per-stage product is poly(n) in both regimes.
+
+**Isaev–McKay re-read** (arXiv:2508.18731v1, §1.1, read verbatim by a fetch agent).
+- Assumptions 1.1 (a)–(e), Theorem 1.2 (with ℓ₀ = 2⌈(1 + p)/σ⌉ and r₀ = ℓ₀ − 2), Theorem 1.4 and the constants passage
+  ("n₀ = n₀(p, B, C, σ, τ_Q, ε) … depending only on the arguments listed") are now quoted in full_proof.md II.1.
+- *Consistency.*
+  - Since c₂(λ) = −½λ(1 − λ), ΛnA = Q_w. So [IM]'s prefactor 2M/((2πΛn)^{n/2}|A|^{1/2}) equals our 2M*(2π)^{−m/2}|Q_w|^{−1/2},
+    and Y ~ N(0, Q_w^{−1}). F_p matches.
+  - The constants depend on (p, B, C, σ, τ_Q, ε), and ε only enters the bound on ‖δ‖₁. So they are uniform over our nodes.
+  - Assumption (d) (h(G) ≥ Λ^{−1}log²n and q(G) ≥ τ_Qn) holds for K_m and K_m − av with τ_Q = ½, using Λm ≥ (6B/5)m^{1/8}.
+- *Improvement.* Theorem 1.4 allows an approximate β, with relative error O((‖δ‖₁ + 1)/(Λn)). For host K_m − av with degrees
+  x − e_a − e_v and β := β*(x), δ vanishes except ±(1 − λ_av) at a and v, so ‖δ‖₁ ≤ 2. This gives SWAP(ii)'s conditional
+  edge probability directly. The earlier route (MV on the modified host) needed QINV for a non-complete host, which was
+  never written. The new route removes that hidden dependency.
+- *Not read verbatim:* [IM]'s proofs (§2 onward). The theorem statements and the constants discipline are what we use.
+
+**Status.** Two self-check passes are done. The first found three gaps, now fixed; the second found only constants. The
+remaining trust points are external:
+- [IM]'s proofs;
+- Huber's factory;
+- Lu–Székely Theorems 1 and 3;
+- PC-b's own proof (pc_b_theorem.md).
+**Not claimed** without an independent check.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6256,3 +6300,4 @@ pass, which found real errors. A second pass is next. **Not claimed.**
 * Iteration 109: full_proof.md Part IV written (HYP and typicality, row-exposure domination RD, KFOLD-λ, JOINT-λ, QUEUE, choice of stage s, adaptive order).
 * Iteration 110: full_proof.md Part V written (constants, node types, exactness with Γ, acceptance, running time, dependencies). The consolidated proof is complete in draft; next is a line-by-line check pass.
 * Iteration 111: first line-by-line check of full_proof.md (§104). Gap 1: FB-fallback excess cannot be absorbed by implicit ancestors (conditional vs unconditional probability); fixed by Lemma LEAF-COIN (fallback U = N, parent coin = one FB run AND a computable coin), checked in the harness (test_sar_leafcoin_uniform, 74 tests); implicit nodes dropped. Gap 2: bands allowed full rows in the dense range; fixed by co-degree ratios, TAME-λ re-proved. Gap 3: row-exposure domination needs |J| ≤ η₁D_s; KFOLD/JOINT/QUEUE re-derived; adaptive order made rigorous (Lemma ORDER). Parts IV and V of full_proof.md rewritten.
+* Iteration 112: second check pass of full_proof.md IV–V (§105): constant-level fixes only (c₀ with η₁/2, a D lower bound in V.1(7), QUEUE window below the root). Isaev–McKay §1.1 re-read verbatim; Assumptions 1.1, Theorems 1.2 and 1.4 and the constants passage quoted in full_proof.md II.1; F_p matches; Theorem 1.4 with approximate β (‖δ‖₁ ≤ 2) now gives SWAP(ii) step 2 directly, removing a hidden QINV-for-non-complete-host dependency.

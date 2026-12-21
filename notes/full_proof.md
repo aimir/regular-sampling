@@ -5,7 +5,8 @@ appears once, in its corrected final form, with its proof. Section numbers §N r
 the history, failed attempts and numerical checks are recorded.
 
 **Status: Parts I–V written (iterations 106–110); first line-by-line check pass done in iteration 111 (exact_sampling.md §104),
-which found three substantive gaps and rewrote II.4, IV and V accordingly.** Not independently verified; not claimed.
+which found three substantive gaps and rewrote II.4, IV and V accordingly. Second pass over the new IV–V (iteration 112, §105)
+found only constant-level fixes.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -172,10 +173,36 @@ K_m with Λ := λ_res(1 − λ_res) ≥ Bm^{σ−1}:
   F_p(y) := 2M*(y)(2π)^{−m/2}|Q_w|^{−1/2}·exp(Σ_{r≤r₀}κ_r/r!), M*(y) := Π_{j<k}(1 + e^{β_j+β_k})e^{−Σβ_jy_j} at β = β*(y),
   and κ_r are the cumulants of R_{ℓ₀}(Y) for Y ~ N(0, Q_w^{−1}). F_p is computable to any precision in time poly(m) for fixed
   (σ, p).
-- **(IM2)** [IM, Thm 1.4] For every pair uv, P_unif(uv ∈ G) = λ(β_u + β_v)·(1 + θ_uv) with |θ_uv| ≤ c′/(Λm). The same
-  holds with host K_m minus one edge.
-- (The hypotheses of [IM] for these hosts were checked in full_theorem.md F12(2); the constants depend only on
-  (σ, B, C, p, τ_Q, ε).)
+- **(IM2)** [IM, Thm 1.4] For every pair uv, P_unif(uv ∈ G) = λ(β_u + β_v)·(1 + θ_uv) with |θ_uv| ≤ c′/(Λm).
+- **(IM2′)** [IM, Thm 1.4 with an approximate β] Let the host be K_m − av and the degrees x − e_a − e_v, where x is C-tame
+  on K_m. Take β := β*(x). Then δ_j := Σ_{k: jk∈host}λ(β_j + β_k) − d_j vanishes except at a and v, where it equals
+  1 − λ(β_a + β_v). So ‖δ‖_∞ ≤ 1 and ‖δ‖₁ ≤ 2, and Thm 1.4 gives P(uw ∈ H) = λ(β_u + β_w)(1 + O(1/(Λm))) for every edge uw of
+  the host. No MLE for the modified host is needed.
+
+*Source check (iteration 112, §105: arXiv:2508.18731v1 §1.1 re-read).*
+- **Assumptions 1.1**, for host G on n vertices, degrees d, a vector β and δ_j := Σ_{k: jk∈G}λ_jk(β) − d_j:
+  - (a) d_j ≤ g_j;
+  - (b) |β_j − β_k| ≤ C;
+  - (c) Λ ≥ Bn^{σ−1}, where Λ := λ(1 − λ) and λ := Σd_j/Σg_j;
+  - (d) Cheeger constant h(G) ≥ Λ^{−1}log²n, and least signless-Laplacian eigenvalue q(G) ≥ τ_Qn;
+  - (e) ‖δ‖_∞ = O(Λ^{1/2}n^{1/2−σ/2}) and ‖δ‖₁ = O(n^{1+ε}).
+- **Theorem 1.2:** N(G, d) = 2M(G, d)/((2πΛn)^{n/2}|A|^{1/2})·exp(Σ_{r=1}^{r₀}κ_r(R_{ℓ₀}(Y))/r! + O(n^{−p})), where:
+  - ℓ₀ := 2⌈(1 + p)/σ⌉ and r₀ := ℓ₀ − 2;
+  - R_{ℓ₀}(θ) := iΣδ_jθ_j + Σ_{ℓ=3}^{ℓ₀}Σ_{jk∈G}c_ℓ(λ_jk)(θ_j + θ_k)^ℓ, with c_ℓ the Taylor coefficients of
+    log(1 + λ(e^{iz} − 1));
+  - ΛnA is defined by Σ_{jk∈G}c₂(λ_jk)(θ_j + θ_k)² = −½Λn·θᵀAθ;
+  - Y is Gaussian with covariance (ΛnA)^{−1}.
+  Since c₂(λ) = −½λ(1 − λ), we have ΛnA = Q_w, so (2πΛn)^{n/2}|A|^{1/2} = (2π)^{n/2}|Q_w|^{1/2}, and Y ~ N(0, Q_w^{−1}). This is
+  F_p as written above (δ = 0, p = 3, σ = 1/8: r₀ = 62).
+- **Theorem 1.4:** under Assumptions 1.1 with ‖δ‖₁ = O(Λn), P(uv ∈ H) = (1 + O(Λ^{−1}n^{−1}(‖δ‖₁ + 1)))·λ_uv(β).
+- **Constants:** "n₀ = n₀(p, B, C, σ, τ_Q, ε), ε₀ = ε₀(p, B, C, σ, τ_Q) > 0 … depending only on the arguments listed", for
+  n ≥ n₀ and 0 < ε ≤ ε₀. The O(·) constants depend on the same arguments. We fix ε := ε₀; it enters only through (e).
+- **Our hosts.**
+  - K_m: (a) y_j ≤ m − 1; (b) by tameness; (c) by V.3(i); (d) h(K_m) ≥ m/2 ≥ Λ^{−1}log²m because Λm ≥ λm/5 ≥ (6B/5)m^{1/8}
+    ≥ 2log²m for m ≥ m₁, and q(K_m) = m − 2 ≥ m/2; (e) δ = 0.
+  - K_m − av: h ≥ m/2 − 1, and q ≥ m − 4 (a rank-one change of norm 2); (e) ‖δ‖_∞ ≤ 1 ≤ O(Λ^{1/2}m^{1/2−σ/2}) since
+    Λm ≥ Bm^σ.
+  So τ_Q := ½ works throughout, and all constants are uniform over the nodes of SAR-FULL with m ≥ m₁.
 
 ### II.2 Lemma QINV (inverse of a weighted signless Laplacian)
 
@@ -275,8 +302,9 @@ test_swap_switching_identity.)
   N(x′)/N(x) = e^{β_b − β_a}(1 + θ), with |θ| ≤ c₁/(λ_res m′) and β = β*(x).
 *Proof.* Write p_uv := λ(β_u + β_v).
 1. By (IM2), P_x(uv) = p_uv(1 + O(1/(Λm′))).
-2. Given av ∈ G, the rest is uniform on host K_{m′} − av with degrees x − e_a − e_v. By (IM2) for that host and MV (b),
-   applied twice, P_x(bv | av) = p_bv(1 + O(1/(Λm′))).
+2. Given av ∈ G, the rest is uniform on host K_{m′} − av with degrees x − e_a − e_v. By (IM2′) (β := β*(x), ‖δ‖₁ ≤ 2),
+   P_x(bv | av) = p_bv(1 + O(1/(Λm′))). (§105: earlier drafts went through MV on the modified host, which needs QINV for a
+   non-complete host. (IM2′) avoids that.)
 3. Hence E_x[codeg(a, b)] = Σ_v p_av p_bv + O(λ_res e^{2C}), and with x_b = Σ_{v≠b}p_bv:
    E_x[x_b − codeg − 1{ab}] = Σ_{v≠a,b}p_bv(1 − p_av) + O(1).
 4. Symmetrically, with β′ := β*(x′) (‖β′ − β‖_∞ = O(1/(λ_res m′)) by MV (b)):
@@ -507,7 +535,9 @@ that are (3ε/2, 2K/3)-extreme (ratios at that residual set).
    vertices.
 3. Each of them was out of band at its step, so at stage m_w (≤ T′ steps earlier) it had r < 3ε/2, r > K − ε/2 ≥ 2K/3, or
    r̄ < 3ε/2. The vertex j qualifies too. ∎
-(K ≥ 2 and ε ≤ ⅛ are assumed; T′ ≥ εD_m/(4c_K) once D_m ≥ 12c_K/ε.)
+(K ≥ 2 and ε ≤ ⅛ are assumed; T′ ≥ εD_m/(4c_K) once D_m ≥ 12c_K/ε. The window fits below the root, m + T′ ≤ n: at the
+root every ratio is 1, and reaching ratio < ε/2 + c_K/D_m, > 2K − c_K/D_m or co-ratio < ε/2 + c_K/D_m takes more than T′
+steps.)
 
 ### IV.6 Adaptive order, and the bounds used in Part V
 
@@ -540,7 +570,7 @@ Every event below at R therefore implies a *relaxed* event at a fixed suffix R_k
 
 **Corollary (stage-m bounds).** For m ≥ m₀:
 - (Q) P(the path has a near-severe node at stage m) ≤ P(¬𝒢_m) + (x* + 1)(T′ + 1)·[8^{−m}e^{−2m}/n + e^{−c₀D_m²}],
-  with c₀ := h₁′·min(ε/(4c_K), η₁)/2 and h₁′ := h₁(3ε/2 + ε/16, 2K/3 − ε/16).
+  with c₀ := h₁′·min(ε/(4c_K), η₁/2)/2 and h₁′ := h₁(3ε/2 + ε/16, 2K/3 − ε/16). (k′ ≥ min(εD_m/(4c_K), η₁D_m/2).)
   *Proof.* QUEUE at m_w ∈ [m, m + T′], with 𝒢_m, gives ≥ T′ + 1 relaxed-extreme vertices at some R_k, k ∈ [m_w, m_w + x*].
   Apply KFOLD-λ to any k′ := min(T′ + 1, ⌊η₁D_s⌋) of them (all at the same stage k), and union over the C(k, k′) sets as
   in the proof of ORDER.
@@ -580,7 +610,8 @@ are not explicit) and by FB-SUCC, but are not computed.
    C′_FB := 4KC_FB.
 6. *Exposure stage.* L ≥ max(3(ln 8 + 3)/η₁², 4(ln 8 + 3)/h₂).
 7. *Cutoffs.* m₁ is enlarged so that every "for m ≥ m₁" and "D ≥ D₀" statement used holds. For instance, D ≥ 6Bm^σ
-   should imply D ≥ max(D₀ log m, 12c_K/ε, 8/η_Z, 320C′_FB/(η₁η_Z²)), and m₁ ≥ 2560C′_FB/(δ_Zη_Z²).
+   should imply D ≥ max(D₀ log m, 12c_K/ε, 8/η_Z, 320C′_FB/(η₁η_Z²), 2560(ln 8 + 3)/(δ_Zη_Z²)), and
+   m₁ ≥ 2560C′_FB/(δ_Zη_Z²).
    Then m₀ := max(m₁, ⌈3 log n⌉).
 8. K_m := Π_{k=m₁+1}^{m}(1 + k^{−2})(1 + c_pk^{−p})/(1 − c_p(k − 1)^{−p}) (and K_m := 1 for m ≤ m₁); K_∞ < ∞.
 
@@ -678,8 +709,8 @@ stage m is ≤ ΓK′_∞ times the probability that the uniform graph's path do
      Probability ≤ 2P(¬𝒢_m) + (Q) + (Z):
      - P(¬𝒢_m) ≤ 8^{−m}e^{−m} + ne^{−c₁C_*²m};
      - in (Q), e^{−c₀D²} ≤ e^{−c₀C_*²m};
-     - in (Z), either k₀ = ⌈δ_Zm/8⌉ and the term is e^{−Θ(mD)}, or k₀ = ⌊η₁D_s⌋ ≥ η₁D and the term is
-       ≤ e^{−η₁η_Z²D²/320} ≤ e^{−(ln 8 + 3)m} by the choice of C_*.
+     - in (Z), either k₀ = ⌈δ_Zm/8⌉ and the term is e^{−δ_Zη_Z²mD/2560} ≤ e^{−(ln 8 + 3)m} by V.1(7), or k₀ = ⌊η₁D_s⌋ ≥ η₁D
+       and the term is ≤ e^{−η₁η_Z²D²/320} ≤ e^{−(ln 8 + 3)m} by the choice of C_*.
      With c₂C_*² ≥ ln 8 + 3 and m ≥ 3 log n, the product is ≤ poly(m)·e^{−m}.
    - *FB regime* (D < C_*√m). Cost ≤ poly(m)·e^{C′_FB D}: the envelope B̃ at the parent, and 1/P_succ runs of FB on arrival.
      Probability ≤ 2·8^{−m}e^{−m} + 2ne^{−c₂D²} + poly(m)·[e^{−δ_Zη_Z²mD/2560} + e^{−η₁η_Z²D_sD/320}].
