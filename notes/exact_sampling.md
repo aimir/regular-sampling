@@ -5658,6 +5658,95 @@ constant, instead of at the root.
 λm ≥ 2Bm^{σ} with σ = 1/8 at levels above the hand-off, and m ≥ m₁. Below the hand-off the remaining graph is produced
 by FB′ in one run, with no rare-event analysis needed. Below m₀ = C log n, BASE is exact.
 
+## 104. First line-by-line check of full_proof.md: three gaps, their fixes, and the simplified algorithm (iteration 111)
+
+I read full_proof.md Parts I–V against each other. Three substantive gaps and several small errors were found. Each is
+fixed in full_proof.md (Parts I.7, II.4, III, IV and V were rewritten). The reasons are recorded here.
+
+**Gap 1 (exactness): superadditivity near FB-fallback nodes was not proved; the claimed bound is false.**
+- *Old design.* FB-fallback nodes (severe nodes with D < C_*√m) were HAND-OFF nodes with U = 1/c. That is an excess
+  U/N = 1/P_succ = e^{Θ(D)}. To absorb it, nodes with a possible fallback child were *implicit* (U := Σ children). Old V.3(ii)
+  then asserted, for every implicit child c of an explicit node, ξ_c ≤ E_unif[excess − 1 | c] ≤ e^{−c₀D²/4}, "because
+  fallback descendants within the O(1) implicit horizon are QUEUE-rare".
+- *Why it fails.* QUEUE bounds the *unconditional* probability of reaching a near-severe node. Superadditivity at an
+  explicit node needs the *conditional* expected excess given that node. An implicit c has, by definition, a possible
+  FALLBACK child. Example: a non-exposed vertex at ratio ε/2 + 1/(2D), which turns severe if it is adjacent to the
+  exposed vertex, with probability ≈ λ_{exposed,j} ≈ λε. Then ξ_c ≳ λε·e^{C_FB D} ≫ 1, and the explicit parent's
+  Σ U(child) can exceed U(parent).
+- *Enlarging the implicit region does not help.* With every OUT-OF-BAND node implicit, a TAME parent can have εD/8 vertices
+  sitting at ratio ε. Given that parent, a long queue, and with it a severe descendant, has probability that is not
+  e^{−Ω(D²)}.
+- *Fix: Lemma LEAF-COIN* (full_proof.md I.7).
+  - Give every FALLBACK node U := N (never computed).
+  - On arrival, repeat FB until it succeeds; this outputs a uniform completion.
+  - In the parent's SAR-BF step, the base coin for an FB-fallback child S is one FB run (probability c_S·N(child_S)) AND a
+    computable coin of probability 1/(c_S·q(S)·U(v)·B̃). Its probability is exactly w(S)/B̃.
+  - This needs B̃ ≥ w(S)/P_succ(child_S) ≤ B*e^{C′_FB D}, an envelope paid only at nodes that may have an FB-fallback child,
+    which are QUEUE-rare (unconditionally, which is now all that is needed).
+  - Since no U exceeds ΓK′N, implicit nodes are no longer needed at all, and neither is the (1 + e^{−k^{1/4}}) factor in K_m
+    or the constant B′.
+- *Executable check.* experiments/leafcoin_toy.py and test_sar_leafcoin_uniform. Terminal nodes at residual size ≤ 4 have
+  U = N (never used by the sampler); the parent step uses one FB run AND a coin; FB repeats on arrival.
+  - (3)^6: labelled p = 0.80, triangles p = 0.048, acceptance 0.2107 vs N/U(root) = 0.2100.
+  - (2)^7: labelled p = 0.35, acceptance 0.408 vs 0.417.
+  - Exact rational superadditivity holds at all 11 and 76 non-terminal nodes.
+
+**Gap 2 (tameness in the dense range): the bands allowed full rows.**
+- The formula band was "ratio r_j = y_j/D ∈ [ε/4, 4K]". At λ = ½ and K ≥ 2, 4K·D ≥ m − 1, so the band contains y_j = m − 1. That
+  is a vertex adjacent to all others: β*_j = +∞, not tame. TAME-λ's β̂_j = logit(y_j/|B|) − b is then undefined.
+  (TAME-λ's stated spread bound |logit(ε′/2)| + |logit(1 − ε′/2)| + 2 was a leftover of the dense-only Lemma TAME, whose
+  band was in units of m.)
+- *Fix.* Two-sided bands: add the co-degree ratio r̄_j := (m − 1 − y_j)/((1 − λ)(m − 1)) and require r̄_j ≥ ε (inner band),
+  ≥ ε/2 (not severe) and ≥ ε/4 (formula band). TAME-λ is re-proved with explicit constants:
+  - |β̂_j − b| ≤ log(K′/ε′) + log(1/ε′) + 2 =: C₁;
+  - residual ≤ ζD with ζ := 2η + 2δ + 3δe^{2C₁};
+  - MV with α ≥ e^{−4C₁−4}/5;
+  - condition ζ·2^{10}e^{10C₁+10} < 1.
+  The co-degree tails have the same Poisson rates (D̄ ≥ D), and QUEUE's per-step bound c_K/D covers r̄ too.
+
+**Gap 3 (rare events): row-exposure domination assumed intermediate tameness that can fail.**
+- Old RD allowed |J| ≤ δs and claimed every intermediate node is "near-regular plus ≤ δs outliers of bounded ratio".
+  When |J| ≫ D_s, a vertex can lose all its degree to J.
+- *Concrete case.* s = n, d = n^{1/4}, m = n/2. JOINT unions over J ⊆ R_m with |J| = δm/2 ≫ d. Every vertex has ≈ d/2
+  neighbours in R_m, so some such J contains all of them. The per-J tameness failure cannot be paid for inside the union
+  over J.
+- *Fix.* Cap |J| ≤ η₁D_s. Then every intermediate node (and child) is 4η₁-near-regular *deterministically*: degrees move
+  by ≤ |J| ≤ η₁D_s. The product-law means are λ(1 ± O(η₁)) as the Chernoff and Bernstein steps assume.
+- *Consequences.*
+  - KFOLD-λ takes k ≤ min(η₁D_s, D_m/64); QUEUE uses k′ = min(T′ + 1, η₁D_s), still rate e^{−c₀D²}.
+  - JOINT-λ uses k₀ = min(δ_Zm/8, η₁D_s), rate e^{−k₀η²D/80}. If k₀ = η₁D_s ≥ η₁D, this is e^{−Θ(D²)} rather than e^{−Θ(mD)}.
+    That still beats 8^m when D ≥ C_*√m (BASE regime), by the choice of C_*. Below that, Z2 nodes use FB through
+    LEAF-COIN (cost e^{O(D)}), not BASE.
+
+**Adaptive order (old IV.6) made rigorous** (Lemma ORDER, full_proof.md IV.6).
+- The old argument ("|X| > εD/8 requires many out-of-band vertices … by IV.3") ignored three things:
+  - those vertices are out of band at *different* stages;
+  - the comparison with a fixed suffix needs the cap at those earlier stages;
+  - a Z2 event moves under an ε/8 shift (ε/8 ≫ η₀).
+- *New argument.*
+  - Cap x*(m) := η₁D_m (≤ η_ZD/8 and ≤ εD/(16(1 + 2K))), and take the *first* stage m̂ at which the cap fails.
+  - Above m̂ every out-of-order exposure was relaxed-extreme at a fixed suffix of a size in [m_x, m_x + x*].
+  - Union over J ⊆ R_{m̂+k+2}, k = x*(m̂), and per-vertex stages, via KFOLD-λ (stages ≤ s), or a single-vertex HYP bound at
+    stages > s (rate h₂Lm̂/4).
+  - Result: P(cap fails at some stage ≥ m) ≤ 8^{−m}e^{−m} + n·e^{−c₁D_m²}.
+
+**Small corrections.**
+- QINV's Ξ ≤ 1 + 1/α + 3/α² needs m ≥ 6.
+- CPROB's "restart" means "fail" (one run). With a restart the per-graph probability would change.
+- Per-step ratio change is c_K/D with c_K := 2 + 4K, not 2/D.
+- FB-SUCC's hypotheses are stated as Δ ≤ K₁D, M ≥ κmD, M₂ ≥ κMD with D = M/m. Part V's D = λ(m − 1) is related by
+  M/m ∈ [εD/4, 4KD], giving C′_FB := 4KC_FB.
+- K_m := Π(1 + k^{−2})(1 + c_pk^{−p})/(1 − c_p(k − 1)^{−p}). The child's error term has index m − 1, so the old factor
+  (1 + c_pm^{−p})² was slightly too small. The deficit O(m^{−p−1}) was absorbed by the (1 + m^{−2}) slack, so the old
+  version was only cosmetically wrong.
+- The hand-off level is D < 6Bm^σ, so that Λ ≥ λ/5 ≥ Bm^{σ−1} holds at every formula node and its children
+  (λ_res ∈ [λ/2, 0.6]).
+- Running time: the old "contribution o(1/n) per stage" is not true at the lowest levels and not needed. What is proved
+  is a poly(n) bound per stage.
+
+**Status.** Theorem FULL's argument is again complete in draft, now without implicit nodes. It has had one self-check
+pass, which found real errors. A second pass is next. **Not claimed.**
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6166,3 +6255,4 @@ by FB′ in one run, with no rare-event analysis needed. Below m₀ = C log n, B
 * Iteration 108: full_proof.md Part III written (switching bounds FB-F, FB-B, FB-L; FB-INIT via [LS]; samplers FB and FB′; FB-SUCC).
 * Iteration 109: full_proof.md Part IV written (HYP and typicality, row-exposure domination RD, KFOLD-λ, JOINT-λ, QUEUE, choice of stage s, adaptive order).
 * Iteration 110: full_proof.md Part V written (constants, node types, exactness with Γ, acceptance, running time, dependencies). The consolidated proof is complete in draft; next is a line-by-line check pass.
+* Iteration 111: first line-by-line check of full_proof.md (§104). Gap 1: FB-fallback excess cannot be absorbed by implicit ancestors (conditional vs unconditional probability); fixed by Lemma LEAF-COIN (fallback U = N, parent coin = one FB run AND a computable coin), checked in the harness (test_sar_leafcoin_uniform, 74 tests); implicit nodes dropped. Gap 2: bands allowed full rows in the dense range; fixed by co-degree ratios, TAME-λ re-proved. Gap 3: row-exposure domination needs |J| ≤ η₁D_s; KFOLD/JOINT/QUEUE re-derived; adaptive order made rigorous (Lemma ORDER). Parts IV and V of full_proof.md rewritten.

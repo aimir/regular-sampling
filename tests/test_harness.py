@@ -1040,3 +1040,25 @@ def test_sar_handoff_cprob_uniform():
             out.append(A)
     for r in full_report(np.array(out), states, len(d0)):
         assert r.pvalue > 1e-3, str(r)
+
+
+def test_sar_leafcoin_uniform():
+    """LEAF-COIN inside SAR: terminal nodes have U = N (never computed); the parent's step uses one FB run per proposal
+    AND a computable coin; on arrival FB is repeated until success. Exactly uniform; acceptance N/U(root)."""
+    import random
+    mod = _load_experiment("leafcoin_toy")
+    rng = random.Random(29)
+    d0 = (3,) * 6
+    states = realizations(d0)
+    out = []
+    tries = 0
+    while len(out) < 1500:
+        A = mod.sample(d0, rng)
+        tries += 1
+        if A is not None:
+            out.append(A)
+    for r in full_report(np.array(out), states, len(d0)):
+        assert r.pvalue > 1e-3, str(r)
+    acc = float(mod.count(d0) / mod.U(d0))
+    se = (acc * (1 - acc) / tries) ** 0.5
+    assert abs(len(out) / tries - acc) < 5 * se

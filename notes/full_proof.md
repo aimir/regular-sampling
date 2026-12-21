@@ -4,7 +4,8 @@ This document rewrites the route-4′ argument for every d (full_theorem.md) as 
 appears once, in its corrected final form, with its proof. Section numbers §N refer to `exact_sampling.md`, where
 the history, failed attempts and numerical checks are recorded.
 
-**Status: Parts I–V are written (iterations 106–110). Next: a line-by-line check pass.** Not independently verified; not claimed.
+**Status: Parts I–V written (iterations 106–110); first line-by-line check pass done in iteration 111 (exact_sampling.md §104),
+which found three substantive gaps and rewrote II.4, IV and V accordingly.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -77,6 +78,8 @@ Then P(Coin(v) = heads) = U(v)/(B_vZ_v), by induction on the (finite) nesting de
 - *A step at an explicit node u with implicit children:* the coins of I.5 for an implicit child c_S are Coin(c_S) AND
   a coin of probability B_cZ_c/(q(S)U(u)B̃). This requires B̃ ≥ B_cZ_c/(q(S)U(u)).
 Lemma SAR applies, because implicit nodes satisfy its condition with equality. ∎
+*(Since §104, SAR-FULL no longer uses implicit nodes: fallback nodes are handled by Lemma LEAF-COIN instead. The lemma
+is kept as a tool.)*
 
 ### I.5 Lemma SAR-BF (a step from an explicit node)
 
@@ -88,17 +91,20 @@ to arbitrary precision.
 - Feed base coins to Huber's linear Bernoulli factory [H] for f(p) = B̃p on p ≤ (1 − δ)/B̃. It returns heads with
   probability exactly ρ, using O(B̃/δ) base coins in expectation.
 - On tails, reject. On heads, draw the child by rejection: propose S ~ q and accept with probability w(S)/B̃. The
-  child is then ∝ U(child_S), using O(B̃/ρ) proposals in expectation.
+  child is then ∝ U(child_S), using O(B̃/ρ) proposals in expectation. This stage runs only after heads, which has
+  probability ρ, so its unconditional expected cost is O(B̃).
 - So the step moves to child S with probability ρ·U(child_S)/ΣU = U(child_S)/U(u), as Lemma SAR requires. ∎
 
 ### I.6 Lemma CPROB (computable per-graph probability of f/b-rejection samplers)
 
 Consider an algorithm of this form:
-- draw a uniform pairing P₀ of the M points (configuration model), and restart unless P₀ ∈ A, a union of strata;
+- draw a uniform pairing P₀ of the M points (configuration model), and *fail* unless P₀ ∈ A, a union of strata;
 - while P is not simple, perform one switching: from P in stratum t, pick uniformly one of f̄(t) slots, of which
-  f(P) ≤ f̄(t) are valid (an invalid slot means restart). The switching lands in stratum t′. Accept with probability
-  b̲(t′)/b_t(P′), where b_t(P′) ≥ b̲(t′) is the number of valid slots from stratum t leading to P′;
+  f(P) ≤ f̄(t) are valid (an invalid slot means fail). The switching lands in stratum t′. Continue with probability
+  b̲(t′)/b_t(P′), and fail otherwise, where b_t(P′) ≥ b̲(t′) is the number of valid slots from stratum t leading to P′;
 - output the simple pairing's graph.
+"Fail" ends the run without output; the run is not repeated inside the algorithm. (§104: earlier drafts said
+"restart", which would change the per-graph probability.)
 
 Suppose the strata form a DAG that is decreased by every switching. Then each pairing P′ of stratum t′ is visited with
 probability σ(t′), where
@@ -108,14 +114,32 @@ and each simple graph is output in one run with probability exactly c = σ(simpl
 Visit(P′) = [P′ ∈ A]/(M − 1)!! + Σ_{(P, slot)→P′}σ(t)·(1/f̄(t))·b̲(t′)/b_t(P′), and the number of (P, slot) from stratum t
 landing on P′ is b_t(P′). A simple graph has Π y_i! pairings. ∎
 
-### I.7 Lemma BASE
+### I.7 Lemma LEAF-COIN (terminal nodes with U = N, never computed) (§104)
+
+Let f be a node and A_f a randomised algorithm that, in one run, outputs each completion of f with probability exactly
+c_f > 0 (c_f computable) and otherwise fails; write P_succ(f) = c_f·N(f). Set U(f) := N(f) and make f terminal.
+- (a) *Arrival.* Repeating A_f until it succeeds outputs a uniformly random completion of f, after 1/P_succ(f) runs in
+  expectation.
+- (b) *Coins.* For every computable t ∈ [0, c_f], one run of A_f AND an independent coin of probability t/c_f is a coin of
+  probability exactly t·N(f).
+- (c) *Use in SAR.* On reaching f, run (a). In a SAR-BF step at f's parent u (I.5), the base coin for the child S = f
+  uses (b) with t := 1/(q(S)U(u)B̃). This is valid iff B̃ ≥ 1/(c_f q(S)U(u)) = w(S)/P_succ(f).
+Then every graph whose path passes through f is output with probability (U(f)/U(root))·(1/N(f)) = 1/U(root).
+
+*Proof.* (a) Conditionally on success each completion has probability c_f/(c_fN(f)). (b) The two coins are independent,
+with probabilities c_fN(f) and t/c_f. (c) This is Lemma HANDOFF for the algorithm (a), whose per-completion probability
+is 1/N(f) = 1/U(f). The coin of (b) has probability N(f)/(q(S)U(u)B̃) = w(S)/B̃, which is what I.5 needs. ∎
+*Why it matters.* U(f) = N(f) carries no excess, so superadditivity at f's parent needs no information about how
+likely f is (contrast §104, gap 1). The price is a large envelope B̃ at the parent, paid only at rare nodes.
+
+### I.8 Lemma BASE
 
 N(y) for y on m vertices is computable exactly in time 8^m·poly(m), by recursion over degree *multisets*. Expose a
 vertex of the largest degree; its neighbourhood is determined up to symmetry by the numbers k_c chosen from each
 degree class, with weight Π_cC(n_c, k_c). There are ≤ 4^m multisets and ≤ 2^m choices of (k_c). Uniform sampling
 follows from the same counts. ∎
 
-### I.8 Checks (harness)
+### I.9 Checks (harness)
 
 The following were run in the harness:
 - SAR exact path probabilities: test_sar_exact_uniformity_small;
@@ -123,6 +147,9 @@ The following were run in the harness:
 - IMPLICIT with nested coins: test_implicit_nodes_sar_uniform (Monte Carlo);
 - CPROB by exact rational propagation: test_cprob_recursion_exact;
 - SAR plus HANDOFF to an f/b-rejection sampler with U = 1/c: test_sar_handoff_cprob_uniform (Monte Carlo);
+- SAR plus LEAF-COIN (terminal U = N, parent step through one FB run AND a computable coin, FB repeated on arrival):
+  test_sar_leafcoin_uniform (Monte Carlo, plus the acceptance rate against N/U(root)); experiments/leafcoin_toy.py
+  also checks superadditivity exactly at every non-terminal node;
 - BASE against brute force: test_multiset_count_matches_self_reduction.
 
 ---
@@ -156,7 +183,8 @@ Let Q = D + W be the weighted signless Laplacian of K_m (m ≥ 3), with weights 
 α′ := (m − 2)α/(m − 1) and a := 1/(2α(m − 1)) + 2/(αα′(m − 1)). Then:
 - |(Q^{−1})_jk| ≤ a/((m − 1)w_min) for j ≠ k;
 - 0 < (Q^{−1})_jj ≤ (1 + a)/((m − 1)w_min);
-- hence ‖Q^{−1}‖_{∞→∞} = ‖Q^{−1}‖_{1→1} ≤ Ξ/((m − 1)w_min), with Ξ := 1 + ma ≤ 1 + 1/α + 3/α².
+- hence ‖Q^{−1}‖_{∞→∞} = ‖Q^{−1}‖_{1→1} ≤ Ξ/((m − 1)w_min), with Ξ := 1 + ma ≤ 1 + 1/α + 3/α² for m ≥ 6
+  (for 3 ≤ m < 6 use 1 + 1/α + 6/α²; §104).
 
 *Proof.*
 1. Q = D(I + P) with P := D^{−1}W row-stochastic and reversible, with stationary π_k = D_k/ΣD ≤ 1/(α(m − 1)) and
@@ -196,22 +224,44 @@ then β*(y′) exists, and η := β*(y′) − β satisfies ‖η‖_∞ ≤ ρ_
 *Scale.* For a C-tame y with density λ_res ≤ ½ and T ≤ 1, w̲ ≥ λ_res·e^{−2C−4}/4 and w̄ ≤ λ_res·e^{2C+4}. So in (a),
 ‖η‖_∞ = O_C(1/(λ_res·m)) and ‖η‖₁ = O_C(y₁/(λ_res·m)) = O_C(1).
 
-### II.4 Lemma TAME-λ
+### II.4 Lemma TAME-λ (two-sided form, §104)
 
-Let y on m vertices with D := λ(m − 1) satisfy:
-- the bulk B, with |B| ≥ (1 − δ)m, has |y_j − D| ≤ η₀D;
-- the outliers O := V ∖ B have y_j ∈ [ε′D, K′D];
-- δ ≤ ε′/(2K′).
-Define β̂ by: λ(2b) = ȳ_B/(m − 1) on B, where ȳ_B is the bulk mean, and β̂_j := logit(y_j/|B|) − b on O. If
-(η₀ + 2δ + δK′²e^{O(1)})·Ξ_T·D/((m − 2)w̲(T)) < T = 1, then y is tame with spread ≤ |logit(ε′/2)| + |logit(1 − ε′/2)| + 2, and
-‖β*(y) − β̂‖_∞ < 1.
+*Notation.* For y on m vertices and 0 < λ ≤ ½ put D := λ(m − 1), D̄ := (1 − λ)(m − 1), and for each vertex the *degree ratio*
+r_j := y_j/D and the *co-degree ratio* r̄_j := (m − 1 − y_j)/D̄. (Since λ ≤ ½, D̄ ≥ D and r̄_j ≤ 2.)
+
+**Lemma.** Let m ≥ 6, fix 0 < ε′ ≤ ½ and K′ ≥ 1, and put C₁ := log(K′/ε′) + log(1/ε′) + 2. Suppose:
+- (bulk) B ⊆ V with |B| ≥ (1 − δ)m and |y_j − D| ≤ ηD for j ∈ B;
+- (outliers) every j ∈ O := V ∖ B has r_j ∈ [ε′, K′] and r̄_j ≥ ε′;
+- δ ≤ ε′/8, η ≤ ¼, 1/m ≤ ε′/16, and ζ := 2η + 2δ + 3δe^{2C₁} satisfies ζ·2^{10}e^{10C₁+10} < 1.
+Define β̂_j := b on B, where λ(2b) = ρ := ȳ_B/(m − 1) and ȳ_B is the bulk mean, and β̂_j := logit(y_j/|B|) − b on O.
+Then y is C-tame with C := 2C₁ + 2, and ‖β*(y) − β̂‖_∞ < 1.
+
+*Why two-sided (§104, gap 2).* The earlier statement had only r_j ∈ [ε′, K′]. With λ = ½ and K′ = 4K ≥ 8 that allows
+y_j ≥ |B|, where logit(y_j/|B|) is undefined, and even y_j = m − 1, where β*_j = +∞ (a vertex adjacent to every other
+vertex) and y is not tame. The co-degree condition r̄_j ≥ ε′ excludes this. It is automatic when K′λ ≤ 1 − ε′.
 
 *Proof.*
-1. *Residual of β̂.* F(β̂) − y has:
-   - bulk rows ≤ |ȳ_B − y_j| + ȳ_B|O|/(m − 1) + Σ_O λ(b + β̂_k) ≤ (η₀ + 2δ)D·(1 + o(1));
-   - outlier rows (|B|·λ(β̂_j + b) = y_j exactly) ≤ Σ_{k∈O}λ(β̂_j + β̂_k) ≤ δm·K′²λ·e^{O(1)}.
-2. Apply MV with y′ = y and the base point β̂, i.e. the homotopy from F(β̂) to y. ∎
-(Checked: experiments/tame_check.py, in the dense case.)
+1. *β̂ is well defined and |β̂_j − b| ≤ C₁ − 2/3 on O.*
+   - ρ/λ ∈ [1 − η, 1 + η], so ρ ∈ (0, 5/8]. And 1 − ρ ∈ (1 − λ)[1 − η, 1 + η], using λ ≤ 1 − λ.
+   - x_j := y_j/|B| is positive. Also y_j = m − 1 − r̄_jD̄ ≤ (m − 1)(1 − ε′/2), so x_j ≤ (1 − ε′/2)/(1 − δ) < 1.
+   - logit(x_j) − logit(ρ) = log(x_j/ρ) + log((1 − ρ)/(1 − x_j)).
+   - x_j/ρ = r_j·u with u = (λ/ρ)(m − 1)/|B| ∈ [(1 − 1/m)/(1 + η), (1 + 2δ)/(1 − η)] ⊂ [0.77, 1.5], so |log u| ≤ 0.41.
+   - Let a_j := 1 − y_j/(m − 1) = r̄_j(1 − λ) ≥ ε′/2. Then 1 − x_j ≤ a_j + 1/m ≤ (9/8)a_j, and
+     1 − x_j ≥ a_j − 2δ ≥ a_j/2. So (1 − ρ)/(1 − x_j) = v/r̄_j with v ∈ [2/3, 5/2], and |log v| ≤ 0.92.
+   - |log r_j| ≤ log(K′/ε′), and r̄_j ∈ [ε′, 2] gives |log r̄_j| ≤ log(1/ε′). Sum: |β̂_j − b| ≤ C₁ − 2/3.
+   So every β̂_j + β̂_k lies in [2b − 2C₁, 2b + 2C₁], and λ(2b + t) ≤ ρe^{|t|}.
+2. *Residual: ‖F(β̂) − y‖_∞ ≤ ζD.*
+   - Bulk row j: F_j(β̂) − y_j = [(|B| − 1)ρ − y_j] + Σ_{k∈O}λ(b + β̂_k). The bracket is at most
+     |ȳ_B − y_j| + ȳ_B(m − |B|)/(m − 1) ≤ 2ηD + 2δD. The sum is ≤ δm·ρe^{C₁} ≤ 2δe^{C₁}D.
+   - Outlier row j: |B|·λ(β̂_j + b) = |B|x_j = y_j exactly, so F_j(β̂) − y_j = Σ_{k∈O∖j}λ(β̂_j + β̂_k) ≤ δm·ρe^{2C₁} ≤ 2δe^{2C₁}D.
+3. *Mean value.* Apply MV (II.3) with base point β̂ (target y, Δ := y − F(β̂), T := 1).
+   - On I := [2b − 2C₁ − 2, 2b + 2C₁ + 2], w is unimodal, so its minimum is at an endpoint. At the lower end λ ≥ ρe^{−2C₁−2}
+     and 1 − λ ≥ 1 − ρ; at the upper end λ ≥ ρ and 1 − λ ≥ (1 − ρ)e^{−2C₁−2}. Hence w̲ ≥ ρ(1 − ρ)e^{−2C₁−2} ≥ λe^{−2C₁−2}/4.
+   - w̄ ≤ λ(2b + 2C₁ + 2) ≤ (5/4)λe^{2C₁+2}. So α ≥ e^{−4C₁−4}/5 and Ξ ≤ 5/α² ≤ 125e^{8C₁+8}.
+   - ρ_∞ ≤ ζD·Ξ/((m − 2)w̲) ≤ 625ζe^{10C₁+10} < 1.
+   So β*(y) exists with ‖β*(y) − β̂‖_∞ < 1, and its spread is ≤ 2C₁ + 2. ∎
+(The one-sided version was checked numerically in experiments/tame_check.py in the dense case; this two-sided version
+is proved directly and not re-run.)
 
 ### II.5 Lemma SWAP
 
@@ -296,9 +346,12 @@ configuration violating one condition:
 Each count is stated next to its term (exact_sampling.md §99, §102). ∎
 (Checked by exact counts on random pairings: experiments/fb_bounds_check.py, fbl_bounds_check.py.)
 
-*Per-step losses.* With M₂ ≥ (1 − o(1))MD/K₁, valid in the bulk-near-D regime used below:
-- 1 − f/f̄ = O(K₁²D/m + j/M);
-- 1 − b̲/b̄ = O(K₁⁴D/m + jΔ/M₂ + ℓ/M).
+*Per-step losses.* Assume M ≥ κmD and M₂ ≥ κMD for a fixed κ > 0 (§104: this replaces "M₂ ≥ (1 − o(1))MD/K₁ in the
+bulk-near-D regime", so that the bounds also cover fallback nodes; every node to which FB or FB′ is applied in Part V
+has every vertex with r_j ≥ ε/4 relative to λ(m − 1), and M/m ≤ 4Kλ(m − 1), so κ := ε/(32K) works with D := M/m as here). With b̄ := M₂² for d-switchings and b̄ := M₂M for
+l-switchings (the upper bounds above):
+- 1 − f/f̄ = O_κ(K₁²D/m + j/M);
+- 1 − b̲/b̄ = O_κ(K₁⁴D/m + jΔ/M₂ + ℓ/M).
 
 ### III.2 Lemma FB-INIT (initial set, via [LS])
 
@@ -323,213 +376,321 @@ E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3!/((M − 1)(M − 3)(M − 5)), and provid
 
 ### III.3 The samplers and their success probabilities
 
-- **FB** (fallback; any D ≤ C√m). Restart unless P has no loops, no multiplicity ≥ 3, and j ≤ J := ⌈M₂²/M²⌉ + ⌈log m⌉.
+- **FB** (fallback; any D ≤ C√m). Fail unless P has no loops, no multiplicity ≥ 3, and j ≤ J := ⌈M₂²/M²⌉ + ⌈log m⌉.
   Then run the d-switching phase with f̄_D and b̲_D, and output.
-- **FB′** (hand-off). Restart unless P ∈ A′, ℓ ≤ L₀ := ⌈4λ₁⌉ + ⌈log m⌉ and j ≤ J. Then run the l-switching phase (ℓ → 0 at
+- **FB′** (hand-off). Fail unless P ∈ A′, ℓ ≤ L₀ := ⌈4λ₁⌉ + ⌈log m⌉ and j ≤ J. Then run the l-switching phase (ℓ → 0 at
   fixed j), then the d-switching phase, and output.
+("Fail" in the sense of I.6: one run, no internal restart. Each completion is output with probability exactly c.)
 
 Both have the form of Lemma CPROB (strata (ℓ, j), a DAG), so their per-graph probabilities c are computable.
 
 **Lemma FB-SUCC.**
-- (a) If Δ ≤ K₁D and D ≤ C√m, then P_succ(FB) ≥ ¾·exp(−(1 + o(1))(λ₁ + E₃) − O(K₁⁴D³/m)) = e^{−O_{K₁,C}(D)}.
+Assume throughout M ≥ κmD and M₂ ≥ κMD.
+- (a) If Δ ≤ K₁D and D ≤ C√m, then P_succ(FB) ≥ ¾·exp(−(1 + o(1))(λ₁ + E₃) − O(K₁⁴D³/m)) ≥ e^{−C_FB·D} for m ≥ m₁,
+  with C_FB = C_FB(K₁, κ, C).
 - (b) If Δ ≤ K₁D and D³/m → 0, then P_succ(FB′) ≥ ½ − o(1).
 
 *Proof.*
-1. *Initial set.* FB-INIT, plus Markov's inequality under the conditional measure: P(j > J | ·) ≤ ¼ + o(1), and
-   likewise for ℓ.
+1. *Initial set.* FB-INIT, plus Markov's inequality under the conditional measure: μ₂ ≤ (M₂²/(4M²))(1 + O(1/M)) and
+   J ≥ M₂²/M², so P(j > J | ·) ≤ ¼ + o(1). Likewise E[ℓ | ·] ≤ (1 + o(1))λ₁ and L₀ ≥ 4λ₁ give P(ℓ > L₀ | ·) ≤ ¼ + o(1).
 2. *Phases.* A run makes ≤ L₀ = O(D) l-steps and ≤ J = O(D² + log m) d-steps. Each step's probability of no rejection is
    ≥ 1 − O(K₁⁴D/m), by III.1. Multiply.
 3. *(a)* λ₁ ≤ K₁D/2 and E₃ = O(K₁⁶D³/m) ≤ O(K₁⁶C²D).
 4. *(b)* E₂L + E₃ = O(D²/m + D³/m) → 0, and the total phase loss is O(D²/m + D³/m) → 0. ∎
 
 *Uses.*
-- At the hand-off level of SAR-FULL, D ≈ 2Bm^{1/8}, so D³/m → 0 and Γ := 3 works for m ≥ m₁.
-- As the fallback at levels with D < C√m, the excess U/N = 1/P_succ is e^{O(D)}.
+- At the hand-off level of SAR-FULL, D ≈ 6Bm^{1/8}, so D³/m → 0 and Γ := 3 works for m ≥ m₁ (U = 1/c ≤ 3N).
+- As the fallback at levels with D < C_*√m, FB is used through Lemma LEAF-COIN: U = N, and 1/P_succ ≤ e^{C_FB D} enters
+  only the envelope B̃ at the parent and the expected number of runs on arrival (§104). Earlier drafts used U = 1/c here,
+  an excess e^{O(D)} that the parent's superadditivity cannot absorb (§104, gap 1).
 
 ---
 
 ## Part IV. Rare events of the exposure process
 
-*Setting.* G is a uniform d-regular graph on [n], with λ := d/(n − 1). The fixed exposure order is 1, 2, …, n. At *stage m* the
-residual set is R_m := {n − m + 1, …, n}, the residual degree of j ∈ R_m is y_j := e(j, R_m ∖ {j}), and D_m := λ(m − 1). By
-Lemma VISIT and the accuracy of U (Part V), visit probabilities of SAR-FULL are ≤ (1 + o(1))Γ times those of this process.
-So it suffices to bound probabilities under it. Adaptive deviations from the fixed order are treated in IV.6.
+*Setting.*
+- G is a uniform d-regular graph on [n], with λ := d/(n − 1) ≤ ½.
+- *Fixed suffixes.* R_k := {n − k + 1, …, n} is the set of the k vertices with the largest indices.
+- For j ∈ R_k: y_j(k) := e(j, R_k ∖ j), D_k := λ(k − 1), D̄_k := (1 − λ)(k − 1), r_j(k) := y_j(k)/D_k and
+  r̄_j(k) := (k − 1 − y_j(k))/D̄_k.
+- In the fixed exposure order 1, 2, …, n, R_k is the residual set at stage k. SAR-FULL's order is adaptive; IV.6 relates
+  the two.
+- By Lemma VISIT and V.3, every U in SAR-FULL satisfies U ≤ ΓK_∞′N. Hence the probability that SAR-FULL visits a set of
+  nodes is ≤ ΓK_∞′ times the probability that the uniform graph's path passes through that set. So it suffices to bound
+  probabilities for G.
+- For thresholds 0 < θ_lo < 1 < θ_hi, j is *(θ_lo, θ_hi)-extreme at k* if r_j(k) < θ_lo, r_j(k) > θ_hi or r̄_j(k) < θ_lo.
+- Standing assumptions: m ≥ m₀ (so D_m ≥ D₀ log m for a large D₀, by V.1), and s = s(m) := min(n, ⌈Lm/λ⌉).
 
 ### IV.1 Lemma HYP and typicality
 
 The neighbourhood of a fixed vertex is a uniform d-subset of the others: permutations fixing the vertex act
-transitively. So for fixed T ∌ j, e(j, T) ~ Hypergeometric(n − 1, d, |T|), and by [Ho] its tails are bounded by
-binomial Chernoff bounds:
-- (a) P(|y_j − D_m| ≥ tD_m) ≤ 2exp(−t²D_m/3) for t ≤ 1;
-- (b) P(y_j ≤ εD_m) ≤ exp(−D_m·h(ε)) and P(y_j ≥ KD_m) ≤ exp(−D_m·h(K)), with h(x) := x log x − x + 1 (the binomial
-  rates are at least these Poisson rates).
+transitively. So for a fixed set T ∌ j, e(j, T) ~ Hypergeometric(n − 1, d, |T|), and |T| − e(j, T) ~
+Hypergeometric(n − 1, n − 1 − d, |T|). By [Ho] their tails are bounded by binomial Chernoff bounds:
+- (a) P(|y_j(k) − D_k| ≥ tD_k) ≤ 2exp(−t²D_k/3) for t ≤ 1;
+- (b) P(r_j(k) ≤ θ) ≤ e^{−D_k h(θ)}, P(r_j(k) ≥ θ′) ≤ e^{−D_k h(θ′)}, and P(r̄_j(k) ≤ θ) ≤ e^{−D̄_k h(θ)} ≤ e^{−D_k h(θ)}, for
+  θ < 1 < θ′, with h(x) := x log x − x + 1 (the binomial rates are at least these Poisson rates, and D̄_k ≥ D_k).
+So P(j is (θ_lo, θ_hi)-extreme at k) ≤ 3e^{−D_k h(θ_lo, θ_hi)}, with h(θ_lo, θ_hi) := min(h(θ_lo), h(θ_hi)).
 
-*Typ_s* := {all residual degrees at stage s lie within η₁D_s of D_s}. By (a) and a union bound,
-P(¬Typ_s) ≤ 2s·exp(−η₁²D_s/3).
+*Typ_s* := {every j ∈ R_s has |y_j(s) − D_s| ≤ η₁D_s}. By (a), P(¬Typ_s) ≤ 2s·exp(−η₁²D_s/3).
+*Choice of L.* If s < n then D_s ≥ Lm − 1. With L ≥ 3(ln 8 + 3)/η₁² and m ≥ m₀ ≥ 3 log n, this gives
+P(¬Typ_s) ≤ 8^{−m}e^{−2m}/n. At s = n, Typ_s holds trivially.
 
-### IV.2 Lemma RD (row-exposure domination)
+### IV.2 Lemma RD (row-exposure domination), corrected
 
-Fix stages s ≥ m, a set J ⊆ R_m with |J| ≤ δs, and condition on a prefix in Typ_s. Expose the rows of J inside G[R_s]
-(uniform given y_s), one at a time.
-- Every intermediate node is tame: by TAME-λ, it is near-regular plus ≤ δs outliers of bounded ratio.
-- By TILT's corollary, each row's conditional law is ≤ e^{K₃}q_β pointwise, with q_β the conditional-Bernoulli law
-  (product Bernoulli(p_jk) conditioned on the row size).
-- Since the product law's mean row size equals the actual row size, and that integer mean is a mode by [Da], Chebyshev
-  gives P_product(|row| = size) ≥ ¾/(4√V + 1), with V ≤ D_s the variance.
-So for any nonnegative function g of the row, E[g(row) | past] ≤ e^{K₃}(4√D_s + 1)(4/3)·E_product[g]. In particular, for
-row events E_j and exponential moments:
-- P(∧_{j∈J}{row_j ∈ E_j} | Typ_s-prefix) ≤ Π_j C_s·P_product(E_j), and
-- E[exp(θΣ_jX_j) | ·] ≤ Π_jC_s·E_product[e^{θX_j}],
-where C_s := 2e^{K₃}(4√D_s + 1) and X_j is any nonnegative function of row j and earlier rows.
+Fix s ≥ m and J ⊆ R_s with **|J| ≤ η₁D_s**. Condition on a stage-s prefix (the rows of 1, …, n − s) in Typ_s, so that G[R_s] is
+uniform given its degrees. Expose the rows of J inside G[R_s] one at a time, in an order fixed in advance.
+- (i) *Intermediate nodes are near-regular, deterministically.* Let J′ ⊆ J be the rows already exposed, s′ := s − |J′| and
+  D′ := λ(s′ − 1) = D_s − λ|J′|. For u ∈ R_s ∖ J′, the degree is y_u(s) − e(u, J′) and e(u, J′) ≤ |J′| ≤ η₁D_s. So
+  |deg(u) − D′| ≤ η₁D_s + |J| + 1 ≤ 3η₁D_s ≤ 4η₁D′, and likewise for every child (one more row). Since co-degree minus D̄′
+  equals D′ minus degree, the co-degrees are within 4η₁D′ ≤ 4η₁D̄′ too.
+  So TAME-λ applies with O = ∅ (for 4η₁ ≤ η_T). MV from the regular sequence gives β*-spread O(η₁) and p_jk := λ(β*_j + β*_k)
+  ∈ λ_res(1 ± c₃η₁). II.1 holds as at a formula node, and TILT's corollary applies to every row exposure.
+- (ii) *Domination.* Let q be TILT's conditional-Bernoulli law of the row being exposed, and P_prod the product of
+  Bernoulli(p_jk). Since the product law's mean equals the row size, and an integer mean of a Poisson-binomial is a
+  mode [Da], Chebyshev gives P_prod(|row| = size) ≥ (3/4)/(4√V + 1), with V ≤ (1 + 4η₁)D_s. Hence for every g ≥ 0 of the
+  row and the earlier rows, E[g | past] ≤ C_s·E_prod[g | past], with C_s := 2e^{K₃}(4√D_s + 1).
+  Iterating:
+  - P(∧_{j∈J}{row_j ∈ E_j}) ≤ Π_j C_s·sup P_prod(E_j | past);
+  - E[exp(θΣ_jX_j)] ≤ Π_j C_s·sup E_prod[e^{θX_j} | past], for nonnegative functions X_j of row j and earlier rows.
+- *Correction (§104, gap 3).* The earlier statement allowed |J| ≤ δs and claimed every intermediate node is tame because
+  it is "near-regular plus ≤ δs outliers of bounded ratio". That is false when |J| exceeds D_s: a vertex u can lose all
+  its degree to J. Example: s = n, d = n^{1/4}, m = n/2, |J| = δm/2 ≫ d. Every vertex has about d/2 neighbours in R_m, so
+  some J of that size contains all of them, and the union over J in JOINT ranges over such sets. The cap |J| ≤ η₁D_s
+  removes the problem. It costs nothing in the uses below, where |J| ≤ min(η₁D_s, D_m/64) is chosen explicitly.
 
 ### IV.3 Lemma KFOLD-λ
 
-For J ⊆ R_m with |J| = k ≤ δm and s := min(n, ⌈Lm/λ⌉):
-P(every j ∈ J has y_j ∉ [εD_m, KD_m]) ≤ P(¬Typ_s) + (2C_s·e^{−D_m·h_*})^k, with h_* := min(h(ε), h(K))·(1 − o(1)).
-*Proof.* y_j = |row_j ∩ R_m| is a function of row j in G[R_s]. Under the product law it is a sum of Bernoullis with mean
-D_m(1 ± O(η₁)). Apply IV.2 and the Chernoff bounds (b). ∎
+Fix θ_lo ∈ (0, ½] and θ_hi ≥ 5/4. There are h₁ > 0 and η₁* > 0, depending only on (θ_lo, θ_hi), such that for η₁ ≤ η₁* the
+following holds. Let k ≤ min(η₁D_s, D_m/64), J ⊆ R_s with |J| = k, and for each j ∈ J a stage k_j ∈ [m, s] with j ∈ R_{k_j}.
+Then
+  P(Typ_s and every j ∈ J is (θ_lo, θ_hi)-extreme at k_j) ≤ Π_{j∈J}3C_s·e^{−h₁D_{k_j}} ≤ (3C_s·e^{−h₁D_m})^k.
+*Proof.*
+1. Apply IV.2. Write y_j(k_j) = A_j + X_j, where A_j ∈ [0, k] counts edges to earlier J-rows and X_j counts row j's new
+   elements in R_{k_j}.
+2. Under P_prod, X_j is a sum of N_j ∈ [k_j − 1 − k, k_j − 1] independent Bernoulli(p), with p ∈ λ(1 ± c₃η₁). Its mean is
+   D_{k_j}(1 ± (c₃η₁ + 1/128)), since k/(k_j − 1) ≤ λ/64.
+3. Each extreme event forces a constant-factor deviation of X_j or of N_j − X_j from its mean:
+   - r_j < θ_lo forces X_j < θ_loD_{k_j};
+   - r_j > θ_hi forces X_j > (θ_hi − 1/64)D_{k_j};
+   - r̄_j < θ_lo forces N_j − X_j < (θ_lo + 1/64)D̄_{k_j}.
+   Chernoff (as in IV.1(b)) bounds each by e^{−h₁D_{k_j}} ≤ e^{−h₁D_m}, with h₁ := ½·min(h(θ_lo + 1/8), h(7θ_hi/8)) for
+   η₁ ≤ η₁*. (The upper threshold is used multiplicatively: X_j > (θ_hi − 1/64)D_{k_j} ≥ (7θ_hi/8)·E_prod X_j, since
+   E_prod X_j ≤ 1.01·D_{k_j} and θ_hi − 1/64 ≥ 0.98·θ_hi for θ_hi ≥ 5/4; and h is decreasing on (0, 1) and increasing on (1, ∞). The factor ½ absorbs E_prod X_j ≥ 0.98·D_{k_j}.) Each of the three events contributes at most one such term, hence the factor 3; IV.2 contributes C_s per row. ∎
 
 ### IV.4 Lemma JOINT-λ (many outliers)
 
-P(at least δm vertices of R_m have |y_j − D_m| > η₀D_m) ≤ P(¬Typ_s) + 2^{m+1}exp(−δm[η₀²D_m/600 − log C_s]).
+Let 0 < η ≤ 1 and k₀ := min(⌈δ_Z m/8⌉, ⌊η₁D_s⌋). Then
+  P(Typ_s and ≥ δ_Zm/4 vertices j ∈ R_m have |y_j(m) − D_m| > ηD_m) ≤ 2(em/k₀)^{k₀}·C_s^{k₀}·e^{−k₀η²D_m/40}
+      ≤ 2e^{−k₀η²D_m/80}, the last step for D_m ≥ D₀log m.
 *Proof.*
-1. Reduce to some J with |J| = δm/2 and a sign ±, such that Σ_{j∈J}±(y_j − D_m) ≥ |J|η₀D_m.
-2. Write Σ_J y_j = 2e(J) + e(J, R_m ∖ J) = Σ_j X_j, where X_j counts row j's new elements with weights 2 (to later J-vertices)
-   and 1 (to R_m ∖ J).
-3. Apply IV.2's exponential-moment form, and Bernstein's inequality under the product law: variance ≤ 4|J|mλ(1 + O(η₁)),
-   deviation t = |J|η₀D_m/2, so θ = t/(V + 2t/3) gives exp(−|J|η₀²D_m/300).
-4. Take a union over (J, ±). ∎
+1. *Reduction.* At least δ_Zm/8 of the deviating vertices deviate with the same sign. Choose J among them with |J| = k₀;
+   then Σ_{j∈J}±(y_j − D_m) ≥ k₀ηD_m. There are ≤ 2C(m, k₀) choices of (J, ±).
+2. *Exposure.* Fix (J, +). Σ_J y_j(m) = 2e(J) + e(J, R_m ∖ J) = Σ_jX_j, where X_j counts row j's new elements in R_m with
+   weight 2 (later J-vertices) or 1 (R_m ∖ J).
+3. *Product-law mean.* Σ_j E_prod X_j = Σ_j p_j(m − 1 − #earlier + #later) ∈ k₀D_m(1 ± c₃η₁). The variance proxy is
+   V ≤ 4k₀D_m(1 + c₃η₁).
+4. *Bernstein* with t := k₀ηD_m/2 (the mean shift k₀D_mc₃η₁ is ≤ t/2 for η₁ ≪ η): exp(−t²/(2(V + 2t/3))) ≤ e^{−k₀η²D_m/40}.
+   Multiply by C_s^{k₀} (IV.2) and take the union. ∎
 
-### IV.5 Lemma QUEUE (deterministic) and its probability
+### IV.5 Lemma QUEUE (deterministic)
 
-Suppose the sampler, whenever some vertex's ratio r_j := y_j/D_m lies outside the inner band [ε, K], exposes the
-out-of-band vertex of largest score max(ε/r, r/K). If some vertex becomes *severe* (r ∉ [ε/2, 2K]) at stage m, then at some
-stage m′ ∈ [m, m + T], with T := ⌊(ε/2)λ(m − 2)/(1 + 4Kλ)⌋, at least T/2 vertices have r < 3ε/2 or r > 2K/3.
+SAR-FULL's OUT-OF-BAND nodes expose the vertex of largest score σ_j := max(ε/r_j, r_j/K, ε/r̄_j), with ratios at the
+*current* (adaptive) residual set. Per step, r_j and r̄_j each change by ≤ c_K/D, with c_K := 2 + 4K (r ≤ 4K, λ ≤ ½).
+
+Suppose that at stage m some vertex j is *near-severe*: r_j < ε/2 + c_K/D_m, or r_j > 2K − c_K/D_m, or
+r̄_j < ε/2 + c_K/D_m. Let T′ := ⌊(ε/2)D_m/c_K⌋ − 2. Then at stage m_w := m + T′ the residual set contains ≥ T′ + 1 vertices
+that are (3ε/2, 2K/3)-extreme (ratios at that residual set).
 *Proof.*
-1. Per step, a ratio changes by ≤ (1 + 4Kλ)/(λ(m − 2)).
-2. Going from out of band to severe takes ≥ T steps without being exposed, so at each of those steps another
-   out-of-band vertex was exposed instead.
-3. Each of those was out of band at the window's start, or entered the band during the window, and therefore had
-   ratio < 3ε/2 (or > 2K/3) at the start. ∎
-*Probability.* By KFOLD-λ with thresholds (3ε/2, 2K/3), at k = T/2 = Θ(D_m), with a union over the window start and over
-the C(m, k) sets:
-P(severe at stage m) ≤ n·[P(¬Typ_s) + C(m, k)(2C_s·e^{−D_m·h(3ε/2, 2K/3)})^{k}] ≤ n·P(¬Typ_s) + e^{−c₀D_m²}
-for D_m ≥ C′log m, where c₀ := ε·h(3ε/2, 2K/3)/(8(1 + 4K)) > 0. The same bound holds for being within O(1) steps of severe
-(full_theorem.md F9(2)).
+1. Over the last T′ steps before stage m, j's ratios moved by ≤ T′c_K/D_m ≤ ε/2 − 2c_K/D_m. So j was out of the inner band
+   throughout those steps, and was never exposed.
+2. At each of those steps the exposed vertex had score ≥ σ_j > 1, so it was out of band. That gives T′ distinct exposed
+   vertices.
+3. Each of them was out of band at its step, so at stage m_w (≤ T′ steps earlier) it had r < 3ε/2, r > K − ε/2 ≥ 2K/3, or
+   r̄ < 3ε/2. The vertex j qualifies too. ∎
+(K ≥ 2 and ε ≤ ⅛ are assumed; T′ ≥ εD_m/(4c_K) once D_m ≥ 12c_K/ε.)
 
-*Choice of s.* With s = min(n, ⌈Lm/λ⌉) and L ≥ 3(ln 8 + 3)/η₁², P(¬Typ_s) ≤ 2s·e^{−η₁²Lm/3} ≤ 8^{−m}e^{−2m}/n for m ≥ log n.
-At s = n it is 0. Also log C_s = O(log m) + O(1).
+### IV.6 Adaptive order, and the bounds used in Part V
 
-### IV.6 Adaptive order
+*Structure.* Let R be SAR-FULL's residual set at stage m, and a its smallest index. TAME nodes expose the lowest-indexed
+residual vertex, so every vertex of index < a is exposed. Hence R = R′ ∖ X, where R′ := {a, …, n} is a fixed suffix
+R_{m+|X|} and X := R′ ∖ R. Every x ∈ X was exposed *out of order*, at a stage m_x > m when it was out of band.
 
-Out-of-order exposures (of out-of-band vertices) make the residual set R = R′ ∖ X, with R′ a fixed suffix and X the set
-exposed out of order, so e(j, R ∖ j) ≥ e(j, R′ ∖ j) − |X|.
-- While |X| ≤ εD_m/8, every event above at R implies the corresponding event at R′ with thresholds moved by ε/8. A
-  union over the ≤ εD_m/8 + 1 sizes |R′| costs a factor O(D_m).
-- |X| > εD_m/8 requires more than εD_m/8 vertices to have been out of band at fixed-suffix stages, which by IV.3 is at
-  most of the order of the QUEUE probability. ∎
+*Cap.* x*(m) := ⌊η₁D_m⌋, with η₁ ≤ min(η_Z/8, ε/(16(1 + 2K)), 1/64). While |X| ≤ x*(m):
+- every vertex's degree at R and at R′ differ by ≤ |X|, and D_m and D_{m+|X|} by ≤ λ|X|;
+- so all ratios and co-ratios shift by ≤ ε/16, and every |y_j − D| shifts by ≤ 2η₁D_m ≤ η_ZD_m/4.
+Every event below at R therefore implies a *relaxed* event at a fixed suffix R_k with k ∈ [m, m + x*(m)].
+
+**Lemma ORDER.** Let 𝒢_m be the event that |X_{m′}| ≤ x*(m′) at every stage m′ ≥ m of the path. Then
+  P(¬𝒢_m) ≤ 8^{−m}e^{−m} + n·e^{−c₁D_m²}, with c₁ := η₁h₁/4 and h₁ := h₁(17ε/16, K − 1/16) from KFOLD-λ.
+*Proof.*
+1. *First failure.* On ¬𝒢_m, let m̂ ≥ m be the first stage along the path (the largest index) with |X_{m̂}| > x*(m̂). Above
+   m̂ the cap holds.
+2. *The failing set.* |X| grows by ≤ 1 per step and x* changes by ≤ 1 per step, so |X_{m̂}| ≤ x*(m̂) + 2. Hence
+   X_{m̂} ⊆ R_{m̂+k+2}, with k := x*(m̂).
+3. *Relaxed events.* Each x ∈ X_{m̂} was out of band at its exposure stage m_x > m̂, where the cap held. So x is
+   (17ε/16, K − 1/16)-extreme at the fixed suffix R_{k_x}, for some k_x ∈ [m_x, m_x + x*(m_x)].
+4. *Union bound.* Union over m̂, over k-subsets J ⊆ R_{m̂+k+2} (at most (2em̂/k)^k of them), and over the stages k_x.
+   Split by whether some k_x exceeds s := s(m̂):
+   - *Some k_x > s* (only if s < n). A single vertex of R_{m̂+k+2} is extreme at a suffix of size > s. By IV.1(b), this has
+     probability ≤ 2m̂·Σ_{k′>s}3e^{−h₂D_{k′}} ≤ e^{−h₂Lm̂/4}, using D_s ≥ Lm̂ − 1 and 1/λ ≤ m̂. Here h₂ := h(17ε/16, K − 1/16).
+   - *All k_x ≤ s.* By KFOLD-λ (k ≤ η₁D_{m̂} ≤ min(η₁D_s, D_{m̂}/64)), summed over each vertex's stage:
+     P ≤ P(¬Typ_s) + (2em̂/k)^k(3C_s·Σ_{k′≥m̂}e^{−h₁D_{k′}})^k ≤ P(¬Typ_s) + exp(−k(h₁D_{m̂} − log(12em̂C_s/(kh₁λ)))),
+     which is ≤ P(¬Typ_s) + e^{−kh₁D_{m̂}/2} ≤ P(¬Typ_s) + e^{−c₁D_{m̂}²} for D_{m̂} ≥ D₀ log m̂.
+5. *Sum over m̂ ≥ m* (at most n terms; the Typ and h₂ terms are geometric). Take L ≥ 4(ln 8 + 3)/h₂. ∎
+
+**Corollary (stage-m bounds).** For m ≥ m₀:
+- (Q) P(the path has a near-severe node at stage m) ≤ P(¬𝒢_m) + (x* + 1)(T′ + 1)·[8^{−m}e^{−2m}/n + e^{−c₀D_m²}],
+  with c₀ := h₁′·min(ε/(4c_K), η₁)/2 and h₁′ := h₁(3ε/2 + ε/16, 2K/3 − ε/16).
+  *Proof.* QUEUE at m_w ∈ [m, m + T′], with 𝒢_m, gives ≥ T′ + 1 relaxed-extreme vertices at some R_k, k ∈ [m_w, m_w + x*].
+  Apply KFOLD-λ to any k′ := min(T′ + 1, ⌊η₁D_s⌋) of them (all at the same stage k), and union over the C(k, k′) sets as
+  in the proof of ORDER.
+- (Z) P(the path has a *near-Z2* node at stage m) ≤ P(¬𝒢_m) + (x* + 1)·[8^{−m}e^{−2m}/n + 2e^{−k₀η_Z²D_m/320}]. Here a node is
+  near-Z2 if ≥ δ_Z(m − 1) of its vertices have |y_j − D| > η_ZD − 2.
+  *Proof.* Under 𝒢_m this implies ≥ δ_Zm/4 vertices with |y_j(k) − D_k| > η_ZD_k/2 at a fixed suffix R_k,
+  k ∈ [m, m + x*]. Apply JOINT-λ with η := η_Z/2.
+- *Where this is used.* By V.3 the visit probability of SAR-FULL is ≤ ΓK′_∞ times these.
 
 ---
 
-## Part V. Algorithm SAR-FULL and the theorem
+## Part V. Algorithm SAR-FULL and the theorem (rewritten in §104)
 
 **Theorem FULL (existence form).** There is an algorithm that, for all n and 1 ≤ d ≤ n − 1 with nd even, outputs an exactly
 uniform d-regular graph on [n] in expected time poly(n). Its finitely many constants exist by [IM] (whose O(·) constants
-are not explicit) but are not computed.
+are not explicit) and by FB-SUCC, but are not computed.
 
 *Reductions.*
 - d > (n − 1)/2: by complementation.
 - d ≤ n^{1/4}: by PC-b (pc_b_theorem.md, proved), since n^{1/4} ≤ C√n(log n)^{1/4}.
-- Below: n^{1/4} ≤ d ≤ (n − 1)/2, with λ := d/(n − 1), σ := 1/8 and p := 3.
+- Below: n^{1/4} ≤ d ≤ (n − 1)/2, with λ := d/(n − 1) ≤ ½, σ := 1/8 and p := 3.
 
 ### V.1 Constants (chosen in this order)
 
-1. Bands: inner [ε, K], outer [ε/2, ε) ∪ (K, 2K], formula band [ε/4, 4K]; any fixed 0 < ε < 1 < K.
-2. Tameness parameters (η₀, δ) small enough that TAME-λ (II.4) applies with ratios in [ε/4, 4K], bulk tolerance 2η₀ and
-   outlier fraction δ. Let C be the resulting tameness constant.
-3. From II.1 with (σ, B, C, p): m₁ and c_p. From TILT: K₃. From FB-SUCC(b): Γ := 3. From QUEUE: c₀.
-4. η₁ ≪ η₀ for typicality; L := ⌈3(ln 8 + 3)/η₁²⌉.
-5. The BASE/FB fallback threshold C_* with C_*² ≥ 4 ln 8/c₀, and the BASE cutoff m₀ := max(m₁, C′log n).
-6. K_m := Π_{k≤m}(1 + c_pk^{−p})²(1 + k^{−2})(1 + e^{−k^{1/4}}).
+1. *Bands.* 0 < ε ≤ ⅛ and K ≥ 2; c_K := 2 + 4K. For a vertex of a node, with r and r̄ as in II.4:
+   - *inner band:* ε ≤ r ≤ K and r̄ ≥ ε;
+   - *severe:* r < ε/2, r > 2K or r̄ < ε/2;
+   - *formula band:* ε/4 ≤ r ≤ 4K and r̄ ≥ ε/4.
+2. *Tameness.* (η_T, δ_T) satisfying II.4's conditions with (ε′, K′) := (ε/4, 4K), and C := 2C₁ + 2. Set η_Z := η_T/2 and
+   δ_Z := δ_T/2 (the Z2 thresholds). II.4's conditions force δ_T ≤ e^{−2C₁} ≪ 1/(40K), which V.3(i) uses.
+3. *Literature constants.* From II.1 with (σ, B, C, p): m₁ and c_p. From TILT: K₃ and B* := 2e^{K₃}. From FB-SUCC(b): Γ := 3.
+4. *Rare-event constants.* η₁ ≤ min(η_T/4, η_Z/8, ε/(16(1 + 2K)), 1/64, η₁*) (η₁* from KFOLD-λ for the thresholds used in
+   IV.6); then h₁, h₁′, h₂, c₀, c₁, and c₂ := min(c₀, c₁)/2.
+5. *Fallback split.* C_* with C_*² ≥ max((ln 8 + 3)/c₂, 320(ln 8 + 3)/(η₁η_Z²)). Then C_FB from FB-SUCC(a), applied with
+   K₁ := 4(2K + 1)/ε, κ := ε/(32K) and C := 4KC_*. Part III's D is the average degree M/m, which lies in
+   [εD/4, 4KD] for D := λ(m − 1) at the nodes where FB is used. So P_succ(FB) ≥ e^{−C_FB·M/m} ≥ e^{−4KC_FB·D}. Write
+   C′_FB := 4KC_FB.
+6. *Exposure stage.* L ≥ max(3(ln 8 + 3)/η₁², 4(ln 8 + 3)/h₂).
+7. *Cutoffs.* m₁ is enlarged so that every "for m ≥ m₁" and "D ≥ D₀" statement used holds. For instance, D ≥ 6Bm^σ
+   should imply D ≥ max(D₀ log m, 12c_K/ε, 8/η_Z, 320C′_FB/(η₁η_Z²)), and m₁ ≥ 2560C′_FB/(δ_Zη_Z²).
+   Then m₀ := max(m₁, ⌈3 log n⌉).
+8. K_m := Π_{k=m₁+1}^{m}(1 + k^{−2})(1 + c_pk^{−p})/(1 − c_p(k − 1)^{−p}) (and K_m := 1 for m ≤ m₁); K_∞ < ∞.
 
 ### V.2 Node types and U
 
-Classify a node with residual degrees y on m residual vertices, writing D := λ(m − 1) and r_j := y_j/D:
-1. **BASE** if m ≤ m₀: U := N(y) (Lemma BASE); finish by exact sampling.
-2. **FALLBACK** if some r_j ∉ [ε/2, 2K] (severe), or ≥ δm vertices have |y_j − D| > η₀D (Z2):
-   - U := N(y) by BASE counting, if the trigger is Z2 or D ≥ C_*√m;
-   - otherwise U := 1/c_y, running FB (III.3) once (Lemma HANDOFF).
-3. **HAND-OFF** if D ≤ 2B′m^σ (the first level reaching this), and not FALLBACK: U := 1/c_y, running FB′ once. Here
-   B′ := max(B, c₀^{−1/2}).
-4. **OUT-OF-BAND** if some r_j ∉ [ε, K]: expose the vertex of largest score max(ε/r, r/K). U is
-   - *implicit* (U := Σ_cU(c)) if some child *can* be a FALLBACK node, i.e. some ratio is within 2/D of the severe boundary,
-     or (#outliers + #vertices within 2 of the Z2 threshold) ≥ δm. This is a computable superset condition.
-     Near-Z2 nodes are JOINT-rare (IV.4 with η₀ − 2/D and δ), which pays the 8^m cost of evaluating U at Z2 children;
-   - otherwise U := Γ·F_p(y)·K_m.
-5. **TAME** otherwise: expose the lowest-indexed residual vertex; U := Γ·F_p(y)·K_m.
+Classify a node with residual degrees y on m residual vertices, writing D := λ(m − 1). The first rule that applies wins:
+1. **BASE** if m ≤ m₀: U := N(y) (Lemma BASE). Finish by exact sampling from the same counts.
+2. **FALLBACK** if some vertex is severe, or (Z2) ≥ δ_Zm vertices have |y_j − D| > η_ZD:
+   - *BASE-fallback* if D ≥ C_*√m: U := N(y), computed by BASE when needed; finish by exact sampling.
+   - *FB-fallback* if D < C_*√m: U := N(y), never computed. Finish by repeating FB until it succeeds (LEAF-COIN (a)).
+3. **HAND-OFF** at the first level with D < 6Bm^σ: U := 1/c_y (CPROB for FB′); run FB′ once (Lemma HANDOFF).
+4. **OUT-OF-BAND** if some vertex is outside the inner band: expose the vertex of largest score
+   σ_j := max(ε/r_j, r_j/K, ε/r̄_j), with ties broken by index. U := Γ·F_p(y)·K_m.
+5. **TAME** otherwise: expose the lowest-indexed residual vertex. U := Γ·F_p(y)·K_m.
 
-Steps:
-- explicit nodes: SAR-BF (I.5), with q := 0.95·q_β + 0.05·Unif over y_v-subsets, β a rational approximation of β*(y) within m^{−4},
-  δ := m^{−2}, and B̃ := 2ΓB* at nodes with no implicit children (B* := 2e^{K₃});
-- nodes with implicit children: B̃ is enlarged by the implicit envelopes;
-- implicit nodes: I.4, with q_v as above and envelope B_vZ_v from TILT applied to v's (formula-valid) children,
-  multiplied by the FB excess bound e^{O(D)}.
+*Steps at formula nodes (types 4, 5).* SAR-BF (I.5) with the following choices.
+- Proposal: q := 0.95·q_β̃ + 0.05·(uniform over the children), where β̃ is a rational approximation of β*(y) within m^{−4}.
+- Slack δ := m^{−2}/2.
+- Envelope: B̃ := B*·e^{C′_FB D} if the node *may have an FB-fallback child*, and B̃ := B* otherwise. "May have an FB-fallback
+  child" is a computable superset condition:
+  - (λ(m − 2) < C_*√(m − 1)), and
+  - either some vertex other than the exposed one is near-severe (IV.5), or the node is near-Z2 (IV.6 (Z)).
+
+*Base coins for child S*, by the child's type:
+- formula or HAND-OFF child: compute w(S) (F_p, or c via CPROB) and compare lazily;
+- BASE-fallback child: compute N(child) by BASE;
+- FB-fallback child: LEAF-COIN (b), i.e. one FB run AND a coin of probability 1/(c_S·q(S)·U(v)·B̃).
+No node is implicit.
 
 ### V.3 Exactness
 
-By Lemmas SAR, HANDOFF and IMPLICIT, it suffices to show (i) superadditivity at explicit nodes and (ii) the validity of the
-step constructions.
+By Lemmas SAR, HANDOFF and LEAF-COIN, it suffices to show (i) formula validity, (ii) superadditivity at formula nodes and
+(iii) the validity of the step constructions.
 
-**(i) Formula validity.** Every non-BASE node that is not FALLBACK has ratios in [ε/2, 2K] and < δm outliers at η₀D.
-Its children have ratios in [ε/2 − 2/D, 2K + 2/D] ⊂ [ε/4, 4K], and their outliers at 2η₀D form a subset of the parent's at η₀D.
-So by TAME-λ the parent and *all* its children (including FALLBACK and HAND-OFF children) are C-tame, and II.1 applies to
-them. (Above the hand-off level D ≥ 2B′m^σ ≥ 2Bm^σ, which gives II.1's density condition.)
+**(i) Formula validity.** Let v be a formula node (types 4, 5), so v is not FALLBACK and D ≥ 6Bm^σ.
+- Its vertices are not severe, and fewer than δ_Zm of them deviate by more than η_ZD.
+- In a child, ratios and co-ratios move by ≤ c_K/D ≤ ε/4, so every child vertex is in the formula band.
+- A child vertex deviating by more than η_T(D − λ) = 2η_Z(D − λ) deviated in v by more than η_ZD (D large). So the child
+  has < δ_Zm ≤ δ_T(m − 1) such vertices.
+- So TAME-λ applies to v and to *all* its children, including FALLBACK and HAND-OFF ones: they are C-tame.
+- λ_res ∈ [λ/2, 0.6], so Λ ≥ λ/5 ≥ Bm^{σ−1}·(m/(m − 1)) for v and its children. II.1 applies to them, and so does TILT at v.
 
-**(ii) Superadditivity at an explicit node v.** Each child c satisfies U(c) ≤ Γ(1 + c_pm^{−p})K_{m−1}·N(c)·(1 + ξ_c), where:
-- TAME/OUT-OF-BAND children: U = ΓF_pK ≤ Γ(1 + c_pm^{−p})K·N (IM1), with ξ_c = 0;
-- HAND-OFF children: U = N/P_succ ≤ ΓN;
-- BASE/Z2 children: U = N;
-- FB-fallback children: U = N·e^{O(D)};
-- implicit children: U(c) = Σ (descendant U's); by induction ξ_c ≤ E_unif[excess − 1 | c], which is ≤ e^{−c₀D²/4}
-  because fallback descendants within the O(1) implicit horizon are QUEUE-rare (IV.5).
-So Σ_cU(c) ≤ ΓK_{m−1}(1 + c_pm^{−p})(1 + e^{−c₀D²/4})N(y) ≤ ΓK_{m−1}(1 + c_pm^{−p})²(1 + e^{−m^{1/4}})F_p(y) ≤ U(v)/(1 + m^{−2}),
-using N(y) ≤ (1 + c_pm^{−p})F_p(y) and c₀D²/4 ≥ m^{1/4}. The latter holds because D ≥ 2B′m^{1/8} above the hand-off, and
-B′ ≥ c₀^{−1/2}.
+**(ii) Superadditivity at a formula node v at level m.** Every child c (at level m − 1) satisfies
+U(c) ≤ ΓK_{m−1}(1 − c_p(m − 1)^{−p})^{−1}N(c):
+- formula child: U = ΓF_p(c)K_{m−1} and F_p(c) = N(c)/(1 + θ) ≤ N(c)/(1 − c_p(m − 1)^{−p}) (IM1);
+- HAND-OFF child: U = 1/c = N/P_succ ≤ 3N = ΓN (FB-SUCC(b));
+- FALLBACK and BASE children: U = N.
+Summing, with Σ_cN(c) = N(y) ≤ (1 + c_pm^{−p})F_p(y):
+  Σ_cU(c) ≤ ΓK_{m−1}(1 + c_pm^{−p})(1 − c_p(m − 1)^{−p})^{−1}F_p(y) = ΓK_mF_p(y)/(1 + m^{−2}) = U(v)/(1 + m^{−2}),
+by the definition of K_m. So ρ ≤ 1 − m^{−2}/2.
 
 **(iii) Step constructions.**
-- SAR-BF needs ρ ≤ 1 − m^{−2}/2 (by (ii)) and w(S) ≤ B̃ for all S, with
-  w(S) = U(child_S)/(q(S)U(v)) ≤ (1 + o(1))·Γ·(1 + ξ)·P_unif(row = S | y)/(0.95·q_β(S)).
-  By TILT, P_unif(row = S | y)/q_β(S) ≤ e^{K₃}. The rational-β perturbation changes q_β by a factor 1 + O(m^{−2}).
-- For implicit and FB-fallback children the factor (1 + ξ) or e^{O(D)} enters B̃. That only happens at nodes within O(1)
-  steps of a fallback node, which are QUEUE-rare.
-- Implicit envelopes: by TILT at v, U(c)/q_v(c) ≤ e^{K₃}Γ(1 + o(1))e^{O(D)}·(U(c₀)/q_v(c₀)) for a reference child c₀. So
-  B_vZ_v := e^{K₃}Γ·e^{O(D)}·U(c₀)/q_v(c₀) is valid and computable.
-- Lazy comparisons and Huber's factory are exact (I.5).
+- *Weights.* For every child, w(S) = U(c_S)/(q(S)U(v)) ≤ (1 + o(1))·N(c_S)/(0.95·q_β(S)·N(y)) ≤ (1 + o(1))e^{K₃}/0.95 ≤ B*.
+  This uses (ii)'s bound on U(c_S), N(y) ≤ (1 + c_pm^{−p})F_p(y), TILT at v (valid by (i)), and q_β̃/q_β ∈ 1 ± 2m^{−3}.
+  - Γ cancels between U(c_S) and U(v).
+  - For HAND-OFF children the factor 3 = Γ is the one in U(v).
+  - For FALLBACK children the bound is smaller by a factor Γ.
+- *FB-fallback children.* Let D′ := λ(m − 2) and D″ := M/(m − 1), the child's average degree.
+  - The child has Δ ≤ (2K + 1)D′ (ratios ≤ 2K + c_K/D) and every vertex has r ≥ ε/4. So D″ ∈ [εD′/4, 4KD′],
+    Δ ≤ K₁D″ and M₂ ≥ M(εD′/4 − 1) ≥ κMD″.
+  - Also D″ ≤ 4KD′ < 4KC_*√(m − 1).
+  - So FB-SUCC(a) (with V.1(5)'s constants) gives P_succ ≥ e^{−C′_FB D′}, and w(S)/P_succ ≤ B*e^{C′_FB D} = B̃, as LEAF-COIN (c)
+    requires.
+  - The node "may have an FB-fallback child" by construction.
+  - The same accounting (K₁, κ, D″ ≤ 4KD′ ≈ 24KBm^{1/8}) gives FB′-SUCC(b) at the HAND-OFF node.
+- *Exact evaluation.* Lazy comparisons of computable reals and Huber's factory are exact (I.5). The LEAF-COIN coins are
+  exact (I.7).
 **Hence SAR-FULL is exactly uniform.** ∎
+
+*Correction (§104, gap 1).* The earlier V.2/V.3 made FB-fallback nodes HAND-OFF nodes with U = 1/c (an excess
+1/P_succ = e^{O(D)}). It absorbed the excess through implicit ancestors, claiming ξ_c ≤ e^{−c₀D²/4} for every implicit child
+c of an explicit node. That claim is false.
+- ξ_c is a conditional quantity: ≈ e^{O(D)}·P(an FB-fallback descendant | c).
+- An implicit c has, by definition, a possible FALLBACK child. Example: c has a non-exposed vertex at ratio ε/2 + 1/(2D),
+  which becomes severe if adjacent to the exposed vertex, with probability ≈ λε. Then ξ_c ≳ λε·e^{C_FB D} ≫ 1.
+- QUEUE bounds only the *unconditional* probability of reaching c.
+LEAF-COIN removes the excess entirely.
 
 ### V.4 Acceptance
 
-P(accept) = N(root)/U(root) ≥ 1/(Γ(1 + c_pn^{−p})K_∞) = Θ(1), with K_∞ < ∞.
+U(root) = ΓK_nF_p(d, …, d), so P(accept) = N(root)/U(root) ≥ 1/(ΓK_∞(1 + c_pn^{−p})) = Θ(1).
 
 ### V.5 Expected running time
 
-Per attempt, sum over stages m (at most n stages), using VISIT (visit probabilities ≤ (1 + o(1))Γ × the uniform process):
-- *TAME/OUT-OF-BAND explicit steps.* poly(m) each:
-  - Newton's method for β* (polynomial);
-  - F_p (cumulants up to r₀ = 2⌈(1 + p)/σ⌉ − 2 = 62, as finite Wick sums: O(m^{2r₀}) operations);
-  - SAR-BF: O(B̃m²) base coins, each costing a DP draw from q and one evaluation of w.
-- *Nodes within O(1) of a fallback.* Cost e^{O(D)}·poly. Reached with probability ≤ n·P(¬Typ_s) + e^{−c₀D²} (IV.5).
-  Contribution o(1/n), since 8^m·8^{−m}e^{−2m} and e^{O(D) − c₀D²} are both tiny for D ≥ 2Bm^{1/8}.
-- *Z2 fallbacks* (BASE, cost 8^m). Probability ≤ P(¬Typ_s) + 2^{m+1}e^{−δm(η₀²D/600 − O(log m))} ≤ 2·8^{−m}e^{−m}. Contribution o(1/n).
-- *Severe fallbacks with D ≥ C_*√m* (BASE). Probability ≤ n·8^{−m}e^{−2m}/n + e^{−c₀D²} ≤ 2·8^{−m}e^{−m}. Contribution o(1/n).
-- *Severe fallbacks with D < C_*√m* (FB). Cost poly·e^{O(D)}, probability ≤ e^{−c₀D²} + 8^{−m}. Contribution o(1/n).
-- *Implicit nodes* (out-of-band vertices at most ελm/8 at a time, except on QUEUE-rare events). Each implicit step costs
-  B_vZ_v/U(v) = e^{O(D)} tries in the worst case, but implicit nodes are only those with a FALLBACK child, so they are
-  QUEUE-rare. Contribution o(1/n).
-- *Adaptive order.* IV.6.
-- *HAND-OFF.* Once per attempt, poly(m)/P_succ ≤ 3·poly(m).
-- *BASE at m₀.* Once per attempt, 8^{m₀}poly = n^{O(1)}.
-Total: poly(n) per attempt, and O(1) attempts in expectation. ∎
+Per attempt, sum over the ≤ n stages m. By V.3, every U ≤ ΓK′_∞N, so the probability that SAR-FULL visits a set of nodes at
+stage m is ≤ ΓK′_∞ times the probability that the uniform graph's path does (IV.6).
+1. *Formula nodes without possible fallback children.* poly(m) each:
+   - Newton's method for β̃;
+   - F_p (cumulants up to r₀ = 2⌈(1 + p)/σ⌉ − 2 = 62, as finite Wick sums: O(m^{2r₀}) operations);
+   - SAR-BF with O(B*m²) base coins, each a DP draw from q plus one evaluation of w (or a CPROB recursion, for HAND-OFF
+     children).
+2. *Formula nodes with possible fallback children, and the fallback nodes themselves.* These are near-severe or near-Z2
+   nodes (or children of such).
+   - *BASE regime* (D ≥ C_*√m). Cost ≤ 8^m·poly(m) (BASE counts, and exact sampling on arrival).
+     Probability ≤ 2P(¬𝒢_m) + (Q) + (Z):
+     - P(¬𝒢_m) ≤ 8^{−m}e^{−m} + ne^{−c₁C_*²m};
+     - in (Q), e^{−c₀D²} ≤ e^{−c₀C_*²m};
+     - in (Z), either k₀ = ⌈δ_Zm/8⌉ and the term is e^{−Θ(mD)}, or k₀ = ⌊η₁D_s⌋ ≥ η₁D and the term is
+       ≤ e^{−η₁η_Z²D²/320} ≤ e^{−(ln 8 + 3)m} by the choice of C_*.
+     With c₂C_*² ≥ ln 8 + 3 and m ≥ 3 log n, the product is ≤ poly(m)·e^{−m}.
+   - *FB regime* (D < C_*√m). Cost ≤ poly(m)·e^{C′_FB D}: the envelope B̃ at the parent, and 1/P_succ runs of FB on arrival.
+     Probability ≤ 2·8^{−m}e^{−m} + 2ne^{−c₂D²} + poly(m)·[e^{−δ_Zη_Z²mD/2560} + e^{−η₁η_Z²D_sD/320}].
+     Since D_s ≥ D ≥ 320C′_FB/(η₁η_Z²) by V.1(7), and m ≥ 2560C′_FB/(δ_Zη_Z²), the product is
+     ≤ poly(n)·(1 + e^{C′_FB²/(4c₂)}) = poly(n).
+3. *HAND-OFF.* At most once per attempt: poly(m)·Γ.
+4. *BASE at m ≤ m₀.* At most once per attempt: 8^{m₀}·poly = n^{O(1)}.
+Total: poly(n) per attempt, and O(1) attempts in expectation (V.4). ∎
+
+(Earlier drafts claimed "contribution o(1/n)" per stage. That is not needed and not true at the lowest levels, where
+e^{−c₀D²} can exceed 1/n. What is needed, and proved above, is a poly(n) bound per stage.)
 
 ### V.6 What this proof depends on
 
@@ -538,5 +699,5 @@ Total: poly(n) per attempt, and O(1) attempts in expectation. ∎
 - [LS] Lemma 1 and Theorems 1 and 3;
 - [Ho], [Da];
 - PC-b for d ≤ n^{1/4}.
-Everything else is proved in Parts I–V. This has not been independently verified, and the author's own review passes
-have repeatedly found errors (see exact_sampling.md §57–§60, §97–§103). **Not claimed until checked line by line.**
+Everything else is proved in Parts I–V. This has not been independently verified. The author's own review passes have
+repeatedly found errors (exact_sampling.md §57–§60, §97–§104). **Not claimed until checked line by line again.**

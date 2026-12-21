@@ -267,3 +267,15 @@ with outlined pieces and unverified literature dependencies. It is **not** claim
    - |X| > ελm/8 requires > ελm/8 vertices to have been out of band at fixed-suffix stages. By KFOLD-λ at stage
      s = min(n, Lm/λ) (§103) that has probability ≤ 8^{−m}e^{−m} + e^{−Θ((λm)²)}. This is the same order as the QUEUE
      events, and is paid for in the same way.
+
+## F13. First line-by-line check (iteration 111)
+
+The consolidated proof (full_proof.md) was checked line by line; exact_sampling.md §104 records the findings.
+- **Gap 1:** F9(2)'s envelope argument covered the SAR-BF weights but not superadditivity at the nearest explicit
+  ancestor of an FB-fallback node. That needs a *conditional* excess bound, which is false.
+  - Fixed by Lemma LEAF-COIN: fallback U = N; the parent's coin is one FB run AND a computable coin; FB repeats on arrival.
+  - Implicit nodes, B′ and the e^{−k^{1/4}} factor of K_m are gone.
+- **Gap 2:** the ratio bands admit y_j = m − 1 in the dense range. Fixed by co-degree ratios; TAME-λ re-proved.
+- **Gap 3:** row-exposure domination needs |J| ≤ η₁D_s. KFOLD-λ, JOINT-λ and QUEUE were re-derived. Z2 nodes in the FB
+  regime now use FB via LEAF-COIN. The adaptive order is made rigorous (Lemma ORDER).
+- F2–F5 and F9 are superseded by full_proof.md Part V.
