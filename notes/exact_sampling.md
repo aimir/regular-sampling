@@ -4304,6 +4304,69 @@ generalised to near-regular sequences.
 - Open: the intermediate zone (α/β/γ); the rigorous potential; the per-step bound at nodes with low-degree
   vertices; constants.
 
+## 80. Route 4′ restructured: accurate bounds everywhere, expensive-but-rare sampling. A concrete plan for the dense band d ≥ cn (iteration 77)
+
+**Key observation (Lemma VISIT, proved).** In SAR, the probability of reaching a tree node v is exactly
+U(v)/U(root).
+- *Proof.* The probability of reaching v is the product of U(child)/U(parent) along the root-to-v path, which
+  telescopes. ∎
+- *Corollary.* Suppose U(v) = N(v)·K_{m(v)}·(1 + O(m^{−p})) at every node, with K nondecreasing in m. Then
+  P_SAR(reach v) ≤ (1 + o(1))·N(v)/N(root) = (1 + o(1))·P_unif(the uniform graph extends v).
+- So the SAR process visits nodes no more often than vertex exposure of a *uniform* random graph does, up to
+  1 + o(1). Rare-node estimates can be done under the uniform measure.
+
+**Consequence: the potential of §75–76 is unnecessary.** It was needed only to pay for *inaccurate* bounds at
+non-tame nodes. If U is accurate everywhere (1 + O(m^{−p})), costs need only be paid in *running time*, at
+rare nodes, through Lemma VISIT. Three zones:
+
+| zone (node d of size m) | U | how S is sampled | cost | visit probability (uniform measure) |
+|---|---|---|---|---|
+| near-regular: spread ≤ m^{1−ε} | power-sum expansion of Isaev–McKay with A = O(1/ε) terms (§79) | DP over A linear statistics | m^{O(A²)}, polynomial | ≈ 1 |
+| intermediate tame: spread > m^{1−ε}, all degrees in [εm, (1 − ε)m] | piecewise expansion (a constant number of β-intervals, A = O(log m) terms each) | DP, m^{O(log² m)}, quasi-polynomial | e^{O(log³ m)} | ≤ m·exp(−c·m^{1−2ε}) (moderate deviation; to prove) |
+| extreme: some degree < εm or > (1 − ε)m | exact: U(d) := Σ_S U(child_S), recursively, exposing extreme vertices first; formula U at tame descendants | brute-force enumeration of C(m − 1, ≤ εm) neighbourhoods per extreme vertex | e^{H(ε)m} per extreme vertex | ≤ m·exp(−m·(KL(ε‖λ) − o(1))) per extreme vertex (large deviation; to prove) |
+
+- Below m₀ = C log n: Lemma BASE (exact counts).
+- *Consistency.* Every zone's U is within (1 + O(m^{−p})) of N·K_m.
+  - Zone switches between parent and child are harmless, since all versions are accurate where used.
+    Hysteresis is needed only so that a formula is never *evaluated* outside its validity range; take
+    validity margins of 2× (spread 2m^{1−ε}, degrees ≥ εm/2).
+  - Superadditivity: Σ_S U(child) ≤ (1 + O(m^{−p}))·N(d)·K_{m−1} ≤ U(d) once K_m/K_{m−1} ≥ 1 + Cm^{−p}.
+  - In the extreme zone it holds with equality, by definition.
+- *Expected-time race in the extreme zone.* The brute-force cost e^{H(ε)m} against the visit probability
+  e^{−KL(ε‖λ)m}. For fixed λ ∈ (0, 1/2], KL(ε‖λ) → ln(1/(1 − λ)) > 0 while H(ε) → 0 as ε → 0, so a small ε(λ)
+  wins.
+  - High side: KL(1 − ε‖λ) → ln(1/λ), with brute force over non-neighbours, cost e^{H(ε)m} again.
+  - The recursion depth is the number of simultaneously extreme vertices k. The cost is e^{kH(ε)m} against
+    probability e^{−k·KL·m}, with independence-like control needed (to prove).
+- *Density across levels.* The residual density λ is preserved along vertex exposure, since residual
+  degrees ≈ λm. For d ≥ cn, every level has Λ ≥ c(1 − c) > 0, so Theorem 1.2's condition Λ ≥ Bm^{σ−1} holds at
+  every m ≥ m₀.
+  - For n^σ ≤ d = o(n) it fails once m ≲ λ^{−1/(1−σ′)}: the residual problem becomes *sparse*, with degrees
+    ≈ m^{small}. That needs a sparse endgame with counts accurate to m^{−p}, which is not available. So
+    **the plan targets the dense band d ≥ cn first** (named in the goal as partial credit).
+
+**Proof obligations for Theorem DENSE (d ≥ cn, any fixed c ∈ (0, 1/2]), exactly uniform in expected polynomial
+time:**
+- (R1) Isaev–McKay Theorem 1.2 [literature; statement checked, proof not]. Uniformity of its constants over
+  C-tame sequences with fixed C, B, σ is implicit in the O(n^{−p}).
+- (R2) The power-sum expansion (near-regular) and the piecewise expansion (intermediate) derived from R1, with
+  uniform error O(m^{−p}). [standard, long; unwritten]
+- (R3) Deviation bounds under the uniform measure, for vertex exposure of a random d-regular graph (d ≥ cn):
+  (a) moderate deviations of the residual spread, P(spread ≥ s at size m) ≤ m·exp(−c₁s²/m) for
+      m^{1−ε} ≤ s ≤ c₂m;
+  (b) large deviations, P(some residual degree < εm) ≤ m·exp(−m(KL(ε‖λ) − o(1))), with a k-fold version.
+  [to prove: likely via R1 itself, since the conditional law of a row given the prefix is a ratio of counts
+  that R1 estimates, or via switchings]
+- (R4) Lemma VISIT [proved above].
+- (R5) Expected-time accounting: Σ_zones (visit probability × cost) = poly(n), using R3, the costs above, and
+  BASE.
+- (R6) Constants: R1's O(m^{−p}) constant is not explicit, so the result is an existence theorem. The
+  algorithm has hard-wired constants (m₁, the K_m schedule) that exist but are not computed.
+
+**Status.** Route 4′ now has a complete *plan* for the dense band, with every component either proved (SAR,
+ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, DP-friendliness of power sums) or a named standard-but-unwritten
+obligation (R2, R3, R5). Nothing is claimed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4719,3 +4782,6 @@ generalised to near-regular sequences.
 * Iteration 76:
   - P3 is resolved for near-regular nodes (power-sum formulas are DP-samplable with a fixed number of statistics), modulo the expansion derivation.
   - The obstruction is isolated as the intermediate zone (tame, spread ≥ m^{1−ε}). Attempts (i)–(iii) fail, each with a recorded reason.
+* Iteration 77:
+  - Route 4′ is restructured: accurate U everywhere, with rare zones sampled expensively. Lemma VISIT is proved (SAR visits ≤ (1 + o(1)) × uniform); the potential is no longer needed.
+  - Plan for Theorem DENSE (d ≥ cn) with obligations R1–R6.
