@@ -5523,6 +5523,50 @@ which is ≤ e^{−δη₀²Dm/1200} once D ≥ D₁(δ, η₀, K₃) log n.
 
 **Status of FULL's soft spot 1.** Resolved: JOINT-λ is now proved given Theorem 1.4.
 
+## 101. FB-INIT proved via the lopsided Local Lemma for random matchings (Lu–Székely) (iteration 102)
+
+**Source** (agent read of arXiv:0905.3983v4, L. Lu and L. A. Székely, *A new asymptotic enumeration technique: the
+Lovász Local Lemma*; the HTML parts used were read verbatim).
+- *Negative dependency graph (eq. 1):* Pr(A_i | ∧_{j∈S}Ā_j) ≤ Pr(A_i) for all i and S ⊆ non-neighbours of i;
+  equivalently (eq. 2) Pr(∧_{j∈S}Ā_j | A_i) ≤ Pr(∧_{j∈S}Ā_j).
+- *Lemma 1 (lopsided LLL):* if Pr(A_i) ≤ x_iΠ_{ij∈E}(1 − x_j), then Pr(∧Ā_i) ≥ Π(1 − x_i).
+- *Theorem 1 (ε-form):* suppose 0 < ε < ¼, Pr(A_i) < ε and Σ_{j~i}(Pr(A_j) + 2Pr(A_j)²) < ε for all i. Then
+  (i) Pr(∧_{i∈S}Ā_i | ∧_{j∈T}Ā_j) ≥ Π_{i∈S}(1 − Pr(A_i)y(ε)) for disjoint S, T; and
+  (ii) Pr(∧Ā_i) ≥ exp(−Σ_iPr(A_i)y(ε) − Σ_iPr(A_i)²y(ε)²), where 1 ≤ y(ε) ≤ 2 and y(ε) → 1 as ε → 0.
+- *Theorem 3:* for any collection ℳ of matchings in K_N, the conflict graph (M₁ ~ M₂ iff M₁ ∪ M₂ is not a matching)
+  is a negative dependency graph for the canonical events A_M = {random perfect matching ⊇ M}.
+
+**Lemma FB-INIT (proved, given the above).** Let y be a degree sequence with Δ ≤ K₁D, M = Σy ≍ mD, D ≤ C√m and m ≥ m₁.
+For a uniform pairing (a uniform perfect matching of K_M), let A′ := {no loop} ∧ {no edge of multiplicity ≥ 3}, and
+A := A′ ∧ {j ≤ J} with J := ⌈M₂²/M²⌉ + ⌈log m⌉. Then
+  P(A′) ≥ exp(−(1 + o(1))(λ₁ + E₃) − o(1)), P(A) ≥ (¾ − o(1))·P(A′),
+where λ₁ := Σ_vC(y_v, 2)/(M − 1) and E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3!/((M − 1)(M − 3)(M − 5)).
+- *Proof.*
+  1. *Bad events.* The bad events are canonical:
+     - L_{a,b} = {{a, b} ∈ P} for two points of the same vertex;
+     - T_{u,v,σ} = {three given pairs between points of u and of v ∈ P}, one for each choice of 3 points at u, 3 at v
+       and a bijection.
+     A′ = ∧(complements). Σ Pr(L) = λ₁ and Σ Pr(T) = E₃.
+  2. *Conflict sums.* A conflicting event must use one of the ≤ 6 points of the given event with a different partner.
+     - Through a fixed point a of vertex w: Σ Pr(loops through a) ≤ (y_w − 1)/(M − 1) ≤ K₁D/(M − 1) = O(1/m).
+     - Σ Pr(triples through a) ≤ C(y_w − 1, 2)·Σ_xC(y_x, 3)·3!/((M − 1)(M − 3)(M − 5)) = O(D²·mD³/(mD)³) = O(D²/m²) = O(C²/m).
+     - So Σ_{j~i}(Pr(A_j) + 2Pr(A_j)²) ≤ ε_m = O(1/m) for every bad event i. Also Pr(A_i) ≤ 1/(M − 1).
+  3. *Lower bound.* Theorem 1(ii) with ε = ε_m gives P(A′) ≥ exp(−y(ε_m)(λ₁ + E₃) − O((λ₁ + E₃)/M)). Here y(ε_m) = 1 + O(1/m),
+     and λ₁ + E₃ = O(D + D³/m) = O(D).
+  4. *Doubles.* For a canonical double event B (two given pairs between u and v), negative dependency (eq. 2,
+     applied with B added to the family and S = the bad events not conflicting with B) gives
+     Pr(∧_{i≁B}Ā_i | B) ≤ Pr(∧_{i≁B}Ā_i). Theorem 1(i) with S = {i ~ B} and T = {i ≁ B} gives
+     Pr(A′) ≥ Pr(∧_{i≁B}Ā_i)·Π_{i~B}(1 − Pr(A_i)y). So
+     Pr(B | A′) ≤ Pr(B)/Π_{i~B}(1 − Pr(A_i)y) ≤ Pr(B)(1 + O(1/m)).
+  5. *Markov.* Summing over all B: E[j | A′] ≤ E[#pairs of parallel pairs | A′] ≤ (1 + O(1/m))μ₂, with
+     μ₂ := Σ_{u<v}C(y_u, 2)C(y_v, 2)·2/((M − 1)(M − 3)) ≤ M₂²/(4(M − 1)(M − 3)). So J ≥ 4μ₂(1 − O(1/M)) + log m, and Markov gives
+     P(j > J | A′) ≤ ¼ + o(1). ∎
+- *Consequence.* λ₁ ≤ K₁D/2 + o(1) and E₃ ≤ K₁⁶D³/(6m)(1 + o(1)) = O(D) for D ≤ C√m. With FB-B, FB-F and the phase-2 loss (§99),
+  P_succ(FB) ≥ (¾ − o(1))·exp(−O(D)), and **FALLBACK-SUCC is fully proved, given Lu–Székely Theorems 1 and 3.**
+- *Remark.* Lu–Székely themselves derive the simple-graph probability e^{−(d−1)/2−(d−1)²/4} for d = o(n^{1/3}) this way.
+  Here only the loop and ≥3-multiplicity events are excluded, whose conflict sums stay O(1/m) up to D ≤ C√m. Doubles
+  are handled by switching.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6017,3 +6061,4 @@ which is ≤ e^{−δη₀²Dm/1200} once D ≥ D₁(δ, η₀, K₃) log n.
 * Iteration 101 (continued):
   - End-to-end toy check of HANDOFF + CPROB inside SAR (experiments/handoff_toy.py). At residual size ≤ 4 the run hands off to one run of the f/b-rejection sampler FB, with U = 1/c from the CPROB recursion.
   - It passes the harness uniformity tests for (3)^6 and (2)^7 (labelled-graph test p = 0.45, 0.52; acceptance 0.35, 0.42). 73 tests.
+* Iteration 102: FB-INIT proved via the lopsided LLL for random matchings (Lu–Székely Theorems 1 and 3; Markov for j). FALLBACK-SUCC is fully proved given that source.

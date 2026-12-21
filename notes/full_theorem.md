@@ -121,8 +121,8 @@ Total: poly(n).
 | QUEUE | §98 | proved (deterministic) |
 | JOINT / JOINT-λ | §100 | proved given Theorem 1.4 (row-exposure domination) |
 | consistency (U ≈ N) | Theorem 1.2 | literature |
-| fallback sampler FB (FB-B, FB-F, CPROB) | §99 | proved; FB-INIT classical (outline) |
-| hand-off success bound (D ≈ m^{1/8}) | FB at Δ⁴ = o(M), or McKay–Wormald 1990 | FB covers it; FB-INIT outline |
+| fallback sampler FB (FB-B, FB-F, CPROB, FB-INIT) | §99, §101 | proved; FB-INIT via Lu–Székely's lopsided LLL for matchings (literature) |
+| hand-off success bound (D ≈ m^{1/8}) | FB (excess e^{O(D)}; at D ≈ m^{1/8} that is e^{O(m^{1/8})}, see F10) | see F10 |
 | PC-b (d ≤ n^{1/4}) | pc_b_theorem.md | proved |
 
 ## F7. Known soft spots (for the verification pass)
@@ -191,3 +191,22 @@ with outlined pieces and unverified literature dependencies. It is **not** claim
 - uniformity of the constants of Isaev–McKay Theorems 1.2 and 1.4 (literature);
 - the items of dense_theorem.md D8 and D10;
 - an independent verification of the whole chain.
+
+## F10. Status after iteration 102
+
+1. **FB-INIT is proved** (exact_sampling.md §101), given Lu–Székely's lopsided Local Lemma for matchings
+   (arXiv:0905.3983, Lemma 1, Theorem 1 and Theorem 3).
+2. **Caution on the hand-off.** The hand-off of §91/§96 needs the success probability bounded *below by a constant*
+   1/Γ, because it occurs on every run, not only at rare nodes. FB gives only P_succ ≥ e^{−O(D)}. At the hand-off level
+   D ≈ 2Bm^{1/8} that is e^{−O(m^{1/8})}, which is superpolynomial. So the hand-off needs a sampler with P_succ ≥ 1/Γ at
+   D ≈ m^{1/8}, i.e. at Δ⁴ = o(M).
+   - In that regime the McKay–Wormald 1990 DEG and AGW INC-GEN success bounds apply (AGW Lemmas 8 and 16:
+     P_succ ≥ c·e^{−O(Δ⁴/M)} = c(1 − o(1))). Those are cited results that I have not reproved.
+   - Alternatively, give FB a *loops phase* (l-switchings with explicit bounds) instead of rejecting loops. Its
+     initial-set loss e^{−λ₁} ≈ e^{−D/2} is what makes P_succ small, and with a loops phase P_succ ≥ c. That needs one
+     more explicit-bounds lemma (FB-L), of the same kind as FB-B and FB-F. **Open (routine).**
+3. Remaining:
+   - FB-L (or acceptance of the cited AGW/MW bounds);
+   - uniformity of the constants of Isaev–McKay Theorems 1.2 and 1.4;
+   - the items of dense_theorem.md D8 and D10;
+   - an independent verification of everything.
