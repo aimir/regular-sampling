@@ -1,4 +1,4 @@
-**STATUS UPDATE (iteration 64): every item is now written line by line with explicit constants (exact_sampling.md §60–§68). PC-c (d ≤ n^{3/5−δ}) is a complete written proof that has not been independently verified, and it is not claimed as an established theorem.** Earlier (iteration 61): the §60 gap is repaired by R1 (q-sliced equal weights; exact_sampling.md §61–§64). PC-c with R1 is again a complete proof sketch, not claimed as a theorem.** Earlier (iteration 58): fourth review found a first-order gap. The C-anchor count depends on q (∂N_C/∂q ≈ −16nd², confirmed numerically), and with mismatch r ≈ μ/ℓ this costs ≈ d³/(2n). PC-c is a sketch with an identified gap, not a complete proof sketch. See exact_sampling.md §60.**
+**STATUS UPDATE (iteration 66): Part IV item 4 (RP) and the sums are updated to the corrected §67 form. The extension to m = 5 (PC-c′, d ≤ n^{2/3−δ}) is in exact_sampling.md §69, with the same status: written, not independently verified, not claimed.** **STATUS UPDATE (iteration 64): every item is now written line by line with explicit constants (exact_sampling.md §60–§68). PC-c (d ≤ n^{3/5−δ}) is a complete written proof that has not been independently verified, and it is not claimed as an established theorem.** Earlier (iteration 61): the §60 gap is repaired by R1 (q-sliced equal weights; exact_sampling.md §61–§64). PC-c with R1 is again a complete proof sketch, not claimed as a theorem.** Earlier (iteration 58): fourth review found a first-order gap. The C-anchor count depends on q (∂N_C/∂q ≈ −16nd², confirmed numerically), and with mismatch r ≈ μ/ℓ this costs ≈ d³/(2n). PC-c is a sketch with an identified gap, not a complete proof sketch. See exact_sampling.md §60.**
 
 # Theorem PC-c: self-contained write-up (in progress)
 
@@ -251,8 +251,8 @@ under-weighted class (r ≤ 1) costs (1 − r)(max N − E N)/min B, and an over
    - Overlap part: ≤ (24d² + 12)·E[Tri]/min B ≤ 4d/n²·(1 + o(1)), by Lemma NT and Lemma TRI
      (E[Tri] ≤ d³/6(1 + o(1)) + Λd).
    - Profile part: ≤ 4g·ℓ/(n²d²) with g = 2(m + 2)(m + 1) (§58.1 (1)).
-4. *RP anchors (under-weighted):* ≤ C_RP·m⁴·ℓ·d/n³, by Lemma CODEG (E[codeg | double] ≤ d²/n(1 + o(1)))
-   and §59. C_RP = 4 counts the four overlap positions.
+4. *RP anchors (under-weighted):* ≤ m²ℓ/(n²d²) + 8m⁴ℓ/n³ per level, by Lemma CODEG (§67 line by line; the
+   earlier ℓd/n³ form of §59 was an overestimate by a factor d).
 5. *Cap-boundary anchors* (sources with a 5-fold edge, or Λ > H): a function of (t, w) up to local terms
    (§59), or confined to levels of negligible mass. Their cost is ≤ the RP bound.
 
@@ -275,11 +275,12 @@ constants.
 - Σ_ℓ (2μ/ℓ)·80ℓ/(n²d) = O(μ²/(n²d)) = O(d³/n²).
 - Σ_ℓ 4d/n² = O(d³/n²).
 - Σ_ℓ ℓ/(n²d²) = O(d²/n²).
-- Σ_ℓ ℓd/n³ = O(d⁵/n³).
+- Σ_ℓ ℓ/n³ = O(d⁴/n³) (RP, corrected in §67).
 - Σ_ℓ 100/n² = O(d²/n²).
 - Phase L contributes O(1/n) + 1/12.
 
-For d ≤ n^{3/5−δ} every sum is O(1); the largest is d⁵/n³ ≤ n^{−5δ}. Explicit evaluation: results/
+For d ≤ n^{3/5−δ} every sum is O(1). The binding constraint is P(𝒜), through the 5-fold-edge first moment
+d⁵/(240n³). The efficiency sums are O(1) up to n^{2/3}, and extending to cap m = 5 is §69 (PC-c′). Explicit evaluation: results/
 pcc_constants.txt (§59). ∎
 
 **Corollary (Theorem PC-c, sketch).** For d ≤ n^{3/5−δ}, REG″ is an exactly uniform sampler (Theorem I with

@@ -1,7 +1,7 @@
 """§68(2) sanity check, Lemma NT' (multigraph targets), with g ≡ 1 per ordered adjacent vertex pair.
 U = sum_{(u,v): M_uv>=1} P_u(v) P_v(u), with P_u(v) = (d-M_uv)^2 - (sigma_u - M_uv^2) = point-weighted
 ordered 2-paths at u with distinct endpoints, both != v. N is the same sum restricted to six distinct
-vertices. Claim: 0 <= U - N <= 4 m^2 d^2 sum_{(u,v): M_uv>=1} (M^2)_uv, with m = max multiplicity."""
+vertices. Claim: 0 <= U - N <= 4 d^2 sum_{(u,v): M_uv>=1} (M^2)_uv, with m = max multiplicity."""
 import itertools, numpy as np
 
 def loopless_multigraph(n, d, rng):
@@ -35,7 +35,7 @@ if __name__ == "__main__":
         n, d = [(8, 3), (9, 4), (10, 4), (10, 5), (12, 6)][t % 5]
         if n * d % 2: continue
         M = loopless_multigraph(n, d, rng); U, N = U_and_N(M)
-        M2 = M @ M; bound = 4 * M.max() ** 2 * d * d * int(M2[M > 0].sum())
+        M2 = M @ M; bound = 4 * d * d * int(M2[M > 0].sum())   # tightened bound (§69), no m^2
         assert 0 <= U - N <= bound, (n, d, U, N, bound)
         worst = max(worst, (U - N) / bound if bound else 0)
     print(f"NT' overlap bound holds on 60 random multigraphs; max (U-N)/bound = {worst:.3f}")

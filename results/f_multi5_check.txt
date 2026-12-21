@@ -1,0 +1,2 @@
+n=7 d=6: quintuple-part forward count enumeration == formula (2 pairings)
+n=8 d=5: quintuple-part forward count enumeration == formula (2 pairings)

@@ -1,0 +1,2 @@
+n=7 d=6: B-range'' formula == brute force with a 5-fold edge
+n=8 d=5: B-range'' formula == brute force with a 5-fold edge

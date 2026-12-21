@@ -857,4 +857,11 @@ def test_nt_multigraph_overlap_bound():
         M = mod.loopless_multigraph(n, d, rng)
         U, N = mod.U_and_N(M)
         M2 = M @ M
-        assert 0 <= U - N <= 4 * M.max() ** 2 * d * d * int(M2[M > 0].sum())
+        assert 0 <= U - N <= 4 * d * d * int(M2[M > 0].sum())
+
+
+def test_b_range_formula_with_quintuple():
+    import random
+    mod = _load_experiment("b_range_m5_check")
+    M = mod.random_pairing_mult(8, 5, 5, random.Random(2), tries=2000000)[1]
+    assert M.max() == 5 and mod.B_general(M) == mod.B_brute(M)

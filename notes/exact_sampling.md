@@ -3571,6 +3571,93 @@ meet(P₁) = W_u + W_c + W_w − W_{uc} − W_{cw} − W_{uw} + W_{ucw}.
   reviews, three structural fixes, two overestimate corrections), I still do not claim it as an established
   theorem without an independent check. The best result claimed as proved remains PC-b.
 
+## 69. Extension to multiplicity cap m = 5: PC-c′ (d ≤ n^{2/3−δ}) (iterations 65–66)
+
+**Motivation.** §67 showed that, after the RP correction, every efficiency term of PC-c is o(1) up to n^{2/3}.
+The only constraint pinned at n^{3/5} is the initial set's cap M_{uv} ≤ 4: E[#5-fold edges] = d⁵/(240n³)(1 + o(1)).
+This section audits every PC-c step for its dependence on the cap m and sets m = 5.
+
+**Modified algorithm REG″₅.**
+- Ω and 𝒜: ℓ_u ≤ 2, M_{uv} ≤ 5, and Λ := j + 2t + 3w + 4z ≤ H = ⌊nd/24⌋, where z is the number of 5-fold edges.
+- Phase-M strata (j, t, w, z, q).
+- Moves: the same completed d-switching. The multi-part types now include *quintuple-part*: remove 2 pairs
+  of a 5-fold edge (5 → 3, ΔΛ = −2).
+- Rates: main and jump rates come from BR per (t, w, z, q)-slice. The multi-part and RP types are
+  under-weighted, with w_T maximal and feasible, exactly as in pc_c_full.md II.3.
+
+**Audit, step by step (numbering of pc_c_theorem.md).**
+1–2. *Exactness* (Theorem I; WA-cyc, WA-iter, WA-pt). These hold for any finite state space, strata, move
+     types and parameters satisfying (V1) and (V2). They do not depend on m.
+3. *INIT* (P(𝒜) ≥ 1/2).
+   - First moment for 6-fold edges: E = C(n, 2)·C(d, 6)²·6!/∏_{i=0}^{5}(nd − 1 − 2i)
+     ≤ (n²/2)·d¹²/(6!·(nd)⁶)·(1 + O(1/(nd))) = d⁶/(1440n⁴)·(1 + o(1)).
+     *Proof:* choose the vertex pair, 6 points at each end, and a bijection. Each fixed set of 6 pairs
+     is present with probability 1/∏(nd − 1 − 2i). ∎
+   - Triple loops: d³/(48n²)(1 + o(1)) (unchanged, §47).
+   - E[Λ₀] = E[j₀] + O(d⁴/n²) ≤ (1 + o(1))d²/4, since E[t₀] = O(d³/n), E[w₀] = O(d⁴/n²), E[z₀] = O(d⁵/n³).
+     Markov gives P(Λ₀ > nd/24) ≤ 6d/n·(1 + o(1)).
+   - For d ≤ n^{2/3−δ} the total is ≤ n^{−3δ}/48 + n^{−6δ}/1440 + o(1) = o(1). ∎
+4–7. *Phase L.* No phase-M multiplicity enters these counts, except through validity (a loop switching
+     must not create a 6-fold edge). That exclusion is a local term (≤ C·md per move), already covered by
+     the "local terms ≤ C·d²" allowance of IV.3. No change.
+8. *Forward counts (F-multi).* The formula is general in the multiplicity μ_{uv}, and the proof
+   (inclusion–exclusion over shared vertices) never uses μ ≤ 4. Enumeration check at μ = 5:
+   experiments/f_multi5_check.py, (n, d) = (7, 6) and (8, 5), exact (results/f_multi5_check.txt).
+9. *B-range″.* The formula is written purely in M, for any multiplicities. Brute-force check with a 5-fold
+   edge: experiments/b_range_m5_check.py (exact; harness test test_b_range_formula_with_quintuple). The
+   variation bound is (10m + o(1))/(nd) = (50 + o(1))/(nd).
+10. *NC\* (with R1).* The constants depend linearly on m (10(m + 1)) through local terms, and on k_max ≤ d/2.
+    The correlation term (96 + 16)ℓd³ does not depend on m. There is one more slice coordinate z, and Lemma
+    BR decouples per slice regardless.
+11. *BR and (★).* The level model per slice is unchanged. (★)'s bounds use only j ≤ H and A₀ ≥ (3/4)nd.
+    No m.
+12. *Multi-part under-weighting.*
+    - NT′ overlap. *Tightened:* in §68(2) the factor m² is unnecessary. The overlap through a common
+      neighbour w has weight M_{uw}M_{vw}, already counted in (M²)_{uv}, times ≤ d² for the free
+      endpoints. So U_T − N_T ≤ 4g_max·d²·Σ_adj(M²)_{uv}. (Checked by experiments/nt_multi_check.py, now testing the bound without m²:
+      results/nt_multi_check.txt.) Almost all targets have M_{uv} = 1 (g = 12), so the overlap cost stays
+      ≈ 4d/n² per level.
+    - Profile part: g = 2(m + 2)(m + 1) = 84 at m = 5.
+    - RP: C_RP·m⁴ = 8·625. Total O(m⁴d⁴/n³), with horizon n^{3/4}.
+13. *SV (drift).* Every multi-part move has ΔΛ ≤ −2 and every main move ΔΛ = −1. The drift argument (SV′) uses
+    only these and the rate bounds, so it is unchanged.
+14. *COMB′.* The ≤ 2-visits-per-level argument is unchanged. Cap-boundary anchors (sources with a 6-fold
+    edge are absent) depend on (t, w, z) up to local terms, and their cost is bounded as in §59, by the RP
+    bound.
+
+**Constants** (experiments/pcc_constants_m5.py, results/pcc_constants_m5.txt). The total log-loss bound, with
+P(not 𝒜):
+
+| d | n = 10⁶ | 10⁸ | 10¹⁰ | 10¹² |
+|---|---|---|---|---|
+| n^0.60 | 7.09 | 2.06 | 0.69 | 0.29 |
+| n^0.62 | 12.4 | 4.76 | 2.12 | 1.06 |
+| n^0.64 | 23.7 | 12.5 | 7.67 | 5.09 |
+| n^0.66 | 49.6 | 36.7 | 31.1 | 27.6 |
+
+- Every row decreases in n, as the n^{−3δ} rate predicts; the dominant term is NC*'s correlation term,
+  ≈ 112d³/n².
+- P(not 𝒜) ≤ 0.07 throughout.
+- The bounds are bounded constants for fixed δ, but astronomically small at practical n near n^{2/3}. That
+  is a statement about crude constants, not about the theorem.
+
+**Statement (PC-c′, same status as PC-c).** For every fixed δ > 0, REG″₅ is an exactly uniform sampler of
+d-regular graphs for d ≤ n^{2/3−δ} (nd even), with expected running time poly(n)·e^{O(1)}.
+- *Status:* this is a parametric extension of the PC-c write-up. Every step above is either m-free or has an
+  explicit m-dependence that was audited here.
+- It inherits PC-c's status: a complete written proof, **not independently verified, not claimed**. The best
+  claimed result remains PC-b.
+
+**What would push past n^{2/3}.** Three terms reach the n^{2/3} wall simultaneously:
+- NC*'s correlation term (d³/n²);
+- the NT′ overlap (d³/n²);
+- the triple-loop first moment (d³/n²), which could be handled by allowing ℓ_u = 3 in phase L.
+
+The first two are intrinsic to under- or over-weighting a single anchor class against a uniform state. By
+Lemma UW they cost the max-minus-mean variation of a triangle-type statistic. Going beyond n^{2/3} needs
+those classes *equal-weighted*, i.e. made into BR-type exact flows sliced by the triangle count. This is the
+same repair that R1 did for q, applied to Tri. Recorded as the next structural step (route 1‴).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3948,3 +4035,7 @@ meet(P₁) = W_u + W_c + W_w − W_{uc} − W_{cw} − W_{uw} + W_{ucw}.
     written line by line. R1-c's residual is O(1/n), not O(1/(nd)), and the horizon is unchanged.
   - PC-c is now a complete written proof, not independently verified, and not claimed.
 * Iteration 65: the NT′ overlap bound was sanity-checked numerically on random multigraphs (max ratio 0.34). 59 tests.
+* Iteration 66:
+  - §69 extends PC-c to cap m = 5 (PC-c′, d ≤ n^{2/3−δ}), with a step-by-step m-audit, F-multi and B-range″ checked at multiplicity 5, and constants evaluated. Unverified and unclaimed, like PC-c.
+  - The NT′ overlap bound was tightened (no m²).
+  - The next structural step is route 1‴: Tri-sliced equal weights.
