@@ -5413,6 +5413,71 @@ e^{−Θ((λm)²)}, whose excess or cost is smaller.
 - (d) literature dependencies: Isaev–McKay Theorems 1.2 and 1.4, Huber's factory, the McKay–Wormald/AGW
   success bounds.
 
+## 99. FALLBACK-SUCC: a booster-free switching sampler with excess e^{O(D)} at the sparse fallback levels (iteration 100)
+
+**Where it is needed.** In SAR-FULL (full_theorem.md), sampler fallbacks are used only on the sparse side (λ < λ₀) at
+levels with D := λ(m − 1) < C√m. There a QUEUE-type fallback has probability ≤ e^{−c₀D²} (§98). Z2-type fallbacks use
+BASE, since their rate δη₀²Dm ≫ m. So it suffices to give an exact sampler with *computable* per-graph probability
+(for HANDOFF) and excess 1/P_succ ≤ e^{o(D²)} on degree sequences y with Δ ≤ K₁D, D ≤ C√m, m ≥ m₁.
+
+**Sampler FB(y)** (M := Σy, M₂ := Σ y_u(y_u − 1), j := the number of double edges).
+1. Draw a uniform pairing P. Restart unless (no loops) ∧ (no edge of multiplicity ≥ 3) ∧ (j ≤ J), where
+   J := ⌈M₂²/M²⌉ + ⌈log m⌉.
+2. While j > 0, perform one *d-switching* with f- and b-rejection:
+   - Choose uniformly one of f̄_j := 4j·M² slots: a double {u, v} (j ways), which of its pairs is first (2),
+     the orientation (2), and two ordered oriented pairs (p₅, p₆), (p₇, p₈) (M² ways).
+   - The slot is valid iff u, v, v(p₅), v(p₆), v(p₇), v(p₈) are distinct, both further pairs are single edges, and
+     none of the new edges u v(p₅), u v(p₇), v v(p₆), v v(p₈) is present. If invalid, restart (f-rejection).
+   - Switch: {p₁p₂, p₃p₄, p₅p₆, p₇p₈} → {p₁p₅, p₃p₇, p₂p₆, p₄p₈}. This lands in stratum j − 1.
+   - Accept with probability b̲_{j−1}/b(P′), where b(P′) is the number of inverse switchings and
+     b̲_{j−1} := M₂² − Σ_u[y_u]₂² − 3MΔ⁴ − 4MΔ³ − 24(j − 1 + 1)ΔM₂ (explicit; Lemma FB-B). Otherwise restart.
+3. Output the graph.
+
+By Lemma CPROB (§96) every simple graph is output in one run with probability
+c_y = (Π y_u!)·σ(0), where σ(J) = 1/(M − 1)!!, σ(i) = 1/(M − 1)!! + σ(i + 1)·b̲_i/f̄_{i+1}. This is *computable*.
+
+**Lemma FB-B (proved).** For every pairing P′ with no loops, no multiplicity ≥ 3 and j′ doubles,
+b̲_{j′} ≤ b(P′) ≤ M₂².
+- *Proof.*
+  1. An inverse switching is a tuple (u ≠ v; ordered pair of points at u; ordered pair at v) whose partners
+     w₁, w₃ (at u) and w₂, w₄ (at v) satisfy: (a) u, v, w₁, …, w₄ distinct; (b) uw₁, uw₃, vw₂, vw₄ single edges;
+     (c) w₁w₂ and w₃w₄ non-adjacent; (d) uv non-adjacent.
+  2. All tuples number T = Σ_{u≠v}[y_u]₂[y_v]₂ = M₂² − Σ_u[y_u]₂² ≤ M₂².
+  3. Subtract crude counts of the violations:
+     - (d): ≤ MΔ⁴ (an oriented pair u → v, then ≤ Δ⁴ choices of points);
+     - w₁ = w₂, w₁ = w₄, w₃ = w₂ or w₃ = w₄: ≤ 4MΔ³ (an oriented pair u → w₁, a second point at u, a pair from w₁ to v, a
+       second point at v);
+     - w₁ = w₃, or a double at u or v among the chosen pairs: ≤ 24j′ΔM₂ (choose the double, ≤ 4j′ ways per
+       endpoint, one further point ≤ Δ, and the pair at the other vertex ≤ M₂);
+     - (c): ≤ 2MΔ⁴ (a 4-path).
+  4. Hence b ≥ T − 3MΔ⁴ − 4MΔ³ − 24j′ΔM₂. ∎
+
+**Lemma FB-F (proved).** For P in stratum j, f(P) ≥ 4j·(M² − 12ΔM·Δ − 8jM), so 1 − f/f̄_j ≤ (12Δ² + 8j)/M.
+- *Proof.* Exclude ordered oriented choices that: touch u or v (≤ 4ΔM per further pair); share a vertex (≤ 4ΔM); are
+  half of a double (≤ 4jM per pair); or create an existing edge (≤ Δ² per pair times M). ∎
+
+**Per-run loss in phase 2 (proved).** With y_u ≤ K₁D and M ≈ mD, M₂ ≥ (1 − o(1))mD² (bulk near D):
+- 1 − b̲/b ≤ (Σ[y]₂² + 3MΔ⁴ + 4MΔ³ + 24JΔM₂)/b̲ = O(K₁⁴D/m + K₁D³/(mD²)·D) = O(K₁⁴D/m), using J = O(D²).
+- 1 − f/f̄ = O(K₁²D/m + D²/(mD)) = O(K₁²D/m).
+- There are ≤ J = O(D²) steps, so P(no f/b rejection | start in A) ≥ exp(−O(K₁⁴D³/m)).
+
+**Lemma FB-INIT (standard; switching-ratio argument, written in outline).** For a uniform pairing,
+P(no loops ∧ no multiplicity ≥ 3 ∧ j ≤ J) ≥ ½·exp(−(1 + o(1))(λ₁ + E₃)),
+with λ₁ := M₂/(2M) (the loop rate) and E₃ := M₂³/(6M³)·(1 + o(1)) (the triple-edge rate).
+- *Outline.* Use the standard class-ratio bounds for the configuration model (McKay–Wormald-type switchings: one
+  loop or triple removed against one created). They give |C_{ℓ+1}|/|C_ℓ| ≤ λ₁(1 + o(1))/(ℓ + 1) and the analogue for
+  triples, hence P(L = 0, T₃ = 0) ≥ exp(−(1 + o(1))(λ₁ + E₃)). Quadruples have E ≤ M₂⁴/M⁴·/m = O(D⁴/m²) = O(1), with the
+  same treatment. Markov gives P(j > J) ≤ ½, conditionally on the rest, via the same ratio method.
+- This is the classical McKay (1985) / McKay–Wormald (1991) argument, not rewritten here.
+
+**Conclusion (FALLBACK-SUCC).** P_succ(y) ≥ ½·exp(−(1 + o(1))(λ₁ + E₃) − O(K₁⁴D³/m)). Since λ₁ ≤ K₁D/2 and
+E₃ ≤ K₁³D³/(6m) ≤ K₁³C²D/6 (using D ≤ C√m), and D³/m ≤ C²D, **the excess is e^{O(D)} = e^{o(D²)}.** It beats the fallback
+probability e^{−c₀D²} for D ≥ D₀(c₀, K₁, C). Below D₀ the level is within BASE range, since D ≥ 2Bm^{1/8} forces m bounded.
+
+**Effect on Theorem FULL.** Soft spot 2 is resolved down to Lemma FB-INIT, which is a classical
+configuration-model estimate written only in outline here. It no longer depends on AGW Lemma 8 or 16, because
+FB's own f̄ and b̲ are explicit and proved valid (FB-B, FB-F).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5897,3 +5962,6 @@ e^{−Θ((λm)²)}, whose excess or cost is smaller.
   - Theorem FULL assembled in notes/full_theorem.md: algorithm SAR-FULL, exactness, acceptance, running time, dependency table, and six soft spots.
   - Not verified, not claimed. The best proved result remains PC-b.
 * Iteration 99 (continued): soft spot 2 of FULL refined. BASE serves as the fallback where λm ≥ C√m; below that, the open lemma FALLBACK-SUCC (P_succ ≥ c·e^{−O(D³/m)} for a booster-free GW-type sampler on degree sequences) is needed.
+* Iteration 100:
+  - Sampler FB with explicit f̄ and b̲ (Lemmas FB-B and FB-F proved) and computable c (CPROB). FB-INIT is classical (outline).
+  - FALLBACK-SUCC: excess e^{O(D)} = e^{o(D²)}, which resolves FULL's soft spot 2 down to FB-INIT.

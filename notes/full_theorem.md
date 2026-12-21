@@ -137,6 +137,9 @@ Total: poly(n).
      whose b-rejection loss is e^{−O(Δ⁴/M)} = e^{−O(D³/m)}.
    - *Open lemma FALLBACK-SUCC:* write this sampler for degree sequences with Δ ≤ 2KD, D ≤ C√m, and prove the
      success bound. It is standard counting, but not yet done.
+   - **Update (iteration 100):** done in exact_sampling.md §99. Sampler FB has explicit, proved f̄ and b̲ (FB-F, FB-B),
+     c is computable via CPROB, and the excess is e^{O(D)}. What remains is FB-INIT, the classical configuration-model
+     estimate P(no loops, no multiplicity ≥ 3) ≥ ½e^{−(1+o(1))(λ₁+E₃)}, written here only in outline.
    - The original note follows, for sequences with Δ ≤ 2Kλm but Δ⁴ possibly ≫ M. The bound
    P_succ ≥ c·e^{−O(Δ⁴/M)} is taken from AGW Lemma 16 and the analogue of AGW Lemma 8. Whether Lemma 8's initial-set
    survival holds beyond Δ⁴ = O(M) has *not* been checked. If it fails, the excess is larger, and the race of §98
