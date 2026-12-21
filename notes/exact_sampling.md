@@ -5142,6 +5142,79 @@ satisfies
   - atypical hand-off nodes;
   - an independent verification of everything.
 
+## 95. Extreme vertices without brute force: implicit nodes and nested Bernoulli coins (Lemma IMPLICIT); TAME-λ (iteration 95)
+
+**Failed attempt (recorded): brute force over extreme rows does not scale to sparse λ.**
+- In the sparse range, "extreme" must be *relative*: degree < ελm or > Kλm. Otherwise the tameness constant C
+  grows.
+- Low side: the event has probability ≈ e^{−λm(1 − ε + ε log ε)}, but enumerating the C(m, ελm) neighbourhoods
+  costs e^{ελm·log(e/(ελ))}. That carries a **log(1/λ)** factor, so the race is lost as λ → 0 unless
+  ε ≲ 1/log(1/λ). That in turn forces C ~ log log(1/λ), outside Theorem 1.2's fixed-C hypothesis.
+- High side: worse; one needs K² ≳ 1/λ.
+- So the Z1 brute force of §80/§D2 works only for constant λ.
+
+**Lemma IMPLICIT (proved).** Extend SAR as follows.
+- *Implicit nodes.* Some tree nodes v are declared *implicit*: U(v) := Σ_{children c}U(c) is *defined* but not
+  computed.
+- *Coin oracle.* For each implicit v there is a computable number Z_v and a constant B_v, together with an exactly
+  samplable proposal q_v on v's children, such that (envelope) U(c)/q_v(c) ≤ B_vZ_v for every child c. For
+  implicit children it is required in the computable form B_cZ_c ≤ q_v(c)B_vZ_v.
+- Coin(v) returns heads with probability *exactly* U(v)/(B_vZ_v):
+  draw c ~ q_v. If c is explicit, return heads with probability U(c)/(q_v(c)B_vZ_v), which is computable and ≤ 1.
+  If c is implicit, return Coin(c) AND an independent coin with probability B_cZ_c/(q_v(c)B_vZ_v) ≤ 1.
+  - *Proof.* P(heads) = Σ_c q_v(c)·U(c)/(q_v(c)B_vZ_v) = U(v)/(B_vZ_v). This holds for implicit c too, because
+    q_v(c)·[U(c)/(B_cZ_c)]·[B_cZ_c/(q_v(c)B_vZ_v)] = U(c)/(B_vZ_v). The recursion terminates when the implicit
+    nesting depth is finite. ∎
+- *Steps.*
+  - *At an implicit node v:* ρ_v = ΣU(c)/U(v) = 1, so draw the child ∝ U(c) by repeat-until-accept, using the
+    same draw-and-coin as in Coin(v) and returning c on heads. This is exact, with expected number of tries
+    B_vZ_v/U(v).
+  - *At an explicit node u (SAR-BF, §82):* the factory's input coin for an implicit child c_S is Coin(c_S) AND a
+    coin with probability B_cZ_c/(q(S)U(u)B̃). That requires B̃ ≥ B_cZ_c/(q(S)U(u)), arranged below.
+- *Exactness.* Superadditivity holds at implicit nodes with equality, so Lemma SAR applies. Every step is
+  performed with exactly the probabilities U(c)/U(node). ∎
+
+**Using it for extreme vertices (design).** Let a node y have extreme set E (|E| = k), i.e. residual degrees
+outside [ελm, Kλm], with the rest satisfying TAME-λ below.
+- *Super-step.* Declare y implicit and expose all rows of E jointly. A child is the full set of edges at E:
+  the induced graph on E (≤ 2^{k²} choices) and, for each e ∈ E, a neighbourhood S_e outside E. The child is
+  then a tame node.
+- *Proposal.* q_y := (uniform over the induced graph on E) × Π_e (conditional Bernoulli for S_e with
+  probabilities λ(b_e + b_j)). Here b = β* of a fixed reference child, and b_e is fitted to the row size of e.
+- *Envelope via SWAP.* Moving one element of one S_e changes the tame child by e_a − e_b. By Lemma SWAP (§94) and
+  Lemma MV, the likelihood ratio U(child)/q_y changes by a factor 1 + O(1/(λm)) per move. Any two children with the
+  same induced graph on E are joined by ≤ Σ_e|S_e| ≤ kKλm moves, and the induced-graph part contributes ≤ 2^{k²}.
+- So B_yZ_y := e^{O(kK)}2^{k²}·U(c₀)/q_y(c₀), for a reference child c₀, is a valid envelope. The expected number of
+  tries is ≤ e^{O(kK)}2^{k²}.
+- *At an explicit parent u of y:* U(y) ≤ (1 + o(1))N(y)K_{m−1}, since y's children are formula-valid. So the TILT
+  bound w ≤ B* still applies to y as a child. Together with B_yZ_y ≤ e^{O(kK)}2^{k²}U(y), take
+  B̃ := e^{O(kK)}2^{k²}B*. Here k ≤ 1 for children of Z3 parents under hysteresis, so this is a constant.
+- *Expected cost.* A node with k extreme vertices costs e^{O(kK)}2^{k²}·poly(m). Its probability is
+  ≤ C(m, k)(C√n·e^{−cλm})^k (KFOLD-λ), and k > δm is covered by JOINT-λ. Since λm ≥ m^σ ≫ log n, the sum is o(1).
+  **No race involving log(1/λ) remains.**
+- This also simplifies the dense case: Z1 no longer needs the KL > H condition.
+
+**TAME-λ (proved; the same proof as TAME with relative thresholds).** Suppose:
+- the bulk B (|B| ≥ (1 − δ)m) has |d_j − d̄_B| ≤ η₀λm;
+- the outliers O have d_j ∈ [ελm, Kλm];
+- δ ≤ ε/(2K).
+Then the explicit point β̂ (bulk b with λ(2b) = d̄_B/(m − 1); outliers β̂_j = logit(d_j/|B|) − b) has residual
+‖F(β̂) − d‖_∞ ≤ (η₀ + 2δ + δK²e^{O(1)})λm =: ρλm. By Lemma MV,
+‖β* − β̂‖_∞ ≤ Ξρλm/((m − 2)w̲) = O(Ξρe^{O(log K)}), since w̲ ≍ λ/K. So for ρ small enough relative to (ε, K), β* exists
+with spread ≤ log(K/ε) + O(1). ∎ (The continuation argument is verbatim §88.)
+
+**Ledger for the full range.**
+- *Done:*
+  - SAR, BASE, VISIT, HANDOFF, IMPLICIT;
+  - HYP, MV/LIP-λ, TAME, TAME-λ, SWAP, TILT;
+  - KFOLD (constant λ).
+- *Open:*
+  - KFOLD-λ and JOINT-λ (Chernoff with variance λ, comparison factor e^{O(m log m) + O(1/λ)}; plausible since
+    λm ≥ m^σ);
+  - the McKay–Wormald hand-off (per-graph probability and success bound, from the source);
+  - atypical hand-off nodes;
+  - a full write-up, *Theorem FULL*, and independent verification.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5608,3 +5681,6 @@ satisfies
 * Iteration 94:
   - Lemma SWAP (an exact switching identity plus Theorem 1.4) and Lemma TILT give a constant bound on the SAR-BF weights at every density. The identity is checked exactly; max/min LR ≈ 1.3–1.4, flat in m.
   - R2′ is done for every λ, and CUM-LIP is no longer needed. 70 tests.
+* Iteration 95:
+  - Failed attempt recorded: Z1 brute force loses by log(1/λ) in the sparse range.
+  - Lemma IMPLICIT (nested exact Bernoulli coins for implicitly defined U) handles extreme vertices with envelopes from SWAP. TAME-λ proved.
