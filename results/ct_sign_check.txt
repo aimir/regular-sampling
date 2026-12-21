@@ -1,0 +1,2 @@
+n=10000 d=100 (mu=2450): bulk levels 2195..2714; w_e < 0 on 520 of 520 bulk levels, w_p < 0 on 0 -> every bulk level has a negative construction rate: True
+n=10000 d=500 (mu=62250): bulk levels 60943..63565; w_e < 0 on 2623 of 2623 bulk levels, w_p < 0 on 0 -> every bulk level has a negative construction rate: True

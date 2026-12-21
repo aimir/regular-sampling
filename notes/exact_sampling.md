@@ -1858,7 +1858,11 @@ multiplicities, so they are free (computable exactly per state, with no f-reject
   - For s < μ, w_{{e},∅}(s) = c_{s−1}(s/μ − 1) < 0.
   - For s > μ + 1, w_{∅,{p}}(s) < 0.
 
-  Rates cannot be negative, so construction types cannot realise equal weights. ∎ (The inversion is
+  Rates cannot be negative, so construction types cannot realise equal weights. ∎
+- *Check* (experiments/ct_sign_check.py, results/ct_sign_check.txt), using the solved equal-weight flows of
+  §29: c_ℓ is decreasing on *every* bulk level. Above μ, γ also decreases, so the heuristic "w_p < 0 for
+  s > μ + 1" is not what happens; instead w_{{e}} < 0 holds throughout the bulk. It is negative on
+  520/520 bulk levels for (n, d) = (10⁴, 100), and on 2623/2623 for (10⁴, 500). (The inversion is
   exact, so this is a proved obstruction for this sub-design, not a heuristic.)
 
 **Outcome types: what is needed.** Use outcome types (lateral = exactly one coincidence with a single edge,
