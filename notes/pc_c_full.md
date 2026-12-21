@@ -1,6 +1,6 @@
 # Theorem PC-c: self-contained write-up (in progress)
 
-Status: Part I (setup, algorithm, exactness) and Part II (counts, parameters, validity) are complete. Parts II–IV (efficiency) are to be transcribed from
+Status: Parts I–IV are written (iteration 57): a complete proof sketch. See the closing section for caveats. Parts II–IV (efficiency) are to be transcribed from
 exact_sampling.md §18–§59, with every step written out. PC-c is **not yet claimed**; see §59 of
 exact_sampling.md for the caveats.
 
@@ -197,7 +197,100 @@ variation within a stratum (L, D₂) is relative O(1/(nd)), plus an O(1/d) depen
   with weight c (≤ the actual weight) times a lower bound on its count. Nonnegativity of the rates is Lemma
   BR under (★). ∎
 
-## Parts III–IV (to be written out)
+## Part III. Running time per attempt
 
-- **III. Running time per attempt:** Lemmas SV′ and LP (ii); the cost per step (anchor enumeration, at most n²d⁴).
-- **IV. Success probability:** Lemmas INIT′, COMB′ and UW, with the loss terms (B-range″, NC*, NT′, RP, TRI, CODEG, f side, phase L) and the explicit-constant evaluation (§59).
+**Lemma III.1 (phase L).** Every valid phase-L move lowers L by ≥ 1, because its new pairs join distinct
+vertices and so create no loop. So phase L lasts ≤ L₀ ≤ nd/2 moves, and E[L₀] ≤ (d − 1)/2 + o(1) under the
+configuration model.
+
+**Lemma III.2 (phase M drift; Lemma SV′, §58.3).** For d ≤ n/64 and every phase-M state x, conditional on a
+move being performed, E[Λ(next) − Λ(x)] ≤ −1/2.
+*Proof.*
+- A move removes either one double (ΔΛ = −1) or two pairs of a triple or quadruple (ΔΛ ≤ −2), and also
+  removes jump halves (−1 each). Each new edge that coincides with an existing edge raises Λ by exactly 1.
+- *Main moves.* The further pairs are uniform in a class of size ≥ A_s ≥ (3/4)nd − O(d), and a given new
+  edge coincides only if a uniformly chosen endpoint lies in a fixed neighbourhood of size ≤ d. So each of
+  the 4 new edges coincides with probability ≤ d²/(A_s − 4d) ≤ 2d/n·(1 + o(1)).
+- *Jump moves.* The rate satisfies ρ_J ≤ (2 + 2μ/(s − 1))·8(s − 1)/A₀·(1 + o(1)).
+  - If ρ_J ≤ 1/8, then X ≤ 4 costs ≤ 3/8 in E[ΔΛ].
+  - If ρ_J > 1/8, then s ≥ nd/400, and the double-half class has size ≥ 4(j − d) ≥ nd/100. So each coincidence
+    probability is ≤ d·(d/2)·2/(nd/100) = 100d/n, and E[X | jump] ≤ 1/2.
+- *Multi-part moves:* as main moves, with ΔΛ ≤ −2.
+- *Combining:* E[ΔΛ] ≤ −1 + 8d/n(1 + o(1)) + 3/8 ≤ −1/2. ∎
+
+**Corollary III.3.** By the additive drift theorem (He–Yao 2001; Lengler 2020, Thm 2.3.1), with rejection
+treated as absorption at Λ = 0, the expected number of phase-M moves per attempt is ≤ 2E[Λ₀] ≤ (1 + o(1))d²/2.
+
+**Lemma III.4 (cost per move).**
+- One move enumerates the inverse anchors of the target to compute W(y): at most B(y) ≤ (nd²)² terms, each
+  needing O(1) statistics of a source. The source's stratum is obtained by updating (j, t, w, L) locally.
+- The forward choice, a uniform valid move of a type, costs O(nd) by rejection from the explicit
+  product-form proposal; f_τ(x) is computed by the closed forms of II.1 in O(nd + d²).
+- Parameters are precomputed in poly(n) time (II.3).
+
+So the expected time per attempt is O((d²/2 + d)·n²d⁴) = poly(n).
+
+## Part IV. Success probability per attempt
+
+**IV.1 Lumping and Jensen (Lemma COMB′, §56).** Because V is constant on strata (Theorem I), the mass flow
+lumps to a killed Markov chain on strata. At stratum s it is killed with probability
+ε_s := 1 − L(s)/E_{unif(s)}W (b side) and φ_s := 1 − E_{unif(s)}f/UB (f side). Hence
+P(success per attempt) ≥ P(𝒜)·exp(−(1 + o(1))·Σ_s (ε_s + φ_s)·V_s),
+where V_s is the expected number of lumped visits. At most 2 visits per Λ-level occur (moves that stay on or
+rise a level have probability ≤ 8d/n + O(d/n)), and phase-L levels are strictly decreasing.
+
+**IV.2 The b-side loss at a level ℓ (phase M).** Decompose W(y) by anchor class, using Lemma UW (§43): an
+under-weighted class (r ≤ 1) costs (1 − r)(max N − E N)/min B, and an over-weighted class costs
+(r − 1)(E N − min N)/min B.
+1. *Equal-weight part:* (max B − min B)/min B ≤ (10m + o(1))/(nd) (Lemma B-range″, m = 4).
+2. *C-anchors (created coincidences, over-weighted by r_ℓ ≤ 2 + 2μ/ℓ; §55 (c)):*
+   (2 + 2μ/ℓ)·(10(m + 1)nd³ + 80ℓd³)/(n²d⁴)·(1 + o(1)) (Lemma NC*, with k ≤ d/2, §58.1).
+3. *Multi-part anchors (under-weighted).*
+   - Overlap part: ≤ (24d² + 12)·E[Tri]/min B ≤ 4d/n²·(1 + o(1)), by Lemma NT and Lemma TRI
+     (E[Tri] ≤ d³/6(1 + o(1)) + Λd).
+   - Profile part: ≤ 4g·ℓ/(n²d²) with g = 2(m + 2)(m + 1) (§58.1 (1)).
+4. *RP anchors (under-weighted):* ≤ C_RP·m⁴·ℓ·d/n³, by Lemma CODEG (E[codeg | double] ≤ d²/n(1 + o(1)))
+   and §59. C_RP = 4 counts the four overlap positions.
+5. *Cap-boundary anchors* (sources with a 5-fold edge, or Λ > H): a function of (t, w) up to local terms
+   (§59), or confined to levels of negligible mass. Their cost is ≤ the RP bound.
+
+**IV.3 The f-side loss.** φ_s ≤ 100/n² (II.1 freeness, with local terms ≤ C·d² per unit).
+
+**IV.4 Phase L.** The per-step loss is ≤ (4 + 2 + 1)/(nd) (Lemmas B-loop, N-LJ, F-loop), plus a one-time
+j-variation factor ≤ e^{−1/12} (§57 (b)), over ≤ L₀ steps.
+
+**IV.5 Initial set.** P(𝒜) ≥ 1/2 (Lemma INIT′: first moments for triple loops, d³/(48n²), and 5-fold
+edges, d⁵/(240n³); Markov for Λ₀ ≤ nd/24).
+
+**Theorem IV (success).** Fix δ > 0 and let d ≤ n^{3/5−δ}. Then P(success per attempt) ≥ c(δ) > 0 for all
+large n.
+*Proof.* Sum IV.2–IV.4 over the levels ℓ ≤ μ + 10√μ with ≤ 2 visits each. Levels above that carry mass
+≤ P(Λ₀ > μ + 10√μ) = o(1), by Chebyshev on Λ₀. A second-moment bound for Λ₀ is standard; alternatively,
+replace the cut by Markov at the cost of a constant factor in the level range, which only changes
+constants.
+- Σ_ℓ (10m)/(nd) = O(μ/(nd)) = O(d/n).
+- Σ_ℓ (2 + 2μ/ℓ)(10(m + 1))/(nd) = O(μ log μ/(nd)) = O(d log n/n).
+- Σ_ℓ (2μ/ℓ)·80ℓ/(n²d) = O(μ²/(n²d)) = O(d³/n²).
+- Σ_ℓ 4d/n² = O(d³/n²).
+- Σ_ℓ ℓ/(n²d²) = O(d²/n²).
+- Σ_ℓ ℓd/n³ = O(d⁵/n³).
+- Σ_ℓ 100/n² = O(d²/n²).
+- Phase L contributes O(1/n) + 1/12.
+
+For d ≤ n^{3/5−δ} every sum is O(1); the largest is d⁵/n³ ≤ n^{−5δ}. Explicit evaluation: results/
+pcc_constants.txt (§59). ∎
+
+**Corollary (Theorem PC-c, sketch).** For d ≤ n^{3/5−δ}, REG″ is an exactly uniform sampler (Theorem I with
+Lemma II) with expected running time O(poly(n)/c(δ)) (Part III and Theorem IV).
+
+## Status and caveats (honest)
+
+- Parts I–IV now form a complete chain. Parts I–II are written at full rigour, and the counts are
+  machine-checked.
+- Part IV relies on bounds written term by term at "crude explicit constant" rigour: NC* (b), NT′ for
+  multigraph targets, RP's overlap expansion, and the visits-per-level argument. One second-moment
+  statement (Chebyshev for Λ₀) is cited as standard.
+- Three review passes each found and fixed an issue: the jump drift, the cap boundary, and RP's form.
+- No independent verification has been done. Exact uniformity is verified only at d = 2 (n ≤ 7).
+- **Therefore PC-c is presented as a complete proof sketch, not as an established theorem.** The best result
+  I claim as proved remains PC-b (pc_b_theorem.md).

@@ -3479,3 +3479,6 @@ arithmetic of the assembled bounds is consistent.
   - Part I (pairings, strata, completed switchings, algorithm REG″, Theorem I on exactness with full proof)
     is done. Parts II–IV (efficiency) are to be transcribed.
   - Part II of pc_c_full.md (closed-form counts with proofs, parameters, Lemma II on validity) is written.
+* Iteration 57:
+  - pc_c_full.md Parts III (drift, cost per move) and IV (lumping, per-class losses, Theorem IV on success)
+    written. The self-contained PC-c chain is complete as a proof sketch, with caveats stated.
