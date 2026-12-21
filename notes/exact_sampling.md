@@ -3474,3 +3474,7 @@ arithmetic of the assembled bounds is consistent.
     ≈ d⁵/n³ total). Added Lemma CODEG.
   - Explicit-constant evaluation: total loss bounded for d < n^{3/5}, constant at n^{3/5}, growing beyond.
   - PC-c is a complete proof sketch, not claimed as a verified theorem.
+* Iteration 55:
+  - Started notes/pc_c_full.md, a self-contained PC-c write-up.
+  - Part I (pairings, strata, completed switchings, algorithm REG″, Theorem I on exactness with full proof)
+    is done. Parts II–IV (efficiency) are to be transcribed.

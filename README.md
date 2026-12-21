@@ -78,3 +78,4 @@ Sample run (`results/harness_n8_d3.txt`, 3-regular graphs on 8 vertices, N = 193
 | switch, 5 steps (too short) | 0 | 0 | 0 | **fail** |
 
 Route 1″ assembly checklist (target: exact sampling for d ≤ n^{3/5−δ}, not yet proved): [`notes/pc_c_theorem.md`](notes/pc_c_theorem.md).
+Self-contained PC-c write-up in progress (Part I, exactness, is done): [`notes/pc_c_full.md`](notes/pc_c_full.md).
