@@ -2677,6 +2677,51 @@ quadruple analogues), 3 (the INIT concentration details), 4 (constants), 5 (asse
   adjacent-centre kind. The sizes are far from asymptotic. It confirms exactness and correct wiring of the
   phases, not the efficiency bounds.
 
+## 50. Lemma COMB: from per-stratum losses to the success probability (iteration 48): step 14 of PC-c
+
+**Setting.**
+- A weighted-acceptance scheme (Lemma WA-cyc) has strata 𝒮 and a uniform initial mass m on the initial
+  set 𝒜.
+- For each stratum s define:
+  - the *offered* inflow density W(y), y ∈ s;
+  - the acceptance level L_s ≤ min_{y∈s} W(y);
+  - the *f-pass* E_unif[f]/UB_s.
+- Let ε_s := 1 − L_s/E_{y∼unif(s)}[W(y)] and φ_s := 1 − E_{x∼unif(s)}[f(x)]/UB_s, where f and UB are taken
+  per type and averaged with the rates.
+
+**Lemma COMB.** Let T be the number of moves of the *lumped offered chain* defined below. If
+sup_s (ε_s + φ_s) ≤ ε, then P(success per attempt) ≥ P(𝒜)·(1 − ε)^{E[T]}. If moreover E[T] ≤ τ, then
+P(success) ≥ P(𝒜)·e^{−2ετ} for ε ≤ 1/2.
+
+*Proof.*
+- *Mass is uniform within strata.* By Lemma WA-cyc the expected visits are h_s on every state of s. So the
+  mass that leaves s by each move type, and the offered mass it sends to each target stratum s′, depend only
+  on s.
+- *The lumped offered chain.* Define a killed Markov chain on 𝒮. From s it is killed with probability φ_s
+  (f-rejection). Otherwise it moves to s′ with probability equal to the fraction of offered outflow from s
+  that goes to s′. On arrival at s′ it is killed with probability ε_{s′}, the b-rejection fraction:
+  accepted inflow |S_{s′}|L_{s′} over offered inflow |S_{s′}|·E W.
+- *Equality of laws.* The chain's absorption probability at the output stratum equals the scheme's success
+  probability, by induction over the mass balance h_s = m + L_s.
+- *Bounding the absorption probability.* It is P(𝒜)·E[Π_i (1 − κ_i)], where κ_i ≤ ε are the kill
+  probabilities met along the unkilled path of the lumped chain. This is at least P(𝒜)·E[(1 − ε)^T], which
+  by Jensen's inequality (x ↦ (1 − ε)^x is convex) is at least P(𝒜)(1 − ε)^{E[T]}. ∎
+
+**Bounding E[T].** The unkilled lumped chain moves as the *offered* moves, averaged over uniform states. By
+Lemma SV its potential satisfies E[ΔΛ] ≤ −1/2 from every state, hence also from every stratum average. So
+E[T] ≤ 2Λ₀,max. For phase L, ΔL ≤ −1 gives T ≤ L₀.
+
+**Plugging in (route 1″, phase M).** From the lemmas:
+- φ_s = O(K/(n²d)) (Lemmas F-main and F-jump, f free);
+- ε_s = O(1/(nd)) (Lemma B-range′) + O(K/n² + K²/(n²d)) (Lemma NC) + O(d/n²) (Lemmas UW, TRI and NT).
+
+With E[T] ≤ 2H ≈ d²/2: ε·E[T] = O(d/n + d²K/n² + d³/n²) = O(1) for d ≤ n^{2/3}/polylog. Phase L contributes
+O(L₀/(nd) + L₀K/n²) = o(1). So per-attempt success is Ω(1) and the expected number of attempts is O(1).
+
+**Effect on the PC-c checklist.** Step 14 is proved *conditional* on the per-stratum bounds (steps 3, 7, 9,
+10 and 12). Note that ε_s is a *min-versus-mean* quantity, which is exactly what Lemma UW and the count lemmas
+bound. Worst-case-over-states bounds are never needed; that is the role of uniformity.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2960,3 +3005,7 @@ quadruple analogues), 3 (the INIT concentration details), 4 (constants), 5 (asse
   - Assembly skeleton for the target Theorem PC-c (d ≤ n^{3/5−δ}) written in notes/pc_c_theorem.md, with a
     proved/partial/open status for each step.
   - The circularity in the triple-part caps is resolved by the WA-iter monotone iteration.
+* Iteration 48 (continued):
+  - Lemma COMB: lumping onto strata turns per-stratum min-versus-mean losses into a success lower bound
+    P(𝒜)(1 − ε)^{E T}, by Jensen and drift.
+  - Step 14 of PC-c is proved conditional on the per-stratum bounds.

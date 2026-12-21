@@ -57,7 +57,7 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 | 11 | Main/jump equal weights realisable with no loss | EW-flow, EW-flow′, BR (§28, §29, §36) | **proved** (1-D), conditional on (★) with explicit constants (**partial**) |
 | 12 | Triple-part under-weighting cost ≤ (1 + o(1))d³/n² in total | UW, TRI, NT (§43–§45) | **proved** for simple targets; multigraph targets **partial** |
 | 13 | Phase M per-attempt running time polynomial | SV (§35) | **proved** for d ≤ n/64 |
-| 14 | Combine: success probability per attempt ≥ c > 0 | 1, 3–13 | **open** (assembly) |
+| 14 | Combine: success probability per attempt ≥ c > 0 | COMB (§50) with 1, 3–13 | **proved** conditional on the per-stratum bounds 3, 7, 9, 10 and 12 |
 | 15 | Expected time = (1/success)·(time per attempt) = poly(n) | 4, 13, 14 | follows from 14 |
 
 ## What "combine" (step 14) must show
