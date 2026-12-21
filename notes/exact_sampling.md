@@ -4367,6 +4367,55 @@ time:**
 ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, DP-friendliness of power sums) or a named standard-but-unwritten
 obligation (R2, R3, R5). Nothing is claimed.
 
+## 81. R3: deviation bounds for vertex exposure, the single-vertex case exactly (iteration 78)
+
+**Lemma HYP (proved).** In a uniformly random d-regular graph on [n], the neighbourhood N(j) of a fixed vertex
+j is a uniformly random d-subset of [n] ∖ {j}. So for every fixed T ⊆ [n] ∖ {j}, e(j, T) has exactly the
+hypergeometric law HG(n − 1, d, |T|).
+- *Proof.* For A, A′ two d-subsets of [n] ∖ {j}, take a permutation π fixing j with π(A) = A′. It maps
+  d-regular graphs with N(j) = A bijectively onto those with N(j) = A′. ∎
+- *Check:* experiments/neighbourhood_uniform.py, exact enumeration for (n, d) = (6, 2), (7, 2), (8, 3), (7, 4).
+  All C(n − 1, d) neighbourhoods are equally frequent (results/neighbourhood_uniform.txt). Harness test
+  test_neighbourhood_is_uniform_subset.
+
+**Corollary R3(a, b) (single vertex, fixed exposure order; proved).** Expose vertices in the fixed order
+1, 2, …, n. At residual size m the residual set is R = {n − m + 1, …, n}, and y_j = e(j, R ∖ {j}) for j ∈ R.
+Let λ := d/(n − 1).
+- (a) P(max_{j∈R}|y_j − λ(m − 1)| ≥ t) ≤ 2m·exp(−2t²/(m − 1)). Hence the residual spread
+  max y − min y ≥ 2t has at most this probability.
+- (b) For ε < λ: P(min_{j∈R} y_j ≤ ε(m − 1)) ≤ m·exp(−(m − 1)·KL(ε‖λ)). Symmetrically
+  P(max y_j ≥ (1 − ε)(m − 1)) ≤ m·exp(−(m − 1)·KL(1 − ε‖λ)).
+- *Proof.* By Lemma HYP, y_j ~ HG(n − 1, d, m − 1). Hoeffding (1963, §6) shows the hypergeometric is dominated
+  in convex order by the binomial with the same mean, so the Chernoff–Hoeffding bounds of Bin(m − 1, λ) apply:
+  the additive bound 2e^{−2t²/(m−1)} and the relative-entropy bound e^{−(m−1)KL}. (Also Chvátal 1979, "The tail
+  of the hypergeometric distribution", Discrete Math. 25.) Then take a union bound over the m vertices of R. ∎
+- *In the §80 zones.*
+  - (a) with t = m^{1−ε}/2 gives P(not near-regular at size m) ≤ 2m·exp(−m^{1−2ε}/2·(1 + o(1))).
+  - (b) gives P(an extreme vertex at size m) ≤ 2m·e^{−(m−1)·min(KL(ε‖λ), KL(1−ε‖λ))}.
+  - Note min(KL(ε‖λ), KL(1 − ε‖λ)) → min(ln(1/(1 − λ)), ln(1/λ)) = ln(1/(1 − λ)) for λ ≤ 1/2.
+  - The brute-force cost e^{H(ε)m} is beaten once H(ε) < KL(ε‖λ). Example: λ = 1/2 and ε = 0.05 give
+    H = 0.199 against KL(0.05‖0.5) = 0.495.
+
+**Remaining parts of R3.**
+1. *k-fold version.* Bound P(k given residual vertices are all extreme). Plan: condition sequentially on
+   their full rows. The conditional law of a row is N(child_A)/N(d′) at a near-regular d′. Removing k ≤ m^{1/2}
+   extreme rows perturbs the other degrees by ≤ k, so d′ stays near-regular. By R1/R2 the law is within
+   (1 + O(m^{−p})) of a product measure with odds λ/(1 − λ)·(1 + O(spread/m)), so the Chernoff bound applies
+   with λ′ = λ + o(1). This gives ≤ (2m·e^{−(m−1)(KL − o(1))})^k. *Depends on R2; unwritten.*
+2. *Adaptive order.* Inside the extreme zone the algorithm exposes extreme vertices first, so later residual
+   sets are R′ = (fixed suffix) ∖ X, with X the set of previously exposed extreme vertices. Since
+   e(j, R′) ≥ e(j, suffix) − |X|, the bounds hold with ε replaced by ε + |X|/m. And |X| = O(1) in expectation
+   by (b). *Routine; unwritten in detail.*
+
+**Ledger for Theorem DENSE.**
+- R3 single-vertex: proved.
+- R3 k-fold and adaptive: planned.
+- R1: literature.
+- R2: unwritten (long).
+- R4: proved.
+- R5: accounting, now mostly a summation of R3 against the §80 costs.
+- R6: existence form.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4785,3 +4834,7 @@ obligation (R2, R3, R5). Nothing is claimed.
 * Iteration 77:
   - Route 4′ is restructured: accurate U everywhere, with rare zones sampled expensively. Lemma VISIT is proved (SAR visits ≤ (1 + o(1)) × uniform); the potential is no longer needed.
   - Plan for Theorem DENSE (d ≥ cn) with obligations R1–R6.
+* Iteration 78:
+  - Lemma HYP proved: the neighbourhood is a uniform d-subset, checked by exact enumeration.
+  - R3(a, b) single-vertex deviation bounds proved, via hypergeometric Chernoff (Hoeffding 1963, Chvátal 1979).
+  - The extreme-zone race is won with explicit numbers (λ = 1/2, ε = 0.05). 67 tests.

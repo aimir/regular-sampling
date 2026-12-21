@@ -948,3 +948,10 @@ def test_multiset_count_matches_self_reduction():
             d = tuple(int(x) for x in rng.integers(0, m, size=m))
             assert mod.count_seq(d) == sar.count(d)
     assert mod.count_seq((3,) * 10) == 11180820
+
+
+def test_neighbourhood_is_uniform_subset():
+    from math import comb
+    mod = _load_experiment("neighbourhood_uniform")
+    c = mod.neighbourhood_counts(7, 2)
+    assert len(c) == comb(6, 2) and len(set(c.values())) == 1

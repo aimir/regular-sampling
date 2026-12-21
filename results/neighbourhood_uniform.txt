@@ -1,0 +1,4 @@
+n=6 d=2: all 10 neighbourhoods of vertex 0 equally likely (7 graphs each)
+n=7 d=2: all 15 neighbourhoods of vertex 0 equally likely (31 graphs each)
+n=8 d=3: all 35 neighbourhoods of vertex 0 equally likely (553 graphs each)
+n=7 d=4: all 15 neighbourhoods of vertex 0 equally likely (31 graphs each)
