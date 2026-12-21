@@ -1,0 +1,1 @@
+LIP: 5394 children; 123 on the Erdos-Gallai boundary (beta* diverges); over the rest max eta0/bound = 0.288 (<= 1)

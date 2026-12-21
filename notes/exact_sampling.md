@@ -4536,6 +4536,63 @@ with V₁ = Σ_k w_{1k}(d), w_min(d) = min_{j≠k} w_jk(d), and η₀ = ‖β*(c
   - R5;
   - R6 (an existence theorem, now with the dependence of the constants pinned down as (p, B, C, σ, τ_Q, ε)).
 
+## 84. Lemma LIP (proved, explicit): β* moves by O(1/m) between parent and child (iteration 81)
+
+**Setting.**
+- The parent d on [m] has β = β*(d), so Σ_{k≠j}λ(β_j + β_k) = d_j for all j.
+- The child is c_j = d_j − s_j on [2..m], with s = 1_S and |S| = d₁.
+- Put p_j := λ(β₁ + β_j) and r_j := p_j − s_j ∈ [−1, 1].
+- If β′ = β*(c) exists, then η := β′ − β|_{[2..m]} satisfies
+  (E) Σ_{k≥2, k≠j} g_jk(η_j + η_k) = r_j for all j ≥ 2, where g_jk(t) := λ(β_j + β_k + t) − λ(β_j + β_k).
+
+**Lemma LIP.** Fix T > 0. Let w̲(T) := min λ′ = min λ(1 − λ) over x ∈ [min_{j≠k}(β_j + β_k) − 2T,
+max_{j≠k}(β_j + β_k) + 2T], and put
+  B(T) := (1/(2w̲(T)) + 1/(4w̲(T)²))/(m − 2).
+(i) Any solution η of (E) with ‖η‖_∞ ≤ T satisfies ‖η‖_∞ ≤ B(T).
+(ii) If B(T) < T, then (E) has a solution (the child is in the interior of the Erdős–Gallai polytope, so
+β*(c) exists), and it satisfies ‖η‖_∞ ≤ B(T).
+
+*Proof of (i).*
+1. Write M := max_j η_j, μ := min_j η_j, σ := mean_j η_j, w̲ := w̲(T). On the relevant range, g is increasing with
+   slopes in [w̲, ¼], so g(t) ≥ w̲t and g(t) ≤ t/4 for t ≥ 0, and the reverse for t ≤ 0.
+2. *Bound on M + μ.* Take the row j* with η_{j*} = M. Since η_k ≥ μ and g is increasing,
+   1 ≥ r_{j*} ≥ Σ_k g_{j*k}(M + μ). If M + μ ≥ 0, this gives (m − 2)w̲(M + μ) ≤ 1. The row with η = μ gives the
+   symmetric bound when M + μ < 0. So |M + μ| ≤ τ₁ := 1/((m − 2)w̲).
+3. *Bound on M + σ.* In row j*, the terms with M + η_k ≥ 0 are ≥ w̲(M + η_k). The terms with M + η_k < 0 have
+   M + η_k ≥ M + μ ≥ −τ₁, so they are ≥ ¼(M + η_k) ≥ w̲(M + η_k) − (¼ − w̲)τ₁. Summing,
+   1 ≥ w̲(m − 2)(M + σ) − (m − 2)(¼ − w̲)τ₁. Hence M + σ ≤ [1 + (¼ − w̲)/w̲]/(w̲(m − 2)) = 1/(4w̲²(m − 2)).
+4. *Bound on μ + σ.* Symmetrically, μ + σ ≥ −1/(4w̲²(m − 2)).
+5. *Conclusion.* M − μ = (M + σ) − (μ + σ) ≤ 1/(2w̲²(m − 2)). So
+   max(|M|, |μ|) ≤ ½(|M + μ| + (M − μ)) ≤ ½τ₁ + 1/(4w̲²(m − 2)) = B(T). ∎
+
+*Proof of (ii) (continuation).*
+1. Interpolate the right-hand side: r(θ) := θr, θ ∈ [0, 1]. At θ = 0, η = 0 solves (E).
+2. Let Θ := {θ : (E) with r(θ) has a solution with ‖η‖_∞ ≤ T}. Applying (i) to r(θ), where |r(θ)_j| ≤ 1 still
+   holds, every such solution has ‖η‖_∞ ≤ B(T) < T.
+3. Θ is *open*. The Jacobian of (E) is the weighted signless Laplacian of K_{m−1} with positive weights
+   λ′(β_j + β_k + η_j + η_k). It is positive definite, since λ_min ≥ (m − 3)·min weight > 0 (§83). So the
+   implicit function theorem continues solutions, and the continued solutions stay within ‖η‖ < T by (i).
+4. Θ is *closed*, by compactness of {‖η‖ ≤ B(T)} and continuity of (E).
+5. So Θ = [0, 1]. ∎
+
+*Explicit regime.* For a C-tame parent at density λ ∈ [c, 1 − c], all β_j + β_k lie in
+[logit(λ_min) − C, logit(λ_max) + C], an interval fixed by (c, C). So w̲(T) ≥ w₀(c, C, T) > 0, and B(T) < T holds
+for all m ≥ m₁(c, C), explicitly. For example, at λ = ½ and C = 1 with T = 1, w̲ ≥ λ′(2) ≈ 0.105 and
+B ≤ (4.77 + 22.7)/(m − 2), so m ≥ 30 suffices.
+- *Check:* experiments/lip_check.py runs over all 5394 children of 12 nodes (m = 10, 12, 14; λ ≈ 0.5, 0.3), with
+  w̲ evaluated on the actually traversed range.
+  - 123 children lie on the Erdős–Gallai boundary (β* diverges). This is the small-m effect excluded by (ii)'s
+    condition B(T) < T, which fails at these m.
+  - Over the rest, the max of η₀/B is 0.288 (results/lip_check.txt).
+
+**Consequences.**
+- R2′(1) is done: η₀ ≤ B = O_{c,C}(1/m), explicitly, and every child of a C-tame node with m ≥ m₁ exists
+  (no EG-boundary children).
+- In Lemma DETR, e^{2η₀(m−1)} ≤ e^{2B(m−1)} = e^{O_{c,C}(1)}, explicit.
+- The tameness of children: spread(β*(c)) ≤ spread(β*(d)) + 2B. So the "C-tame" hysteresis of §80 is
+  quantitative.
+- **Remaining for R2′:** only the explicit cumulant bound |Σ_{r≤r₀}κ_r/r!| ≤ K′_C.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4964,3 +5021,6 @@ with V₁ = Σ_k w_{1k}(d), w_min(d) = min_{j≠k} w_jk(d), and η₀ = ‖β*(c
 * Iteration 80:
   - Theorem 1.2 definitions recorded (A = Q_w/(Λn)). Lemma DETR proved and checked.
   - R2′ is reduced to LIP (numerics: m·η₀ ≤ 6.3 for m ≥ 10) and an explicit cumulant bound. 69 tests.
+* Iteration 82:
+  - Lemma LIP proved, with explicit constants (max-principle plus continuation), and checked over 5394 children.
+  - R2′ is reduced to the explicit cumulant bound.
