@@ -4983,6 +4983,47 @@ exactly 1/U(root).
 **Status.** A plan. If obligations 1–3 hold, the program would give an exact expected-polynomial-time sampler
 for the full range (the goal's (a)), subject to verification. Nothing new is claimed.
 
+## 92. λ-scaling, part 1: the mean-value form of LIP (ℓ¹ and ℓ^∞), DETR-λ, and a correction about the cumulants for sparse λ (iteration 92)
+
+**Lemma MV (proved).** For parent β = β*(d), child β′ = β*(c) and η = β′ − β|, the *exact* identity
+  J̄·η = r,  J̄ := ∫₀¹ J(β| + tη)dt,
+holds, where J(·) is the Jacobian of the degree map on K_{m−1}. J̄ is the weighted signless Laplacian of K_{m−1}
+with weights w̄_jk = ∫₀¹λ′(β_j + β_k + t(η_j + η_k))dt ∈ [w̲, w̄], the min and max of λ′ on the traversed range.
+- *Proof.* Apply the fundamental theorem of calculus to t ↦ F(β| + tη), where F_j(β) = Σ_{k≠j}λ(β_j + β_k). ∎
+
+**Corollary (LIP-∞ and LIP-1, proved).** By QINV (§85), applied to J̄ with α = w̲/w̄:
+- ‖J̄^{−1}‖_{∞→∞} = ‖J̄^{−1}‖_{1→1} (by symmetry) ≤ [1 + 1/(2α(m − 2)) + 2/(αα′(m − 2))]/((m − 2)w̲)
+  + (m − 2)·[1/(2α(m − 2)) + 2/(αα′(m − 2))]/((m − 2)w̲) =: Ξ/((m − 2)w̲), with Ξ = O(α^{−2}).
+- Hence ‖η‖_∞ ≤ Ξ‖r‖_∞/((m − 2)w̲) ≤ Ξ/((m − 2)w̲), the 1/(λm) scale. *Also*
+  ‖η‖₁ ≤ Ξ‖r‖₁/((m − 2)w̲) ≤ Ξ·2d₁/((m − 2)w̲) = O(Ξ·λm/(mλ)) = O(α^{−2}), i.e. **O(1) independent of λ**, because
+  ‖r‖₁ = Σ|p_j − s_j| ≤ 2d₁ ≈ 2λm.
+- (The a-priori range for w̲, w̄ comes from LIP-λ and continuation, as in §84(ii).)
+
+**DETR-λ (proved).** Concavity of log det gives log det A ≤ log det B + tr(B^{−1}(A − B)). Apply it with A = Q′ (parent
+weights on [2..m]) and B = Q_w(c):
+  log|Q′| − log|Q_w(c)| ≤ Σ_{j<k}|Δw_jk|·(e_j + e_k)ᵀQ_w(c)^{−1}(e_j + e_k)
+  ≤ Σ_{j<k} 2w̄(|η_j| + |η_k|)·4·(QINV diagonal bound) ≤ 8(w̄/w̲)(1 + o(1))·‖η‖₁·(m − 2)/(m − 2) = O(α^{−1}·‖η‖₁) = O(α^{−3}).
+- This replaces the factor e^{2η₀(m−1)} of §83, which is e^{O(1/λ)} and fatal for sparse λ, by e^{O(1)}.
+- The Fischer and trace steps of §83 are unchanged: V₁/λ_min(Q′) ≤ (w̄/w̲)(1 + O(1/m)).
+- So |Q_w(d)|/|Q_w(c)| ≤ V₁·e^{O(α^{−3})}, and the determinant part of B̃ is O(√(λm)) for every λ.
+
+**Correction: the cumulant factor is not O(1) for sparse λ (CUM is a dense-only statement).**
+- Recomputing CUM's ingredients with λ → 0: |c_ℓ| ≤ 1.847λ2^ℓ, s² = Var Z ≈ 2/(λm), Σ_ρ ≈ m²/λ.
+- So Var R₃ ≈ λ²s⁴Σ_ρ ≈ 1/λ. This matches Isaev–McKay Lemma 3.5: κ_r = O(n^{1−⌈r/2⌉σ}), so κ₂ ~ n^{1−σ}, which is large
+  in the sparse range.
+- Hence |Σκ_r/r!| is *not* bounded uniformly when λ → 0, and B̃'s factor e^{2K′} must be replaced.
+- *What is needed instead (CUM-Δ):* B̃ only needs the *difference* Σκ(child) − Σκ(parent), not each term. Heuristically:
+  - removing vertex 1 deletes ~m of the ~m² pair terms, changing Σκ by O(1/(λm));
+  - the β-shift has ‖η‖₁ = O(1), and the per-coordinate derivative is ~ 1/(λm);
+  - so the difference is O(1/(λm)) + O(‖η‖₁/(λm)) = o(1) whenever λm → ∞.
+- A rigorous CUM-Δ needs explicit derivative bounds of κ_r with respect to the weights and the removal. These
+  follow the same Wick and hypercontractivity route as CUM, one order higher. *Open.*
+
+**λ-scaling ledger.**
+- Done: LIP (∞ and 1), QINV (already general in α), DETR.
+- Open: CUM-Δ; TAME-λ (thresholds ∝ λm; the approximate solution is as before); KFOLD-λ and Z1-λ (rates ×λm);
+  JOINT-λ (variance λ); the McKay–Wormald hand-off checks; atypical hand-off nodes.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5440,3 +5481,6 @@ for the full range (the goal's (a)), subject to verification. Nothing new is cla
 * Iteration 91 (continued):
   - DEG source pointer added, with a structural argument that its per-graph probability is computable.
   - LIP-λ proved (scales as 1/(λm)).
+* Iteration 92:
+  - Lemma MV (exact mean-value form) gives LIP-∞ and LIP-1 (‖η‖₁ = O(1)). DETR-λ via log-det concavity.
+  - Correction: the cumulant factor is O(1/λ) in the sparse range, so CUM-Δ is needed (open).
