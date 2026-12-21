@@ -3003,6 +3003,91 @@ probability ρ_J) no longer gives drift −1/2.
 So PC-c is **not yet claimed**. It now rests on two short write-ups ((c) and (d)), and on a second review
 pass after them.
 
+## 58. Second review: drop the double cap K; write-ups of (c) and (d) (iteration 53)
+
+### 58.1 The cap K is harmful and unnecessary
+
+**Problem (found in the second review pass).** With a per-vertex cap k_v ≤ K, an anchor whose source would
+give u₁ or v₁ more than K doubles is not completable. At a target with N_cap vertices at the cap, about
+2N_cap/n of the anchors are lost. Within a stratum (j, t, w), N_cap can be as large as 2j/K, while
+E_unif N_cap ≈ 0. By Lemma COMB′ the min-versus-mean loss is ≈ 4j/(Kn) per step, which totals ≈ d⁴/(8Kn).
+Since K ≤ d/2, this is fatal for d ≫ n^{1/3}. Caps on per-vertex counts must *not* be used.
+
+**Removing K: the bounds that used it, redone with the trivial k_v ≤ d/2.**
+1. *Lemma NT′, variation of A, corrected.* §54–§55 expanded P_u with the *simple-graph* degree d − 2k_u, which
+   gave a d²k_uk_v correlation. At the point level,
+   P_u(v) = (d − M_{uv})² − (σ_u − M_{uv}²) = p₀(M_{uv}) − (2k_u + 6t_u + 12w_u),
+   so k enters *linearly* with coefficient 2, not 4d.
+   - The correlation part of A is Σ g·(2k_u + …)(2k_v + …) ≤ 4g·Σ_{u∼v}k_uk_v + O(g(j + t + w)d).
+   - Σ_{u∼v}k_uk_v ≤ Σ_u k_u·d·(d/2) ≤ jd².
+   - So max A − E A ≤ 4g·jd² + O(gjd), which is relative 4gj/(n²d²) per step and ≈ 2gμ²/(n²d²) = g·d²/(8n²)
+     in total. No cap is needed. (This replaces the §55 bound 32g·jd³K, which rested on the wrong expansion.)
+2. *Lemma NC* with K = d/2.* var B_s ≤ 10nd³ + 80jd³ + O(nd²). The per-step loss at level ℓ = j is
+   ≤ (2 + 2μ/ℓ)(10(m + 1)nd³ + 80ℓd³)/(n²d⁴)(1 + o(1)). Summed over the levels visited (≤ 2 visits per level,
+   Lemma COMB′, levels ≲ μ + O(√(μ log n)) up to negligible mass), this is
+   O(d log n/n) + 160μ²/(n²d) = O(d log n/n + d³/n²). Fine for d ≤ n^{2/3}/polylog.
+3. *Lemmas F-main, F-jump and F-multi.* Their local terms (≤ 96K² + 32dK + 8d per double) become O(d²), which
+   is relative O(1/n²) per step. Fine.
+4. *Lemma B-range″.* It depends only on m. *Lemma TRI.* No K. *Lemma SV.* No K. *Lemma INIT′.* Item (3) is
+   dropped.
+
+**Remaining caps, and why they are harmless.**
+- Multiplicity ≤ 4: the quadruple count w is a stratum coordinate, so cap-boundary anchors (sources with a
+  5-fold edge) are a fixed-count class within each stratum, up to local terms. Moves that would create a
+  5-fold edge are excluded on the f side; their count is ≤ 4·(quadruple adjacencies)·A, which is relative
+  O(w/(nd)) per step.
+- Λ ≤ H = nd/24: only the top levels lose anchors from above, and the mass there is ≤ P(Λ₀ ≥ H − 2) = o(1).
+- No triple loops: phase L never creates loops, so this is an initial-set condition only.
+
+### 58.2 Lemma RP (rare removal patterns), item (c)
+
+**Statement.** Patterns in which a further removed pair is a half of a triple or a quadruple are
+under-weighted (r ≤ 1), or excluded (r = 0). Their anchors at a target are the anchors in which the target
+edge u₂v₂ (or u₃v₃) has multiplicity ≥ 2. Their count satisfies
+N_R(y) = Σ_{(u₂,v₂): M_{u₂v₂}≥2} (weights)·(2-path products at u₁ ∈ N(u₂), v₁ ∈ N(v₂)),
+with max − mean ≤ C·m⁴·(j + t + w)·d³. Hence the per-step loss is O(m⁴(j + t + w)/(n²d)), and the total is
+O(m⁴d³/n²).
+
+*Proof.* The 2-path products are point-level P-values as in 58.1 (1). Their non-profile parts are linear in
+k with bounded coefficients, so the variation over a stratum is ≤ C·d³ per multi-edge u₂v₂. There are
+≤ j + t + w multi-edges. Divide by min B ≈ n²d⁴ and sum over levels. ∎
+
+### 58.3 Lemma SV′ (jump-rate drift), item (d)
+
+**Setting.** From (PS), r_ℓ ≤ 2 + 2μ/ℓ (§55 (c)), so at level s
+ρ_J(s) ≤ r_{s−1}·UB_J(s)/UB_m(s) ≤ (2 + 2μ/(s − 1))·8(s − 1)/A₀·(1 + o(1)).
+
+**Per-class coincidence bound.** A jump's further pair P is a uniform oriented double-half avoiding u₁ and
+v₁. The new edge u₁–v(p₅) coincides with an existing edge only if v(p₅) ∈ N(u₁). Oriented double-halves with
+first endpoint in N(u₁) number ≤ Σ_{x∈N(u₁)} 2k_x ≤ 2·min(dK′, 2j), with K′ = max k. The class has
+D_s = 4(j − k_{u₁} − k_{v₁} + 1) members. So the probability is ≤ min(1, dK′/(2(j − d))) for j > d. The
+single pair Q and the other two new edges coincide with probability ≤ 2d/n each, as for main moves.
+
+**Lemma SV′.** For d ≤ n/64 and every state, E[ΔΛ | move performed] ≤ −1/2.
+*Proof.*
+- Main moves contribute E[X] ≤ 8d/n(1 + o(1)) and ΔΛ = −1 + X.
+- Jump moves have ΔΛ = −2 + X with X ≤ 4. So E[ΔΛ] ≤ −1 + 8d/n(1 + o(1)) + ρ_J·max(0, E[X | jump] − 1).
+- Bounding max(0, E[X | jump] − 1):
+  - If ρ_J ≤ 1/8, it contributes ≤ 3/8. Combined with the main term, E[ΔΛ] ≤ −1 + 8d/n + 3/8 ≤ −1/2 for
+    d ≤ n/64.
+  - If ρ_J > 1/8, then (2 + 2μ/(s − 1))·8(s − 1)/A₀ > 1/8, which forces s − 1 ≥ A₀/(128·(1 + μ/(s − 1)))
+    ≥ nd/400 (using A₀ ≥ (3/4)nd and μ ≤ d² ≪ nd). Then j ≥ nd/400 ≫ dK′, so the per-class coincidence
+    probability is ≤ dK′/(2(j − d)) ≤ 200d²/(2nd)·… = O(d/n). Hence E[X | jump] ≤ 1/2 + O(d/n), and
+    max(0, E[X | jump] − 1) = 0.
+- In both cases E[ΔΛ] ≤ −1/2. ∎
+
+### 58.4 Status after the second review
+
+- The caps K are removed (58.1), which also fixes the NT′ expansion.
+- Items (c) and (d) are written (58.2, 58.3).
+- PC-c horizon: d ≤ n^{3/5−δ}. The limiting terms are the multiplicity ≤ 4 initial set (n^{3/5}),
+  d³/n² (n^{2/3}) and d log n/n (n^{1−ε}).
+- Every checklist item now has a written proof, with crude explicit constants.
+- **I still do not claim PC-c.** Two review passes have each found a substantive issue: the jump-rate
+  drift, then the cap boundary. So a third, independent and careful pass over the whole chain
+  (pc_c_theorem.md together with §18–§58) is warranted before claiming it, ideally with explicit numeric
+  constants verified by script.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3321,3 +3406,9 @@ pass after them.
   - (d) Found a real gap: ρ_J is Θ(1) near the top of the range. Repaired by a per-class coincidence bound
     (sketch).
   - PC-c not yet claimed.
+* Iteration 53:
+  - Second review found that cap K causes a cap-boundary min-versus-mean loss of ≈ d⁴/(8Kn), which is fatal.
+    K is removed; all bounds hold with k ≤ d/2.
+  - The NT′ expansion was corrected to point level (k enters linearly).
+  - Lemma RP (rare patterns) and Lemma SV′ (jump drift via a per-class coincidence bound) written.
+  - PC-c not yet claimed; a third review pass is warranted.

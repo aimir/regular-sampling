@@ -1,6 +1,6 @@
 # Theorem PC-c (target): exact sampling of d-regular graphs for d ≤ n^{3/5−δ}
 
-**Status (iteration 52): every checklist step is marked proved. The first consistency review (exact_sampling.md §57) found two items needing full write-ups: (c) rare removal patterns, and (d) the jump-rate drift at the top of the range, where ρ_J = Θ(1). PC-c is not yet claimed.** Each step cites its lemma in `exact_sampling.md` and is marked **proved**,
+**Status (iteration 53): every checklist step has a written proof with crude constants. Review 1 (§57) found the jump-drift gap, now fixed by SV′ (§58.3). Review 2 (§58.1) found that the per-vertex cap K is harmful (cap-boundary loss); K is removed and the NT′ expansion corrected. Rare patterns are handled by RP (§58.2). PC-c is still not claimed: a third independent review, with numeric constants checked by script, is pending.** Each step cites its lemma in `exact_sampling.md` and is marked **proved**,
 **partial** (proof written, a constant or sub-case missing), or **open**. This document is the checklist for
 turning route 1″ into a theorem. Until every step is marked proved, the best *proved* result remains
 Theorem PC-b (`pc_b_theorem.md`), d ≤ C√n(log n)^{1/4}.
@@ -15,7 +15,7 @@ is polynomial in n.
 
 1. **Initial pairing.** Draw a uniform pairing of nd points (configuration model). If it is not in the
    initial set 𝒜, restart. 𝒜 requires: no loop of multiplicity ≥ 3; no edge of multiplicity ≥ 5;
-   at most K doubles per vertex; defect counts within their caps.
+   defect potential Λ ≤ nd/24 (**no per-vertex double cap**: see §58.1).
 2. **Phase L (loops).**
    - Strata (L_tot, number of double loops).
    - Moves: completed loop switchings, of two types:
