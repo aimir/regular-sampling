@@ -4,7 +4,7 @@ This document rewrites the route-4′ argument for every d (full_theorem.md) as 
 appears once, in its corrected final form, with its proof. Section numbers §N refer to `exact_sampling.md`, where
 the history, failed attempts and numerical checks are recorded.
 
-**Status: Parts I–II are written (iterations 106–107); Parts III–V are to follow.** Not independently verified; not claimed.
+**Status: Parts I–III are written (iterations 106–108); Parts IV–V are to follow.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -253,3 +253,95 @@ and hence LR(S) ≤ e^{K₃} for all S. For C-tame y, y₁ ≤ λ_res(m − 1)e^
 (Checked: experiments/swap_check.py (b), with exact counts.)
 
 *Corollary (domination).* At such a node, P_unif(row ∈ E | y) ≤ e^{K₃}q_β(E) for every event E of row values.
+
+---
+
+## Part III. The switching samplers FB (fallback) and FB′ (hand-off)
+
+*Setting.*
+- y is a degree sequence on m vertices with M := Σy, M₂ := Σy_u(y_u − 1), Δ := max y.
+- D := M/m, and Δ ≤ K₁D. Pairings are perfect matchings of the M points (configuration model).
+- ℓ is the number of loop pairs, j the number of vertex pairs joined by exactly two pairs.
+- "Single edge": a non-loop vertex pair joined by exactly one pair.
+- Points belong to vertices, w(p) is the vertex of point p, and oriented pairs are counted M times (each pair twice).
+
+### III.1 Switchings and explicit bounds
+
+*d-switching* (stratum j → j − 1; states: no loops, multiplicity ≤ 2).
+- *Slots:* f̄_D(j) := 4jM². A slot is a double {u, v}, which of its two pairs is first, which endpoint is u, and two
+  ordered oriented pairs (p₅, p₆), (p₇, p₈).
+- *Valid* iff u, v, w(p₅), w(p₆), w(p₇), w(p₈) are distinct, both further pairs are single edges, and u w(p₅), u w(p₇),
+  v w(p₆), v w(p₈) are non-edges.
+- *Move:* {p₁p₂, p₃p₄, p₅p₆, p₇p₈} → {p₁p₅, p₃p₇, p₂p₆, p₄p₈}.
+- **Lemma FB-F:** f(P) ≥ 4j(M² − M(12Δ² + 8j)).
+- **Lemma FB-B:** b(P′) ≤ M₂², and for P′ with j′ doubles,
+  b(P′) ≥ b̲_D(j′) := M₂² − Σ_u[y_u]₂² − 3MΔ⁴ − 4MΔ³ − 24j′ΔM₂.
+  Here b counts the tuples (u ≠ v non-adjacent; an ordered pair of points at u with partners at w₁ ≠ w₃; an ordered pair at
+  v with partners at w₂ ≠ w₄), with six distinct vertices, uw₁, uw₃, vw₂, vw₄ single, and w₁w₂, w₃w₄ non-edges. These are
+  in bijection with the forward slots landing on P′.
+
+*l-switching* (stratum ℓ → ℓ − 1 at fixed j; states: ≤ 1 loop pair per vertex, non-loop multiplicity ≤ 2).
+- *Slots:* f̄_L(ℓ) := 2ℓM². A slot is an oriented loop (p₁, p₂) at v and ordered oriented pairs (p₃, p₄), (p₅, p₆).
+- *Valid* iff v, w₃, w₄, w₅, w₆ are distinct, both further pairs are single, and vw₃, vw₅, w₄w₆ are non-edges.
+- *Move:* {p₁p₂, p₃p₄, p₅p₆} → {p₁p₃, p₂p₅, p₄p₆}.
+- **Lemma FB-L:** f(P) ≥ 2ℓ(M² − M(3Δ² + 8Δ + 4ℓ + 8j)). For P′ with ℓ′ loops and j doubles,
+  M₂M ≥ b(P′) ≥ b̲_L(ℓ′, j) := (M₂ − ℓ′Δ²)M − 4jM − 4jΔM − 6ΔM₂ − 2ℓ′M₂ − 4jM₂ − 2Δ²M₂.
+
+*Proofs* (crude counting). Each lower bound subtracts from the total number of tuples a crude count of every
+configuration violating one condition:
+- a chosen pair touching a forbidden vertex: ≤ (number of points at that vertex) × M;
+- a chosen pair being a loop or a double: ≤ (number of such oriented pairs) × M;
+- a required non-edge being present: ≤ Δ² points at neighbours, × M;
+- coinciding vertices: ≤ ΔM, etc.
+Each count is stated next to its term (exact_sampling.md §99, §102). ∎
+(Checked by exact counts on random pairings: experiments/fb_bounds_check.py, fbl_bounds_check.py.)
+
+*Per-step losses.* With M₂ ≥ (1 − o(1))MD/K₁, valid in the bulk-near-D regime used below:
+- 1 − f/f̄ = O(K₁²D/m + j/M);
+- 1 − b̲/b̄ = O(K₁⁴D/m + jΔ/M₂ + ℓ/M).
+
+### III.2 Lemma FB-INIT (initial set, via [LS])
+
+Let A′ be: no vertex with ≥ 2 loop pairs, and no non-loop multiplicity ≥ 3. For FB, A′ is strengthened to "no loops at
+all". Under the uniform pairing, with λ₁ := Σ_vC(y_v, 2)/(M − 1), E₂L := Σ_vC(y_v, 4)·3/((M − 1)(M − 3)) and
+E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3!/((M − 1)(M − 3)(M − 5)), and provided every bad canonical event's conflict sum is
+≤ ε_m = O(1/m):
+- **(FB)** P(no loops, no multiplicity ≥ 3) ≥ exp(−(1 + O(ε_m))(λ₁ + E₃) − O((λ₁ + E₃)/M));
+- **(FB′)** P(A′) ≥ exp(−(1 + O(ε_m))(E₂L + E₃) − o(1));
+- in both cases, conditionally on the respective event, E[j | ·] ≤ (1 + O(ε_m))μ₂ and (for FB′) E[ℓ | ·] ≤ (1 + O(ε_m))λ₁,
+  with μ₂ := Σ_{u<v}C(y_u, 2)C(y_v, 2)·2/((M − 1)(M − 3)).
+
+*Proof.*
+1. All bad events are canonical (they ask that the matching contain a given partial matching), so by [LS, Thm 3] their
+   conflict graph is a negative dependency graph.
+2. The conflict sums: through a fixed point at vertex w, loops contribute ≤ (y_w − 1)/(M − 1); double loops
+   O(Δ³/M²); triples O(Δ²·Σ_x y_x³/M³). All are O(1/m) when Δ ≤ K₁D and D ≤ C√m.
+3. [LS, Thm 1(ii)] gives the lower bounds.
+4. For a canonical "good" event Bad′ (a given double, or a given loop for FB′): by negative dependency,
+   Pr(∧_{i≁B}Ā_i | B) ≤ Pr(∧_{i≁B}Ā_i). By [LS, Thm 1(i)], Pr(∧Ā_i) ≥ Pr(∧_{i≁B}Ā_i)·Π_{i~B}(1 − Pr(A_i)y(ε)). So
+   Pr(B | ∧Ā_i) ≤ Pr(B)(1 + O(ε_m)). Sum over B. ∎
+
+### III.3 The samplers and their success probabilities
+
+- **FB** (fallback; any D ≤ C√m). Restart unless P has no loops, no multiplicity ≥ 3, and j ≤ J := ⌈M₂²/M²⌉ + ⌈log m⌉.
+  Then run the d-switching phase with f̄_D and b̲_D, and output.
+- **FB′** (hand-off). Restart unless P ∈ A′, ℓ ≤ L₀ := ⌈4λ₁⌉ + ⌈log m⌉ and j ≤ J. Then run the l-switching phase (ℓ → 0 at
+  fixed j), then the d-switching phase, and output.
+
+Both have the form of Lemma CPROB (strata (ℓ, j), a DAG), so their per-graph probabilities c are computable.
+
+**Lemma FB-SUCC.**
+- (a) If Δ ≤ K₁D and D ≤ C√m, then P_succ(FB) ≥ ¾·exp(−(1 + o(1))(λ₁ + E₃) − O(K₁⁴D³/m)) = e^{−O_{K₁,C}(D)}.
+- (b) If Δ ≤ K₁D and D³/m → 0, then P_succ(FB′) ≥ ½ − o(1).
+
+*Proof.*
+1. *Initial set.* FB-INIT, plus Markov's inequality under the conditional measure: P(j > J | ·) ≤ ¼ + o(1), and
+   likewise for ℓ.
+2. *Phases.* A run makes ≤ L₀ = O(D) l-steps and ≤ J = O(D² + log m) d-steps. Each step's probability of no rejection is
+   ≥ 1 − O(K₁⁴D/m), by III.1. Multiply.
+3. *(a)* λ₁ ≤ K₁D/2 and E₃ = O(K₁⁶D³/m) ≤ O(K₁⁶C²D).
+4. *(b)* E₂L + E₃ = O(D²/m + D³/m) → 0, and the total phase loss is O(D²/m + D³/m) → 0. ∎
+
+*Uses.*
+- At the hand-off level of SAR-FULL, D ≈ 2Bm^{1/8}, so D³/m → 0 and Γ := 3 works for m ≥ m₁.
+- As the fallback at levels with D < C√m, the excess U/N = 1/P_succ is e^{O(D)}.
