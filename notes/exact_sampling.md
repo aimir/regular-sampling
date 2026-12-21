@@ -2729,6 +2729,39 @@ constant on strata. Test: test_lemma_COMB_success_bound.
 10 and 12). Note that ε_s is a *min-versus-mean* quantity, which is exactly what Lemma UW and the count lemmas
 bound. Worst-case-over-states bounds are never needed; that is the role of uniformity.
 
+## 51. Lemma B-range″: inverse counts for any multiplicities (iteration 49): step 9 of PC-c
+
+**Exact formula (any loopless multiplicities).** With σ_v := Σ_x M_{xv}², N := M∘M and
+F := Σ_v (d² − σ_v):
+
+B = F² − 9Σ_x (d² − σ_x)² + 2Σ_{u,v} M_{uv}(d − M_{uv})[4M_{uv}(d − M_{uv}) + 2(M²)_{uv}]
+  + Σ_{u≠w} (M²)_{uw}[4M_{uw}(d − M_{uw}) + 2(M²)_{uw}]
+  − 2[Σ_v (σ_v² − Σ_u M_{uv}⁴) + Σ_{u≠w} M_{uw}((NM)_{uw} + (MN)_{uw})].
+
+- *Proof.* This is the weighted inclusion–exclusion of Lemma B-range′, written without assuming
+  M ≤ 2. The weighted 2-paths through x number W_x = 3(d² − σ_x): d² − σ_x as the middle, and
+  Σ_v M_{xv}(d − M_{xv}) = d² − σ_x as each end. The pair and triple overlap weights are unchanged. ∎
+- *Check.* experiments/b_range_general.py, results/b_range_general.txt: formula = brute force on 12
+  multigraphs with triples (test_lemma_B_range_general_multiplicity).
+
+**Lemma B-range″.** Let m be the maximum multiplicity (m ≤ 4 on the initial set of §47). Split B = Φ + G,
+where Φ collects the terms that depend only on the *vertex multiplicity profile*. With
+σ_v − d = 2k_v + 6t_v + 12w_v (doubles, triples and quadruples at v), Φ is a function of (j, t, w) and of
+q′ := Σ_v (σ_v − d)², which generalises q. The terms in Φ are F, Σ(d² − σ)², Σσ², Σ_u M⁴ and
+Σ M²(d − M)². Then, within a stratum (j, t, w, q′), B varies by at most
+10m·nd³ + 4m²nd² = (10m + o(1))·nd³, i.e. relatively by ≤ (10m + o(1))/(nd) (≤ 40/(nd) for m = 4).
+
+*Proof.* Using (M²)_{uv} ≤ m·d, N ≤ mM entrywise and tr(M³) = Σ M_{uv}(M²)_{uv} ≤ m·d·nd:
+- 4Σ M(d − M)(M²) ∈ [0, 4d·tr M³] ⊆ [0, 4mnd³];
+- Σ_{u≠w}(M²)·4M(d − M) ∈ [0, 4mnd³];
+- 2Σ_{u≠w}(M²)² ∈ [2F, 2md·F], with F ≤ nd², so its range is ≤ 2mnd³;
+- 2Σ M(NM + MN) ∈ [0, 4m·tr M³] ⊆ [0, 4m²nd²].
+
+Adding the ranges gives the claim. Here min B ≥ F² − 9n d⁴ − O(m²nd²) ≈ n²d⁴. ∎
+
+**Consequence.** Step 9 of PC-c is proved for all multiplicities up to 4. Phase-M strata use q′ in place of
+q; the q-potential arguments of §18 apply verbatim, since q′ enters Φ exactly as q did.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3016,3 +3049,7 @@ bound. Worst-case-over-states bounds are never needed; that is the role of unifo
   - Lemma COMB: lumping onto strata turns per-stratum min-versus-mean losses into a success lower bound
     P(𝒜)(1 − ε)^{E T}, by Jensen and drift.
   - Step 14 of PC-c is proved conditional on the per-stratum bounds.
+* Iteration 49:
+  - Lemma B-range″ proved and checked: the general-multiplicity anchor count is a profile function plus a
+    variation ≤ (10m + o(1))/(nd).
+  - Step 9 of PC-c is done.

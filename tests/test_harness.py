@@ -822,3 +822,18 @@ def test_lemma_COMB_success_bound():
     mod = _load_experiment("comb_check")
     succ, bound, e, J = mod.run(6)
     assert succ >= bound - 1e-12 and bound > 0.4
+
+
+def test_lemma_B_range_general_multiplicity():
+    """Lemma B-range'' (notes/exact_sampling.md §51): anchor count for any multiplicities."""
+    import random
+
+    mod = _load_experiment("b_range_general")
+    ft = _load_experiment("f_triple_check")
+    bm = _load_experiment("b_range_multigraph")
+    rng = random.Random(4)
+    mate, _ = ft.random_pairing_triples(8, 4, rng)
+    M = np.zeros((8, 8), dtype=np.int64)
+    for p in range(32):
+        M[p // 4, mate[p] // 4] += 1
+    assert mod.B_general(M) == bm.B_brute(M)

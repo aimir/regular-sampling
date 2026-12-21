@@ -52,7 +52,7 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 | 6 | Phase L inverse counts free | B-loop (§38) | **proved** (exact formula, checked) |
 | 7 | Phase L loop-jump under-weighting cost O(K/n²) per step | LP (iii), UW (§43) | **partial**: N_LJ formula not written |
 | 8 | Phase M forward counts free (main, jump, triple-part) | F-free, F-main, F-jump, F-triple (§27, §32, §34, §39) | **proved** (exact formulas, checked); quadruple-part **open** |
-| 9 | Phase M inverse total B free given (j, q) | B-free, B-range, B-range′ (§23, §25, §26) | **proved** for multiplicities ≤ 2; triples and quadruples in targets **open** |
+| 9 | Phase M inverse total B free given (j, t, w, q′) | B-free, B-range, B-range′, B-range″ (§23, §25, §26, §51) | **proved** for multiplicities ≤ 4 (variation ≤ (10m + o(1))/(nd)) |
 | 10 | Created-coincidence anchors (lateral and up) cost O(K/n² + K²/(n²d)) per step | NC (§33) | **partial**: term list given, C₀ not explicit; multigraph version **open** |
 | 11 | Main/jump equal weights realisable with no loss | EW-flow, EW-flow′, BR (§28, §29, §36) | **proved** (1-D), conditional on (★) with explicit constants (**partial**) |
 | 12 | Triple-part under-weighting cost ≤ (1 + o(1))d³/n² in total | UW, TRI, NT (§43–§45) | **proved** for simple targets; multigraph targets **partial** |
