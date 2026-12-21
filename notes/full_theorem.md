@@ -224,3 +224,37 @@ with outlined pieces and unverified literature dependencies. It is **not** claim
   - the local-limit lower bound used in JOINT-λ step 4: by Darroch's theorem the integer mean of a Poisson-binomial
     is a mode, and Chebyshev gives P(S = μ) ≥ (3/4)/(4√V + 1);
   - QUEUE's 'more extreme' ordering: use the score max(ε/r, r/K).
+
+## F12. Review (iteration 105): the Γ factor, and a check of Isaev–McKay's hypotheses for our nodes
+
+1. **The Γ factor was missing from F2.** Hand-off children have U = 1/c = N/P_succ ∈ [N, ΓN] (Γ = 3 by FB′-SUCC). For
+   superadditivity at their parents, every formula node above the hand-off must carry the factor: **U := Γ·F_p(y)·K_m**,
+   not F_p(y)·K_m. Then:
+   - Σ U(child) ≤ Γ(1 + c_pm^{−p})²K_{m−1}N(y)(1 + …) ≤ U(y)/(1 + m^{−2}), for children of every type:
+     - hand-off children: U ≤ ΓN;
+     - BASE and fallback children: U = N·(excess), with the excess absorbed as in F9;
+     - formula children: U = ΓF·K.
+   - The SAR-BF weight bound becomes B̃ = ΓB*.
+   - Acceptance ≥ 1/(ΓK_∞(1 + o(1))), unchanged in order.
+   - F2 is to be read with this correction.
+2. **Isaev–McKay hypotheses at our nodes**, with host G = K_m (or K_m minus one edge, in SWAP's two-edge step), the exact
+   β = β*(y) (so δ = 0), and n replaced by m:
+   - (a) d_j ≤ g_j = m − 1: yes.
+   - (b) |β_j − β_k| ≤ C: by TAME-λ in the formula band.
+   - (c) Λ ≥ Bm^{σ−1}: above the hand-off, λ(m − 1) ≥ 2Bm^{σ}, and Λ = λ_res(1 − λ_res), with λ_res the residual density,
+     which is within a factor 1 ± o(1) of λ outside Z2.
+   - (d) Cheeger h(K_m) ≥ ⌊m/2⌋·… ≥ Λ^{−1}log²m: since h(K_m) ≍ m, this needs Λm ≫ log²m, which holds because
+     Λm ≍ λm ≥ 2Bm^{1/8}. Also q(K_m) = m − 2 ≥ τ_Q m.
+   - (e) ‖δ‖_∞ = ‖δ‖₁ = 0.
+   - Theorem 1.4 additionally needs ‖δ‖₁ = O(Λn): trivial.
+   - The constants n₀ and the O(·) depend only on (p, B, C, σ, τ_Q, ε) (the paper's §1.1 discipline, quoted in the agent
+     report of iteration 80). So they are uniform over all our nodes with m ≥ m₁.
+3. **Harness rule.** SAR-FULL itself cannot be run at small n (its constants are asymptotic). Every structural
+   component has passed exact or Monte Carlo uniformity tests in the harness at small n:
+   - SAR (exact path probabilities);
+   - SAR-BF with an oracle factory (exact);
+   - IMPLICIT with nested coins (Monte Carlo);
+   - CPROB (exact rational propagation);
+   - SAR plus HANDOFF to an f/b-rejection sampler (Monte Carlo).
+   The asymptotic inequalities, the switching identity and the counting bounds were each checked numerically
+   (results/*.txt).

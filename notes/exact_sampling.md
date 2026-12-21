@@ -6157,3 +6157,7 @@ by FB′ in one run, with no rare-event analysis needed. Below m₀ = C log n, B
   - Lemma FB-L (explicit loops-phase bounds, checked exactly) and sampler FB′.
   - FB′-SUCC proved: P_succ ≥ ½ − o(1) when D³/m → 0. The hand-off success bound is now proved, given Lu–Székely.
 * Iteration 104: self-review of FULL found that root-stage exposure gives √n prefactors that fail when λm ≲ log n. Fixed by exposing at stage s = min(n, Lm/λ); typicality there fails with probability ≤ 8^{−m}e^{−2m}/n.
+* Iteration 105: FULL review F12.
+  - The Γ factor is added to U at formula nodes (it was missing; hand-off children have U ≤ ΓN).
+  - Isaev–McKay hypotheses (a)–(e) checked for our nodes.
+  - The harness-rule status of each component is recorded.
