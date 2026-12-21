@@ -3223,11 +3223,14 @@ in §36 and §56, slice by slice. No 2-D flow lemma is needed.
   anchor-weighted mean of Δ. Because anchors weight the centres u₁, v₁ by point-level 2-path counts
   P_u = d² − d − 2k_u (§58.1 (1)), Δ̄(y) = 2Σ_u k_uP_u/Σ_u P_u + (disjointness corrections). This is a
   function of (j, q) up to a residual of relative size O(1/(nd)).
-- *Cost.* By Lemma UW the min-versus-mean loss from the factors e_a is ≤ s_j·d·O(1/(nd)) + O(s_j²d²) per
-  step, i.e. O(log n/n² + d² log² n/n²). The total over μ steps is O(d⁴ log² n/n²)… The second term
-  dominates, but s_j²d² is a second-order *mean* effect, which is common to every target in the stratum and
-  hence absorbed into L. Only its variation, O(s_j²·d·Δ-spread), counts, giving O(d³ log² n/n²) in total.
-  That is fine for d ≤ n^{2/3}/polylog.
+- *Cost.* Expand ln(W/(c·B)) = s_j·Δ̄(y) + ½s_j²·(Δ²)‾(y) + O(s_j³d³), where (Δ²)‾ is the
+  anchor-weighted mean of Δ².
+  - Both means are functions of the stratum (j, q), via the moments Σk², Σk³ and the disjointness
+    corrections, plus residuals of relative size O(1/(nd)) and O(d/(nd)) = O(1/n) respectively.
+  - Only the residuals, and the O(s_j³d³) remainder, vary within a stratum. By Lemma UW they cost
+    O(s_j·d/(nd) + s_j²d²/n + s_j³d³) = O(log n/n² + d² log² n/n³ + d³ log³ n/n³) per step.
+  - Summed over μ ≈ d²/4 levels this is O(d² log n/n² + d⁴ log² n/n³ + d⁵ log³ n/n³).
+  - That is o(1) for d ≤ n^{3/5}/polylog, the same horizon as before.
 
 **Observation 3 (other classes are unaffected).**
 - Under-weighted classes (multi-part, RP) use max − mean at fixed (j, t, w, q). Fixing q only helps.
