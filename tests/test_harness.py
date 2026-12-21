@@ -623,3 +623,18 @@ def test_lemma_WA_cyclic_fixed_point_and_finite_iterates():
         for _ in range(15):
             e, s, it, tot = mod.solve(*mod.abstract_instance(rng), stop_after=t)
             assert e < 1e-10 and s < 1e-10
+
+
+def test_lemma_WA_pointwise_singleton_strata():
+    """Lemma WA-pt (notes/exact_sampling.md §20): every state its own stratum (closed-form potential)."""
+    import random
+
+    mod = _load_experiment("weighted_acceptance_cyclic")
+    rng = random.Random(8)
+    for t in (None, 2):
+        for _ in range(15):
+            states, strat, m, moves, outs = mod.abstract_instance(rng)
+            single = {x: x for x in states}
+            m1 = {x: m[strat[x]] for x in states}
+            e, s, it, tot = mod.solve(states, single, m1, moves, outs, stop_after=t)
+            assert e < 1e-10 and s < 1e-10

@@ -1243,6 +1243,102 @@ by the abstract instances only.
 - Open: (a) explicit second-order bounds ℓ and UB, with slope control of h in q and C4D; (b) phases 0–2
   for d up to n^{1/2+ε}; (d) the second-order inventory.
 
+## 20. Pointwise potentials, the class-A count, and a missing first-order term (C4) (iteration 23)
+
+**Lemma WA-pt (one stratum per state).** Lemma WA-cyc holds for any partition into strata, including
+singletons. So let h: Ω → ℝ_{>0} be any function computable in polynomial time at a single state, for example
+h(y) = g(j(y))·exp(Σ_k θ_k(j)·φ_k(y)) for local or global statistics φ_k. Suppose
+- (I) 0 ≤ h(y) − m(y) ≤ (hR)(y) = Σ_x h(x)·r(x → y) for every y, and
+- (A) ρ(Q) < 1.
+
+Accepting with probability (h(y) − m(y))/(hR)(y), and equalising with h_min/h(y) at level 0, gives exactly
+uniform output.
+- *Proof.* This is Lemma WA-cyc with singleton strata and L(y) = h(y) − m(y). ∎
+- *Runtime.* Each step costs one enumeration of the inverse switchings into y, with h evaluated at each
+  source.
+- *Check.* test_lemma_WA_pointwise_singleton_strata: 30 abstract instances with cycling moves, using the
+  limit and finite iterates.
+- *Consequence.* Step (a) of §18 is now a *local inequality* (I) for an explicit potential, rather than a
+  minimum over strata. Strata are no longer needed. The per-step loss is 1 − (h − m)/(hR), which is the
+  relative error of the potential as an approximate solution of h = m + hR.
+
+**Lemma IR-2 (exact decomposition of the class-A inverse count).**
+- *Setting.* G is a multigraph with no loops or triple edges. T is the set of simple ordered 2-paths (u, v, w)
+  (both edges single), F = |T|, and A is the 0/1 adjacency matrix of G (any multiplicity). Let
+  - N_T(x) = #paths in T containing x,
+  - π(x) = #paths in T starting at x,
+  - μ(x) = #paths in T centred at x.
+- *Claim.* The AGW/GW class-A count is
+  b(G) = #{(P₁, P₂) ∈ T² : six distinct vertices, uu′, vv′, ww′ non-adjacent}.
+  It satisfies b = F² − S₁ + R, where
+  S₁ = Σ_x N_T(x)² + 2·πᵀAπ + μᵀAμ and 0 ≤ R ≤ S₂,
+  with S₂ the sum over (P₁, P₂) of C(#bad events, 2).
+- *Proof.* Fix P₁. P₂ is excluded exactly when at least one of six events holds: P₂ ∋ u, P₂ ∋ v, P₂ ∋ w,
+  A_{uu′} = 1, A_{vv′} = 1, A_{ww′} = 1. Summing indicator counts over P₁:
+  - the three meeting events give Σ_x N_T(x)², because #{P₁ ∋ x} = N_T(x);
+  - A_{uu′} gives Σ_{u,u′} π(u)·A_{uu′}·π(u′), and A_{ww′} gives the same by reversal symmetry of T;
+  - A_{vv′} gives μᵀAμ.
+
+  So S₁ is the sum of the single-event counts. The number of excluded P₂ equals (sum of event indicators)
+  minus (overcount) and lies between the sum minus the pair count and the sum. Summing over P₁ gives
+  0 ≤ R ≤ S₂. ∎
+- *Check.* experiments/classA_decomposition_check.py, results/classA_decomposition_check.txt: 12 random
+  multigraphs, n ≤ 60, exact identity, bounds hold.
+  - Sizes: S₁/F² matches the heuristic 3d/n + 9/n to within 0.05 (e.g. 0.642 against 0.650 at n = 60,
+    d = 10). The heuristic comes from two end-adjacency events of probability about d/n each, one middle
+    event, and overlaps 9/n.
+  - R/F² ≈ (S₁/F²)²/2 at these small sizes.
+
+**Consequence 1: R matters at first order, as much as q.**
+- R's leading part is the pairwise coincidence of adjacency events, about 3d²/n² of F² per step under an
+  independence heuristic.
+- GW's LB_A drops R entirely (b ≥ F² − S₁), losing about (3d²/n²)·(d²/4) ≈ ¾·d⁴/n² cumulatively. This is the
+  same order as the q term (§17, d⁴/(12n²)).
+- So the PC-b endpoint C√n(log n)^{1/4} is set jointly by q and R. Going past it requires recovering the
+  leading part of R, not only q.
+
+**Consequence 2: a first-order statistic missing from the inventory (reg2_spec §8): the global 4-cycle
+count.**
+- R splits by pairs of adjacency events:
+  - (uu′, ww′) closes a 6-cycle u v w w′ v′ u′. This is the tr A⁶ term already handled by Lemma Sp, with
+    slack ≈ 5n/d³ of a d²/n² term. That is 5/(nd) per step, ≈ 5d/(4n) cumulatively: fine.
+  - (uu′, vv′) and (vv′, ww′) close a **4-cycle** u v v′ u′. They have weight about 2d²/n² per step and are
+    proportional to #C4 of the single-edge graph.
+- Worst-case lower bounds on #C4 within a stratum lose relative order n/d²:
+  - Cauchy–Schwarz on codegrees gives #C4 ≥ d⁴/8 − nd²/8.
+  - The spectral bound 8#C4 ≥ s̄⁴ − Σ_v(2s_v² − s_v) gives d⁴/8 − nd²/4.
+  - The random value is ≈ (d−1)⁴/8.
+  - Graphs with near-constant codegrees (strongly-regular-like) attain the Cauchy–Schwarz bound, so this
+    gap is real for worst-case bounds. That it is attained *within a stratum* is heuristic.
+- So a stratum-worst-case treatment of the C4 part loses about 2d²/n² · n/d² ≈ 2/n per step, ≈ d²/(2n)
+  cumulatively. That is polynomial only for d ≤ √(2n log n)-ish, which is only a log-factor improvement over
+  PC-b.
+- **Remedy (by WA):** include #C4 of the single-edge graph as a coordinate of the strata, or as a feature φ
+  of the potential h. A switching changes #C4 by a locally computable O(d²) amount, so the demotion argument
+  of §18 applies. The per-step weight is 2d²/n² over a range of about d⁴/8. The slope of log h in #C4 is
+  O(d²/n² · 1/d⁴) per step, and the local variation of Δ#C4 across inverse switchings is O(d²). That gives a
+  residual of O(J·d²/n²·d²/d⁴) = O(d²/n²) per step, and O(d⁴/n²) cumulatively. This is a crude bound. The
+  refinement through the distribution of Δ#C4 has not been done.
+
+**Updated first-order inventory** (corrects reg2_spec §8). Under WA all of these become strata coordinates
+or potential features:
+
+| statistic | where it enters | under WA |
+|---|---|---|
+| q | F² (stage 0), f side | feature, demoted (§18) |
+| C4D | f side | feature |
+| #C4 (single-edge graph) | b side, R pairs (uu′, vv′), (vv′, ww′) | feature; the spectral bound alone is insufficient (above) |
+| tr A⁶ | b side, R pair (uu′, ww′) | Lemma Sp suffices |
+| products of single events | b side, R "independent" part | function of (j, q, Σk³, …) at leading order |
+
+**Open, refined.**
+- (a′) Choose the potential h = g(j)·exp(θ₁q + θ₂·C4D + θ₃·#C4) and prove inequality (I) with a
+  second-order explicit error. This needs two-sided bounds on S₁ and on the leading part of R in terms of
+  these features plus second-order remainders. The leading part of R requires Bonferroni to third order,
+  since R ≤ S₂ is not tight at first order; the next term is S₃ = O(d³/n³) per step, cumulatively
+  O(d⁵/n³).
+- (b) and (d) as before.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1383,3 +1479,10 @@ by the abstract instances only.
     monotone iterate gives exact parameters) proved.
   - Checked exactly on 400 abstract instances.
   - Step (c) of §18 is done; (a), (b) and (d) remain.
+* Iteration 23:
+  - Lemma WA-pt (one stratum per state; explicit potential with the local inequality (I)) proved and
+    tested.
+  - Lemma IR-2 (b = F² − S₁ + R, 0 ≤ R ≤ S₂) proved and checked by brute force.
+  - Found that R matters at first order (≈ ¾d⁴/n² cumulative, the same order as q), and that its 4-cycle
+    part needs #C4 as a feature: worst-case bounds alone give only d ≲ √(n log n).
+  - Inventory corrected.

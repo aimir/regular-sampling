@@ -260,6 +260,8 @@ statistics around double edges:
 * C4D: class C plus its complementary types I_D, I_DD, I_T (§3);
 * q: class T on the f-side, and the mixed-2-path booster on the b-side (§7).
 
+**Correction (iteration 23).** This inventory misses the global 4-cycle count #C4 of the single-edge graph. It enters b_A through the coincidence of adjacency events (u₁∼v₁ together with u₂∼v₂ or u₃∼v₃) at relative weight ≈ 2d²/n² per step. Worst-case bounds on #C4 (spectral or Cauchy–Schwarz) lose relative n/d², giving cumulative d²/(2n). See exact_sampling.md §20.
+
 ## 9. Windows on first-order statistics: a correction and the boundary problem (iteration 15)
 
 **Correction of §7.** The window computation there had an arithmetic slip. The b-side slope in q is

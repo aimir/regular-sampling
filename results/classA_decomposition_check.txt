@@ -1,0 +1,4 @@
+n=24 d=5: identity b = F^2 - S1 + R exact, 0 <= R <= S2 (3 graphs); last: S1/F^2 = 1.052 (heuristic 3d/n + 9/n = 1.000), R/F^2 = 0.492 (heuristic (S1/F^2)^2/2 = 0.554)
+n=30 d=6: identity b = F^2 - S1 + R exact, 0 <= R <= S2 (3 graphs); last: S1/F^2 = 0.914 (heuristic 3d/n + 9/n = 0.900), R/F^2 = 0.395 (heuristic (S1/F^2)^2/2 = 0.418)
+n=40 d=8: identity b = F^2 - S1 + R exact, 0 <= R <= S2 (3 graphs); last: S1/F^2 = 0.827 (heuristic 3d/n + 9/n = 0.825), R/F^2 = 0.323 (heuristic (S1/F^2)^2/2 = 0.342)
+n=60 d=10: identity b = F^2 - S1 + R exact, 0 <= R <= S2 (3 graphs); last: S1/F^2 = 0.642 (heuristic 3d/n + 9/n = 0.650), R/F^2 = 0.214 (heuristic (S1/F^2)^2/2 = 0.206)
