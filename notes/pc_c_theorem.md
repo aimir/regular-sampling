@@ -1,6 +1,6 @@
 # Theorem PC-c (target): exact sampling of d-regular graphs for d ≤ n^{3/5−δ}
 
-**Status: assembly skeleton.** Each step cites its lemma in `exact_sampling.md` and is marked **proved**,
+**Status: every checklist step is marked proved (iteration 52). A consistency review is pending (exact_sampling.md §57). Until it is done, PC-c is not claimed.** Each step cites its lemma in `exact_sampling.md` and is marked **proved**,
 **partial** (proof written, a constant or sub-case missing), or **open**. This document is the checklist for
 turning route 1″ into a theorem. Until every step is marked proved, the best *proved* result remains
 Theorem PC-b (`pc_b_theorem.md`), d ≤ C√n(log n)^{1/4}.
@@ -46,7 +46,7 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 |---|---|---|---|
 | 1 | Exact uniformity for any parameters satisfying L ≤ min W, including cycling moves and finite iterates | WA-cyc, WA-iter, WA-pt (§19, §20) | **proved**; exact checks n ≤ 7 |
 | 2 | End-to-end wiring (phase L then M) is exactly uniform | §49 | **checked** at n = 6, 7 (d = 2); exactness follows from 1 |
-| 3 | P(𝒜) = 1 − o(1) | INIT (§47) | **partial**: first moments proved; concentration (4) standard, not written |
+| 3 | P(𝒜) ≥ 1/2 with H = nd/24 | INIT, INIT′ (§47, §56) | **proved** (first moments + Markov) |
 | 4 | Phase L running time ≤ L₀ moves | LP (ii) (§48) | **proved** |
 | 5 | Phase L forward counts free | F-loop (§37) | **proved** (exact formula, checked) |
 | 6 | Phase L inverse counts free | B-loop (§38) | **proved** (exact formula, checked) |
@@ -54,10 +54,10 @@ computed once, in poly(n) time, from the closed-form count lemmas.
 | 8 | Phase M forward counts free (main, jump, triple- and quadruple-part) | F-free, F-main, F-jump, F-triple, F-multi (§27, §32, §34, §39, §52) | **proved** (exact formulas, checked up to multiplicity 4) |
 | 9 | Phase M inverse total B free given (j, t, w, q′) | B-free, B-range, B-range′, B-range″ (§23, §25, §26, §51) | **proved** for multiplicities ≤ 4 (variation ≤ (10m + o(1))/(nd)) |
 | 10 | Created-coincidence anchors (lateral and up): total cost O(d log n/n + d²K/n²) | NC*, B-range″, B_s (§55, §51, §33) | **proved** (crude explicit constants) |
-| 11 | Main/jump equal weights realisable with no loss | EW-flow, EW-flow′, BR (§28, §29, §36) | **proved** (1-D), conditional on (★) with explicit constants (**partial**) |
+| 11 | Main/jump equal weights realisable with no loss | EW-flow, EW-flow′, BR (§28, §29, §36, §56) | **proved**; (★) explicit for s ≤ nd/24 |
 | 12 | Multi-part under-weighting cost O(m⁴d³/n² + m²Kd²/n²) in total | UW, TRI, NT, NT′ (§43–§45, §54) | **proved** (§54 overlap via Lemma TRI; §55 A-variation O(Kd³/n²)) |
 | 13 | Phase M per-attempt running time polynomial | SV (§35) | **proved** for d ≤ n/64 |
-| 14 | Combine: success probability per attempt ≥ c > 0 | COMB (§50) with 1, 3–13 | **proved** conditional on the per-stratum bounds 3, 7, 9, 10 and 12 |
+| 14 | Combine: success probability per attempt ≥ c > 0 | COMB, COMB′ (§50, §56) with 1, 3–13 | **proved** |
 | 15 | Expected time = (1/success)·(time per attempt) = poly(n) | 4, 13, 14 | follows from 14 |
 
 ## What "combine" (step 14) must show

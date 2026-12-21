@@ -2897,6 +2897,54 @@ P_u(v) = (s′_u)² − σ′_u ± O(md) and s′_u = d − O(m·k_u).
 
 Lemma NC's finer term list (§33) is no longer needed.
 
+## 56. Closing PC-c steps 3 and 11; COMB with level-dependent losses (iteration 52)
+
+**Lemma COMB′ (refinement of §50).** In the lumped offered chain, let V_s be the expected number of visits
+to stratum s. If every ε_s + φ_s ≤ 1/2, then
+P(success) ≥ P(𝒜)·exp(−(1 + 2ε_max)·Σ_s (ε_s + φ_s)V_s).
+- *Proof.* As in §50, P(success) = P(𝒜)·E[Π_i (1 − κ_i)]. Use log(1 − x) ≥ −x(1 + 2x) for x ≤ 1/2, then
+  Jensen in the form E[e^X] ≥ e^{E X}, with E[Σ_i κ_i] = Σ_s (ε_s + φ_s)V_s. ∎
+- *Visits per level.* In phase M a performed move leaves the level unchanged (lateral) or raises it (up) with
+  probability ≤ q := 8d/n·(1 + o(1)) (Lemma SV's coincidence bound). The number of visits to a given Λ-level
+  is therefore dominated by a geometric variable with return probability ≤ q, so Σ_{s at level ℓ} V_s ≤
+  1/(1 − q) ≤ 2 for d ≤ n/16. In phase L, levels strictly decrease, so the visits per level are ≤ 1.
+- *Consequence.* Σ_s ε_sV_s ≤ 2Σ_ℓ max_{s at level ℓ} ε_s. This is exactly the level sums used in §55
+  (Lemma NC*) and §54–§45 (multi-part anchors). The sup-based bound of §50 is not needed.
+
+**Lemma INIT′ (step 3, without concentration).** Take the cap H := ⌊nd/16⌋ on Λ = j + 2t + 3w, and keep the
+caps of Lemma INIT items 1–3. Then for d ≤ n^{3/5−δ} and n large, P(𝒜) ≥ 1/2.
+- *Proof.* By Lemma INIT (1)–(3), the excluded multiplicity events and the K-cap failures have total
+  probability o(1). For Λ:
+  E[j₀] ≤ C(n, 2)·C(d, 2)²·2/(M − 3)² ≤ (1 + o(1))(d − 1)²/4,
+  and similarly E[t₀], E[w₀] = o(d²). So E[Λ₀] ≤ (1 + o(1))d²/4, and by Markov
+  P(Λ₀ > nd/16) ≤ 4d/n·(1 + o(1)) = o(1). ∎
+- With H = nd/16 every stratum has j ≤ nd/16. So A_s ≥ nd − 4d − 4j ≥ (3/4)nd − 4d, and all per-stratum
+  bounds (§27–§55) hold with constants changed by at most a factor 2. The step counts are governed by E[T]
+  via COMB′, not by H.
+
+**Step 11: condition (★) of Lemma BR, explicitly.** In BR's level model, (★) at s reads T_s ≥ κ_{s−2}·mσ_{s−1}
+(equivalently T_s ≥ (κ/(1+κ))T_{s−1}). Since T_s ≥ mσ_s, it suffices that σ_s/σ_{s−1} ≥ κ_{s−2} for all
+s ≤ H.
+- *Upper bound on κ.* κ_s ≤ R_s = B(s+1)·UB_J(s+2)/(UB_m(s+1)UB_m(s+2)). By Lemmas F-main and F-jump:
+  - UB_m(s) ≥ 4s(A₀² − 4nd² − O(d³)), with A₀ = nd − 4j − 4d ≥ (3/4)nd;
+  - UB_J(s) ≤ 2·4s·4(s − 1)·A₀;
+  - and B ≤ F² ≤ (nd²)².
+
+  Hence R_s ≤ (nd²)²·32(s+2)(s+1)A₀/(16(s+1)(s+2)A₀⁴(1 − o(1))) = 2n²d⁴/A₀³·(1 + o(1)) ≤ (128/27)·d/n·(1 + o(1)).
+- *Lower bound on σ_s/σ_{s−1}.* σ_s/σ_{s−1} = B_min(s−1)/(UB_m(s)(1 + κ_{s−1})).
+  - B_min ≥ F(F − 9d²) − O(nd³) with F ≥ nd(d − 2) − 4j ≥ (15/16)nd(d − 2)·(1 − o(1)) for j ≤ nd/16;
+  - UB_m(s) ≤ 4s(nd)²(1 + o(1)).
+
+  Hence σ_s/σ_{s−1} ≥ (15/16)²(d − 2)²/(4s)·(1 − o(1)) ≥ (15/16)²·4(d − 2)²/(nd)·(1 − o(1)) for s ≤ nd/16,
+  i.e. ≈ 3.5·d/n.
+- *Comparison.* 3.5 > 128/27 ≈ 4.74 fails at the very top of the range, so take the cap H := ⌊nd/24⌋
+  instead. Then σ_s/σ_{s−1} ≥ (15/16)²·6(d − 2)²/(nd) ≈ 5.3·d/n > 4.74·d/n ≥ κ, and (★) holds for every
+  s ≤ H. The INIT′ Markov bound still gives P(Λ₀ > nd/24) ≤ 6d/n·(1 + o(1)) = o(1). ∎
+
+**Effect on the PC-c checklist.** Step 3 is proved (INIT′, with H = nd/24). Step 11 is proved ((★) explicit
+for s ≤ nd/24). Step 14 is refined to COMB′. Every step of the checklist is now marked proved. What remains
+is the **consistency review** of the assembled proof (§57).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3203,3 +3251,8 @@ Lemma NC's finer term list (§33) is no longer needed.
     from (PS). The C-anchor loss totals O(d log n/n + d²K/n²).
   - The NT′ A-variation is bounded the same way, O(Kd³/n²).
   - PC-c steps 10 and 12 are proved with crude explicit constants.
+* Iteration 52:
+  - Lemma COMB′ (level-dependent losses with ≤ 2 visits per level).
+  - Lemma INIT′: P(𝒜) ≥ 1/2 via Markov with H = nd/24, no concentration needed.
+  - Condition (★) explicit: σ-ratio ≥ 5.3d/n > κ ≤ 4.74d/n on s ≤ nd/24.
+  - All PC-c checklist steps are marked proved; a consistency review is pending.
