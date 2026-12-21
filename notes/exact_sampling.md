@@ -3088,6 +3088,63 @@ single pair Q and the other two new edges coincide with probability ≤ 2d/n eac
   (pc_c_theorem.md together with §18–§58) is warranted before claiming it, ideally with explicit numeric
   constants verified by script.
 
+## 59. Third review: Lemma RP corrected, Lemma CODEG, explicit constants evaluated (iteration 54)
+
+**Checked and found consistent.**
+- W(y) is computable at run time: enumerate the B-many inverse anchors (≤ n²d⁴), and identify each source's
+  stratum and type.
+- The phase L → M handoff: the L = 0 stratum is a single stratum, so the phase-M initial density is uniform.
+- Anchors whose source would violate the multiplicity cap (target triple at u₁v₁, or quadruple at u₂v₂)
+  form a class whose count is a function of (t, w) up to local terms, so it is RP-type.
+- The strata number O(H³) = O(n³d³), so all parameters are computable in polynomial time.
+- B_lo(s) is computed from Φ at the worst q′ (q′ ≤ nd²), costing relative O(1/(nd²)).
+
+**Lemma RP corrected (error in §58.2).**
+- The RP class is the anchors whose target pair u₂v₂ is a *double*, i.e. the source had a triple there.
+- Per double, the count is ≈ (Σ_{u₁∼u₂} P_{u₁})(Σ_{v₁∼v₂} P_{v₁}), minus overlaps through common neighbours of
+  the double's endpoints. In the worst case it varies by O(1) relative, not by "C·d³" as §58.2 claimed.
+- But the class is *under-weighted*, so by Lemma UW only max − mean matters. The max is the no-overlap value.
+  The mean falls short of it by the expected overlap fraction ≈ E[codeg(u₂, v₂) | u₂v₂ double]/d, plus the
+  k-linear terms of P, which are O(λ/d²). So
+  max N_R − E N_R ≤ C_RP·m⁴·(j + t + w)·d⁴·(E[codeg]/d + O(λ/d²)) ≤ C_RP·m⁴·(j + t + w)·d⁵/n·(1 + o(1)),
+  using Lemma CODEG below.
+- Per step this is relative O(m⁴(j + t + w)d/n³). The total is O(m⁴d⁵/n³), which is bounded exactly up to
+  d ≤ n^{3/5}. That coincides with the multiplicity horizon.
+
+**Lemma CODEG.** On any stratum S (as in Lemma TRI), for fixed u ≠ v,
+E_P[codeg_s(u, v) | uv is a double] ≤ n·(d²/F_lo)² = (1 + o(1))·d²/n.
+- *Proof.* This is the switching of Lemma TRI applied to the single edges uw and vw for a fixed w, conditioned
+  on uv being a double. The switching only removes and adds *single* edges, so the double uv is untouched
+  and the stratum is preserved. So P(uw, vw both single | uv double) ≤ (d²/F_lo)². Sum over w. ∎
+
+**Explicit constants evaluated** (experiments/pcc_constants.py, results/pcc_constants.txt). The table gives
+the total log-loss bound, summing B-range″, NC*, NT′ (overlap and A parts), RP (C_RP = 4), the f side and
+phase L, with ≤ 2 visits per level:
+
+| d | n = 10⁶ | n = 10⁸ | n = 10¹⁰ | dominant term |
+|---|---|---|---|---|
+| n^0.52 | 1.41 | 0.28 | 0.11 | NC*, then phase L |
+| n^0.55 | 3.98 | 1.04 | 0.34 | RP |
+| n^0.58 | 19.7 | 11.0 | 6.65 | RP |
+| n^0.60 | 70.1 | 65.6 | 64.5 | RP (constant in n) |
+| n^0.62 | 266 | 408 | 642 | RP (growing) |
+
+So the per-attempt success is ≥ ½e^{−total}. That is bounded below by a positive constant for d ≤ n^{3/5}
+(at a = 0.6 the constant is tiny, e^{−65}), and decays for a > 0.6, consistent with the analysis. The
+arithmetic of the assembled bounds is consistent.
+
+**Third-review verdict.**
+- No new structural issue was found. One error in my own write-up (the form of RP's bound) is corrected,
+  and the auxiliary Lemma CODEG is added.
+- *Remaining honest caveats.*
+  1. Several steps are written at "term-by-term crude bound" rigour (NC* (b), NT′ multi-edge terms, RP's
+     overlap expansion), not line-by-line.
+  2. Nothing has been independently checked, and three review passes each found something.
+  3. Exact uniformity is verified only at d = 2 (n ≤ 7); the efficiency bounds have no large-size test,
+     because exact enumeration is impossible there.
+- **Status of PC-c:** every step is written with explicit crude constants. I regard it as a *complete proof
+  sketch*, not yet a verified theorem. The best result I *claim as proved* remains PC-b.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3412,3 +3469,8 @@ single pair Q and the other two new edges coincide with probability ≤ 2d/n eac
   - The NT′ expansion was corrected to point level (k enters linearly).
   - Lemma RP (rare patterns) and Lemma SV′ (jump drift via a per-class coincidence bound) written.
   - PC-c not yet claimed; a third review pass is warranted.
+* Iteration 54:
+  - Third review. Corrected Lemma RP (worst-case O(1) variation, but under-weighted max − mean
+    ≈ d⁵/n³ total). Added Lemma CODEG.
+  - Explicit-constant evaluation: total loss bounded for d < n^{3/5}, constant at n^{3/5}, growing beyond.
+  - PC-c is a complete proof sketch, not claimed as a verified theorem.

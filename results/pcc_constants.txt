@@ -1,0 +1,5 @@
+d = n^0.52: n=1e6: total 1.41 (success >= 0.12; largest: NC*) | n=1e8: total 0.276 (success >= 0.38; largest: NC*) | n=1e10: total 0.11 (success >= 0.45; largest: phase L)
+d = n^0.55: n=1e6: total 3.98 (success >= 0.0094; largest: RP) | n=1e8: total 1.04 (success >= 0.18; largest: RP) | n=1e10: total 0.337 (success >= 0.36; largest: RP)
+d = n^0.58: n=1e6: total 19.7 (success >= 1.3e-09; largest: RP) | n=1e8: total 11 (success >= 8.5e-06; largest: RP) | n=1e10: total 6.65 (success >= 0.00065; largest: RP)
+d = n^0.6: n=1e6: total 70.1 (success >= 1.8e-31; largest: RP) | n=1e8: total 65.6 (success >= 1.6e-29; largest: RP) | n=1e10: total 64.5 (success >= 4.6e-29; largest: RP)
+d = n^0.62: n=1e6: total 266 (success >= 1.6e-116; largest: RP) | n=1e8: total 408 (success >= 5e-178; largest: RP) | n=1e10: total 642 (success >= 1.1e-279; largest: RP)
