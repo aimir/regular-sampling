@@ -1,0 +1,2 @@
+deg=(3, 2, 2, 2, 2, 1): strata 0..2, 5376 pairings; every pairing's visit probability equals the recursion value: True; per-graph output prob c = 0.00923521; N = 36; success prob c*N = 0.3325
+deg=(3, 3, 2, 2, 2, 2): strata 0..2, 59904 pairings; every pairing's visit probability equals the recursion value: True; per-graph output prob c = 0.0042624; N = 54; success prob c*N = 0.2302

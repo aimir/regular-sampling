@@ -1017,3 +1017,10 @@ def test_implicit_nodes_sar_uniform():
                 out.append(A)
         for r in full_report(np.array(out), states, len(d0)):
             assert r.pvalue > 1e-3, str(r)
+
+
+def test_cprob_recursion_exact():
+    """Lemma CPROB: MW-type f/b-rejection gives every pairing of stratum j the explicit probability sigma_j."""
+    mod = _load_experiment("cprob_check")
+    ok, J, ns, c, N = mod.run((3, 2, 2, 2, 2, 1))
+    assert ok and N == 36 and 0 < c * N <= 1

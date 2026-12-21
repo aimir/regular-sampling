@@ -5221,6 +5221,74 @@ with spread ≤ log(K/ε) + O(1). ∎ (The continuation argument is verbatim §8
   - atypical hand-off nodes;
   - a full write-up, *Theorem FULL*, and independent verification.
 
+## 96. The hand-off: the per-graph probability of a McKay–Wormald-type sampler is computable (Lemma CPROB); atypical hand-off nodes (iteration 96)
+
+**Literature check** (agent read of arXiv:1905.03446 v4 and arXiv:1511.01175 v2; partly verbatim, partly summary).
+- Arman–Gao–Wormald, Theorem 1: INC-GEN generates graphs with degree sequence d uniformly, and "if Δ⁴ = O(M) then
+  the expected run time of INC-GEN is O(M)".
+- Lemma 8: P(initial pairing ∈ Φ₀) > c for Δ⁴ = O(M); for Δ⁴ = o(M) this is attributed to McKay–Wormald 1990,
+  Lemmas 2 and 3′.
+- Lemma 16: one run has an f- or b-rejection with probability ≤ 1 − exp(−O(Δ⁴/M)).
+- The McKay–Wormald 1990 acceptance probability is quoted there as "f_d(G)b̲_d(m₂ − 1)/(f̄_d(m₂)b_d(G′))", i.e.
+  f-rejection and b-rejection to *stratum-only* bounds.
+- Gao–Wormald (intro): McKay–Wormald's algorithm "efficiently and uniformly generates random graphs with given
+  degrees as long as the maximum degree is O(M^{1/4})".
+- **Neither paper states an explicit per-graph output probability.** Both prove uniformity through a constant
+  that is shown to exist but is not computed.
+
+**Lemma CPROB (proved).** Consider an algorithm of this form:
+1. Draw a uniform pairing P₀ of the M points; restart unless P₀ ∈ A (the initial set, a union of strata).
+2. While P is not simple, apply one switching. From P in stratum j, choose one of f(P) switchings, accepting
+   with overall probability 1/f̄(j) each (f-rejection; f ≤ f̄). Then accept the result P′ in stratum j′ with
+   probability b̲(j′)/b_j(P′) (b-rejection; b_j(P′) is the number of switchings from stratum j into P′, and
+   b̲(j′) ≤ b_j(P′)).
+3. Restart on any rejection; output when P is simple.
+
+Suppose the strata form a DAG, which is decreased by each switching. Then every pairing P′ of stratum j′ is
+visited with the same probability σ(j′), given by
+  σ(j′) = [j′ ⊆ A]/(M − 1)!! + Σ_{j→j′} σ(j)·b̲(j′)/f̄(j),
+and each simple graph is output in one run with probability exactly c = σ(0)·Π_id_i!, computable from the
+algorithm's own parameters. (With several switching types per stratum, use one b-rejection per type; the
+recursion gains a sum over types.)
+- *Proof.* Induction along the DAG. Visit(P′) = [P′ ∈ A]/(M − 1)!! + Σ_{P→P′}Visit(P)·(1/f̄(j))·(b̲(j′)/b_j(P′)). By
+  induction Visit(P) = σ(j), and the number of switchings into P′ from stratum j is b_j(P′), which cancels. A
+  simple graph has Π d_i! pairings. ∎
+- *Check:* experiments/cprob_check.py does exact forward propagation (rational arithmetic) over all pairings for
+  the *non-regular* sequences (3,2,2,2,2,1) (5376 pairings) and (3,3,2,2,2,2) (59904 pairings). Doubles-phase
+  strata j ≤ 2, d-switchings, and f̄, b̲ are the exact stratum max and min.
+  - Every pairing's visit probability equals σ(j).
+  - c·N gives success probabilities 0.33 and 0.23, with N = 36 and 54 matching exact counts.
+  - Harness test test_cprob_recursion_exact.
+
+**Hand-off specification.**
+- Use a McKay–Wormald-type sampler (loops phase and doubles phase, stratum-only f̄ and b̲), e.g. McKay–Wormald 1990
+  as described above. By CPROB, c_v is computable, so Lemma HANDOFF (§91) applies with U(v) := 1/c_v.
+- *Success bound.* By the cited lemmas (AGW Lemma 8 and Lemma 16 for the INC-GEN variant; McKay–Wormald 1990 for
+  DEG), P_succ(v) ≥ c₀e^{−O(Δ⁴/M)}. At a hand-off node with all residual degrees in [ελm, Kλm] and D := λm = 2Bm^σ,
+  Δ⁴/M ≤ K⁴D³/(εm) = O(m^{3σ−1}) = o(1) for σ < 1/3. So P_succ ≥ 1/Γ uniformly, with Γ existence-form, consistent
+  with R6.
+- *Status of this step:* the success bound for the specific algorithm with *explicit* f̄, b̲ is taken from the
+  literature (unread: McKay–Wormald 1990's full text). Its structure, and the fact that c_v is computable, are
+  proved here.
+
+**Atypical hand-off nodes (resolved by design).**
+- The hand-off level is the first m with λm ≤ 2Bm^σ, where Theorem 1.2 still holds.
+- *Extreme vertices* (degree ∉ [ελm, Kλm]) are exposed *before* the hand-off by the IMPLICIT super-step (§95), so
+  every hand-off node has Δ ≤ KD.
+- The IMPLICIT envelope at the last level uses U(child) = 1/c_child = N(child)/P_succ(child), with
+  P_succ ∈ [1/Γ, 1]. So the likelihood ratios vary by at most Γ times the SWAP bound, which is still a constant.
+- *Many outliers* (Z2) do not matter to the sampler at the hand-off: it needs only Δ⁴ = O(M). Above the hand-off,
+  Z2 is handled by exact counting (BASE) once JOINT-λ shows it is rare enough.
+
+**Ledger for the full range.**
+- *Done:*
+  - SAR, BASE, VISIT, HANDOFF, IMPLICIT, CPROB;
+  - HYP, MV/LIP-λ, TAME/TAME-λ, SWAP, TILT;
+  - KFOLD (constant λ).
+- *From the literature:* Isaev–McKay Theorems 1.2 and 1.4; Huber's factory; the McKay–Wormald (or AGW) success
+  bounds.
+- *Open:* KFOLD-λ and JOINT-λ (write-out); the Theorem FULL write-up; independent verification.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5691,3 +5759,7 @@ with spread ≤ log(K/ε) + O(1). ∎ (The continuation argument is verbatim §8
   - Failed attempt recorded: Z1 brute force loses by log(1/λ) in the sparse range.
   - Lemma IMPLICIT (nested exact Bernoulli coins for implicitly defined U) handles extreme vertices with envelopes from SWAP. TAME-λ proved.
 * Iteration 95 (continued): IMPLICIT is checked executably (Monte Carlo uniformity, nested implicit nodes). 71 tests.
+* Iteration 96:
+  - Literature check: AGW/GW give no explicit per-graph probability.
+  - Lemma CPROB proved: the per-graph probability is an explicit recursion for f/b-rejection samplers. Checked exactly (rational arithmetic) on non-regular sequences.
+  - The hand-off is specified; atypical hand-off nodes are handled by design. 72 tests.
