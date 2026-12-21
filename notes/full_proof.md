@@ -4,7 +4,7 @@ This document rewrites the route-4′ argument for every d (full_theorem.md) as 
 appears once, in its corrected final form, with its proof. Section numbers §N refer to `exact_sampling.md`, where
 the history, failed attempts and numerical checks are recorded.
 
-**Status: Parts I–III are written (iterations 106–108); Parts IV–V are to follow.** Not independently verified; not claimed.
+**Status: Parts I–IV are written (iterations 106–109); Part V is to follow.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -317,7 +317,7 @@ E₃ := Σ_{u<v}C(y_u, 3)C(y_v, 3)·3!/((M − 1)(M − 3)(M − 5)), and provid
 2. The conflict sums: through a fixed point at vertex w, loops contribute ≤ (y_w − 1)/(M − 1); double loops
    O(Δ³/M²); triples O(Δ²·Σ_x y_x³/M³). All are O(1/m) when Δ ≤ K₁D and D ≤ C√m.
 3. [LS, Thm 1(ii)] gives the lower bounds.
-4. For a canonical "good" event Bad′ (a given double, or a given loop for FB′): by negative dependency,
+4. For a canonical event B (a given double, or a given loop for FB′): by negative dependency,
    Pr(∧_{i≁B}Ā_i | B) ≤ Pr(∧_{i≁B}Ā_i). By [LS, Thm 1(i)], Pr(∧Ā_i) ≥ Pr(∧_{i≁B}Ā_i)·Π_{i~B}(1 − Pr(A_i)y(ε)). So
    Pr(B | ∧Ā_i) ≤ Pr(B)(1 + O(ε_m)). Sum over B. ∎
 
@@ -345,3 +345,86 @@ Both have the form of Lemma CPROB (strata (ℓ, j), a DAG), so their per-graph p
 *Uses.*
 - At the hand-off level of SAR-FULL, D ≈ 2Bm^{1/8}, so D³/m → 0 and Γ := 3 works for m ≥ m₁.
 - As the fallback at levels with D < C√m, the excess U/N = 1/P_succ is e^{O(D)}.
+
+---
+
+## Part IV. Rare events of the exposure process
+
+*Setting.* G is a uniform d-regular graph on [n], with λ := d/(n − 1). The fixed exposure order is 1, 2, …, n. At *stage m* the
+residual set is R_m := {n − m + 1, …, n}, the residual degree of j ∈ R_m is y_j := e(j, R_m ∖ {j}), and D_m := λ(m − 1). By
+Lemma VISIT and the accuracy of U (Part V), visit probabilities of SAR-FULL are ≤ (1 + o(1))Γ times those of this process.
+So it suffices to bound probabilities under it. Adaptive deviations from the fixed order are treated in IV.6.
+
+### IV.1 Lemma HYP and typicality
+
+The neighbourhood of a fixed vertex is a uniform d-subset of the others: permutations fixing the vertex act
+transitively. So for fixed T ∌ j, e(j, T) ~ Hypergeometric(n − 1, d, |T|), and by [Ho] its tails are bounded by
+binomial Chernoff bounds:
+- (a) P(|y_j − D_m| ≥ tD_m) ≤ 2exp(−t²D_m/3) for t ≤ 1;
+- (b) P(y_j ≤ εD_m) ≤ exp(−D_m·h(ε)) and P(y_j ≥ KD_m) ≤ exp(−D_m·h(K)), with h(x) := x log x − x + 1 (the binomial
+  rates are at least these Poisson rates).
+
+*Typ_s* := {all residual degrees at stage s lie within η₁D_s of D_s}. By (a) and a union bound,
+P(¬Typ_s) ≤ 2s·exp(−η₁²D_s/3).
+
+### IV.2 Lemma RD (row-exposure domination)
+
+Fix stages s ≥ m, a set J ⊆ R_m with |J| ≤ δs, and condition on a prefix in Typ_s. Expose the rows of J inside G[R_s]
+(uniform given y_s), one at a time.
+- Every intermediate node is tame: by TAME-λ, it is near-regular plus ≤ δs outliers of bounded ratio.
+- By TILT's corollary, each row's conditional law is ≤ e^{K₃}q_β pointwise, with q_β the conditional-Bernoulli law
+  (product Bernoulli(p_jk) conditioned on the row size).
+- Since the product law's mean row size equals the actual row size, and that integer mean is a mode by [Da], Chebyshev
+  gives P_product(|row| = size) ≥ ¾/(4√V + 1), with V ≤ D_s the variance.
+So for any nonnegative function g of the row, E[g(row) | past] ≤ e^{K₃}(4√D_s + 1)(4/3)·E_product[g]. In particular, for
+row events E_j and exponential moments:
+- P(∧_{j∈J}{row_j ∈ E_j} | Typ_s-prefix) ≤ Π_j C_s·P_product(E_j), and
+- E[exp(θΣ_jX_j) | ·] ≤ Π_jC_s·E_product[e^{θX_j}],
+where C_s := 2e^{K₃}(4√D_s + 1) and X_j is any nonnegative function of row j and earlier rows.
+
+### IV.3 Lemma KFOLD-λ
+
+For J ⊆ R_m with |J| = k ≤ δm and s := min(n, ⌈Lm/λ⌉):
+P(every j ∈ J has y_j ∉ [εD_m, KD_m]) ≤ P(¬Typ_s) + (2C_s·e^{−D_m·h_*})^k, with h_* := min(h(ε), h(K))·(1 − o(1)).
+*Proof.* y_j = |row_j ∩ R_m| is a function of row j in G[R_s]. Under the product law it is a sum of Bernoullis with mean
+D_m(1 ± O(η₁)). Apply IV.2 and the Chernoff bounds (b). ∎
+
+### IV.4 Lemma JOINT-λ (many outliers)
+
+P(at least δm vertices of R_m have |y_j − D_m| > η₀D_m) ≤ P(¬Typ_s) + 2^{m+1}exp(−δm[η₀²D_m/600 − log C_s]).
+*Proof.*
+1. Reduce to some J with |J| = δm/2 and a sign ±, such that Σ_{j∈J}±(y_j − D_m) ≥ |J|η₀D_m.
+2. Write Σ_J y_j = 2e(J) + e(J, R_m ∖ J) = Σ_j X_j, where X_j counts row j's new elements with weights 2 (to later J-vertices)
+   and 1 (to R_m ∖ J).
+3. Apply IV.2's exponential-moment form, and Bernstein's inequality under the product law: variance ≤ 4|J|mλ(1 + O(η₁)),
+   deviation t = |J|η₀D_m/2, so θ = t/(V + 2t/3) gives exp(−|J|η₀²D_m/300).
+4. Take a union over (J, ±). ∎
+
+### IV.5 Lemma QUEUE (deterministic) and its probability
+
+Suppose the sampler, whenever some vertex's ratio r_j := y_j/D_m lies outside the inner band [ε, K], exposes the
+out-of-band vertex of largest score max(ε/r, r/K). If some vertex becomes *severe* (r ∉ [ε/2, 2K]) at stage m, then at some
+stage m′ ∈ [m, m + T], with T := ⌊(ε/2)λ(m − 2)/(1 + 4Kλ)⌋, at least T/2 vertices have r < 3ε/2 or r > 2K/3.
+*Proof.*
+1. Per step, a ratio changes by ≤ (1 + 4Kλ)/(λ(m − 2)).
+2. Going from out of band to severe takes ≥ T steps without being exposed, so at each of those steps another
+   out-of-band vertex was exposed instead.
+3. Each of those was out of band at the window's start, or entered the band during the window, and therefore had
+   ratio < 3ε/2 (or > 2K/3) at the start. ∎
+*Probability.* By KFOLD-λ with thresholds (3ε/2, 2K/3), at k = T/2 = Θ(D_m), with a union over the window start and over
+the C(m, k) sets:
+P(severe at stage m) ≤ n·[P(¬Typ_s) + C(m, k)(2C_s·e^{−D_m·h(3ε/2, 2K/3)})^{k}] ≤ n·P(¬Typ_s) + e^{−c₀D_m²}
+for D_m ≥ C′log m, where c₀ := ε·h(3ε/2, 2K/3)/(8(1 + 4K)) > 0. The same bound holds for being within O(1) steps of severe
+(full_theorem.md F9(2)).
+
+*Choice of s.* With s = min(n, ⌈Lm/λ⌉) and L ≥ 3(ln 8 + 3)/η₁², P(¬Typ_s) ≤ 2s·e^{−η₁²Lm/3} ≤ 8^{−m}e^{−2m}/n for m ≥ log n.
+At s = n it is 0. Also log C_s = O(log m) + O(1).
+
+### IV.6 Adaptive order
+
+Out-of-order exposures (of out-of-band vertices) make the residual set R = R′ ∖ X, with R′ a fixed suffix and X the set
+exposed out of order, so e(j, R ∖ j) ≥ e(j, R′ ∖ j) − |X|.
+- While |X| ≤ εD_m/8, every event above at R implies the corresponding event at R′ with thresholds moved by ε/8. A
+  union over the ≤ εD_m/8 + 1 sizes |R′| costs a factor O(D_m).
+- |X| > εD_m/8 requires more than εD_m/8 vertices to have been out of band at fixed-suffix stages, which by IV.3 is at
+  most of the order of the QUEUE probability. ∎
