@@ -2523,6 +2523,54 @@ Over μ ≈ d²/4 steps this totals ≤ (1 + o(1))·d³/n². That is O(1) for d 
 constant (simple-graph targets). For multigraph targets the same inclusion–exclusion holds with
 multiplicity weights. The corrections are local to doubles and of relative size O(K/d); not written.
 
+## 46. Phase structure of route 1″ settled: no separate triple phase (iteration 46)
+
+**Observation.** The triple-phase obstruction of §39 came from a *dedicated* triple phase. There every
+anchor is a triple-source anchor, so W(y) ∝ N_T(y). By Lemma NT, N_T is smallest on clique-rich targets, so
+the low side of W lay far below the mean, an intrinsic imbalance by Lemma FB. If instead triples are removed
+*inside* the multi-edge phase by triple-part moves, their anchors are a small class (share ≈ d/n) within the
+free total B. With under-weighting (r ≤ 1, Lemma UW), clique-rich targets lie on the *high* side of W, and
+the cost is ≤ (1 + o(1))·d³/n² (Lemmas NT and TRI). So no separate triple phase is needed.
+
+**Phase structure.**
+- *Phase L (loops).*
+  - Stratum: the loop profile (L_tot, number of vertices with ℓ_v = 2). Double loops are simply ℓ_v = 2, and
+    the loop switching removes one loop pair at a time (Lemma F-loop counts 2ℓ_v·C(v)).
+  - Doubles, triples and quadruples ride along. Coincidences may create them, which is harmless: they
+    enter f_loop at O(1/n²) and B_loop at O(1/(nd)) (§37–§38).
+  - Removal-pattern types (removed pairs that are double-halves, or loop pairs) are either equalised by
+    Lemma BR in 1-D, or under-weighted where Lemma UW applies.
+- *Phase M (multi-edges).*
+  - Strata (j, t, w) for doubles, triples and quadruples, with t, w small.
+  - Main and jump moves are exactly equal-weighted within each (t, w)-slice (Lemma BR).
+  - Triple-part and quadruple-part removals are under-weighted (Lemma UW). Their anchor classes are
+    triangle- or codegree-driven with high-side extremes (Lemma NT and its analogues).
+  - Created coincidences are not differentiated (§31, Lemma NC).
+  - Drift: Lemma SV with Λ = j + 2t + 3w.
+
+**Initial set.** Take configuration-model pairings with:
+- no loop of multiplicity ≥ 3;
+- no edge of multiplicity ≥ 5;
+- per-vertex double cap K;
+- Λ ≤ H and loop and triple counts within their bulk ranges.
+
+The excluded events have probabilities ≈ d³/(48n²) (triple loops), d⁵/(240n³) (5-fold edges), and e^{−Ω(K)}.
+So for d ≤ n^{3/5−δ} the initial set has probability 1 − o(1) under the configuration model, and its
+acceptance costs O(1). The standard first-moment computation gives this; it is to be written out.
+- Horizon of this design: min(n^{3/5} (multiplicities ≤ 4), n^{2/3} (Lemmas NT and TRI), n^{3/4} (Lemma NC),
+  n/64 (Lemma SV)) = n^{3/5}.
+- So route 1″ is aimed at **d ≤ n^{3/5−δ}**: partial credit beyond √n, not the full range.
+
+**Remaining work for a theorem at d ≤ n^{3/5−δ}:**
+1. Multiplicity-weighted versions of Lemmas NT and NC for phase-M targets (local corrections, O(K/d)),
+   and quadruple-part analogues.
+2. Phase L: removal-pattern types and Lemma BR there, a drift lemma, and the 5-vertex completability
+   check (no adjacent-centre issue, since the loop inverse has a single centre).
+3. The initial-set first-moment bounds (above).
+4. Explicit constants: C₀ in Lemma NC, (★) and R_s in Lemma BR, B_min.
+5. Assembly: a single algorithm statement and a proof that combines Lemmas WA-iter, BR, UW and SV with the
+   count lemmas and the loss bounds into an expected polynomial running time.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2787,3 +2835,8 @@ multiplicity weights. The corrections are local to doubles and of relative size 
   - Lemma NT proved and checked: the explicit N_T formula, with A₀ − N_T ≤ (24(d−2)² + 12)Tri.
   - Combined with Lemmas UW and TRI: the triple-anchor under-weighting costs ≤ (1 + o(1))d³/n² in total,
     with explicit constant.
+* Iteration 46:
+  - Lemma UW removes the need for a separate triple phase: triples and quadruples are removed inside phase
+    M by under-weighted moves.
+  - Phase structure: L then M. The initial set excludes triple loops and 5-fold edges.
+  - Route 1″ target: d ≤ n^{3/5−δ}. Remaining items 1–5.
