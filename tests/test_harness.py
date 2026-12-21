@@ -815,3 +815,10 @@ def test_route1pp_pipeline_exact_uniformity():
     mod = _load_experiment("pipeline_exact")
     e, spread, tot, nl, ns = mod.run(6, 2)
     assert nl > 0 and e < 1e-9 and spread < 1e-9 and tot > 0.8
+
+
+def test_lemma_COMB_success_bound():
+    """Lemma COMB (notes/exact_sampling.md §50): exact success >= P(A)(1-eps)^T on n = 6, d = 2."""
+    mod = _load_experiment("comb_check")
+    succ, bound, e, J = mod.run(6)
+    assert succ >= bound - 1e-12 and bound > 0.4

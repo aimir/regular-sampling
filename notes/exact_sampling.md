@@ -2718,6 +2718,13 @@ E[T] ≤ 2Λ₀,max. For phase L, ΔL ≤ −1 gives T ≤ L₀.
 With E[T] ≤ 2H ≈ d²/2: ε·E[T] = O(d/n + d²K/n² + d³/n²) = O(1) for d ≤ n^{2/3}/polylog. Phase L contributes
 O(L₀/(nd) + L₀K/n²) = o(1). So per-attempt success is Ω(1) and the expected number of attempts is O(1).
 
+**Exact check** (experiments/comb_check.py, results/comb_check.txt). Completed-family phase, d = 2:
+- n = 6: exact success 0.5205 ≥ COMB bound 0.4982;
+- n = 7: exact success 0.5442 ≥ COMB bound 0.5277.
+
+In both cases sup(ε_s + φ_s) = 0.050, which is exactly the 5% rate slack: at d = 2 the completed counts are
+constant on strata. Test: test_lemma_COMB_success_bound.
+
 **Effect on the PC-c checklist.** Step 14 is proved *conditional* on the per-stratum bounds (steps 3, 7, 9,
 10 and 12). Note that ε_s is a *min-versus-mean* quantity, which is exactly what Lemma UW and the count lemmas
 bound. Worst-case-over-states bounds are never needed; that is the role of uniformity.
