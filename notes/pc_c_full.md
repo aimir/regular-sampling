@@ -177,9 +177,15 @@ variation within a stratum (L, D₂) is relative O(1/(nd)), plus an O(1/d) depen
     per-state balance m + c_sB_lo(s) = c_{s−1}UB_m(s) + c_{s−2}UB_J(s) into the level model. Its nonnegative
     solution comes from the cut recurrence (§36), which is valid when (★) holds: σ_s/σ_{s−1} ≥ κ_{s−2} for
     all s ≤ H. That is verified with explicit constants for H = nd/24 (§56).
-  - Multi-part and RP types: rates capped so that their anchor weights are ≤ the target's c (r ≤ 1). The
-    leftover rate is a restart. Only an O(1) fraction of this rate is ever unused, and that loss is counted
-    in IV via the under-weighting lemmas.
+  - Multi-part and RP types: their per-anchor weight is w_T(σ) ∈ [0, c_target] (so r = w_T/c ≤ 1). It enters
+    the per-state balance of the source slice as an extra outflow:
+    m + c_sB_lo(s) = c_{s−1}UB_m(s) + c_{s−2}UB_J(s) + w_T(s)·UB_T(s).
+    Equivalently, Lemma BR is run on the slice with masses m′_s = m − w_T(s)UB_T(s). Choose w_T(s) as large as
+    possible in [0, c_target] subject to the slice's BR solution remaining nonnegative. This is feasible
+    because w_T ≡ 0 gives BR with m′ = m ≥ 0, and the feasible set is an interval, by monotonicity of the
+    cut recurrence in the masses. The rates then sum to exactly 1, so there is no rate-slack loss, and
+    the under-weighting r < 1 that results (e.g. in the starved end region of §42) is costed by Lemma UW in
+    IV.
 - *Phase-L rates.* Main rate c_{L−1}UB_m/h_L, and loop-jump rate capped at c_{L−2}UB_J/h_L (§48).
 - *Computation.* All parameters are computed top-down in Λ (or in L) with one pass of the monotone iteration
   per slice. There are O(H³) strata, each costing poly(n) arithmetic, so the total is poly(n).
