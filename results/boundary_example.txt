@@ -1,0 +1,4 @@
+m=12: degrees 3 and 8 (all in [m/4, 3m/4)); fitted beta spread 31.9 (diverging: optimizer bound 40); N(d) = 297200
+m=16: degrees 4 and 11 (all in [m/4, 3m/4)); fitted beta spread 34.9 (diverging: optimizer bound 40); N(d) = 116963796250
+m=20: degrees 5 and 14 (all in [m/4, 3m/4)); fitted beta spread 33.9 (diverging: optimizer bound 40)
+m=40: degrees 10 and 29 (all in [m/4, 3m/4)); fitted beta spread 33.8 (diverging: optimizer bound 40)

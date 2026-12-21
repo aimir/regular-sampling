@@ -4697,6 +4697,58 @@ bounds; that does not matter for the theorem.
   - R6 (the existence form: Theorem 1.2's error constant c_p is not explicit, so the K_m schedule and m₁ exist
     but are not computed).
 
+## 87. The extreme zone, refined: degree bounds do not imply tameness; a three-way split Z1/Z2/Z3 (iteration 85)
+
+**Failed assumption (recorded).** §80 defined the extreme zone by degrees (some degree < εm or > (1 − ε)m)
+and implicitly assumed that "all degrees in [εm, (1 − ε)m]" implies tameness. **False.**
+- *Counterexample* (experiments/boundary_example.py, results/boundary_example.txt): take m/2 vertices of degree
+  3m/4 − 1 and m/2 of degree m/4.
+- The Erdős–Gallai inequality for the top half is tight: the high half must be a clique and the low half
+  independent, with an arbitrary biregular bipartite graph between them. So d lies on a *face* of the
+  degree-sequence polytope and the β-model MLE does not exist; the fitted spread runs to the optimiser's bound.
+- Yet N(d) is large: 297200 at m = 12 and 116963796250 at m = 16. All degrees lie in [m/4, 3m/4).
+
+**Refined zones.** Fix constants 0 < ε, η₀, δ small, depending on λ.
+- *Z1 (extreme degree):* some residual degree < εm or > (1 − ε)m.
+  - Expose that vertex first, enumerating its C(m − 1, ≤ εm) neighbourhoods (cost e^{H(ε)m}).
+  - Set U(d) := Σ_S U(child_S) exactly.
+- *Z2 (many outliers):* at least δm vertices with |d_j − d̄| > η₀m.
+  - Set U(d) := N(d) by exact multiset counting (Lemma BASE, cost 8^m·poly).
+- *Z3 (otherwise):* at most δm outliers, and all degrees in [εm, (1 − ε)m].
+  - *Claim TAME:* β*(d) exists with spread ≤ C(ε, η₀, δ), for δ ≤ δ₀(ε, η₀, λ). The formula applies.
+
+**Lemma TAME (to prove).**
+- *Plan:* continuation from the regular sequence, as in LIP(ii).
+  - The bulk (≥ (1 − δ)m vertices, deviations ≤ η₀m) gives near-constant bulk β, by LIP-type max-principle
+    bounds with right-hand sides ≤ η₀m: ‖Δβ_bulk‖ ≤ η₀·(1/(2w̲) + 1/(4w̲²))·m/(m − 2).
+  - Each outlier j satisfies d_j ≈ Σ_{bulk}λ(β_j + β̄), so β_j ≈ logit(d_j/((1 − δ)m)) − β̄. That is bounded
+    because d_j ∈ [εm, (1 − ε)m].
+  - The outlier–outlier interactions contribute ≤ δm to each row, a perturbation that is small when δ ≪ ε.
+- The two-group counterexample has δ = ½, outside Z3, consistent with this.
+
+**Visit probabilities** (uniform measure, via HYP and VISIT):
+- Z1 at size m: ≤ 2m·e^{−(m−1)min(KL(ε‖λ), KL(1−ε‖λ))} per vertex; the brute-force cost per extreme vertex is
+  e^{H(ε)m}. A small ε(λ) wins (§81).
+- Z2 at size m: ≥ δm vertices each deviating by > η₀m. For independent deviations this would be
+  ≤ C(m, δm)e^{−2η₀²m·δm} = e^{−Θ(m²)}, which beats 8^m. The rows are *dependent*, so a joint bound is needed.
+  - *Plan:* by HYP, the residual degrees y_j of the last m vertices satisfy Σ_{j∈J}y_j = 2e(J) + e(J, R∖J).
+    Large total deviation of a set J of size δm is a deviation of e(J) and e(J, R ∖ J), which are edge counts
+    of a uniform random regular graph between fixed sets.
+  - Their tails can be bounded by switchings, or by the β-model and R1 at near-regular prefixes, with rate
+    Θ(δη₀²m²).
+  - To write: Lemma JOINT.
+- Z1 with k extreme vertices: needs the k-fold version (§81 plan), cost e^{kH(ε)m} against e^{−k·KL·m}.
+
+**Ledger for Theorem DENSE.**
+- Proved: R2′ and the items before it (see §86).
+- Open:
+  - TAME (continuation; LIP-type);
+  - JOINT (Z2 tail, e^{−Θ(m²)});
+  - the k-fold Z1 bound;
+  - the adaptive-order bookkeeping;
+  - R5;
+  - R6 (existence form).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -5132,3 +5184,6 @@ bounds; that does not matter for the theorem.
   - Lemma QINV proved: explicit O(m^{−2}) off-diagonal entries of Q_w^{−1}, via the Dobrushin coefficient and an alternating series.
   - Lemma CUM is planned with explicit ingredients.
 * Iteration 84: Lemma CUM proved, with explicit (crude) constants, completing R2′. What remains for DENSE: the extreme zone (R3 k-fold and adaptive order), R5, R6.
+* Iteration 85:
+  - Failed assumption recorded: degree bounds do not imply tameness (two-group boundary example, checked).
+  - Extreme zone refined into Z1/Z2/Z3, with lemmas TAME and JOINT to prove.
