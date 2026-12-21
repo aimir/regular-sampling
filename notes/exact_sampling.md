@@ -2328,6 +2328,46 @@ steady-state t ≈ d⁴/(6n²) (n^{0.4}/6 at d = n^{0.6}).
 
 **Status:** open. Route 1″ for d ≫ √n needs this 2-D equal-weight result, besides the items already listed.
 
+## 41. 2-D equal weights: zero-loss is overdetermined; slack only near j = 0 (iteration 41)
+
+**Per-state balance on (j, t)** (Lemma BR's (PS), extended). For non-absorbing states,
+m + c_{j,t}·B(j,t) = c_{j−1,t}·UB_m(j,t) + c_{j−2,t}·UB_J(j,t) + c_{j,t−1}·UB_T(j,t).
+- Unknowns: c_{j,t}, for all strata that receive inflow. In the truncated grid, the top row's weight is
+  pinned to 0, as in Lemma BR.
+- Equations: one per non-absorbing stratum, i.e. all strata except (0, 0).
+
+**Structural fact (counting, proved).** In 1-D the system is square: H unknowns c₀..c_{H−1} and equations
+s = 1..H. In 2-D, the strata (0, t) with t ≥ 1 are non-absorbing (they have triple-part outflow), so they add
+T_max equations, while the unknowns stay one per stratum below the top row. So exact equal weights with *no
+rejection at all* is overdetermined by T_max equations. Some slack (rejection) is unavoidable in 2-D.
+
+**Where the slack goes (heuristic estimate).** The extra equations sit at j = 0 (and, in effect, at small j).
+Near the end of phase 3, triples are created at rate ≈ 8j/n² per move, which tends to 0, and removed with
+probability 12t/(4j + 12t), which tends to 1. So the mass reaching (0, t ≥ 1), or (j small, t ≥ 1), is small.
+Equivalently, by the time doubles run out, triples have essentially been removed. Concentrating the slack
+there costs ≈ P(the process reaches j ≤ j₀ with t ≥ 1), which is O(j₀²/n²)·(…) small. *Not yet quantified
+rigorously.*
+
+**Numerical attempts this iteration (recorded honestly).**
+1. A slice-by-slice solve (t = 0, 1, … using Lemma BR per slice, with the triple-part obligations as
+   negative masses) gives negative flows. The slice decomposition is mis-specified: each slice's equations
+   treat the inflow from the slice above as if it were generated inside the slice.
+2. A global sparse solve of (PS) *including* the absorbing row (0, 0) gives all c < 0. Its equation
+   m + c_{0,0}B = 0 forces c₀ < 0. The setup was wrong, not the method.
+
+So these runs are not evidence against 2-D feasibility. experiments/ew_slices_check.py is marked
+exploratory.
+
+**Corrected plan.**
+- *Design:* exact equal weights (Lemma BR on each t-slice, coupled through the c_{j,t−1}·UB_T terms) for
+  j ≥ j₀. Below j₀, either accept b-rejection slack or switch to a short dedicated triple-removal stage.
+  Its triangle issue (§39) costs at most (#remaining triples)·O(1/d), which is small because few triples
+  remain.
+- *Required lemma (EW-2D):* the coupled (PS) system restricted to j ≥ j₀ has a nonnegative solution, by a
+  contraction or perturbation argument around the t = 0 slice. The coupling coefficients are
+  UB_T/UB_m ≈ 3t/j ≤ 3t/j₀ and the triple-creation rate is 8j/n². This needs j₀ ≫ t_max, where
+  t_max ≈ d⁴/(6n²) is the steady-state triple count. Mass below j₀ is handled by the short stage.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2567,3 +2607,8 @@ steady-state t ≈ d⁴/(6n²) (n^{0.4}/6 at d = n^{0.6}).
   - Two numerical formulations of 2-D equal-weight flows failed for numerical reasons. Inconclusive,
     recorded.
   - Proposed a 2-D cut argument over Λ = j + 2t as the next proof attempt.
+* Iteration 41:
+  - Counting: exact zero-loss equal weights on (j, t) are overdetermined by T_max equations, so slack is
+    unavoidable. Heuristically it is needed only near j = 0, where triples are nearly gone.
+  - Two numerical attempts were mis-specified (slice order; absorbing row); recorded.
+  - Plan: EW-2D for j ≥ j₀ by perturbation of the t = 0 slice, plus a short triple-removal stage below j₀.
