@@ -5622,6 +5622,42 @@ The strata (ℓ, j) form a DAG, so CPROB (§96) gives the computable per-graph p
 - At the hand-off level D ≈ 2Bm^{1/8}, D³/m = O(m^{−5/8}) → 0. So **P_succ ≥ 1/Γ with Γ = 3** (for m ≥ m₁), proved.
   F10(2) of full_theorem.md is resolved without relying on the AGW or McKay–Wormald bounds.
 
+## 103. Review of FULL's rare-event bounds: exposing at the root gives √n prefactors that fail at low levels; fix by exposing at stage s = min(n, Cm/λ) (iteration 104)
+
+**Issue found (self-review).** KFOLD-λ (§97), QUEUE's probability bound (§98) and JOINT-λ (§100) expose the rows of
+the relevant vertices at the *root*. Each row then carries a prefactor C√(λn), from the conditional-Bernoulli to
+product step.
+- At low levels the per-vertex rate is only e^{−λm·h}, and λm may be as small as ≈ 2Bm^{1/8}, or ≈ λC log n near the
+  BASE cutoff.
+- There C√n·e^{−λm·h} is not small, so the bounds as written **fail** when λm ≲ log n. That happens, e.g., when λ → 0
+  slowly (λ = 1/log n) or near m ≈ C log n.
+- Concretely: BASE fallbacks at levels m ∈ [C log n, K log² n] need probability ≤ 8^{−m}, but the root-exposure bound
+  for QUEUE events is e^{−c₀D² + O(D log n)}, which is not small enough when D ≲ log n.
+
+**Fix (proved; a modification of the three proofs).** Expose the rows at stage s := min(n, ⌈Lm/λ⌉), with L a large
+constant, instead of at the root.
+1. *Typicality at stage s* (all residual degrees within η₁λs of λ(s − 1)) fails with probability
+   ≤ 2s·exp(−η₁²λ(s − 1)/3), by HYP and the multiplicative Chernoff bound for the hypergeometric distribution. With
+   s = Lm/λ this is ≤ 2s·e^{−η₁²Lm/3} ≤ 8^{−m}e^{−2m}/n, for L ≥ 3(ln 8 + 3)/η₁² and m ≥ log n. At s = n it is 0, because
+   the root is regular.
+2. *On typicality*, the stage-s residual is near-regular and hence tame (TAME-λ). Removing ≤ δs rows keeps it tame,
+   so TILT domination applies to each exposed row, exactly as before. The prefactor per row becomes
+   C√(λs) ≤ C√(Lm), polynomial in m rather than in n.
+3. *The bounds become:*
+   - KFOLD-λ: P(k given vertices extreme at stage m) ≤ P(¬Typ_s) + (C√(Lm)·e^{−λm·h})^k;
+   - QUEUE: ≤ n·[P(¬Typ_s) + C(m, T/2)(C√(Lm)e^{−λm·h(3ε/2)})^{T/2}] ≤ 8^{−m}e^{−m} + e^{−Θ((λm)²) + O(λm log m)};
+   - JOINT-λ: ≤ P(¬Typ_s) + 2^{m+1}exp(−δm[η₀²D/600 − K₃ − log(C√(Lm))]).
+   Since λm ≥ 2Bm^{1/8} ≫ log m for m ≥ m₁, every exponent is dominated by its leading term.
+4. *The races* (cost × probability):
+   - BASE fallbacks: 8^m·(8^{−m}e^{−m} + e^{−Θ(D²)}) with D ≥ C√m, which is o(1/n);
+   - FB fallbacks: e^{O(D)}·(8^{−m}e^{−m} + e^{−Θ(D²)}), which is o(1/n);
+   - implicit steps with k ≤ ηλm extremes: e^{O(kK)}·(8^{−m}e^{−m} + (C√(Lm)e^{−λmh})^k), which is o(1/n) summed over k.
+   ∎
+
+**Remaining caveat.** The argument needs λm ≫ log m at all levels between BASE and the hand-off. That holds:
+λm ≥ 2Bm^{σ} with σ = 1/8 at levels above the hand-off, and m ≥ m₁. Below the hand-off the remaining graph is produced
+by FB′ in one run, with no rare-event analysis needed. Below m₀ = C log n, BASE is exact.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6120,3 +6156,4 @@ The strata (ℓ, j) form a DAG, so CPROB (§96) gives the computable per-graph p
 * Iteration 103:
   - Lemma FB-L (explicit loops-phase bounds, checked exactly) and sampler FB′.
   - FB′-SUCC proved: P_succ ≥ ½ − o(1) when D³/m → 0. The hand-off success bound is now proved, given Lu–Székely.
+* Iteration 104: self-review of FULL found that root-stage exposure gives √n prefactors that fail when λm ≲ log n. Fixed by exposing at stage s = min(n, Lm/λ); typicality there fails with probability ≤ 8^{−m}e^{−2m}/n.

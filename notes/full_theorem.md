@@ -211,3 +211,16 @@ with outlined pieces and unverified literature dependencies. It is **not** claim
    - uniformity of the constants of Isaev–McKay Theorems 1.2 and 1.4;
    - the items of dense_theorem.md D8 and D10;
    - an independent verification of everything.
+
+## F11. Self-review (iteration 104)
+
+- **Gap found and fixed.** The rare-event bounds (KFOLD-λ, QUEUE, JOINT-λ) exposed rows at the root, with
+  prefactors C√n per row. These fail when λm ≲ log n (λ → 0 slowly, or levels near the BASE cutoff).
+- **Fix** (exact_sampling.md §103): expose at stage s = min(n, ⌈Lm/λ⌉). Typicality there fails with probability
+  ≤ 8^{−m}e^{−2m}/n, and the prefactors drop to C√(Lm). All races of F5, F9 and §98 go through, using λm ≥ 2Bm^{1/8} ≫ log m.
+- **Also checked in this pass:**
+  - the sign in SWAP/TILT: N(x + e_a − e_b)/N(x) ≈ e^{β_b − β_a} and q(S′)/q(S) = e^{β_b − β_a}, so LR changes only through
+    β*(c_S) − β;
+  - the local-limit lower bound used in JOINT-λ step 4: by Darroch's theorem the integer mean of a Poisson-binomial
+    is a mode, and Chebyshev gives P(S = μ) ≥ (3/4)/(4√V + 1);
+  - QUEUE's 'more extreme' ordering: use the score max(ε/r, r/K).
