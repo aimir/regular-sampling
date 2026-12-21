@@ -1339,6 +1339,82 @@ or potential features:
   O(d⁵/n³).
 - (b) and (d) as before.
 
+## 21. An intrinsic limit for any fixed switching family (iteration 24)
+
+**Setting.**
+- Fix a switching family: for each non-output state x, a multiset of moves x → y, possibly of several types.
+- Consider any scheme that, from x, performs each available move with probability at most the
+  rejection-free value. That value is 1/f(x) for a single family with a uniform choice of move. With types
+  chosen with fixed probabilities ρ_τ it is ρ_τ/f_τ(x).
+- After the move the scheme may reject, then continue. This covers GW/REG, REG⁺ (PC-b), and all weighted
+  acceptance schemes (§18–§20), whatever their f-, b-, t- or final rejections.
+- Let V_max be the expected visits of the rejection-free walk, started from the same initial law m.
+
+**Lemma FB (flow bound).** If the scheme outputs each y ∈ Ω₀ with the same probability, then
+P(success) ≤ |Ω₀|·min_{y∈Ω₀} V_max(y). Equivalently,
+P(success) ≤ P_max(reach Ω₀)·κ, where κ := min_{y∈Ω₀} V_max(y)/mean_{y∈Ω₀} V_max(y).
+- *Proof.* The scheme's sub-stochastic kernel Q is entrywise at most the rejection-free kernel Q_max, so
+  V = Σ_k mQᵏ ≤ Σ_k mQ_maxᵏ = V_max entrywise. The output probability at y is at most V(y) ≤ V_max(y).
+  Since it is the same for every y, it is at most min_y V_max(y). ∎
+- *Attainment.* Weighted acceptance with one stratum per state, h = V_max, and UB = f(x) has no rejection
+  until the final equalisation, so it attains the bound. The only obstacle is that V_max is not computable
+  in general.
+- *Check.* experiments/flow_bound_check.py, results/flow_bound_check.txt (class-A d-switchings, n = 6, 7,
+  d = 2). The WA sampler of §18 has success 0.5118 and 0.5175, equal to the flow bound to printed
+  precision. κ = 0.899 and 0.924. Test: test_lemma_FB_flow_bound.
+
+**What this says about route 1.** Route 1 is "compute good lower approximations to V_max". It can never beat
+κ, the min/mean ratio of the output law of the *rejection-free* switching walk. Losses split as follows:
+- **Bound slack** (GW's worst-case LB, the q term of §17, the C4 bound slack of §20) is removable in
+  principle by WA potentials.
+- **Intrinsic imbalance** (κ ≪ 1) is not removable by any rejection design. Only a different switching
+  family, i.e. different types, boosters or ρ, can change it.
+
+**Correction to §20.**
+- There I claimed that putting #C4 into the potential h removes the 4-cycle loss. That is wrong as stated.
+  Potentials only remove bound slack.
+- #C4 is a property of the simple graph, and it largely persists to the output.
+
+**Heuristic C4 imbalance for type-I d-switchings (not proved; steps listed).**
+1. b_A(y) depends on #C4(y) through R with relative weight about 2d²/n² per unit relative change of #C4
+   (§20). b_A increases with #C4.
+2. f(x) depends on C4D(x), not on global #C4. The sum Σ_{u,v} e(N(u), N(v)) = 1ᵀA³1 = nd³ is fixed, so the
+   forward side does not compensate at first order.
+3. A switching changes #C4 by O(d²) per step. Removing edges lowers #C4 roughly in proportion to its
+   current value, so the *relative* deviation δ of #C4 from typical is roughly preserved along ancestor
+   chains. Ancestors of an atypical y stay atypical.
+4. Hence log V_max(y) − log(typical) ≈ (2/n)·J·δ(y) ≈ δ(y)·d²/(2n).
+5. Codegree-uniform d-regular graphs have #C4 ≈ d⁴/8 − nd²/8 (Cauchy–Schwarz extremal), so δ ≈ −n/d²... in
+   units where the step-4 relative weight was computed, the deviation gives a b-deficit of about 2/n per
+   step. Such graphs exist along subsequences: strongly regular graphs, e.g. Paley, Latin-square and
+   finite-geometry graphs, at suitable (n, d).
+6. Conclusion: κ ≲ exp(−c·d²/n) for the pure type-I family. Any exact scheme using only these switchings
+   (with any rejections) then has success ≤ exp(−c·d²/n). It is polynomial only for d = O(√(n log n)).
+
+If steps 3 and 5 hold, this is an **obstruction for route 1 with GW's switching family** just past PC-b
+(up to the log factor √(log n) against (log n)^{1/4}). It **supersedes the heuristic n^{k/(k+1)} of §10**,
+which assumed balanced flow.
+
+**Remedy direction (route 1″): change the family.**
+- Add a booster type B* whose inverse count *decreases* with #C4, with relative sensitivity s_B per unit δ,
+  and share σ_B of arrivals, with σ_B·s_B ≈ 2/n.
+- Example: arrivals anchored on 3-paths u–a–b–v with u ≁ v. Their number is ≈ nd³ − 8#C4, so s_B ≈ 1/d, and
+  the share needed is σ_B ≈ 2d/n. That is < 1, so feasible in frequency for d ≤ n/C, unlike the q boosters of
+  §7, which needed frequency d²/(2n).
+- Requirements:
+  - (i) a valid switching (j+1 → j) with this inverse anchor;
+  - (ii) its own f- and b-fluctuations at second order;
+  - (iii) re-checking κ for the mixed family against every first-order statistic that persists to the
+    output: #C4, and possibly cycle counts of other lengths. tr A⁶ persists too, but its b-weight is
+    d²/n² × relative deviation, and extreme graphs have relative tr A⁶ deviation O(n/d³), so its effect is
+    O(d/n) cumulatively. Fine.
+
+**Status.**
+- Route 1 with GW's family: heuristically blocked at d ≈ √(n log n) (steps 3 and 5 to be made rigorous).
+- Route 1″ (add a #C4-compensating booster) is the live continuation.
+- Lemma FB is a rigorous tool for proving such obstructions. Making them rigorous needs a lower bound on
+  V_max at typical graphs and an upper bound at codegree-uniform graphs.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1486,3 +1562,9 @@ or potential features:
   - Found that R matters at first order (≈ ¾d⁴/n² cumulative, the same order as q), and that its 4-cycle
     part needs #C4 as a feature: worst-case bounds alone give only d ≲ √(n log n).
   - Inventory corrected.
+* Iteration 24:
+  - Lemma FB (flow bound: success ≤ |Ω₀|·min V_max for any rejection design over a fixed switching family)
+    proved and checked. Weighted acceptance attains it at n = 6, 7.
+  - Heuristic: the pure type-I family has κ ≲ exp(−c·d²/n) because of #C4 persistence, which limits it to
+    √(n log n). This corrects §20 and supersedes the n^{k/(k+1)} heuristic.
+  - Remedy: a #C4-compensating booster with share ≈ 2d/n (route 1″).

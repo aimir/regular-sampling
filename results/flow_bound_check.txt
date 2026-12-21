@@ -1,0 +1,2 @@
+n=6 d=2: WA success 0.5118 <= flow bound 0.5118 (rejection-free walk: P(reach simple) = 0.5695, min/mean of its output law = 0.899)
+n=7 d=2: WA success 0.5175 <= flow bound 0.5175 (rejection-free walk: P(reach simple) = 0.5598, min/mean of its output law = 0.924)

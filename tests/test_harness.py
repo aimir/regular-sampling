@@ -638,3 +638,11 @@ def test_lemma_WA_pointwise_singleton_strata():
             m1 = {x: m[strat[x]] for x in states}
             e, s, it, tot = mod.solve(states, single, m1, moves, outs, stop_after=t)
             assert e < 1e-10 and s < 1e-10
+
+
+def test_lemma_FB_flow_bound():
+    """Lemma FB (notes/exact_sampling.md §21): success of any exact scheme <= |Omega_0| min V_max."""
+    mod = _load_experiment("flow_bound_check")
+    wa = _load_experiment("weighted_acceptance_real")
+    bound, ratio, reach = mod.vmax(6, 2)
+    assert wa.run(6, 2)[-1] <= bound + 1e-12 and 0 < ratio <= 1
