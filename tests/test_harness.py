@@ -975,3 +975,20 @@ def test_sar_bf_step_exact():
                 walk(c, pr * law[S])
     walk(d, 1.0)
     assert len(probs) == sar.count(d) and np.allclose(probs, 1 / U(d), rtol=1e-9)
+
+
+def test_det_ratio_lemma():
+    """Lemma DETR on all children of one near-regular node (m = 10)."""
+    mod = _load_experiment("det_ratio_check")
+    d = (5, 4, 5, 4, 4, 5, 4, 5, 4, 4)
+    b = mod.beta_star(d)
+    Q, w = mod.Qw(b)
+    m = len(d)
+    V1 = w[0].sum()
+    wmin = w[~np.eye(m, dtype=bool)].min()
+    ld = np.linalg.slogdet(Q)[1]
+    for S, c in mod.node_children(d):
+        bc = mod.beta_star(c)
+        eta0 = np.abs(bc - b[1:]).max()
+        lhs = ld - np.linalg.slogdet(mod.Qw(bc)[0])[1]
+        assert lhs <= np.log(V1) + V1 / ((m - 3) * wmin) + 2 * eta0 * (m - 1) + 1e-9

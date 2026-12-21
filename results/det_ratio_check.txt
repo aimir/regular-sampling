@@ -1,0 +1,4 @@
+m=8: m*eta0 median 6.44, 99% 253.64, max 264.9, children with eta0 > 1: 28/105
+m=10: m*eta0 median 4.55, 99% 6.17, max 6.3, children with eta0 > 1: 0/336
+m=12: m*eta0 median 4.20, 99% 5.01, max 5.4, children with eta0 > 1: 0/1386
+DETR: max over all children of (log LHS - log RHS) = 0.000 (<= 0); max m*eta0 = 264.897

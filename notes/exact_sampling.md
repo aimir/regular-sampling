@@ -4478,6 +4478,64 @@ drawn ∝ U(child_S). Neither requires product form if we have:
   - R5 (accounting);
   - R6 (existence form, since Theorem 1.2's error constant is not explicit).
 
+## 83. R2′: definitions from Isaev–McKay Theorem 1.2, the determinant ratio (Lemma DETR), and what remains (iteration 80)
+
+**Definitions** (arXiv:2508.18731 §1.1, read by agent from the HTML; the agent's transcription is in its
+report). With f_λ(z) := ln(1 + λ(e^{iz} − 1)) = Σ_ℓ c_ℓ(λ)z^ℓ:
+- c₂(λ) = −½λ(1 − λ), c₃ = −(i/6)(1 − 2λ)λ(1 − λ), c₄ = (1/24)(1 − 6λ(1 − λ))λ(1 − λ), and so on.
+- A is defined by Σ_{jk∈G} c₂(λ_jk)(θ_j + θ_k)² = −½Λn·θᵀAθ. So **A = Q_w/(Λn)**, where Q_w is the weighted
+  signless Laplacian with weights w_jk = λ_jk(1 − λ_jk).
+- Y has density ∝ exp(−½Λn·yᵀAy), i.e. Cov(Y) = Q_w^{−1}.
+- R_{ℓ₀}(θ) = iΣ_jδ_jθ_j + Σ_{ℓ=3}^{ℓ₀}Σ_{jk}c_ℓ(λ_jk)(θ_j + θ_k)^ℓ. With the exact β*, δ = 0, so only the ℓ ≥ 3
+  terms remain.
+- κ_r is the r-th cumulant of the scalar random variable R_{ℓ₀}(Y).
+- Constants: n₀ and the O(·) constants depend only on (p, B, C, σ, τ_Q, ε). That is the uniformity R6 needs.
+
+**Simplification (proved).** Since (Λn)^{n/2}|A|^{1/2} = |Q_w|^{1/2},
+  G_f(x) := F(x)/M*(x) = 2(2π)^{−|x|/2}|Q_w(x)|^{−1/2}·exp(Σ_{r≤r₀}κ_r(x)/r!).
+So for the SAR-BF weight (§82), w(S) ≤ (1 − η)^{−1}·G_f(c)/G_f(d), and
+  G_f(c)/G_f(d) = √(2π)·(|Q_w(d)|/|Q_w(c)|)^{1/2}·exp(Σκ_r(c)/r! − Σκ_r(d)/r!).
+
+**Lemma DETR (proved).** For every child c = d − 1_S of a node d of size m,
+  |Q_w(d)|/|Q_w(c)| ≤ V₁·exp(V₁/((m − 3)w_min(d)))·exp(2η₀(m − 1)),
+with V₁ = Σ_k w_{1k}(d), w_min(d) = min_{j≠k} w_jk(d), and η₀ = ‖β*(c) − β*(d)|_{[2..m]}‖_∞.
+- *Proof.*
+  1. Fischer's inequality for the positive-definite Q_w(d): |Q_w(d)| ≤ q₁₁·|Q_w(d)_{[2..m]}|, with q₁₁ = V₁.
+  2. Q_w(d)_{[2..m]} = Q′ + D₁, where Q′ is the weighted signless Laplacian of K_{m−1} with the parent's weights
+     and D₁ = diag(w_{1j}). Then |Q′ + D₁| = |Q′|·|I + Q′^{−1}D₁| ≤ |Q′|·exp(tr(Q′^{−1}D₁)) ≤ |Q′|·exp(V₁/λ_min(Q′)).
+  3. Q′ ⪰ w_min·Q_{K_{m−1}}, whose eigenvalues are 2(m − 2) and m − 3, so λ_min(Q′) ≥ (m − 3)w_min.
+  4. Weights: dw/dx = w(1 − 2λ), so |d log w/dx| ≤ 1 with x = β_j + β_k. Hence w_jk(d) ≤ e^{2η₀}w_jk(c). Since a
+     signless Laplacian is a positive combination of the PSD matrices (e_j + e_k)(e_j + e_k)ᵀ, Q′ ⪯ e^{2η₀}Q_w(c),
+     and so |Q′| ≤ e^{2η₀(m−1)}|Q_w(c)|. ∎
+- *Check:* experiments/det_ratio_check.py checks all children of 9 near-regular nodes (m = 8, 10, 12); the
+  bound always holds (results/det_ratio_check.txt). Harness test test_det_ratio_lemma.
+- *Consequence for C-tame d.* V₁ ≤ (m − 1)/4, and V₁/((m − 3)w_min) ≤ (w_max/w_min)(1 + 3/m) ≤ e^{2C}(1 + 3/m),
+  since x = β_j + β_k ranges in an interval of width 2C. So
+  G_f(c)/G_f(d) ≤ √(2π)·(m/4)^{1/2}·e^{e^{2C}(1+3/m)/2}·e^{η₀(m−1)}·e^{|Σκ(c)| + |Σκ(d)|}.
+
+**Remaining for R2′** (each with what is known):
+1. *Lemma LIP:* η₀ ≤ K_C/m for every child of a C-tame node of size m ≥ m₁, with an explicit K_C.
+   - *Evidence:* over *all* children, max m·η₀ is 6.3 at m = 10 and 5.4 at m = 12 (results/det_ratio_check.txt).
+   - At m = 8 some children lie on the boundary of the Erdős–Gallai polytope (β* → ±∞; m·η₀ up to 265), which
+     is a small-m effect handled by BASE.
+   - *Proof plan:* from L·η = −(s − p₁) + quadratic terms, ‖L^{−1}‖_∞ = O(1/(Λm)) (Isaev–McKay Lemma 3.2(b)
+     gives ‖Ã^{−1}‖_∞ = O(1), but not explicitly). An explicit version comes from a max-principle argument on
+     the β-model equations, with slope bounds e^{−2C}/4 ≤ λ′ ≤ 1/4.
+2. *Explicit cumulant bound:* |Σ_{r≤r₀}κ_r(x)/r!| ≤ K′_C for C-tame x. This is elementary but long:
+   R_{ℓ₀}(Y) is a polynomial of degree ≤ ℓ₀ in a Gaussian vector with Cov = Q_w^{−1}. Gaussian hypercontractivity
+   ‖P‖_q ≤ (q − 1)^{deg/2}‖P‖₂ bounds the moments, and cumulants are bounded by moments. Explicit, but not
+   written.
+- With 1 and 2, B̃(d) := (1 − η)^{−1}√(2π)(m/4)^{1/2}e^{e^{2C}(1+3/m)/2 + K_C + 2K′_C} is a rigorous, explicit O(√m)
+  bound, and SAR-BF costs O(m^{2.5}) coins per step.
+
+**Ledger for Theorem DENSE.**
+- Proved: SAR, ENT-SA/ENT-SA′, PB, BASE, SUP, VISIT, HYP, R3(a, b), SAR-BF, DETR.
+- Open:
+  - LIP (explicit) and the explicit cumulant bound (R2′);
+  - R3 k-fold and adaptive order;
+  - R5;
+  - R6 (an existence theorem, now with the dependence of the constants pinned down as (p, B, C, σ, τ_Q, ε)).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4903,3 +4961,6 @@ drawn ∝ U(child_S). Neither requires product form if we have:
 * Iteration 79:
   - Lemma SAR-BF: proposal plus a linear Bernoulli factory (Huber 2016) implements SAR steps for non-product U. Checked with an oracle factory.
   - R2 (expansions) is no longer needed; the new obligation R2′ is a rigorous bound B̃ ≈ C√m. 68 tests.
+* Iteration 80:
+  - Theorem 1.2 definitions recorded (A = Q_w/(Λn)). Lemma DETR proved and checked.
+  - R2′ is reduced to LIP (numerics: m·η₀ ≤ 6.3 for m ≥ 10) and an explicit cumulant bound. 69 tests.
