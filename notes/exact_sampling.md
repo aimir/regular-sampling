@@ -1183,6 +1183,66 @@ This is a modification of the GW framework that removes the "one source stratum 
 - (d) the remaining second-order terms of the §10 inventory, which the heuristic of route 1′ (§10,
   n^{k/(k+1)}) puts at n^{2/3} for two layers.
 
+## 19. Weighted acceptance with cycling moves (iteration 22): step (c) of §18 done
+
+**Setting.** As in §18, but switchings may keep the level (lateral moves, e.g. GW class B) or raise it
+(up-moves, as in Lemma S4).
+- r(x → y) := Σ_{S: x→y} w(S) is the probability that a switching from x to y is performed before
+  b-rejection.
+- W_h(y) := Σ_x h(σ(x))·r(x → y).
+- ℓ is any map from nonnegative stratum vectors to nonnegative stratum vectors that is monotone
+  (h ≤ h′ ⇒ ℓ(h) ≤ ℓ(h′)) and satisfies ℓ(h)(σ) ≤ min_{y∈σ} W_h(y). Examples: the exact minimum, or any
+  explicit formula lower bound that is monotone in h.
+- R is the kernel x → y with entries r (no b-rejection), and Q the kernel with acceptance,
+  Q(x, y) = r(x → y)·L(σ(y))/W_h(y).
+
+**Lemma WA-cyc.**
+- *Hypothesis.* h ≥ 0 and L ≥ 0 are stratum vectors with
+  (i) h = m + L, and
+  (ii) L(σ) ≤ min_{y∈σ} W_h(y) for every σ.
+  Acceptance is a(S) = L(σ(y))/W_h(y), taken as 0 if W_h(y) = 0. Assume
+  (A) ρ(Q) < 1, which holds for instance if ρ(R) < 1, since 0 ≤ Q ≤ R entrywise.
+- *Claim.* The expected number of visits to y is V(y) = h(σ(y)). After the final equalisation
+  h_min/h(σ(y)) at level 0 (over strata with h > 0), the output is exactly uniform.
+- *Proof.* By (A), V = Σ_k m̃Q^k is the unique solution of V = m̃ + VQ, where m̃(y) = m(σ(y)). Set
+  h̃(y) = h(σ(y)). If W_h(y) > 0 then
+  (h̃Q)(y) = Σ_x h(σ(x))·r(x→y)·L(σ(y))/W_h(y) = L(σ(y)).
+  If W_h(y) = 0 then (h̃Q)(y) = 0 = L(σ(y)) by (ii). So h̃ = m̃ + h̃Q by (i), and uniqueness gives
+  V = h̃. The output step is as in §18, using expected visits to level-0 states, which are absorbing,
+  so expected visits there equal visit probabilities. ∎
+
+**Lemma WA-iter (exact parameters from finitely many iterations).**
+- *Claim.* Let h₀ = m and h_{t+1} = m + ℓ(h_t). Then h₀ ≤ h₁ ≤ ⋯. For every t ≥ 1, the pair
+  (h, L) = (h_t, h_t − m) satisfies (i) and (ii).
+- *Proof.* Monotonicity of the sequence: h₁ − h₀ = ℓ(m) ≥ 0, and if h_t ≥ h_{t−1} then
+  h_{t+1} − h_t = ℓ(h_t) − ℓ(h_{t−1}) ≥ 0. Property (i) holds by definition. For (ii),
+  L = ℓ(h_{t−1}) ≤ ℓ(h_t) ≤ min_{y∈σ} W_{h_t}(y). ∎
+- *So no limit and no fixed-point solve is needed.* Any finite iterate gives an exactly uniform sampler,
+  computable in exact rational arithmetic if ℓ is rational. Running longer only increases L, and hence
+  the success probability (bounded below by |Ω₀|·h_min).
+- *Convergence (for success-probability bounds only).* ℓ(h) ≤ Āh, where
+  Ā(σ, σ′) = |σ|⁻¹ Σ_{y∈σ, x∈σ′} r(x → y). Ā is similar, via diag(|σ|), to the stratum-averaged kernel
+  P̄(σ′ → σ) = |σ′|⁻¹ Σ_{x∈σ′} r(x → σ). So if ρ(P̄) < 1 then h_t ≤ Σ_k Āᵏm, and h_t increases to a fixed
+  point h* = m + ℓ(h*) when ℓ is continuous (e.g. the exact minimum).
+
+**Checks.** experiments/weighted_acceptance_cyclic.py, results/weighted_acceptance_cyclic.txt. Random
+abstract phases with down, lateral and up moves, with V from an exact sparse solve:
+- fixed point: 200 instances, max |V − h|/h = 8e-16, output spread 5e-16;
+- finite iterates t = 1, 2, 4, 8: 200 instances, max 7e-16 and 4e-16.
+
+The test is test_lemma_WA_cyclic_fixed_point_and_finite_iterates.
+
+A real-chain check with lateral moves is not possible at enumerable sizes. Class-B d-switchings need
+d ≥ 3 and six distinct vertices, and n = 6, d = 3 already has 17!! ≈ 3.4·10⁷ pairings. That case is covered
+by the abstract instances only.
+
+**Consequence for route 1′.**
+- Step (c) of §18 is done. GW's class-B lateral moves, boosters, and up-moves can all be kept under
+  weighted acceptance with (j, q, C4D)-strata, and no equalising system is needed. The densities h_t
+  come from a monotone recursion over polynomially many strata.
+- Open: (a) explicit second-order bounds ℓ and UB, with slope control of h in q and C4D; (b) phases 0–2
+  for d up to n^{1/2+ε}; (d) the second-order inventory.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1318,3 +1378,8 @@ This is a modification of the GW framework that removes the "one source stratum 
   - It removes the "one source stratum per target" design rule and the §17 per-source obstruction.
   - Heuristic: with (j, q)-strata, the q term is demoted from cumulative d⁴/n² to O(d⁵/n³ + d³ log n/n²).
   - Route 1′ is reopened. Open steps (a)–(d) are listed in §18.
+* Iteration 22:
+  - Lemma WA-cyc (lateral and up moves, via the visit-count equation) and Lemma WA-iter (any finite
+    monotone iterate gives exact parameters) proved.
+  - Checked exactly on 400 abstract instances.
+  - Step (c) of §18 is done; (a), (b) and (d) remain.

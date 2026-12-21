@@ -1,0 +1,2 @@
+abstract (down/lateral/up moves): 200 instances, max rel |V-h| = 8.0e-16, max output spread = 5.0e-16 (199 with positive success probability)
+finite iterates h_t (t = 1, 2, 4, 8; 200 instances): max rel |V-h| = 7.3e-16, max output spread = 4.4e-16

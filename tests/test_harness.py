@@ -611,3 +611,15 @@ def test_lemma_WA_real_switching_chain():
     mod = _load_experiment("weighted_acceptance_real")
     ns, nst, ms, worst, raw, spread, tot = mod.run(6, 2)
     assert ms > 0 and worst < 1e-12 and spread < 1e-12 and tot > 0.4
+
+
+def test_lemma_WA_cyclic_fixed_point_and_finite_iterates():
+    """Lemma WA-cyc (notes/exact_sampling.md §19): lateral/up moves; limit and finite iterates."""
+    import random
+
+    mod = _load_experiment("weighted_acceptance_cyclic")
+    rng = random.Random(3)
+    for t in (None, 1, 3):
+        for _ in range(15):
+            e, s, it, tot = mod.solve(*mod.abstract_instance(rng), stop_after=t)
+            assert e < 1e-10 and s < 1e-10
