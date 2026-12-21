@@ -90,4 +90,7 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
 - *Checks:* three self-check passes; the statements of every cited result checked against the source; every sampler
   component passes the exact or Monte Carlo harness tests.
 - *Caveats:* the constants exist by Isaev–McKay's O(·) bounds but are not explicit. Not independently verified, and not
-  claimed.
+  claimed. Constructiveness is analysed in `notes/exact_sampling.md` §108.
+
+PC-c′ (d ≤ n^{2/3−δ}, switching route 1″) would be a constructive exact sampler. Its line-by-line verification is
+under way in [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
