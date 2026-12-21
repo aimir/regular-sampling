@@ -711,3 +711,10 @@ def test_lemma_EW_flow_level_model():
     mod = _load_experiment("equal_weight_lp")
     xs, M0, tot, H = mod.solve(10000, 100)
     assert xs[1:-1].min() >= -1e-15 and abs(M0 - tot) < 1e-9
+
+
+def test_lemma_EW_flow_prime_with_up_and_lateral_moves():
+    """Lemma EW-flow' (notes/exact_sampling.md §29): banded cut system has a nonnegative solution."""
+    mod = _load_experiment("equal_weight_updown")
+    gmin, res, M0, tot, H = mod.solve(10000, 100)
+    assert gmin >= 0 and res < 1e-12 and abs(M0 - tot) < 1e-9

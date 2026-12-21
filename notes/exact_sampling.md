@@ -1779,6 +1779,62 @@ Open:
 - (2c) lateral and up moves, which create doubles at rate ≈ 4d/n. They add flows within and upward between
   levels, and the cut argument must count multiple crossings (an S4-type survival argument).
 
+## 29. Equal weights with lateral and up moves; a caveat on per-type rates (iteration 32)
+
+**Setting.** Completed-family moves from level s can be main (→ s−1), jump (→ s−2), lateral (→ s, when one
+new edge coincides with an existing single edge) or up (→ s+1, two coincidences). With a common per-anchor
+weight c_ℓ at each target level ℓ:
+- The lateral flows into and out of a level cancel in the level balance.
+- Up moves cross the cut (s | s−1) upward. So the *net* crossing identity is
+  c_{s−1}(A_s + J_{s+1}) + c_{s−2}J_s − c_s·U_{s−1} = T_s   (s = 1..H),
+  where A, J, U are the aggregate main, jump and up anchor totals.
+
+**Lemma EW-flow′.** Consider the banded system a_s γ_{s−1} + b_s γ_{s−2} − e_s γ_s = T_s (s = 1..H), with
+γ_{−1} = γ_H = 0, a_s > 0, b_s, e_s ≥ 0 and T nonincreasing and nonnegative. Suppose that for all s,
+- (C2) 2b_s T_{s−1}/a_{s−1} ≤ T_s,
+- (C3) 2e_s T_{s+1}/a_{s+1} ≤ T_s,
+- (C4) β + ε < 1, where β = max_s b_s/a_s and ε = max_s e_s/a_s.
+
+Then the system has a unique solution with 0 ≤ γ_{s−1} ≤ 2T_s/a_s.
+- *Proof.* Let K = {γ : 0 ≤ γ_{s−1} ≤ 2T_s/a_s}. Define Φ(γ) by the forward recurrence
+  γ′_{s−1} = (T_s − b_s γ′_{s−2} + e_s γ_s)/a_s.
+  - *Φ maps K into K.* The upper bound uses (C3) and T_{s+1} ≤ T_s; the lower bound uses (C2).
+  - *Φ is a contraction in sup norm.* For two inputs with difference δ,
+    |δ′_{s−1}| ≤ β|δ′_{s−2}| + ε‖δ‖, so ‖δ′‖ ≤ (ε/(1 − β))‖δ‖, and ε/(1 − β) < 1 by (C4).
+  - Banach's fixed-point theorem on the closed set K gives the solution. The level balances hold by
+    differencing consecutive cut equations, so no rejection is needed. ∎
+- *The model's values.* In variables γ_ℓ = c_ℓ|S_{ℓ+1}|, with first-order rates p_j = 8(s−1)/(nd),
+  p_lat = 4d/n and p_up = 6d²/n²:
+  - a_s ≈ 1, b_s ≈ (μ/s)p_j(s) ≈ 2d/n, and e_s ≈ (s/μ)²·p_up ≤ 24d²/n² for s ≤ 2μ;
+  - (C2) holds when T_s/T_{s−1} ≥ 1/3 and 4d/n ≤ 1/3;
+  - (C3) and (C4) hold trivially for d ≤ n/12.
+- *Check.* experiments/equal_weight_updown.py, results/equal_weight_updown.txt. For n = 10⁴, d up to 1500,
+  and n = 4·10⁴, d = 3000 (up to 2.3·10⁶ levels): γ ≥ 0, cut residual ≤ 4e-16, and all mass reaches level 0.
+  Test: test_lemma_EW_flow_prime_with_up_and_lateral_moves. (A first solve was numerically singular through
+  underflow of |S_s|; rescaling fixed it.)
+
+**Caveat found this iteration (affects item 2).** The algorithm must realise the rates per state. The type
+rates are ρ_τ(s) = c_{target(τ)}·UB_τ(s)/h_s, so they need *per-type* forward counts f_τ(x) with
+f-rejection to UB_τ.
+- Only the *total* f is free (Lemma F-free). The split is not.
+- In particular f_lat(x), which counts moves with exactly one coincidence, has a second-order part driven
+  by C4D(x) (4-cycles through a double). Its relative fluctuation is O(d/n), on a share of 4d/n. That gives
+  ≈ d²/n² per step and d⁴/n² cumulatively: first order again.
+- This is *bound slack*, not intrinsic imbalance: C4D is local to the doubles and does not persist to the
+  output. So by §21 it is removable in principle with a C4D feature in the potential or strata (§20). But
+  it is not free.
+- *A tempting shortcut fails.* Using one rate for all types from s forces c_ℓ to be constant across levels.
+  Then ρ_s ≤ 1 for s > μ caps c at ≈ m/(f(s) − B(s)), and success drops to ≈ d·e^{−μ}. So per-type rates
+  are necessary.
+
+**Status.**
+- Equal weights are lossless at the level of aggregate flows, including lateral and up moves.
+- Realising them per state needs per-type f-rejection, whose lateral-type slack is a C4D-driven first-order
+  term that must be absorbed by a potential.
+- So route 1″'s inventory of first-order *bound-slack* terms is now: q (absorbed, §18) and C4D (lateral-type
+  f-split, to absorb).
+- There are no first-order *intrinsic* terms (Lemmas B-range′ and EW-flow′).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1964,3 +2020,8 @@ Open:
     under (★), which holds for d ≲ n/6.
   - Checked numerically up to 2.3·10⁶ levels.
   - Open refinements (2a)–(2c).
+* Iteration 32:
+  - Lemma EW-flow′ proved (contraction on a banded cut system): lossless equal weights including lateral
+    and up moves for d ≲ n/12. Checked up to 2.3·10⁶ levels.
+  - Caveat: per-type f-rejection reintroduces C4D as a first-order bound-slack term (lateral share). A
+    single common rate fails (success ≈ d·e^{−μ}).

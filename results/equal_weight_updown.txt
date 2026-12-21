@@ -1,0 +1,5 @@
+n=10000 d=100: 2950 levels; min c = 1.261e-23 (nonneg: True); max rel cut-equation residual = 2.2e-16; mass to level 0 = 1.000000000 of 1.000000000
+n=10000 d=500: 64750 levels; min c = 4.832e-25 (nonneg: True); max rel cut-equation residual = 4.4e-16; mass to level 0 = 1.000000000 of 1.000000000
+n=10000 d=1000: 254500 levels; min c = 1.867e-25 (nonneg: True); max rel cut-equation residual = 3.3e-16; mass to level 0 = 1.000000000 of 1.000000000
+n=10000 d=1500: 569250 levels; min c = 9.790e-26 (nonneg: True); max rel cut-equation residual = 4.4e-16; mass to level 0 = 1.000000000 of 1.000000000
+n=40000 d=3000: 2263500 levels; min c = 5.496e-26 (nonneg: True); max rel cut-equation residual = 3.3e-16; mass to level 0 = 1.000000000 of 1.000000000
