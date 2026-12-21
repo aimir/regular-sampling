@@ -218,7 +218,7 @@ move being performed, E[Λ(next) − Λ(x)] ≤ −1/2.
 - *Multi-part moves:* as main moves, with ΔΛ ≤ −2.
 - *Combining:* E[ΔΛ] ≤ −1 + 8d/n(1 + o(1)) + 3/8 ≤ −1/2. ∎
 
-**Corollary III.3.** By the additive drift theorem (He–Yao 2001; Lengler 2020, Thm 2.3.1), with rejection
+**Corollary III.3.** By the additive drift theorem (He & Yao 2001, "Drift analysis and average time complexity of evolutionary algorithms", Artificial Intelligence 127), with rejection
 treated as absorption at Λ = 0, the expected number of phase-M moves per attempt is ≤ 2E[Λ₀] ≤ (1 + o(1))d²/2.
 
 **Lemma III.4 (cost per move).**
