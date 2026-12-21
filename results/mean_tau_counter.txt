@@ -1,0 +1,8 @@
+n=400 d=8 random       Tri=63 anchor-mean=0.134  d^2/n=0.160 d/8=1.0
+n=400 d=8 C5 blow-ups  Tri=0 anchor-mean=1.000  d^2/n=0.160 d/8=1.0
+n=400 d=16 random       Tri=555 anchor-mean=0.585  d^2/n=0.640 d/8=2.0
+n=400 d=16 C5 blow-ups  Tri=0 anchor-mean=2.000  d^2/n=0.640 d/8=2.0
+n=800 d=32 random       Tri=5085 anchor-mean=1.237  d^2/n=1.280 d/8=4.0
+n=800 d=32 C5 blow-ups  Tri=0 anchor-mean=4.000  d^2/n=1.280 d/8=4.0
+n=800 d=40 random       Tri=9944 anchor-mean=1.945  d^2/n=2.000 d/8=5.0
+n=800 d=40 C5 blow-ups  Tri=0 anchor-mean=5.000  d^2/n=2.000 d/8=5.0

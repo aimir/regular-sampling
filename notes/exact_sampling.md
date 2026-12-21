@@ -3809,6 +3809,63 @@ the τ-dependence of log h at level ℓ as slope S_τ(ℓ) per unit τ.
 - The other n^{2/3} terms (triple loops in INIT; R1 third order) are untouched.
 - Nothing new is claimed.
 
+## 72. MEAN-τ fails in the worst case; the fix is a second statistic κ, and the hierarchy closes (iteration 69)
+
+**What MEAN-τ needed.** §71: the τ-mismatch costs S_τ·(within-stratum range of the anchor-mean of Δτ) per step,
+with S_τ ≈ 2/(n²d²). For horizon n^{3/4} the range must be O(g d⁴/n), i.e. the anchor-mean of ΔTri must be
+O(d²/n) uniformly over the stratum.
+
+**Counterexample (failed attempt, recorded).**
+- The source side of ΔTri includes the triangles created by restoring the removed pairs u₂v₂ and u₃v₃. In the
+  target, u₂–u₁–v₁–v₂ is a 3-path, so the anchor-mean of this part is the anchor-mean of codeg(u₂, v₂) over
+  3-paths, i.e. a 5-cycle statistic.
+- For a random d-regular graph it is ≈ d²/n. For a disjoint union of C₅ blow-ups (parts of size d/2;
+  d-regular and triangle-free) it is exactly d/8, independent of n. (Computed with the walk version:
+  experiments/mean_tau_counter.py, results/mean_tau_counter.txt; e.g. n = 800, d = 40 gives 1.95 for random
+  and 5.0 for the blow-ups.)
+- Gluing such components to a triangle-rich part gives states with the *same* (j, q, τ) as typical states
+  but anchor-mean Θ(d). So the range is Θ(g d³) and the cost S_τ·Θ(g d³) = Θ(g d/n²) per step, which is the
+  d³/n² wall again.
+- **Conclusion:** MEAN-τ is false as a worst-case statement over (j, q, τ)-strata.
+
+**Fix: slice by κ as well.**
+- Let κ := Σ over point-weighted 3-paths (u₂, u₁, v₁, v₂) of (M²)_{u₂v₂}. This is the 5-cycle-type statistic;
+  typical size ≈ nd³·d²/n = d⁵.
+- With strata (j, q, t, w, z, τ, κ), the anchor-mean of Δτ is a + b·τ + b′·κ + (residual). The residual consists
+  of Σ_e c_e²-type and profile-type terms, whose worst-case anchor-mean is O(d²/n) (§71's Σc² bound), so the
+  τ-mismatch costs O(g d⁴/n³) in total.
+- *κ's own mismatch (the hierarchy closes at level 2).* h depends on κ only through τ's mismatch, so its
+  slope is
+  S_κ ≈ μ·S_τ·(g d²·∂(anchor-mean ΔTri)/∂κ) ≈ (d²/4)·(2/(n²d²))·(g d²·2/(nd³)) = g/(n³d)
+  per unit κ (per unit τ-normalised). The worst-case change of κ per move is O(d³): a new pair lies in
+  ≤ d² 3-paths with codegree ≤ d, and changes ≤ 2d codegrees, each lying in ≤ d² 3-paths. So even the
+  *worst case* costs ≤ S_κ·Cd³·(g d²) / (g d²) = C g d²/n³ per step, and O(g d⁴/n³) in total. No third
+  statistic is needed for horizon n^{3/4}.
+- *Status:* this is a scaling argument with worst-case per-move bounds. The exact expansion of the
+  anchor-sum of Δτ into (τ, κ, residual), Lemma MEAN-τκ, is still to be written. Its coefficients come from
+  the same inclusion–exclusion as Lemma NT″.
+
+**Roadmap to d ≤ n^{3/4−δ} (all n^{2/3} walls, with their fixes).**
+
+| wall (≈ horizon n^{2/3}) | fix | status |
+|---|---|---|
+| NC* correlation (d³/n²) | CORR-spec + QV (§70) | CORR-spec proved; QV written, to verify |
+| NT′ overlap (d³/n²) | τ, κ slicing (§71–72) | NT″ proved; MEAN-τκ open |
+| R1 third order (ln³n·d⁶/n⁴) | slice by q₃ := Σk³ too (the anchor-mean of Δ³ ≈ 8Σk³P_u/ΣP_u is then fixed up to 2Σk⁴, relative 1/d); slope of q₃ is third-order small | design only |
+| triple loops in INIT (d³/(48n²)) | phase L with ℓ_u ≤ 3 (B-loop, F-loop with triple loops); 4-fold loops d⁴/(384n³) | open |
+| 6-fold edges with m = 5 (d⁶/n⁴) | m = 7 (8-fold: d⁸/n⁶ → n^{3/4}); RP is m⁴d⁴/n³, still n^{3/4} | parametric, as §69 |
+
+Terms that are genuinely at n^{3/4}: NC* after CORR-spec (d⁴ ln n/n³), RP (m⁴d⁴/n³), R1 second order
+(ln²n·d⁴/n³), and the κ mismatch (g d⁴/n³). So route 1‴ cannot pass n^{3/4} without a further round of
+the same kind.
+
+**Strategic reading.**
+- Each round of slicing moves the horizon by a constant in the exponent (3/5 → 2/3 → 3/4). The cost is a
+  growing number of statistics and lemmas, each of which has needed line-by-line correction in the past.
+- Reaching d = Θ(n) by this route would need unboundedly many rounds. Route 1 cannot give the FULL range.
+- The dense range needs a different idea: route 2 (CFTP) or route 3 (Liebenau–Wormald-based rejection).
+  That is recorded as the plan after route 1‴.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4195,3 +4252,8 @@ the τ-dependence of log h at level ℓ as slope S_τ(ℓ) per unit τ.
   - Route 1‴ design (§71). Lemma NT″, the exact multigraph overlap formula, is proved and checked (388 pairs).
   - With τ as a stratum coordinate, the overlap's within-stratum cost is O(g m²d²/n²).
   - Open: Lemma MEAN-τ, plus the triple-loop and R1-third-order terms. 61 tests.
+* Iteration 69:
+  - MEAN-τ is false in the worst case (C₅ blow-up counterexample, checked numerically).
+  - Fix: slice by κ (a 5-cycle statistic); the hierarchy closes at level 2.
+  - Roadmap to n^{3/4} recorded: 5 walls and their fixes.
+  - Route 1 cannot reach the full range (each round gains a constant in the exponent).
