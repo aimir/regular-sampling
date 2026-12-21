@@ -4093,6 +4093,69 @@ max_k P(S = k) ≤ √π/(2√(2V)) ≈ 0.627/√V.
   - the constants (existence-type unless tracked).
 - No dense-range theorem is claimed.
 
+## 76. Route 4′: ENT-SA′ (exact row identity), the β*-martingale, and the potential in β-coordinates (iteration 73)
+
+**Lemma ENT-SA′ (proved).** For every β and every node d,
+  Σ_{|S|=d₁} M_β(child_S) = M_β(d)·P_β(Σ_{k≥2} ξ_{1k} = d₁),
+where ξ_{1k} ~ Bernoulli(λ_{1k}(β)) are independent. Hence
+  Σ_S M*(child_S) ≤ M*(d)·min(1, 0.627/√V₁(β*(d))),  V₁ := Σ_k λ_{1k}(1 − λ_{1k}).
+- *Proof.* As in ENT-SA, Σ_S M_β(child_S) = Π_{2≤i<j}(1 + e^{β_i+β_j})e^{−Σ_{j≥2}β_jd_j}·e_{d₁}(e^{β₂}, …, e^{β_m}),
+  where e_k is the elementary symmetric polynomial. Also Π_{j≥2}(1 + e^{β₁+β_j}) = Σ_k e^{kβ₁}e_k(…), so
+  e^{−β₁d₁}e_{d₁}(…)/Π_{j≥2}(1 + e^{β₁+β_j}) = P_β(row sum = d₁). Multiply by the j ≥ 2 factors. The bound
+  follows by taking β = β*(d) together with Lemma PB. ∎
+- *Check:* experiments/beta_martingale.py (a). The identity holds to 7e-15. The PB form holds with max ratio
+  0.38 (results/beta_martingale.txt). Harness test test_entropy_bound_row_identity.
+- *Meaning.* M* loses exactly a local-CLT factor ≈ (2πV₁)^{−1/2} per exposed vertex. That is the
+  exp(Θ(m log m)) of §74, now *localised per step*.
+
+**Lemma BMART (probe; proof sketch).** Under the r-weights (S drawn from β*(d)-Bernoulli conditioned on
+|S| = d₁), the fitted parameters satisfy η := β*(child) − β*(d)|_{[2..m]}, with
+E[η_j] = O(1/m²) and sd(η_j) = O(1/m), for tame d.
+- *Sketch.* The child equations are Σ_{k≥2, k≠j} λ(β_j + β_k) = d_j − s_j. At β = β*(d)| the left side equals
+  d_j − p_{1j}, so L·η = −(s − p₁) + Q(η), where L is the Jacobian (≈ Λm·(I + rank-one)) and Q is quadratic with
+  coefficients O(m).
+  - E[s_j − p_{1j}] = O(1/m) under conditioning on the sum, because Σ_j p_{1j} = d₁ exactly (vertex 1's own
+    equation).
+  - Hence E[η] = O(1/m²) and Var(η_j) ≈ v_{1j}/(Λm)² = O(1/m²).
+- *Probe* (exact enumeration, λ = 1/2, part (b)): m²·max_j|Eη_j| = 6.7, 2.1, 1.2, 1.0 and m·max sd = 8.3,
+  3.5, 2.9, 2.8 for m = 8, 10, 12, 14. Both settle to constants.
+- *Consequence.* In β-coordinates the deterministic O(1/m) drift of §75(i) *disappears*. It becomes
+  O(1/m²), which is summable.
+
+**Potential in β-coordinates.** Let Φ(d) := Σ_{k≤m} e_k + τ(m)·Σ_j h(β*_j(d) − b̂(d)), where:
+- h(b) = A·e^{γ(|b| − C₁)} is convex and grows exponentially;
+- b̂ is a centre (for example the mean of β*);
+- τ(m) = Π_{k>m}(1 − Kγ²/k²) is a time weight.
+
+A second-order expansion with drift O(1/m²) and variance O(1/m²) gives E[Δh] ≤ h·K′(γ + γ²)/m². So
+τ·Σh is a supermartingale for a suitable K, *with margin τh·γ²/m²*.
+- *Root value and growth.*
+  - The window cost c/(εm) per vertex must be paid from that margin. This needs h ≥ cm/(εKγ²) in the
+    window, i.e. A ~ cm/(εKγ²).
+  - At the root (all |β_j − b̂| ≤ C₁ − Δ) this gives Φ ≤ n·A·e^{−γΔ}. With γ = 3 ln n/Δ that is o(1).
+  - τ(m₀)/τ(n) ≤ exp(Kγ²/m₀) = n^{9K ln n/(Δ²m₀)}, which is polynomial once m₀ ≥ C ln n.
+- *The base case is the new bottleneck.*
+  - The Taylor expansion needs γ/m ≲ 1, so m ≥ m₀ = Θ(log n).
+  - Below m₀, every node (an arbitrary degree sequence on Θ(log n) vertices) needs a superadditive bound
+    with *polynomial* excess.
+  - Exact counting at m₀ = C log n costs m₀^{O(m₀)} = n^{O(log log n)}, which is quasi-polynomial, so it
+    does not suffice.
+  - Candidate: U_base := M*(d)·Π_j min(1, 0.627/√V_j(β*(d)))·κ^{m}.
+    - By ENT-SA′, vertex 1's factor is exactly what the step consumes.
+    - The other vertices' factors grow by √(V_j/(V_j − v_{1j})) per step. On tame nodes this is
+      ≈ e^{1/2} in total per step, i.e. e^{O(m₀)} = poly(n) overall.
+    - Open: (a) worst-case nodes, where Σ_j v_{1j}/V_j is not O(1); (b) the change of β* itself between
+      parent and child, which for extreme vertices is O(1), not O(1/m).
+
+**Status.**
+- Proved: ENT-SA′.
+- Probed with a proof sketch: BMART, the drift problem of §75(i) solved in β-coordinates.
+- Open:
+  - the rigorous potential (second-order expansion with uniform constants);
+  - the sup local limit for the tame core;
+  - the base case at m₀ = Θ(log n) with polynomial excess;
+  - coupling via |S| = d₁ (absorbed into BMART's O(1/m²)).
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4497,3 +4560,7 @@ max_k P(S = k) ≤ √π/(2√(2V)) ≈ 0.627/√V.
   - P4 strategy: a hybrid bound Ĝ (Lemma PB proved: an extreme vertex costs a constant factor) plus a harmonic potential.
   - Lemma SAR-POT. Deterministic potentials are shown to fail.
   - Open: the sup local limit and the potential's drift and coupling. 64 tests.
+* Iteration 73:
+  - Lemma ENT-SA′ (exact row identity) proved and checked.
+  - BMART: β* drift is O(1/m²) (probe plus sketch), so the potential works in β-coordinates.
+  - The bottleneck is now the base case at m₀ = Θ(log n). 65 tests.

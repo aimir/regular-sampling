@@ -922,3 +922,17 @@ def test_poisson_binomial_max_bound():
         p = rng.random(rng.integers(1, 40))
         V = float((p * (1 - p)).sum())
         assert mod.pmf(p).max() <= np.sqrt(np.pi) / (2 * np.sqrt(2 * V)) + 1e-12
+
+
+def test_entropy_bound_row_identity():
+    """Lemma ENT-SA': sum_{|S|=d1} M_beta(child_S) = M_beta(d) * P_beta(row-1 sum = d1), for any beta."""
+    mod = _load_experiment("beta_martingale")
+    rng = np.random.default_rng(9)
+    d = (3, 2, 4, 3, 2, 3, 1)
+    b = rng.normal(0, 0.5, len(d))
+    lhs = np.logaddexp.reduce([mod.logM(b[1:], c) for _, c in mod.node_children(d)])
+    p1 = 1 / (1 + np.exp(-(b[0] + b[1:])))
+    f = np.array([1.0])
+    for q in p1:
+        f = np.convolve(f, [1 - q, q])
+    assert abs(lhs - (mod.logM(b, d) + np.log(f[d[0]]))) < 1e-10

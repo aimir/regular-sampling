@@ -1,0 +1,7 @@
+(a) identity sum_S M_beta(child) = M_beta(d) P_beta(row sum = d1): max |log diff| = 7.11e-15
+    sum_S M*(child)/M*(d) / min(1, 0.627/sqrt(V1)) max = 0.3779 (<= 1)
+(b)  m   max_j |E eta_j|   m^2*max|E eta|   max_j sd(eta_j)   m*max sd
+     8   1.04e-01        6.669           1.04e+00        8.327
+    10   2.08e-02        2.082           3.50e-01        3.499
+    12   8.01e-03        1.153           2.44e-01        2.932
+    14   5.11e-03        1.002           2.00e-01        2.794
