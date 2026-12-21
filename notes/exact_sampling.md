@@ -2447,6 +2447,51 @@ threshold √(3nd/8) was wrong; it ignored the depletion of triple mass below th
    so n^{2/3} up to log factors, *heuristically*. The remaining rigorous items are the first-moment bound
    E_unif[Tri] for the relevant strata and the items listed before.
 
+## 44. Lemma TRI: triangles under the uniform law on a stratum (iteration 44)
+
+**Setting.** S is a stratum: pairings on n vertices of degree d with prescribed defect data (j doubles,
+t triples, no loops), possibly with per-vertex caps on doubles. P is the uniform law on S. Tri is the number
+of triangles of the underlying simple graph.
+
+**Lemma TRI.** Let F_lo := nd − 4j − 6t − 4d − 4d², and assume F_lo > 0. Then
+E_P[Tri] ≤ C(n, 3)·(d²/F_lo)³ + (j + t)·d = (d³/6)(1 + O(d/n + j/(nd) + t/(nd))) + (j + t)·d.
+
+*Proof.*
+- *Triangles using a multi-edge.* A multi-edge ab lies in at most codeg(a, b) ≤ d triangles. There are
+  j + t multi-edges, so these triangles number at most (j + t)d, deterministically.
+- *All-single triangles.* Fix distinct a, b, c. Let X be the pairings in S in which ab, bc and ca are single
+  edges, and Y those in which bc and ca are single and ab is absent.
+  - *Switching X → Y.* Take the pair (p, q) forming ab (p at a, q at b). Take an oriented single pair (r, s)
+    with v(r), v(s) ∉ {a, b} and v(r) ≠ v(s), such that a ≁ v(r) and b ≁ v(s). Replace {pq, rs} with
+    {pr, qs}.
+  - *It stays in S and in Y.* Only single edges are removed and added, so the multiplicities, j, t and the
+    caps are unchanged. ab becomes absent. bc and ca survive, because rs avoids a and b, and the new edges
+    are not ca or cb (they would be doubles, which are excluded by a ≁ v(r) and b ≁ v(s), as c ∼ a, b).
+  - *Forward count* from any x ∈ X is at least F_lo:
+    - the oriented single pairs avoiding a and b number at least 2(nd/2 − 2j − 3t − 2d);
+    - those with v(r) ∈ N(a) or v(s) ∈ N(b) number at most 4d².
+  - *Reverse count* into any y ∈ Y is at most d²: choose the pair at a giving the new edge a–v(r) (at most
+    d) and the pair at b (at most d).
+  - Hence |X|·F_lo ≤ |Y|·d², i.e. P(ab single | bc, ca single) ≤ d²/F_lo.
+  - The same switching, conditioned on fewer edges, gives P(bc single | ca single) ≤ d²/F_lo and
+    P(ca single) ≤ d²/F_lo.
+  - Multiplying, P(abc is an all-single triangle) ≤ (d²/F_lo)³.
+- *Conclusion.* Summing over the C(n, 3) triples gives the claim. ∎
+
+**Check.** experiments/tri_stratum_check.py, results/tri_stratum_check.txt. Configuration-model samples
+(uniform over pairings) grouped by j:
+- n = 100, d = 8: mean Tri ≈ 51–55 for every j;
+- n = 150, d = 12: ≈ 194–210 for every j.
+
+These sit at about 0.64·d³/6 and are far below the bound (683 and 2304), with no trend in j.
+
+**Consequence (Lemma UW + TRI).** For under-weighted triple-source anchors in phase 3:
+- max N_T − E N_T ≤ C·d²·E[Tri] + (non-triangle terms of relative size O(1/(nd)), as in Lemma B-range′).
+- The per-step extra loss is therefore O(d²·d³/(n²d⁴)) = O(d/n²). Over μ steps it is O(d³/n²).
+- This is now rigorous up to the explicit constant C in the N_T-versus-Tri bound. That bound is a direct
+  inclusion–exclusion like Lemma B-free, restricted to adjacent centres, with the overlap term
+  Σ_{edges} c(u, v) = 6Tri; it is not yet written out.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2703,3 +2748,7 @@ threshold √(3nd/8) was wrong; it ignored the depletion of triple mass below th
   - Triple-part anchors under-weighted cost O(d/n²) per step through E[Tri]. No 2-D equal-weight lemma is
     needed.
   - Route 1″ horizon is heuristically n^{2/3}.
+* Iteration 44:
+  - Lemma TRI proved by a single-edge switching: E_unif[Tri] ≤ (d³/6)(1 + o(1)) + (j + t)d on any stratum.
+  - Sanity-checked on configuration-model samples.
+  - With Lemma UW, the triple-anchor under-weighting loss is O(d³/n²) in total.
