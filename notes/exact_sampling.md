@@ -1611,6 +1611,74 @@ times the free count B(y).
   relative. Its proof is the multigraph analogue of Lemma B-free: inclusion–exclusion over overlaps only, with
   multiplicity weights. This is the next target.
 
+## 26. Lemma B-range′: the multigraph (phase-3) version (iteration 29)
+
+**Setting.**
+- y is a target with no loops and edge multiplicities M_{uv} ∈ {0, 1, 2}. k_v is the number of doubles at v,
+  j = Σk_v/2, q = Σ C(k_v, 2).
+- Count at point level, i.e. in the pairing: a 2-path (x, v, z) with x ≠ z has weight M_{xv}M_{vz}, the
+  number of choices of the two pairs.
+- The completed-family inverse count at y (up to a constant orientation factor) is
+  B(y) = Σ_{(P₁,P₂) vertex-disjoint} w(P₁)w(P₂).
+- Notation: N = M∘M (entrywise square), F = Σ w = nd² − nd − 4j (since Σ_x M_{xv}² = d + 2k_v), and
+  W_x = 3(d² − d − 2k_x), the weight of 2-paths through x.
+
+**Lemma (exact formula).** B = Φ + G, where
+- Φ = F² − 9Σ_x(d² − d − 2k_x)² + 8Σ_{u,v} M_{uv}²(d − M_{uv})² − 2Σ_v[(d + 2k_v)² − d − 14k_v] depends only on
+  (n, d, j, q);
+- G = 8Σ_{u≠v} M_{uv}(d − M_{uv})(M²)_{uv} + 2Σ_{u≠w} (M²)_{uw}² − 2Σ_{u≠w} M_{uw}[(NM)_{uw} + (MN)_{uw}].
+
+*Proof.* Weighted inclusion–exclusion over the vertices of P₁ = (u, v, w), as in Lemma B-free.
+- Pair weights: W_{xy} = 4M_{xy}(d − M_{xy}) + 2(M²)_{xy}. The first term covers the four consecutive
+  patterns, with Σ_{z≠x} M_{yz} = d − M_{xy}; the second covers the two end patterns.
+- Triple weight: W_{uvw} = 2(M_{uv}M_{vw} + M_{uv}M_{uw} + M_{uw}M_{vw}), the three choices of middle vertex.
+- So B = F² − Σ_{P₁} w₁[W_u + W_v + W_w − W_{uv} − W_{vw} − W_{uw} + W_{uvw}]. Summing over P₁:
+  - Σ w₁(W_u + W_v + W_w) = Σ_x W_x².
+  - The W_{uv} and W_{vw} terms each give Σ_{u,v} M_{uv}(d − M_{uv})W_{uv}.
+  - The W_{uw} term gives Σ_{u≠w}(M²)_{uw}W_{uw}.
+  - The triple term gives 2[Σ_{u≠w}(N²)_{uw} + Σ_{u≠w}M_{uw}((NM)_{uw} + (MN)_{uw})].
+  - Σ_{u≠w}(N²)_{uw} = Σ_v[(Σ_u N_{uv})² − Σ_u N_{uv}²] = Σ_v[(d + 2k_v)² − d − 14k_v].
+  - Σ_{u,v} M²(d − M)² counts singles and doubles, which are fixed by j.
+
+  Collecting terms gives Φ + G. ∎
+
+*Check.* experiments/b_range_multigraph.py, results/b_range_multigraph.txt: formula = brute force on 12
+random multigraphs, n ≤ 14 (test_lemma_B_range_prime_multigraph_formula).
+
+**Lemma B-range′.** If y, y′ have the same (n, d, j, q) and n is large enough that B_min > 0, then
+B(y)/B(y′) ≤ 1 + (20nd³ + 16nd²)/B_min, where
+B_min := F² − 9n(d² − d)² − 24nd² + 2F ≥ n²d²(d−2)²(1 − O(1/n)).
+In particular B(y)/B(y′) ≤ 1 + (20 + o(1))/(nd) for d ≥ 3 as n → ∞.
+
+*Proof.* Φ is the same for y and y′. Bound G using (M²)_{uv} ≤ 2(d − M_{uv}) ≤ 2d, N ≤ 2M entrywise,
+Σ M_{uv} = nd and tr(M³) = Σ M_{uv}(M²)_{uv} ≤ 2nd²:
+- term 1 lies in [0, 8d·tr M³] ⊆ [0, 16nd³];
+- term 2 lies in [2F, 2·2d·F], since (M²)² ≥ M² for integers and Σ_{u≠w}(M²)_{uw} = F;
+- term 3 lies in [−2·2·2tr M³, 0] ⊆ [−16nd², 0].
+
+So G varies by at most 16nd³ + (4d − 2)F + 16nd² ≤ 20nd³ + 16nd² (using F ≤ nd²). For the lower bound,
+B ≥ Φ + 2F − 16nd², and Φ ≥ F² − 9n(d² − d)² − 2n(2d)² (using k ≤ d/2). Finally F ≥ nd(d−2), since j ≤ nd/4. ∎
+
+**Consequence for route 1″ (b side, phase 3).**
+- With strata, or potential features, (j, q), every phase-3 level of the completed family has b-side
+  variation at most (20 + o(1))/(nd). That is rigorous, given equal anchor weights.
+- Over J ≈ d²/4 levels the cumulative b-side loss is ≤ exp((5 + o(1))·d/n). This is bounded for every
+  d ≤ n.
+- The first-order q dependence sits entirely in Φ(j, q), where weighted acceptance absorbs it.
+
+**What now separates route 1″ from a theorem for d ≤ n/C (all other parts are heuristic):**
+1. **f side:** the forward counts of the completed family also free up to O(1/(nd)) given (j, q). This
+   should be the mirror image of the b side; to do.
+2. **Equal weights:** rates ρ_τ ≤ 1 achieving h(src)ρ_τ/UB_τ = c_ℓ for every source type. The §23
+   heuristic needs ratio bounds ≈ n/d, which must be proved from bounds on h across strata. Alternatively,
+   the unequal-weight error must be bounded directly by the anchor-type counts.
+3. **Sources with triples** (the anchors with u₁ ∼ v₁ or with u₂v₂ already double): those strata, and the
+   phases handling loops and triples, need their own completed analysis; multiplicities ≤ 4 at
+   d = n^{1/2+ε}.
+4. **Survival** with lateral and up moves (rate O(d/n)).
+5. **Initial phase / initial set:** the configuration model with bounded multiplicities, with polynomial
+   acceptance in the target range.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -1782,3 +1850,8 @@ times the free count B(y).
   - Lemma B-range proved: the completed-family anchor count varies by at most (10 + o(1))/(nd) over all
     simple d-regular graphs. Checked.
   - Conjecture B-range′ (the multigraph version) is the next target.
+* Iteration 29:
+  - Lemma B-range′ proved (exact point-level formula B = Φ(j, q) + G with G varying by ≤ 20nd³ + 16nd²).
+    Formula checked by brute force.
+  - Phase-3 b-side loss of the completed family is ≤ (20 + o(1))/(nd) per level, given equal weights.
+  - Remaining steps 1–5 listed (§26).

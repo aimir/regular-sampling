@@ -1,0 +1,1 @@
+B' formula (point level, doubles allowed) == brute force on 12 random multigraphs (n<=14)

@@ -680,3 +680,15 @@ def test_lemma_B_range():
     A, R = c4m.latin_square_graph(7, 3), c4m.random_regular(49, 18, 0)
     Bs = [mod.B_formula(A), mod.B_formula(R)]
     assert max(Bs) / min(Bs) - 1 <= mod.B_range_bound(49, 18)
+
+
+def test_lemma_B_range_prime_multigraph_formula():
+    """Lemma B-range' (notes/exact_sampling.md §26): point-level anchor count with doubles."""
+    import random
+
+    mod = _load_experiment("b_range_multigraph")
+    s0 = _load_experiment("stage0_q_check")
+    rng = random.Random(5)
+    for _ in range(3):
+        M = mod.mult_matrix(s0.random_multigraph(10, 3, rng), 10)
+        assert mod.B_formula(M) == mod.B_brute(M)
