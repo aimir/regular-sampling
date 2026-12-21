@@ -1,0 +1,8 @@
+n=400 d=30 j=189 (mu=210): d ln c/dq = -4.77e-05; heuristic bound 4 ln(mu/j)/n = 1.07e-03
+n=400 d=30 j=105 (mu=210): d ln c/dq = -1.97e-03; heuristic bound 4 ln(mu/j)/n = 6.94e-03
+n=400 d=30 j=42 (mu=210): d ln c/dq = -8.21e-03; heuristic bound 4 ln(mu/j)/n = 1.61e-02
+n=400 d=30 j=10 (mu=210): d ln c/dq = -2.01e-02; heuristic bound 4 ln(mu/j)/n = 3.05e-02
+n=1600 d=40 j=342 (mu=380): d ln c/dq = -1.91e-05; heuristic bound 4 ln(mu/j)/n = 2.65e-04
+n=1600 d=40 j=190 (mu=380): d ln c/dq = -5.19e-04; heuristic bound 4 ln(mu/j)/n = 1.73e-03
+n=1600 d=40 j=76 (mu=380): d ln c/dq = -2.09e-03; heuristic bound 4 ln(mu/j)/n = 4.03e-03
+n=1600 d=40 j=19 (mu=380): d ln c/dq = -5.14e-03; heuristic bound 4 ln(mu/j)/n = 7.49e-03

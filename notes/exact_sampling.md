@@ -3286,6 +3286,43 @@ proved at leading order; the meet-term residual is bounded at the same rigour as
 - R1-c is done at leading order, with a numerical check.
 - R1-d (re-evaluate constants) is open.
 
+## 63. R1-b: the q-slope of c_j(q) (iteration 60, continued)
+
+**Lemma SLOPE (proof sketch).** In the per-q-slice balance, with the over-weighted C-anchors folded in,
+m + c_jB_eq(j, q) = c_{j−1}(UB_m(j) − N_C(j, q)) + c_{j−2}UB_J(j),
+where N_C(j, q) = N₀(j) − 16nd²q·(1 + o(1)) (§60) and B_eq = B − N_C. Then
+|∂_q ln c_j(q)| ≤ (4 + o(1))·ln(μ/j)/n + O(1/(nd)) for j ≤ μ.
+- *Sketch.* Neglecting the jump term (relative O(d/n)) and m (relevant only above the bulk), the per-level
+  ratio is c_{j−1}/c_j = B_eq/(UB_m − N_C). Its q-derivative is
+  ∂_q ln(c_{j−1}/c_j) = 16nd²/B_eq − 16nd²/(UB_m − N_C)·(−1)·(−1) ≈ 16nd²/B − 16nd²/(4jA²) ≈ −4/(jn).
+  Summing from the top of the slice down to level j gives −4Σ_{ℓ=j}^{μ} 1/(ℓn) ≈ −4 ln(μ/j)/n. The jump and
+  m terms perturb each level by relative O(d/n + m/(c·UB)). Their q-derivatives are bounded by the same
+  16nd²/UB factor times O(d/n), so they add O(1/(nd)) per level, summing to O(1/(nd)). *Not written line by
+  line:* the induction controlling these perturbations.
+
+**Model check** (experiments/slope_check.py, results/slope_check.txt). Lemma BR is solved on neighbouring
+q-slices with the first-order N_C(j, q):
+
+| n, d | j/μ | d ln c/dq | bound 4 ln(μ/j)/n |
+|---|---|---|---|
+| 400, 30 | 0.9 | −4.8e-5 | 1.1e-3 |
+| 400, 30 | 0.5 | −2.0e-3 | 6.9e-3 |
+| 400, 30 | 0.2 | −8.2e-3 | 1.6e-2 |
+| 400, 30 | 0.05 | −2.0e-2 | 3.1e-2 |
+| 1600, 40 | 0.9 | −1.9e-5 | 2.7e-4 |
+| 1600, 40 | 0.5 | −5.2e-4 | 1.7e-3 |
+| 1600, 40 | 0.2 | −2.1e-3 | 4.0e-3 |
+| 1600, 40 | 0.05 | −5.1e-3 | 7.5e-3 |
+
+The slope is negative, as predicted, and within the bound at every level, approaching it from below as
+j → 0.
+
+**R1 status.**
+- R1-a is immediate.
+- R1-b and R1-c are proved at leading order with numerical support; the perturbation inductions are not
+  written line by line.
+- R1-d (re-run constants) is open.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -3636,3 +3673,6 @@ proved at leading order; the meet-term residual is bounded at the same rigour as
 * Iteration 60:
   - R1-c: the leading term of the anchor-weighted mean shift is 4[j(d² − d) − 2j − 2q]/F, a function of
     (j, q). Numerically the within-(j, q) spread is ≤ 1/(nd), against O(1) overall.
+* Iteration 60 (continued):
+  - R1-b: the q-slope of ln c_j is −4 ln(μ/j)/n at leading order. A model BR on neighbouring q-slices
+    confirms the sign and the bound.
