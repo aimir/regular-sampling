@@ -3866,6 +3866,90 @@ the same kind.
 - The dense range needs a different idea: route 2 (CFTP) or route 3 (Liebenau–Wormald-based rejection).
   That is recorded as the plan after route 1‴.
 
+## 73. Route 4′: sequential acceptance–rejection (SAR) over vertex exposure, with an asymptotic-enumeration upper bound (iteration 70)
+
+**Re-assessment.** §72 showed that route 1 gains a constant in the exponent per round of slicing, so it cannot
+reach the dense range. The FULL goal needs a route that works for d = Θ(n). The closest exact precedent is
+Huber's exact sampler for perfect matchings of dense regular bipartite graphs (M. Huber, *Exact sampling from
+perfect matchings of dense regular bipartite graphs*, Algorithmica 44 (2006); arXiv:math/0310059,
+https://arxiv.org/abs/math/0310059).
+- Its key device is an upper bound on the permanent that is *superadditive along the self-reduction*: a
+  weaker cousin of Bregman's bound.
+- With such a bound, sequential acceptance–rejection is exactly uniform, with acceptance probability
+  per/bound.
+- For general (non-bipartite) dense regular graphs no exact polynomial sampler is known. Gao and Greenhill
+  (arXiv:1807.00964, https://arxiv.org/abs/1807.00964) state that uniform generation for d ≳ √n is open.
+  The Tutte gadget reduces d-factors to perfect matchings, but the Kahn–Lovász hafnian bound on the gadget
+  is off by exp(Θ(n² log n)) (computed in passing), so the gadget plus a generic Bregman bound is dead.
+
+**Self-reduction.**
+- A *node* is a degree sequence d = (d₁, …, d_m) on the remaining vertices, in a fixed order.
+- Its children are the subsets S ⊆ {2, …, m} with |S| = d₁, the possible neighbourhoods of vertex 1; the child
+  is (d_j − [j ∈ S])_{j≥2}.
+- Then N(d) = Σ_S N(child_S) exactly, where N counts labelled simple graphs with degree sequence d, and the
+  leaf is the empty sequence, with N = 1. No forbidden-pair bookkeeping is needed: every pair among the
+  remaining vertices is still free.
+
+**Lemma SAR (exactness).** Let U ≥ 0 on nodes, with U(∅) = 1, U(d) > 0 for every graphical d, and
+Σ_S U(child_S) ≤ U(d) for every node with U(d) > 0. SAR works as follows: at node d, move to child S with
+probability U(child_S)/U(d), and reject with the remaining probability. Then every graph on the root degree
+sequence is output with probability exactly 1/U(root), and the acceptance probability is N(root)/U(root).
+- *Proof.* A graph G determines a unique root-to-leaf path d⁰, d¹, …, dⁿ = ∅, with all nodes graphical and
+  hence U > 0. The probability of following it telescopes: Π U(d^{i+1})/U(d^i) = U(∅)/U(d⁰) = 1/U(root). Every
+  accepted output corresponds to such a path. ∎
+- *Checks:* experiments/sar_sampler.py. Harness test test_sar_exact_uniformity_small:
+  - with U = N·K(m) (K nondecreasing), the exact path probabilities of all realizations for (n, d) = (6, 2),
+    (6, 3) and (7, 2) equal 1/U(root);
+  - a 3000-sample Monte Carlo run passes the harness uniformity report.
+
+**What a polynomial dense sampler needs (the SAR programme).**
+- (P1) An explicitly computable F(d) ≈ N(d), with *per-step consistency*
+  Σ_S F(child_S) ≤ (1 + e_m)F(d) for all nodes d of size m that U must cover, and Σ_m e_m = O(log n). Then
+  U(d) := F(d)·Π_{k≤m}(1 + e_k) is superadditive and U(root)/N(root) ≤ poly(n)·F(root)/N(root).
+- (P2) F(root)/N(root) = O(1), i.e. an asymptotic enumeration formula at the root.
+- (P3) Efficient sampling of S ∝ F(child_S). For formulas of the form Π_j C(m − 2, d_j − s_j)·φ(Σ_{j∈S} d_j)
+  this is a DP over (|S|, Σ_{j∈S} d_j), polynomial.
+- (P4) Coverage of *atypical* nodes. Every graphical node needs U > 0 and superadditivity, including degree
+  sequences far from regular, which the sampler reaches only with small probability.
+
+**Probe: the McKay–Wormald 1990 dense formula as F.**
+- The formula: F(d) = √2·exp(1/4 − γ₂²/(4λ²(1 − λ)²))·(λ^λ(1 − λ)^{1−λ})^{C(m,2)}·Π_i C(m − 1, d_i).
+- experiments/sar_consistency_probe.py computes R(d) := Σ_S F(child_S)/F(d) exactly (by a DP over
+  (|S|, Σ_{j∈S} d_j)) on random near-regular nodes (λ = 1/2, spread ≈ ½√m uniform).
+- Results (results/sar_consistency_probe.txt): mean |R − 1| = 1.5e-3, 2.7e-4, 6.6e-5, 1.9e-5 for
+  m = 20, 40, 80, 160, i.e. **≈ m^{−2}**, while the formula's own relative error is only o(1).
+- So for typical nodes the per-step consistency defect is summable: Σ_m e_m = O(1), not just O(log n), and
+  (P1) holds with room to spare *empirically*.
+- Spread dependence (experiments/sar_spread_probe.py, results/sar_spread_probe.txt), with the spread uniform
+  on [−w, w], w = s√m:
+  - s = 0.5: |R − 1| ≤ 7e-4 (m = 30), ≤ 2e-4 (m = 60), and R < 1 throughout (consistency holds with no
+    slack);
+  - s = 1: |R − 1| ≈ 1e-2 → 1e-3, both signs;
+  - s = 2: up to 0.68 (m = 30) and 0.11 (m = 60).
+  - So the MW formula's consistency degrades quickly beyond typical spread. Its validity range is spread
+    ≤ m^{1/2+ε}, but its *consistency* at moderate m needs higher-order terms.
+
+**Obstructions and next steps (precise).**
+1. (P1) rigorously. Per-step consistency to O(m^{−1−ε}) needs an asymptotic formula whose error term is
+   itself an explicit smooth expansion to sufficient order. The candidate machinery is Isaev–McKay's
+   complex-martingale cumulant expansion, which yields such expansions with explicit error bounds for
+   degree-sequence counts. To be read and checked against the source before use.
+2. (P4) atypical nodes. Use a family of formulas with growing validity: MW near-regular → the β-model /
+   Barvinok–Hartigan formula for "tame" sequences → a crude but superadditive bound outside. One crude bound
+   is *proved* superadditive here: W(d) := Π_j C(m − 1, d_j), since Σ_{|S|=d₁}Π_{j≥2}C(m − 2, d_j − s_j)
+   ≤ Π_{j≥2}(C(m − 2, d_j) + C(m − 2, d_j − 1)) = Π_{j≥2}C(m − 1, d_j) ≤ W(d). It is off by exp(Θ(m²)), so it
+   can only be used where the sampler's probability of arriving is exp(−Ω(m²)), i.e. at linear-size
+   deviations. The intermediate (tame) zone needs the β-model formula and its own consistency.
+3. The base case: m ≤ m₀ constant, by exact counting (count() above).
+
+**Status.**
+- Lemma SAR is proved and tested.
+- The SAR programme reduces dense exact sampling to an analytic consistency statement (P1, P4) about
+  asymptotic enumeration formulas, and the probe gives strong evidence for P1 at typical nodes (defect
+  ≈ m^{−2}).
+- Nothing about the dense range is claimed yet.
+- This is now the most promising route to the full goal, and the next iterations go here.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -4257,3 +4341,8 @@ the same kind.
   - Fix: slice by κ (a 5-cycle statistic); the hierarchy closes at level 2.
   - Roadmap to n^{3/4} recorded: 5 walls and their fixes.
   - Route 1 cannot reach the full range (each round gains a constant in the exponent).
+* Iteration 70:
+  - Pivot to route 4′ (SAR over vertex exposure with an asymptotic-enumeration upper bound).
+  - Lemma SAR proved and tested (exact path probabilities plus Monte Carlo).
+  - The MW-formula consistency defect is ≈ m^{−2} at typical nodes but degrades at 2× typical spread.
+  - The crude superadditive bound W is proved. 62 tests.

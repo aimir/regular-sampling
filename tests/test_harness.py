@@ -875,3 +875,31 @@ def test_nt_overlap_exact_formula():
         for v in range(9):
             if M[u, v]:
                 assert mod.O_brute(M, u, v) == mod.O_formula(M, u, v)
+
+
+def test_sar_exact_uniformity_small():
+    """Lemma SAR: with a superadditive bound, every realization has output probability exactly 1/U(root),
+    and a Monte Carlo run passes the harness uniformity report."""
+    mod = _load_experiment("sar_sampler")
+    U = mod.slack_U()
+    for n, d in [(6, 2), (6, 3), (7, 2)]:
+        states = realizations((d,) * n)
+        root = (d,) * n
+        assert mod.count(root) == len(states)
+        probs = []
+        for s in states:
+            A = np.zeros((n, n), dtype=np.int64)
+            for (a, b) in edges_of(n, int(s)):
+                A[a, b] = A[b, a] = 1
+            probs.append(mod.path_probability(A, U))
+        assert np.allclose(probs, 1.0 / U(root), rtol=1e-12, atol=0)
+    rng = np.random.default_rng(3)
+    n, d = 6, 2
+    states = realizations((d,) * n)
+    out = []
+    while len(out) < 3000:
+        A = mod.sar_sample((d,) * n, U, rng)
+        if A is not None:
+            out.append(A)
+    for r in full_report(np.array(out), states, n):
+        assert r.pvalue > 1e-3, str(r)
