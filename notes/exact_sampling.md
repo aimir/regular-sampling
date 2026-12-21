@@ -2046,6 +2046,36 @@ not been written; it is the same computation with a_x replaced by double-half co
 - the initial set with caps K and bounded multiplicities, with polynomial acceptance;
 - assembling all of it into one algorithm with a proof.
 
+## 34. Lemma F-jump: the jump-type forward count is free (iteration 36)
+
+**Setting.** Jump moves (|D| = 1) from a phase-3 pairing x: an oriented pair of a double uv (4 per double),
+then two further oriented pairs avoiding u and v, with six distinct vertices, *exactly one* of which is a
+half of a double.
+
+**Lemma F-jump (exact).** f_jump(x) = 4Σ_{doubles uv} C_J(u, v), where
+C_J = 2[D_s·A_s − Σ_{x∉{u,v}} a^D_x a^S_x], with
+- D_s = 4(j − k_u − k_v + 1), the oriented double-halves avoiding u and v;
+- A_s = 2(nd/2 − 2j − s_u − s_v);
+- a^D_x = 4(k_x − Dbl_{xu} − Dbl_{xv}) and a^S_x = 2(s_x − S_{xu} − S_{xv}).
+- *Proof.* Ordered (double-half, single) pairs, times 2 for the order. Vertex-disjointness is subtracted
+  through Σ_x a^D_x a^S_x. A vertex pair cannot carry both a single and a double, so there is no
+  double-overlap term. ∎
+- *Check.* experiments/f_jump_check.py, results/f_jump_check.txt: enumeration = formula on 12 pairings
+  (test_lemma_F_jump_forward_count).
+  - *Recorded mistake:* the first run disagreed at d = 4. The cause was a bug in the *enumeration*:
+    numpy bool + bool is logical OR, so "exactly one double-half" also counted pairs where both were.
+    It is fixed with int(). The formula was correct.
+
+**Freeness.**
+- Σ_x k_x s_x = 2jd − 2Σk² is a function of (j, q). The remaining terms are local at u and v:
+  k_u s_u, κ_u = Σ_{x∼u} k_x, Σ_x Dbl_{xu} s_x, and (k_u + k_v)². Each is at most O(dK + K²) per double.
+- C_J ≈ 8(j+1)·nd, so within a (j, q) stratum f_jump varies by relative O(K/(jn)).
+- With the boosted jump rate ρ_J ≈ 2d/n of §28, the f-rejection loss is ≈ (2d/n)·O(K/(jn)) per step, which
+  sums over j ≤ μ to O(dK log μ/n²). That is negligible for d ≤ n.
+
+**f side of the revised route 1″, phase 3: complete.** Lemmas F-free, F-main and F-jump cover it.
+Triple-part removals (the source has a triple) are analogous but not written.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -2256,3 +2286,7 @@ not been written; it is the same computation with a_x replaced by double-half co
   - Lemma NC (C-anchor count free up to O(K/(nd) + K²/(nd²))): term list given, constant not explicit.
     Numerics confirm the order.
   - The b and f sides of the revised route 1″ are controlled up to n^{3/4}.
+* Iteration 36:
+  - Lemma F-jump proved and checked: jump forward count free up to relative O(K/(jn)).
+  - A bug in the check script (numpy bool addition) was found and fixed; the formula was right.
+  - The phase-3 f side of the revised route 1″ is complete.

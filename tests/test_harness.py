@@ -743,3 +743,16 @@ def test_lemma_NC_single_edge_count_formula():
     M = bm.mult_matrix(s0.random_multigraph(12, 4, rng), 12)
     S = (M == 1).astype(np.int64)
     assert mod.B_s_formula(S) == mod.B_s_brute(S)
+
+
+def test_lemma_F_jump_forward_count():
+    """Lemma F-jump (notes/exact_sampling.md §34): jump-type forward count formula."""
+    import random
+
+    mod = _load_experiment("f_jump_check")
+    s0 = _load_experiment("f_free_check")
+    rng = random.Random(8)
+    for (n, d) in [(10, 3), (8, 4)]:
+        mate, _ = s0.random_pairing(n, d, rng)
+        fe, M = mod.f_jump_enum(mate, n, d)
+        assert fe == mod.f_jump_formula(M, n, d)
