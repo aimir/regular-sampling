@@ -1,0 +1,3 @@
+boring (a) with constant 2/pi^2 >= 1/5: max ratio = 1.000000 (<= 1); (b): max ratio = 1.000000 (<= 1)
+ckbound: max |c_l|/(8 lam(1-lam)) over l <= 39 = 0.0625 (<= 1); min of 8l(1-l)+ln(1-(e-1)l) on [0,1/2] = 0.0000 (>= 0)
+matrix bounds for K_m minus <= 2 edges: all held on 200 instances; max (lower bound on mu_min)/mu_min = 0.278

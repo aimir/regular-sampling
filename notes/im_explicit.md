@@ -86,5 +86,81 @@ Each step is recorded here with the explicit constant obtained and a proof of ev
 says "routine", the routine argument is written out. Numerical checks: (EIM) can be compared against exact counts for
 small m (BASE), as a sanity check of the constants. It is not a proof.
 
+## Step 1 (iteration 130): basic lemmas and matrix bounds, explicit
+
+*Standing setting for all steps.*
+- G is K_m minus a set of at most two edges (|E(G)| ≥ C(m, 2) − 2 ≥ m²/4 for m ≥ 4).
+- β has spread max_jβ_j − min_jβ_j ≤ C, and ‖δ‖₁ ≤ 4. (Theorem 1.4's proof applies Theorem 1.2 on G − uv with the
+  same β, which adds ≤ 2 to ‖δ‖₁, so 4 covers FULL's IM2′.)
+- Λ := λ(1 − λ) ≥ Bm^{σ−1}, with λ := Σd_j/Σg_j ≤ ½.
+- Notation: λ(x) := e^x/(1 + e^x), λ_jk := λ(β_j + β_k), w_jk := λ_jk(1 − λ_jk).
+
+**E1 (= `boring`, with proofs).** For real x and 0 < λ < 1:
+- the identity |1 + λ(e^{ix} − 1)|² = 1 − 2Λ(1 − cos x), which is ≥ 0 since 2Λ(1 − cos x) ≤ 4Λ ≤ 1;
+- (a) |1 + λ(e^{ix} − 1)| ≤ exp(−(2/π²)Λ|x|²_{2π}), and 2/π² > 1/5;
+- (b) |1 + λ(e^{ix} − 1)| ≤ exp(−½Λx² + (1/24)Λx⁴).
+*Proof.*
+- The identity: (1 − λ + λcos x)² + λ²sin²x = 1 − 2λ(1 − λ) + 2λ(1 − λ)cos x.
+- (a) 1 − cos x = 2sin²(x̃/2) with x̃ := |x|_{2π} ∈ [0, π]. By Jordan's inequality, sin y ≥ 2y/π on [0, π/2], so
+  1 − cos x ≥ 2x̃²/π². Then 1 − u ≤ e^{−u} gives |·|² ≤ e^{−4Λx̃²/π²}.
+- (b) cos x ≤ 1 − x²/2 + x⁴/24 for all real x (alternating Taylor bound). Hence |·|² ≤ exp(−2Λ(x²/2 − x⁴/24)). ∎
+
+**E2 (= `lambdarange`, explicit threshold).** Let m₀^{(2)} := ⌈(8/(B(1 − e^{−C})))^{1/(1+σ)}⌉. For m ≥ max(4, m₀^{(2)}):
+e^{−3C}λ ≤ λ_jk ≤ e^{3C}λ, e^{−3C}(1 − λ) ≤ 1 − λ_jk ≤ e^{3C}(1 − λ), and hence e^{−6C}Λ ≤ w_jk ≤ e^{6C}Λ.
+*Proof.*
+1. *The edge average.* Summing d_j + δ_j = Σ_{k: jk∈G}λ_jk over j, the average λ̄ of λ_jk over E(G) equals
+   λ + Σ_jδ_j/(2|E|). So |λ̄ − λ| ≤ 4/(2|E|) ≤ 8/m².
+2. *Logistic ratios.* For s ≤ t: λ(t)/λ(s) = e^{t−s}(1 + e^s)/(1 + e^t) ≤ e^{t−s}, and
+   (1 − λ(s))/(1 − λ(t)) = (1 + e^t)/(1 + e^s) ≤ e^{t−s}.
+3. *Comparison.* All λ_jk, and their average λ̄, lie in [λ(2β_min), λ(2β_max)], an interval with argument spread ≤ 2C.
+   Hence λ_jk ≤ e^{2C}λ̄ ≤ e^{2C}(λ + 8/m²).
+4. *Absorbing 8/m².* 8/m² ≤ (e^C − 1)λ holds when m^{1+σ} ≥ 8/(B(e^C − 1)), because λ ≥ Λ ≥ Bm^{σ−1}. That gives the
+   upper bound.
+5. *The other bounds.* The lower bound uses (1 − e^{−C}) ≤ (e^C − 1) and is the binding one, which defines m₀^{(2)}. The
+   bounds on 1 − λ_jk are the same with 1 − λ ≥ Λ. ∎
+
+**E3 (= `ckbound`, with proof).** For ℓ ≥ 2 and 0 < λ < 1, the Taylor coefficients c_ℓ(λ) of
+f_λ(z) := ln(1 + λ(e^{iz} − 1)) satisfy |c_ℓ(λ)| ≤ 8λ(1 − λ). Hence |c_ℓ(λ_jk)| ≤ 8e^{6C}Λ for m ≥ m₀^{(2)}.
+*Proof.*
+1. *Symmetry.* f_{1−λ}(z) = iz + f_λ(−z), because e^{−iz} + (1 − λ)(1 − e^{−iz}) = 1 + λ(e^{−iz} − 1). So
+   |c_ℓ(1 − λ)| = |c_ℓ(λ)| for ℓ ≥ 2, and we may assume λ ≤ ½.
+2. *Analyticity.* For |z| < ln(1 + 1/λ), which is ≥ ln 3 > 1, |λ(e^{iz} − 1)| ≤ λ(e^{|z|} − 1) < 1. So f_λ is analytic on a
+   disc of radius > 1, and Cauchy's estimate gives |c_ℓ| ≤ max_{|z|=1}|f_λ(z)| ≤ −ln(1 − (e − 1)λ).
+3. *Comparison.* g(λ) := 8λ(1 − λ) + ln(1 − (e − 1)λ) is concave on [0, ½], with g(0) = 0 and
+   g(½) = 2 + ln((3 − e)/2) = 0.0403… > 0. So g ≥ 0 there. ∎
+(Numerically the bound is loose: max|c_ℓ|/(8λ(1 − λ)) = 0.0625 over ℓ ≤ 39.)
+
+**E4 (the quadratic form for K_m-type hosts).** IM define A by Σ_{jk∈G}c₂(λ_jk)(θ_j + θ_k)² = −½Λnθᵀ Aθ, and
+c₂ = −½λ(1 − λ). Hence ΛnA = Q_w, the signless Laplacian of G with weights w_jk, and A = Q_w/(Λm) (here n = m). For
+m ≥ max(12, m₀^{(2)}):
+- diagonal: A_jj ∈ [e^{−6C}(m − 3)/m, e^{6C}(m − 1)/m];
+- off-diagonal: 0 ≤ A_jk ≤ e^{6C}/m;
+- least eigenvalue: μ_min(A) ≥ e^{−6C}(m − 6)/m ≥ ½e^{−6C};
+- largest eigenvalue: μ_max(A) ≤ 2e^{6C}.
+
+*Proof.*
+- The entries follow from E2, since each j has between m − 3 and m − 1 neighbours.
+- *Least eigenvalue.* θᵀQ_wθ = Σ_{jk∈G}w_jk(θ_j + θ_k)² ≥ w_min·Σ_{jk∈G}(θ_j + θ_k)² ≥ w_min·q(G)‖θ‖².
+  - q(K_m) = m − 2, from the spectrum {2(m − 1), m − 2} of the signless Laplacian.
+  - Deleting an edge subtracts (θ_j + θ_k)² ≤ 2‖θ‖², so q(G) ≥ m − 6.
+- *Largest eigenvalue:* bounded by the maximal row sum. ∎
+
+*Inputs to Theorem A.1* (`matrixthm1`, cited from [mother, Lem. 4.9] with explicit formulas): M = A, D = diag(A), and
+- d_min ≥ e^{−6C}(m − 3)/m ≥ ½e^{−6C};
+- d_max ≤ e^{6C};
+- μ_min ≥ ½e^{−6C};
+- r := e^{6C}/d_min ≤ 2e^{12C}.
+
+So, for example, ‖A^{−1}‖_∞ ≤ (rd_max + μ_min)/(μ_mind_min) ≤ 4e^{12C}(2e^{18C} + 1). Parts (b)–(e) give the T-bounds by
+substitution. *To do:* check [mother, Lem. 4.9]'s proof, or re-prove (a)–(e) directly. QINV (full_proof.md II.2) already
+re-proves a version of (a).
+
+*Check.* experiments/im_step1_check.py (results/im_step1_check.txt):
+- E1 (a) and (b) on a 400 × 1201 grid in (λ, x): ratio ≤ 1, with equality at x = 0;
+- E3 for ℓ ≤ 39 on 199 values of λ: ratio ≤ 0.0625. The concavity function's minimum on [0, ½] is 0 (at λ = 0);
+- E4 on 200 random tame instances of K_m minus ≤ 2 edges: all bounds hold.
+
 ## Ledger
-- *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written. Next: step 1.
+- *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
+- *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
+  (its cited proof is still to check). Next: step 2, the explicit cumulant counting (`maxcumcor`, `cumdiff`).
