@@ -854,11 +854,229 @@ theorem final_graphOf_mem : ∀ π ∈ D.pairings, D.fbSystem.stratum π = some 
     · have h1 := hm1 i j
       interval_cases hm : D.mult π i j <;> simp [graphOf, hij, hm]
 
+section SimpleCount
+
+variable {D}
+
+/-! ### Counting the pairings of a simple graph -/
+
+section LocalBijections
+
+variable (D) in
+/-- The points at `u`, as a type. -/
+abbrev Pt (u : Fin n) := {p : Fin D.M // D.owner p = u}
+
+/-- The neighbours of `u` in `H`, as a type. -/
+abbrev Nb (H : Fin n → Fin n → Bool) (u : Fin n) := {v : Fin n // H u v = true}
+
+variable {H : Fin n → Fin n → Bool}
+
+/-- The neighbour that a family of local bijections assigns to a point. -/
+def nbOf (σ : ∀ u, D.Pt u ≃ Nb H u) (p : Fin D.M) : Fin n := (σ (D.owner p) ⟨p, rfl⟩).1
+
+theorem nbOf_eq (σ : ∀ u, D.Pt u ≃ Nb H u) {u : Fin n} (p : D.Pt u) : nbOf σ p.1 = (σ u p).1 := by
+  obtain ⟨p, rfl⟩ := p; rfl
+
+theorem nbOf_adj (σ : ∀ u, D.Pt u ≃ Nb H u) (p : Fin D.M) : H (D.owner p) (nbOf σ p) = true :=
+  (σ (D.owner p) ⟨p, rfl⟩).2
+
+theorem nbOf_inj (σ : ∀ u, D.Pt u ≃ Nb H u) {p q : Fin D.M} (ho : D.owner p = D.owner q)
+    (hf : nbOf σ p = nbOf σ q) : p = q := by
+  have h1 := nbOf_eq σ (⟨p, ho⟩ : D.Pt (D.owner q))
+  have h2 := nbOf_eq σ (⟨q, rfl⟩ : D.Pt (D.owner q))
+  have : σ (D.owner q) ⟨p, ho⟩ = σ (D.owner q) ⟨q, rfl⟩ := Subtype.ext (by rw [← h1, ← h2]; exact hf)
+  exact congrArg Subtype.val ((σ (D.owner q)).injective this)
+
+/-- The pairing of a family of local bijections: `p` at `u` is paired with the point at `σ_u(p)` that is sent to `u`. -/
+def ofLocal (hsym : ∀ u v, H u v = H v u) (σ : ∀ u, D.Pt u ≃ Nb H u) : D.Pairing := fun p =>
+  ((σ (nbOf σ p)).symm ⟨D.owner p, by rw [hsym]; exact nbOf_adj σ p⟩).1
+
+theorem owner_ofLocal (hsym : ∀ u v, H u v = H v u) (σ : ∀ u, D.Pt u ≃ Nb H u) (p : Fin D.M) :
+    D.owner (ofLocal hsym σ p) = nbOf σ p :=
+  ((σ (nbOf σ p)).symm _).2
+
+theorem nbOf_ofLocal (hsym : ∀ u v, H u v = H v u) (σ : ∀ u, D.Pt u ≃ Nb H u) (p : Fin D.M) :
+    nbOf σ (ofLocal hsym σ p) = D.owner p := by
+  have := nbOf_eq σ ((σ (nbOf σ p)).symm ⟨D.owner p, by rw [hsym]; exact nbOf_adj σ p⟩)
+  rw [Equiv.apply_symm_apply] at this
+  exact this
+
+variable (hsym : ∀ u v, H u v = H v u) (hirr : ∀ u, H u u = false) (σ : ∀ u, D.Pt u ≃ Nb H u)
+include hsym
+
+include hirr in
+theorem ofLocal_mem : ofLocal hsym σ ∈ D.pairings := by
+  refine mem_pairings.2 fun p => ⟨?_, fun h => ?_⟩
+  · refine nbOf_inj σ ?_ ?_
+    · rw [owner_ofLocal, nbOf_ofLocal]
+    · rw [nbOf_ofLocal, owner_ofLocal]
+  · have h1 := owner_ofLocal hsym σ p
+    have h2 := nbOf_adj σ p
+    rw [h] at h1
+    rw [← h1, hirr] at h2
+    exact Bool.false_ne_true h2
+
+theorem mult_ofLocal (a b : Fin n) :
+    D.mult (ofLocal hsym σ) a b = if H a b = true then 1 else 0 := by
+  classical
+  unfold mult
+  simp only [owner_ofLocal]
+  split_ifs with hab
+  · rw [Finset.card_eq_one]
+    refine ⟨((σ a).symm ⟨b, hab⟩).1, ?_⟩
+    ext q
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    constructor
+    · rintro ⟨hq, hf⟩
+      refine nbOf_inj σ ?_ ?_
+      · rw [hq]; exact ((σ a).symm ⟨b, hab⟩).2.symm
+      · rw [hf, nbOf_eq σ ((σ a).symm ⟨b, hab⟩), Equiv.apply_symm_apply]
+    · rintro rfl
+      refine ⟨((σ a).symm ⟨b, hab⟩).2, ?_⟩
+      rw [nbOf_eq σ ((σ a).symm ⟨b, hab⟩), Equiv.apply_symm_apply]
+  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro q - ⟨hq, hf⟩
+    have := nbOf_adj σ q
+    rw [hq, hf] at this
+    exact hab this
+
+include hirr in
+theorem stratum_ofLocal : D.fbSystem.stratum (ofLocal hsym σ) = some 0 := by
+  classical
+  have hm : ∀ a b, D.mult (ofLocal hsym σ) a b ≤ 1 := fun a b => by
+    rw [mult_ofLocal hsym]; split_ifs <;> omega
+  have hl : D.loops (ofLocal hsym σ) = 0 :=
+    loops_eq_zero_of fun u => by rw [mult_ofLocal hsym, hirr]; simp
+  have hd : D.doubles (ofLocal hsym σ) = 0 := by
+    unfold doubles
+    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rintro ⟨a, b⟩ - ⟨-, h⟩
+    have := hm a b
+    simp only at h
+    omega
+  simp only [fbSystem]
+  rw [if_pos ⟨hl, fun a b => (hm a b).trans (by norm_num)⟩, hd]
+
+include hirr in
+theorem graphOf_ofLocal : D.graphOf (ofLocal hsym σ) = H := by
+  classical
+  funext a b
+  unfold graphOf
+  rw [mult_ofLocal hsym]
+  by_cases hab : H a b = true
+  · have hne : a ≠ b := by rintro rfl; rw [hirr] at hab; exact Bool.false_ne_true hab
+    simp [hab, hne]
+  · simp [hab]
+
+omit hsym in
+/-- In a simple pairing with graph `H`, each point is paired towards a neighbour. -/
+theorem adj_of_simple {π : D.Pairing} (hπ : π ∈ D.pairings) (hs : D.fbSystem.stratum π = some 0)
+    (hH : D.graphOf π = H) (p : Fin D.M) : H (D.owner p) (D.owner (π p)) = true := by
+  classical
+  obtain ⟨hm0, -⟩ := simple_of_final hπ hs
+  rw [← hH]
+  unfold graphOf
+  have hpos : 0 < D.mult π (D.owner p) (D.owner (π p)) := Finset.card_pos.2 ⟨p, by simp⟩
+  refine decide_eq_true ⟨fun h => ?_, hpos⟩
+  rw [h, hm0] at hpos
+  exact lt_irrefl _ hpos
+
+omit hsym in
+/-- In a simple pairing, the points at one vertex are paired towards distinct vertices. -/
+theorem inj_of_simple {π : D.Pairing} (hπ : π ∈ D.pairings) (hs : D.fbSystem.stratum π = some 0)
+    {p q : Fin D.M} (ho : D.owner p = D.owner q) (hw : D.owner (π p) = D.owner (π q)) : p = q := by
+  classical
+  by_contra hne
+  obtain ⟨-, hm1⟩ := simple_of_final hπ hs
+  have h2 : 2 ≤ D.mult π (D.owner p) (D.owner (π p)) := by
+    unfold mult
+    rw [← Finset.card_pair hne]
+    refine Finset.card_le_card fun r hr => ?_
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+    rcases hr with rfl | rfl <;> simp [ho, hw]
+  have := hm1 (D.owner p) (D.owner (π p))
+  omega
+
+omit hsym in
+theorem surj_of_simple {π : D.Pairing} (hH : D.graphOf π = H) {u v : Fin n} (huv : H u v = true) :
+    ∃ p, D.owner p = u ∧ D.owner (π p) = v := by
+  classical
+  rw [← hH] at huv
+  unfold graphOf at huv
+  obtain ⟨p, hp⟩ := Finset.card_pos.1 (of_decide_eq_true huv).2
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+  exact ⟨p, hp⟩
+
+omit hsym in
+/-- The local bijections of a simple pairing with graph `H`. -/
+noncomputable def toLocal {π : D.Pairing} (hπ : π ∈ D.pairings) (hs : D.fbSystem.stratum π = some 0)
+    (hH : D.graphOf π = H) : ∀ u, D.Pt u ≃ Nb H u := fun u =>
+  Equiv.ofBijective (fun p => ⟨D.owner (π p.1), by have := adj_of_simple hπ hs hH p.1; rwa [p.2] at this⟩)
+    ⟨fun p q h => Subtype.ext (inj_of_simple hπ hs (p.2.trans q.2.symm) (congrArg Subtype.val h)),
+      fun v => by
+        obtain ⟨p, hp, hv⟩ := surj_of_simple hH v.2
+        exact ⟨⟨p, hp⟩, Subtype.ext hv⟩⟩
+
+omit hsym in
+theorem nbOf_toLocal {π : D.Pairing} (hπ : π ∈ D.pairings) (hs : D.fbSystem.stratum π = some 0)
+    (hH : D.graphOf π = H) (p : Fin D.M) : nbOf (toLocal hπ hs hH) p = D.owner (π p) := rfl
+
+end LocalBijections
+
+section
+variable {H : Fin n → Fin n → Bool}
+
+/-- **Simple pairings with graph `H` ≃ families of local bijections** (points at `u` → neighbours of `u`). -/
+noncomputable def simpleEquiv (hsym : ∀ u v, H u v = H v u) (hirr : ∀ u, H u u = false) :
+    {π // π ∈ D.pairings.filter fun π => D.fbSystem.stratum π = some 0 ∧ D.graphOf π = H} ≃
+      (∀ u, D.Pt u ≃ Nb H u) where
+  toFun π := toLocal (Finset.mem_filter.1 π.2).1 (Finset.mem_filter.1 π.2).2.1 (Finset.mem_filter.1 π.2).2.2
+  invFun σ := ⟨ofLocal hsym σ, Finset.mem_filter.2 ⟨ofLocal_mem hsym hirr σ, stratum_ofLocal hsym hirr σ,
+    graphOf_ofLocal hsym hirr σ⟩⟩
+  left_inv π := by
+    obtain ⟨π, hmem⟩ := π
+    obtain ⟨hπ, hs, hH⟩ := Finset.mem_filter.1 hmem
+    refine Subtype.ext (funext fun p => ?_)
+    have hinv := (mem_pairings.1 hπ p).1
+    refine inj_of_simple hπ hs ?_ ?_
+    · show D.owner (ofLocal hsym (toLocal hπ hs hH) p) = D.owner (π p)
+      rw [owner_ofLocal, nbOf_toLocal]
+    · show D.owner (π (ofLocal hsym (toLocal hπ hs hH) p)) = D.owner (π (π p))
+      rw [← nbOf_toLocal hπ hs hH, nbOf_ofLocal, hinv]
+  right_inv σ := by
+    funext u
+    refine Equiv.ext fun p => Subtype.ext ?_
+    show D.owner (ofLocal hsym σ p.1) = (σ u p).1
+    rw [owner_ofLocal, nbOf_eq]
+
+end
+
+theorem card_Pt (u : Fin n) : Fintype.card (D.Pt u) = (D.pointsAt u).card := by
+  rw [Fintype.card_subtype]
+  congr 1
+
+end SimpleCount
+
 /-- **Each simple graph comes from `Π y_j!` pairings** (the points at each vertex can be matched to its neighbours in
 `y_j!` ways). -/
 theorem card_final_graphOf : ∀ H ∈ D.graphs,
     (D.pairings.filter fun π => D.fbSystem.stratum π = some 0 ∧ D.graphOf π = H).card = ∏ j ∈ D.R, (D.y j).factorial := by
-  sorry
+  classical
+  intro H hH
+  simp only [graphs, DegSeqGraphs, Finset.mem_filter, Finset.mem_univ, true_and] at hH
+  obtain ⟨hsym, hirr, hout, hdeg⟩ := hH
+  rw [← Fintype.card_coe, Fintype.card_congr (simpleEquiv hsym hirr), Fintype.card_pi]
+  have hcard : ∀ u, Fintype.card (D.Pt u) = Fintype.card (Nb H u) := fun u => by
+    rw [card_Pt, D.card_pointsAt, Fintype.card_subtype]
+    by_cases hu : u ∈ D.R
+    · rw [if_pos hu, hdeg u hu]
+    · have h2 : (Finset.univ.filter fun v => H u v = true) = ∅ :=
+        Finset.filter_eq_empty_iff.2 fun v _ => by rw [hout u v hu]; exact Bool.false_ne_true
+      rw [if_neg hu, h2, Finset.card_empty]
+  have hfac : ∀ u, Fintype.card (D.Pt u ≃ Nb H u) = if u ∈ D.R then (D.y u).factorial else 1 := fun u => by
+    rw [Fintype.card_equiv (Fintype.equivOfCardEq (hcard u)), card_Pt, D.card_pointsAt]
+    split_ifs <;> rfl
+  rw [Finset.prod_congr rfl fun u _ => hfac u, Finset.prod_ite_mem, Finset.univ_inter]
 
 /-- FB and FB′ have the same final pairings (the simple ones). -/
 theorem fbp_final_iff : ∀ π ∈ D.pairings, D.fbpSystem.stratum π = some (0, 0) ↔ D.fbSystem.stratum π = some 0 := by
