@@ -339,11 +339,12 @@ Then for n ≥ n_AD:
    check, done with ε ≤ σ/16. n_TS1 is the least n with n^{c_TS} ≥ 4s·Bell(s)·s!·(constants).
 5. *Untruncating X̂.* κ_r(R̃_{ℓ₁}(TX̂)) is a polynomial in the moments E[R̃_{ℓ₁}(TX̂)^i], i ≤ r. Each moment is a sum of
    ≤ (#monomials)^i monomials in the X̂_j of degree ≤ iℓ₁.
-   - Apply [mother, Lem. 4.1] to each monomial, rescaled so that |f| ≤ e^{(b′/n)·(Λn/2)|x|²}. A monomial of degree k in
-     variables of scale (Λn)^{−1/2} works with b′ = k, after multiplying by (Λn)^{k/2}(2e/k)^{k/2}·n^{k/2}… (the
-     standard bound |y|^k ≤ (k/(2eβ))^{k/2}e^{β|y|²}).
-   - The escape probability is p_out := P(X ∉ 𝒞) ≤ 2n·exp(−t₁²n^{2ε}/2). With p_out ≤ ¾ and n ≥ b′ + b′², the moment
-     differences are ≤ 15e^{b′/2}p_out^{1−b′/n}·(monomial scale) = exp(−Ω(n^{2ε})) with explicit constants.
+   - *Rescaling a monomial.* X has density ∝ e^{−(Λn/2)|x|²}, which is [mother]'s form with A = (Λn/2)I. A monomial f
+     of degree k satisfies |f(x)| ≤ |x|₂^k ≤ (k/(eΛb))^{k/2}·e^{(bΛ/2)|x|²}, by y^k ≤ (k/(2eβ))^{k/2}e^{βy²} with β = bΛ/2.
+     With b := k, the function (eΛ)^{k/2}·f meets [mother]'s growth condition |·| ≤ e^{(b/n)xᵀAx}.
+   - The escape probability is p_out := P(X ∉ 𝒞) ≤ 2n·exp(−t₁²n^{2ε}/2). For p_out ≤ ¾ and n ≥ k + k², each moment
+     difference is ≤ 15e^{k/2}(eΛ)^{−k/2}p_out^{1−k/n} = 15Λ^{−k/2}p_out^{1−k/n}. That is exp(−Ω(n^{2ε})) with explicit
+     constants, since Λ^{−k/2} ≤ (n/B)^{k/2}.
    - Summed over the polynomially many monomials, this is ≤ n^{−p}/(4s) for n ≥ n_TS2 (explicit).
 
 Conclusion (n ≥ n_TS := max(n_AD, n_TS1, n_TS2)):
