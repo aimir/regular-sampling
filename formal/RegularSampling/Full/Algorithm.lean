@@ -6,7 +6,7 @@
   real bias are flipped by lazy comparison (`Rand.realCoin`). The implementation theorem (milestone M5) realizes the
   output distribution with certified numerics.
 -/
-import RegularSampling.Graph.Switchings
+import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Sampler.Step
 import RegularSampling.Analysis.IM
 

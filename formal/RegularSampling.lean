@@ -11,6 +11,8 @@ import RegularSampling.Sampler.Step
 import RegularSampling.Sampler.Switching
 import RegularSampling.Graph.Exposure
 import RegularSampling.Graph.Switchings
+import RegularSampling.Graph.Pairing
+import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
 import RegularSampling.Full.Algorithm
