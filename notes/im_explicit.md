@@ -591,7 +591,7 @@ uses the exact proportionality between J₀ and E e^{R(TX̂)}: |I| ≤ 16e^{−m
 | Z3 | l:inter P2: ρ\|J − K\|/(2ζn) ≥ max\|w_j\| | ζ ≤ 1/(2c_w) |
 | Z4 | l:inter P3: ρ\|J − K\|/(12ζK_dn) > K′c_wρ\|J − K\|/n | ζ < 1/(12K_dK′c_w) |
 | Z5 | l:manyU(c): intervals I_{k,j} between [−ρ/3, ρ/3] and [−4ρ/3, 4ρ/3], since ρ_J^+ ∈ [ρ/2, ρ] | ζ ≤ 1/(6κ_oc_a) (implied by Z1) |
-| Z6 | S-lemma(a): \|w_j\| ≤ ρ/3 + κ_oc_sζρ < ρ/2, and \|t_j\| > ρ/(6m_jj) | ζ ≤ 1/(6κ_oc_s) |
+| Z6 | S-lemma(a): \|w_j\| ≤ ρ/3 + κ_oc_sζρ < ρ/2, and \|t_j\| > ρ/(4max m) ≥ ρ_J^− *(corrected, Correction 10)* | ζ ≤ 1/(12κ_oc_s) |
 | R1 | l:pi, l:oneU(c): diam ≤ 2ρ < 1/(2K′) | ρ ≤ 1/(4K′) |
 | R2 | l:manyU(b, c): U_n(10ρ/3) ⊆ B, i.e. (10/3)ρK′ < ½ | ρ < 3/(20K′) |
 | R3 | l:inter, S-lemma: "½ − O(ρ)" exceeds ρ_J^−, and ‖z‖_∞ ≥ (½ − 4K′ρ)/K′ > 4ρ/3 | ρ ≤ min(1/(16K′(1 + K′)), κ_d/2) |
@@ -1104,6 +1104,18 @@ In l:oneU(c), a wrapped index (k_j ≠ 0) has |t_j| ≥ ½ − K′ρ, because t
 ζ < κ_d/(18K_dκ_o(c_a + 2K′)). Z1 and c_a were re-derived from the proof (S-property bound Σ_J|a_j| ≤ ⅔ζnρ and
 ‖a‖₁ ≤ (1 + ζ)nρ/3) and are unchanged. Constant-level.
 
+### Correction 10: S-lemma (a), an inequality in [IM]'s proof, closed by a stronger condition Z6
+
+- *The problem.* [IM]'s proof of S-lemma (a) concludes |t_j| > ρ/(6m_jj) > ρ_J^−. But
+  ρ_J^− = (ρ/(6max m))(1 + |J|/(2ζn)) ranges over [ρ/(6max m), ρ/(4max m)]. So when m_jj is close to max m and |J| > 0, we
+  have ρ/(6m_jj) < ρ_J^−, and the second inequality fails.
+- *The fix.* The same estimate gives |t_j| ≥ (ρ/3 − κ_oc_sζρ)/m_jj ≥ (ρ/3)(1 − 3κ_oc_sζ)/max m. This is
+  > ρ/(4max m) ≥ ρ_J^− as soon as κ_oc_sζ < 1/12.
+- *The new condition.* **Z6′: ζ < 1/(12κ_oc_s)** replaces Z6. It also keeps |w_j| ≤ ρ/3 + κ_oc_sζρ < ρ/2.
+- c_s was re-checked: t = M[J, J]^{−1}y_J gives Σ_J|t_j| ≤ (2/κ_d)·⅓ζnρ. The value used, (2/κ_d)(2 + 2κ_o)/3, is
+  conservative.
+- l:oneU (b) and (c) use ρ_J^− ≤ ρ/(4max m) correctly (checked above). S-lemma (b)–(d) add no numerical conditions.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -1169,3 +1181,8 @@ In l:oneU(c), a wrapped index (k_j ≠ 0) has |t_j| ≥ ½ − K′ρ, because t
   - R3 confirmed: ‖z‖_∞ ≥ (½ − 4K′ρ)/K′ > 4ρ/3.
   - The step |x_j| < 4ρ/3 for j ∉ J ∩ K is implied by Z1.
   - Remaining for the second pass: l:manyU (R2, Z5) and S-lemma (b)–(d).
+- *Iteration 142:* second check pass completed.
+  - l:manyU re-checked: R2 (U_n(10ρ/3) ⊆ B) and Z5 confirmed.
+  - S-lemma (a)–(d) re-checked. Correction 10: [IM]'s "ρ/(6m_jj) > ρ_J^−" is false when m_jj ≈ max m; it is closed by
+    Z6′ = 1/(12κ_oc_s).
+  - Total from the second pass: Corrections 5–10, all constant-level.

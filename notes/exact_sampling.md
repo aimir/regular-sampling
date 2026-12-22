@@ -6242,8 +6242,22 @@ are now evaluated. The largest of these is ln m ≈ 3.2·10⁶. Overall ln m₁ 
   It is closed by defining ℬ_φ with ρ₀/2, adding the smallness condition (WR) on ζ, and paying a factor 1.03. This is
   constant-level, and the thresholds barely move.
 
-Still to re-check line by line: MT, FC, the six Appendix B lemmas, and the exactness chain of FULL with the explicit
-constants substituted.
+*Second half, part 2 (iterations 141–142): second pass completed.*
+- Lemmas MT and FC check out.
+- FULL's exactness chain (E1)–(E4) was re-traced with the explicit constants substituted. All four close, and in (E2) the
+  K_m ratio cancels the IM1 error factors exactly.
+- The six Appendix B lemmas were re-checked line by line against [IM]'s proofs:
+  - l:oneU: Z1 and c_a confirmed. **Correction 9:** Z2 needs c_a + 2K′.
+  - l:inter: c_w, Z3, Z4 (now in exact form) and R3 confirmed.
+  - l:manyU: R2 and Z5 confirmed.
+  - S-lemma: **Correction 10.** [IM]'s step "ρ/(6m_jj) > ρ_J^−" is false when m_jj ≈ max m. It is closed by Z6′ = 1/(12κ_oc_s).
+  - The main proof of `MishaMagic` adds no conditions.
+
+**Summary of the second pass: Corrections 5–10.**
+- All are constant-level. Two are small gaps in [IM]'s own arguments (Correction 8: the lattice wrap in the application;
+  Correction 10: one inequality in S-lemma (a)). Both are closed by stronger smallness conditions.
+- None changes the form of a statement or the structure of the proof.
+- The final bound is ln m₁ ≤ 2.3176·10⁹ (log₁₀ m₁ ≤ 1.0066·10⁹), and c_p = 17 with (ℓ₀⁺, r₀⁺) = (66, 64).
 
 ## Progress log
 
@@ -6791,3 +6805,4 @@ constants substituted.
 * Iterations 136–138: assembly. Theorem EIM (c_p = 17) and Theorem EEP; FULL's c₁, c₂ and K₃; closed forms for every remaining constant; four constant-level corrections; threshold script (ln m₁ ≤ 2.32·10⁹); Lemma FB-SUCC′. Theorem FULL restated in constructive form (§115).
 * Iteration 139: second check pass, first half. Corrections 5–7 (constants of CD′, τ_J, a_RD); Part IV cutoffs evaluated; ln m₁ ≤ 2.3176·10⁹. All 81 tests pass.
 * Iteration 140: second check pass, part 2. Correction 8 (Appendix B's lattice wrap; margin ρ₀/2 plus condition (WR)). ln m₁ ≤ 2.3176·10⁹ unchanged.
+* Iterations 141–142: second check pass completed (MT, FC, exactness chain, all Appendix B lemmas). Corrections 9 and 10. ln m₁ ≤ 2.3176·10⁹.

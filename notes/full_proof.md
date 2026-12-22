@@ -12,7 +12,9 @@ Third pass over Parts I–II (iteration 113): no new errors. Cited statements ch
 chain (iteration 128, §112): one proof gap in QINV step 4 (a dropped t = 0 term), fixed with a larger constant and no
 downstream effect. Iterations 130–138: all constants made explicit (notes/im_explicit.md for [IM] Theorems 1.2 and 1.4 on
 FULL's hosts, Lemma FB-SUCC′ for the switching samplers), so Theorem FULL is now stated in constructive form (Part V). This
-found four constant-level corrections in the [IM] bookkeeping, and changed F_p's orders to (ℓ₀⁺, r₀⁺).** Not independently
+found four constant-level corrections in the [IM] bookkeeping, and changed F_p's orders to (ℓ₀⁺, r₀⁺). A second check pass of the
+explicit layer (iterations 139–142) found six more constant-level corrections (§115), including two small gaps in [IM]'s Appendix B
+arguments, closed by margins.** Not independently
 verified; not claimed.
 
 **Literature used** (statements checked, proofs not):

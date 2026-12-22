@@ -94,7 +94,8 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
   [`notes/im_explicit.md`](notes/im_explicit.md), and FB-SUCC in Lemma FB-SUCC′.
   [`experiments/im_thresholds.py`](experiments/im_thresholds.py) evaluates the thresholds: m₁ ≤ exp(2.32·10⁹). These are
   astronomically large but finite, and they do not affect polynomiality.
-- *Caveats:* not independently verified, and not claimed. The explicit-constant layer has had one self-pass (§115).
+- *Caveats:* not independently verified, and not claimed. The explicit-constant layer has had two self-check passes (§115).
+  The second found six more constant-level corrections, none structural.
 
 **Priority (iteration 138):** Theorem FULL is constructive. Next: a second check pass over the explicit-constant layer
 (notes/im_explicit.md), and a numerical evaluation of Part IV's running-time cutoffs. FULL-C (§111, §113) is an
