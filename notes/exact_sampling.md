@@ -6806,3 +6806,4 @@ are now evaluated. The largest of these is ln m ≈ 3.2·10⁶. Overall ln m₁ 
 * Iteration 139: second check pass, first half. Corrections 5–7 (constants of CD′, τ_J, a_RD); Part IV cutoffs evaluated; ln m₁ ≤ 2.3176·10⁹. All 81 tests pass.
 * Iteration 140: second check pass, part 2. Correction 8 (Appendix B's lattice wrap; margin ρ₀/2 plus condition (WR)). ln m₁ ≤ 2.3176·10⁹ unchanged.
 * Iterations 141–142: second check pass completed (MT, FC, exactness chain, all Appendix B lemmas). Corrections 9 and 10. ln m₁ ≤ 2.3176·10⁹.
+* Iteration 142 (status): FULL is complete, constructive and written out. Self-checks: four passes of the exactness chain and two of the explicit constants; the last found only constant-level corrections. It has not been independently verified.
