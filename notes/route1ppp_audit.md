@@ -164,3 +164,31 @@ count with the validity conditions dropped. Then:
 - Lemma C2-var (a)–(c) is proved with crude constants.
 - The cost bound needs the visited-q and visited-t bounds. The t-term flagged above must be rechecked: at small ℓ the
   surviving triples (≈ e^{−3}t₀) contribute to Σa², and the factor (μ/ℓ)² is large there.
+
+### The t-term recheck: a low-level fix for class 3 (iteration 122, continued)
+
+*The problem is real.*
+- At level j in slice (t, w), the triples still present (in the starved descent t ≈ e^{−3}t₀ ≈ d³/(240n)) enter a_x with
+  a = 3 per end.
+- Within a stratum their placement varies. If triple-vertices are adjacent to many other triple-vertices, the
+  correlation terms of V₀ (coefficient 4d² on Σ_{u∼v}a_ua_v, and 2d on A2_uΣ_{v∼u}a_v) reach ≈ 72t·d²·min(d, 2t).
+- So E_σN₂ − min_σN₂ ≈ 72td³ for t ≳ d/2, i.e. d ≳ 11√n.
+- With weight ratio c_{j−2}/c_j ≈ μ²/(j(j − 1)) at low j, class 3 costs ≈ Σ_{j≥2}(μ²/j²)·72td³/(n²d⁴)·2 ≈ 0.03d⁶/n³. That
+  is O(1) only for d = O(√n).
+
+*Fix (design D2): reject moves with ≥ 2 coincidences at low levels.*
+- In phase M, at source levels j ≤ j*, declare moves with ≥ 2 created coincidences invalid (f-rejection). Then class 3
+  (and class 4) is absent for targets at levels ≤ j* − 1.
+- *f-side cost.* Such moves have probability ≤ C(4, 2)(2d/n)² = 24d²/n² per performed move (the SV coincidence bound,
+  which also holds with multi-edges present). So φ rises by ≤ 24d²/n² per step at levels ≤ j*: ≤ 48d²j*/n² over the run
+  (≤ 2 visits per level).
+  - Freeness of f: the count of such moves varies within a stratum by at most its own size, so φ ≤ that share.
+- *Class-3 cost above j*.* ≤ Σ_{j>j*}(μ²/j²)·72td³/(n²d⁴)·2 ≤ 144tμ²/(j*n²d).
+- *Choice of j\*.* Take j* := ⌈144tμ²/(n²d)⌉ ≈ 0.04d⁶/n³ (with t ≤ t₀). Both parts are then O(1), and the f-side part is
+  48d²j*/n² ≈ 2d⁸/n⁵. That is o(1) for **d ≤ n^{5/8−δ}**, which covers the n^{3/5} target.
+- *Exactness.* f-rejection is part of the move definition (UB bounds the restricted count), so WA exactness is
+  unaffected.
+
+*Status.* Class 3 is O(1) up to n^{3/5−δ} under D2. This is the second "hidden" issue found by the audit (after the
+direction correction), and it has a local fix. The q-part needs the visited-q bound. Class 2's analogous t-term
+(weight ratio μ/j instead of (μ/j)²) costs ≈ 72tμ ln μ/(n²d) = O(d⁴ log n/n³): fine.
