@@ -615,6 +615,186 @@ Together with Lemma GP (step 4) and the F* reduction (`F*lemma`, an exact identi
   ∫_{[−π,π]^n}F_β = (2 + θ)J₀,  |θ| ≤ 8n‖M‖_∞e^{−c_In^{2ε}/2} + 4e^{−c′log²n} (explicit c′ from CUT2)
 for n ≥ n_BOX, the maximum of all thresholds of steps 3–5.
 
+## Step 6a (iteration 136): explicit Theorem 1.2 (EIM) for K_m-type hosts
+
+**Setting.**
+- G = K_n − F with |F| ≤ 2. Degrees d; a vector β with max β − min β ≤ C; δ := F(β) − d with ‖δ‖_∞ ≤ 2 and ‖δ‖₁ ≤ 4.
+- Λ := λ(1 − λ) with λ := Σd/Σg ≤ 0.6 and Λ ≥ Bn^{σ−1}. Parameters p ≥ 1, σ ∈ (0, 1), ε ∈ (0, σ/16].
+- Throughout steps 3–5 read a_lin := 2 (not 1).
+  - In Lemma TS(1), R_max becomes (2L₀ + 64e^{6C}L₀³)B^{−1/2}n^{1−σ/2+3ε}.
+  - In Lemma FC, ā := 2B^{−1/2} + a_RD.
+  - Nothing else changes: a_lin enters every other bound linearly, through E and C₁.
+
+**Dropping r₀ < r ≤ s when δ ≠ 0 (the one place where [IM]'s `inbox` uses γ ≡ 0).**
+- In Lemma BT's variables, C₁ = ½a_linΛ^{−1/2}n^{−3/2} ≤ B^{−1/2}n^{−1−σ/2} (a_lin = 2).
+- For ℓ ≥ 3, C_ℓ = 8e^{6C}n^{−1}(Λn)^{1−ℓ/2}. With Λn ≥ Bn^σ ≥ 1 (add n^σ ≥ 1/B to the thresholds):
+  - odd ℓ ≥ 3: C_ℓ ≤ 8e^{6C}n^{−1}(Λn)^{−1/2} ≤ 8e^{6C}B^{−1/2}n^{−1−σ/2};
+  - even ℓ ≥ 4: C_ℓ ≤ 8e^{6C}n^{−1}(Λn)^{−1} ≤ 8e^{6C}B^{−1}n^{−1−σ}.
+- Only ℓ⃗ with Σℓ_i even contribute (Lemma EC, step 5), so the number o of odd entries is even. Each odd entry gives
+  n^{−σ/2} and each even entry gives n^{−σ}, so the total power of n^{−σ} is (r − o) + o/2 = r − o/2.
+  - If r is even, o ≤ r, so r − o/2 ≥ r/2 = ⌈r/2⌉.
+  - If r is odd, o ≤ r − 1, so r − o/2 ≥ (r + 1)/2 = ⌈r/2⌉.
+  - Hence Π_iC_{ℓ_i} ≤ (C^♯)^r n^{−r−⌈r/2⌉σ}, with C^♯ := 8e^{6C}·max(1, B^{−1}).
+- So |κ_r(R_{ℓ₀}(Y))| ≤ K_r(ℓ₀, S)(C^♯)^r n^{1−⌈r/2⌉σ}, exactly as in [IM]'s `inbox` with γ ≡ 0. For r > r₀ = ℓ₀ − 2 we have
+  ⌈r/2⌉σ ≥ (ℓ₀/2)σ ≥ 1 + p, so each dropped term is ≤ K_r(C^♯)^r n^{−p}·n^{−(⌈r/2⌉σ−1−p)}. Theorem GB's step 4 applies verbatim.
+
+**The two branches.**
+- *Sparse* (Λ < Bn^{−ε}): steps 3–5 at (p, σ, ε, B, C).
+- *Dense* (Λ ≥ Bn^{−ε}): steps 3 and 4 at σ′ := 1 − ε for the region outside ℬ₀ (Corollary BL). Step 3 at σ evaluates
+  J₀ := ∫_{ℬ₀}F_β, which is legitimate because Λ ≥ Bn^{−ε} ≥ Bn^{σ−1}. ℬ₀ = TU_n(ρ) and ρ = Λ^{−1/2}n^{−1/2+ε} do not
+  depend on σ. So both branches give the same formula, with the same (ℓ₀, r₀) computed from σ.
+
+**Theorem EIM.** Let ε_box(n) be the explicit bound on |θ_box| in ∫_{[−π,π]^n}F_β = (2 + θ_box)J₀:
+- sparse branch: step 5b's 8n‖M‖_∞e^{−c_In^{2ε}/2} + 4e^{−c′log²n};
+- dense branch: Corollary BL's 6e^{−cn^{2ε}}.
+
+Let n_EIM(p, σ, ε, B, C) be the least n such that:
+- n is at least every threshold of steps 1–5, in both branches;
+- ε_box(n) ≤ ½n^{−p};
+- n^p ≥ 34.
+
+Then for n ≥ n_EIM and every (G, d, β) as in the setting,
+  N(G, d) = 2M(G, d)(2π)^{−n/2}|Q_w|^{−1/2}·exp(Σ_{r=1}^{r₀}κ_r(R_{ℓ₀}(Y))/r! + θ),  |θ| ≤ 17n^{−p},
+where Y ~ N(0, Q_w^{−1}) and θ ∈ ℂ (θ ∈ ℝ when δ = 0, since the κ_r are then real).
+
+*Proof.*
+1. *Integral representation.* Cauchy's formula with x_j = e^{β_j+iθ_j} gives N(G, d) = (2π)^{−n}M(G, d)∫_{[−π,π]^n}F_β.
+   Here F_β(θ) = Π_{jk∈G}(1 + λ_jk(e^{i(θ_j+θ_k)} − 1))·e^{−iΣd_jθ_j}. The linear Taylor terms combine to iδᵀθ, because
+   c₁(λ) = iλ.
+2. *Outside ℬ₀.* ∫F_β = (2 + θ_box)J₀ (step 5b or Corollary BL), with |θ_box| ≤ ε_box(n) ≤ ½n^{−p}.
+3. *Inside ℬ₀.* Theorem GB, with the r > r₀ terms dropped as above, gives
+   J₀ = (1 + θ_GB)(2π)^{n/2}|Q_w|^{−1/2}exp(Σ_{r≤r₀}κ_r/r!), with |θ_GB| ≤ 8n^{−p}. Here (Λn)^{n/2}|A|^{1/2} = |Q_w|^{1/2}.
+4. *Combining.* N/(formula without θ) = (1 + θ_box/2)(1 + θ_GB) =: 1 + x, with |x| ≤ ¼n^{−p} + 8n^{−p} + 2n^{−2p} ≤ 8.5n^{−p} ≤ ½.
+   Put θ := Log(1 + x). Then |θ| ≤ |x|/(1 − |x|) ≤ 2|x| ≤ 17n^{−p}. ∎
+
+So [IM] Theorem 1.2, for FULL's hosts, holds with **c_p* := 17 and m₀* := n_EIM**. Both are explicit.
+
+## Step 6b (iteration 136): explicit Theorem 1.4 (EEP)
+
+**Theorem EEP.** Let G = K_n − F with |F| ≤ 1, degrees d, β with spread ≤ C, δ := F(β) − d with ‖δ‖_∞ ≤ 1 and ‖δ‖₁ ≤ 2, and
+Λ = Λ(G, d) ≥ Bn^{σ−1}. Put
+  c_Δ := Σ_{r=2}^{r₀}2^{r+1}K_r(ℓ₀, S)(8e^{6C})^r/r!,  c_ξ := 2c_Δ + 9,  c′ := 4c_ξ,
+with (ℓ₀, r₀) computed at p = 1. Let n ≥ n_EEP, the least n with:
+- n ≥ n_EIM(1, σ, ε, B/2, C);
+- n ≥ 4 and n^{1+σ} ≥ 16/B;
+- n^σ ≥ 2/B;
+- n^σ ≥ 2c_ξ/B.
+
+Then for every edge uw of G, the uniform random d-factor H of G satisfies
+  P(uw ∈ H) = λ_uw(β)(1 + θ_uw),  |θ_uw| ≤ c′/(Λn).
+
+*Proof.*
+1. *Ratio.* P/(1 − P) = N(G′, d − e)/N(G′, d), with G′ := G − uw and e := e_u + e_w ([IM] §6, exact).
+2. *Hypotheses of EIM for G′.*
+   - G′ is K_n minus ≤ 2 edges. The same β serves for both degree sequences.
+   - The δ's are δ′ := δ − λ_uwe (for d) and δ″ := δ + (1 − λ_uw)e (for d − e). Both have ‖·‖_∞ ≤ 2 and ‖·‖₁ ≤ 4.
+   - *Λ.* Σg′ = Σg − 2 and Σd changes by ≤ 2, so λ moves by ≤ 2/(Σg − 2) ≤ 4/(n(n − 1) − 4). Since Λ is 1-Lipschitz in λ,
+     Λ′, Λ″ ≥ Λ/2 once Bn^{σ−1} ≥ 8/(n(n − 1) − 4). That holds for n ≥ 4 with n^{1+σ} ≥ 16/B. So EIM applies with B/2.
+3. *EIM at p = 1.* M(G′, d − e)/M(G′, d) = e^{β_u+β_w} = λ_uw/(1 − λ_uw) exactly. Q_w(G′) is the same matrix for both
+   sequences, so the prefactors cancel. Hence
+   log[P/(1 − P)] = log[λ_uw/(1 − λ_uw)] + Σ_{r≤r₀}(κ_r(Z + W) − κ_r(Z))/r! + θ″ − θ′,
+   where Z := R_{ℓ₀}(Y) for d, W := i(Y_u + Y_w), and |θ′|, |θ″| ≤ 17/n.
+4. *Cumulant difference (a restricted-index form of Lemma EC).*
+   - By multilinearity, κ_r(Z + W) − κ_r(Z) = Σ_{k=1}^{r}C(r, k)κ(W, …, W, Z, …, Z), with k copies of W.
+   - Use Lemma EC's variables Y_jk := (Λ′n)^{1/2}(Y_j + Y_k). Then W = ½i(Λ′n)^{−1/2}(Y_uu + Y_ww), a loop term whose
+     coefficient bound ½(Λ′n)^{−1/2} =: nC_W carries no factor n.
+   - In EC's pattern count (step 3), every class that contains a W-slot takes one of 2 values (u or w) instead of n.
+     With k ≥ 1 there is at least one such class, so the count is ≤ 2n^{v−1} in place of n^v. EC's bound therefore holds
+     with an extra factor 2/n.
+   - The coefficient bounds, all written as C_ℓ ≤ C°n^{−1}(Λ′n)^{−1/2}, are:
+     - Z's linear term: ½‖δ′‖_∞(Λ′n)^{−1/2} ≤ (Λ′n)^{−1/2}, i.e. C° ≥ 1;
+     - ℓ ≥ 3: 8e^{6C}Λ′(Λ′n)^{−ℓ/2} = 8e^{6C}n^{−1}(Λ′n)^{(2−ℓ)/2} ≤ 8e^{6C}n^{−1}(Λ′n)^{−1/2}, using Λ′n ≥ 1 (n^σ ≥ 2/B);
+     - W: C_W = ½n^{−1}(Λ′n)^{−1/2}.
+     So C° := 8e^{6C} works for every factor.
+   - Hence |κ(W^k, Z^{r−k})| ≤ (2/n)·n^{r+1}K_r(ℓ₀, S)(C°)^r n^{−r}(Λ′n)^{−r/2} = 2K_r(C°)^r(Λ′n)^{−r/2}.
+   - Summing over k gives ≤ 2^{r+1}K_r(C°)^r(Λ′n)^{−r/2}.
+   - For r = 1 the difference is E W = 0. For r ≥ 2, (Λ′n)^{−r/2} ≤ (Λ′n)^{−1}.
+   - So |Σ_r(κ_r(Z + W) − κ_r(Z))/r!| ≤ c_Δ/(Λ′n) ≤ 2c_Δ/(Λn).
+5. *Log-odds.* ξ := log[P/(1 − P)] − log[λ_uw/(1 − λ_uw)] satisfies |ξ| ≤ 2c_Δ/(Λn) + 34/n ≤ (2c_Δ + 9)/(Λn) = c_ξ/(Λn),
+   since 1/n = Λ/(Λn) ≤ ¼/(Λn).
+6. *Probability.* P/λ_uw = e^ξ/(1 + λ_uw(e^ξ − 1)). The denominator lies between 1 and e^ξ, so |log(P/λ_uw)| ≤ 2|ξ|.
+   Since 2|ξ| ≤ 1 (n^σ ≥ 2c_ξ/B), |θ_uw| = |e^{log(P/λ)} − 1| ≤ 4|ξ| ≤ 4c_ξ/(Λn) = c′/(Λn). ∎
+
+Both of FULL's uses are covered:
+- (IM2): F = ∅, δ = 0;
+- (IM2′): F = {av}, δ = (1 − p_av)(e_a + e_v).
+
+## Step 6c (iteration 136): FULL's derived constants c₂ (MV), c₁ (SWAP) and K₃ (TILT)
+
+All of the following are for a C-tame sequence x on K_{m′}, with λ_res := Σx/(m′(m′ − 1)) ≤ 0.6, β := β*(x) and
+p_uv := λ(β_u + β_v).
+
+**Basic ranges.** e^{−2C}λ_res ≤ p_uv ≤ e^{2C}λ_res and 1 − p_uv ≥ e^{−2C}(1 − λ_res) ≥ 0.4e^{−2C}.
+- *Proof.* The p_uv average to λ_res. Any two values of β_u + β_v differ by ≤ 2C, and t ↦ log λ(t) and t ↦ log(1 − λ(t))
+  are 1-Lipschitz. ∎
+
+**c₂ (MV, unit perturbation).** If ‖Δ‖_∞ ≤ 1 and m′ ≥ 100, then ‖β*(x + Δ) − β‖_∞ ≤ c₂/(λ_res m′), with
+**c₂ := 400e^{10C+20}**, provided c₂/(λ_res m′) < 1.
+- *Proof.* MV with T = 1 and FULL's Scale bounds: w̲ ≥ λ_res e^{−2C−4}/4 and w̄ ≤ λ_res e^{2C+4}. So α ≥ e^{−4C−8}/4 and
+  Ξ ≤ 6/α² ≤ 96e^{8C+16}. Then ρ_∞ ≤ 96e^{8C+16}·4e^{2C+4}/(λ_res(m′ − 2)) ≤ 384·(100/98)e^{10C+20}/(λ_res m′).
+- *Scale bounds, checked.* On [min(β_j + β_k) − 2, max + 2]:
+  - λ ≥ λ_res e^{−2C−2} and 1 − λ ≥ 0.4e^{−2C−2} at the endpoints, so w̲ ≥ 0.4e^{−2C−2}λ_res ≥ λ_res e^{−2C−4}/4;
+  - w̄ ≤ λ(max + 2) ≤ λ_res e^{2C+2}. ∎
+- *Exposure step (MV (a)).* The base point is the parent's β restricted to the m − 1 child vertices, with ‖r‖_∞ ≤ 1.
+  - The Scale bounds still hold with the *parent's* λ_res, because the β_j + β_k range only shrinks.
+  - QINV is applied on m − 1 vertices, so the denominator is m − 3, and 384·100/97 ≤ 400.
+  - So ‖β*(child) − β|‖_∞ ≤ c₂/(λ_res m) with the same c₂, for m ≥ 100.
+- *Child density.* λ_res(child) = (Σy − 2y₁)/((m − 1)(m − 2)) ≥ (1 − 2y₁/Σy)λ_res ≥ (1 − 2e^{2C}/m)λ_res ≥ λ_res/2 for
+  m ≥ 4e^{2C}.
+
+**c₁ (SWAP (ii)).** Let x′ := x + e_a − e_b, also C-tame. Then N(x′)/N(x) = e^{β_b−β_a}(1 + θ) with |θ| ≤ c₁/(λ_res m′), where
+  c″ := 2c′,  c₁ := 2(40c″e^{9C} + 8c₂),
+for m′ ≥ m_SW, the least m′ ≥ max(n_EEP at B/2, 100) with (40c″e^{9C} + 8c₂)/(λ_res(m′ − 2)) ≤ ¼ (λ_res ≥ Bm′^{σ−1}/2).
+- *Proof (FULL II.5 (ii), with each O(·) made explicit).*
+  1. *Inputs.* EEP on (K_{m′}, x), with δ = 0: |θ_uv| ≤ c′/(Λm′).
+     - EEP on (K_{m′} − av, x − e_a − e_v): ‖δ‖_∞ ≤ 1 and ‖δ‖₁ ≤ 2.
+     - Its Λ is ≥ Λ_x/2 (as in EEP step 2), so P(bv | av) = p_bv(1 + θ′_v) with |θ′_v| ≤ c″/(Λ_xm′).
+     - Here Λ_x = λ_res(1 − λ_res).
+  2. *Codegree.* E_x codeg(a, b) = Σ_{v≠a,b}p_avp_bv(1 + θ_av)(1 + θ′_v). With c″/(Λ_xm′) ≤ 1 the error is
+     ≤ m′e^{4C}λ_res²·3c″/(Λ_xm′) = 3c″e^{4C}λ_res/(1 − λ_res) ≤ 7.5c″e^{4C}λ_res.
+  3. *Left side.* x_b = Σ_{v≠b}p_bv exactly (δ = 0) and P(ab) = p_ab(1 + θ_ab), so
+     E_x[x_b − codeg − 1{ab}] = S_b + E₂, where S_b := Σ_{v≠a,b}p_bv(1 − p_av) and
+     |E₂| ≤ 7.5c″e^{4C}λ_res + e^{2C}λ_res·c′/(Λ_xm′) ≤ 8c″e^{4C}λ_res.
+  4. *Right side.* Likewise E_{x′}[x′_a − codeg − 1{ab}] = S′_a + E₂′ with |E₂′| ≤ 8c″e^{4C}λ_res. (Σx′ = Σx, so λ′_res = λ_res.)
+     - By c₂ with Δ = e_a − e_b, ‖β′ − β‖_∞ ≤ c₂/(λ_res m′) =: η.
+     - Each term p′_av(1 − p′_bv) is p_av(1 − p_bv)e^{t} with |t| ≤ 4η (1-Lipschitz logs).
+     - So S′_a = S_a(1 + θ̄) with |θ̄| ≤ 8η when 4η ≤ 1. Here S_a := Σ_{v≠a,b}p_av(1 − p_bv).
+  5. *Exact symmetry.* S_b = e^{β_b−β_a}S_a, because p/(1 − p) = e^{β_u+β_v}.
+  6. *Divide.* S_a ≥ (m′ − 2)e^{−2C}λ_res·0.4e^{−2C}. So:
+     - |E₂|/(e^{β_b−β_a}S_a) ≤ 8c″e^{4C}λ_res·e^{C}/(0.4(m′ − 2)e^{−4C}λ_res) = 20c″e^{9C}/(m′ − 2) =: |u₁|-bound;
+     - |E₂′|/S_a ≤ 20c″e^{8C}/(m′ − 2) =: |u₂|-bound;
+     - N(x′)/N(x) = e^{β_b−β_a}(1 + u₁)/(1 + θ̄ + u₂).
+     Put X := (40c″e^{9C} + 8c₂)/(λ_res(m′ − 2)) ≥ |u₁| + |u₂| + |θ̄| (using λ_res ≤ 1), and assume X ≤ ¼.
+     - |log(1 + z)| ≤ (4/3)|z| for |z| ≤ ¼, so L := log(N(x′)/N(x)) − (β_b − β_a) satisfies |L| ≤ (4/3)X ≤ ⅓.
+     - Then |θ| = |e^L − 1| ≤ |L|e^{|L|} ≤ 1.87X.
+     - With m′ ≥ 100, X ≤ 1.03·(40c″e^{9C} + 8c₂)/(λ_res m′).
+     So both |θ| and |L| are ≤ c₁/(λ_res m′) with **c₁ := 2(40c″e^{9C} + 8c₂)**. ∎
+
+**K₃ (TILT).** Use TILT's proof with explicit constants.
+- SWAP (ii) is applied at x = child_S on m′ = m − 1 vertices. Its |L| is ≤ c₁/(λ_res(child)(m − 1)) ≤ 2c₁/(λ_res(m − 1)).
+- MV (a) contributes ≤ 2c₂/(λ_res m).
+- So each swap changes LR by a factor e^{±κ}, with κ ≤ (2c₁ + 2c₂)/(λ_res(m − 2)).
+- There are ≤ y₁ ≤ λ_res(m − 1)e^{2C} swaps. Hence
+  **K₃ := 2.1(c₁ + c₂)e^{2C}** (since 2(m − 1)/(m − 2) ≤ 2.1 for m ≥ 100).
+
+**Summary: every literature constant of FULL is now an explicit expression.**
+
+| FULL constant | Value | Source |
+|---|---|---|
+| c_p (IM1) | 17 | Theorem EIM |
+| c′ (IM2, IM2′) | 8c_Δ + 36 | Theorem EEP |
+| c₂ (MV) | 400e^{10C+20} | step 6c |
+| c₁ (SWAP) | 2(80c′e^{9C} + 8c₂) | step 6c (c″ = 2c′) |
+| K₃ (TILT) | 2.1(c₁ + c₂)e^{2C} | step 6c |
+| B* | 2e^{K₃} | FULL V.1(3) |
+| Γ | 3 | FB-SUCC(b), explicit (§108) |
+| m₁ | max(n_EIM(3, ⅛, ε, B/4, C), n_EEP, m_SW, FULL V.1(7) cutoffs) | steps 1–6 |
+
+The thresholds are explicit but astronomically large, because K_r(ℓ₀, S) contains Bell(2r)·(rℓ₀ − 1)!!·S^{rℓ₀/2} with
+S = 24e^{30C}. This does not affect expected polynomial time: m₁ is a constant, and nodes with m ≤ m₀ are BASE nodes.
+Next: the threshold script (log-scale evaluation of every "least n with …" condition), then the constructive restatement
+of FULL.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -643,3 +823,7 @@ for n ≥ n_BOX, the maximum of all thresholds of steps 3–5.
   Two constant-level corrections to [IM]'s application: ζ := 9n^{−σ−ε} (not n^{−σ−ε}), and |J| ≤ (ρ/ρ₀)²n^{1−σ−ε}. Also M ↔ 2πT should
   read 2πT^{−1}, which is harmless. Explicit `boxingOK` assembled. Next: step 6 (explicit Theorems 1.2 and 1.4 for K_m-type hosts, the
   threshold script, and substitution into FULL).
+- *Iteration 136:* step 6a–6c.
+  - Theorem EIM: c_p* = 17, m₀* = n_EIM explicit. The δ ≠ 0 parity argument for dropping r > r₀ is written out; the dense branch evaluates J₀ at σ.
+  - Theorem EEP: c′ = 8c_Δ + 36, via a restricted-index form of Lemma EC (extra factor 2/n).
+  - FULL's c₂, c₁ and K₃ are explicit (step 6c). Next: the threshold script and the constructive restatement of FULL.
