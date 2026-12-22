@@ -32,6 +32,21 @@ structure SwitchSystem (X ζ τ : Type) where
   stepWork : ℕ
   stepSize : ℕ
 
+theorem Rand.mass_bind_of {α β : Type} (p : Rand α) (k : α → Rand β) (hk : ∀ a, p.dist a ≠ 0 → (k a).mass = 1) :
+    (Rand.bind p k).mass = p.mass := by
+  rw [Rand.mass_bind_eq, Rand.mass]
+  refine tsum_congr fun a => ?_
+  by_cases h : p.dist a = 0
+  · simp [h]
+  · rw [hk a h, mul_one]
+
+theorem Rand.bernoulli_mass (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1) : (Rand.bernoulli q).mass = 1 := by
+  rw [Rand.mass, Rand.tsum_bool, Rand.bernoulli_dist q h0 h1, Rand.bernoulli_dist q h0 h1]
+  simp only [Bool.false_eq_true, ↓reduceIte]
+  have : (q : ℝ) ≤ 1 := by exact_mod_cast h1
+  rw [← ENNReal.ofReal_add (by linarith) (by exact_mod_cast h0)]
+  simp
+
 namespace SwitchSystem
 
 variable {X ζ τ : Type}
@@ -45,8 +60,9 @@ noncomputable def bcount (S : SwitchSystem X ζ τ) (t : τ) (x' : X) : ℕ :=
 open Classical in
 /-- One run of the f/b-rejection sampler: a uniform initial state (fail unless its stratum is initial), then
 switchings until a final stratum. After a switching from stratum `t` to `x'`, continue with probability
-`b̲_t(t') / b_t(x')` and fail otherwise. "Fail" (`none`) ends the run. -/
+`b̲_t(t') / b_t(x')` and fail otherwise. "Fail" (`none`) ends the run; with no states at all it fails at once. -/
 noncomputable def run (S : SwitchSystem X ζ τ) : Rand (Option X) :=
+  if S.states = ∅ then .pure none else
   .bind (Rand.uniform S.states) fun x₀ =>
   if S.initial (S.stratum x₀) then
     .iter x₀ fun x =>
@@ -100,9 +116,12 @@ noncomputable def body (x : X) : Rand (X ⊕ Option X) :=
 noncomputable def D (x : X) (y : X ⊕ Option X) : ℝ≥0∞ := (S.body x).dist y
 
 open Classical in
-theorem run_eq : S.run = .bind (Rand.uniform S.states) fun x₀ =>
+theorem run_eq (hst : S.states.Nonempty) : S.run = .bind (Rand.uniform S.states) fun x₀ =>
     if S.initial (S.stratum x₀) then .iter x₀ S.body else .pure none := by
-  unfold run body; rfl
+  unfold run body; rw [if_neg hst.ne_empty]
+
+theorem run_empty (hst : S.states = ∅) : S.run = .pure none := by
+  unfold run; rw [if_pos hst]
 
 open Classical in
 theorem D_inr_some (x y : X) : S.D x (.inr (some y)) = if S.final (S.stratum x) = true ∧ x = y then 1 else 0 := by
@@ -382,15 +401,10 @@ theorem run_dist (S : SwitchSystem X ζ τ)
   by_cases hst : S.states.Nonempty
   swap
   · have he : S.states = ∅ := Finset.not_nonempty_iff_eq_empty.1 hst
-    rw [run_eq, Rand.dist_bind]
-    have hu : ∀ x, (Rand.uniform S.states).dist x = 0 := by
-      intro x
-      rw [he, Rand.uniform, Rand.dist_loop, Rand.dist_bind_work, Rand.dist_bits_map]
-      simp
-    refine (tsum_eq_zero_iff.2 fun x => by rw [hu x, zero_mul]).trans ?_
+    rw [run_empty S he, Rand.dist_pure]
     simp [he]
   have hrun : S.run.dist (some x') = ∑' x, S.mu0 x * Rand.iterLim S.D x (some x') := by
-    rw [run_eq, Rand.dist_bind]
+    rw [run_eq S hst, Rand.dist_bind]
     refine tsum_congr fun x => ?_
     rw [Rand.uniform_dist _ hst]
     unfold mu0
@@ -416,6 +430,79 @@ theorem run_dist (S : SwitchSystem X ζ τ)
     split_ifs with h
     · exact absurd ⟨h.1, h.2.1⟩ hl
     · rfl
+
+/-- **A run terminates almost surely**: it is a ranked iteration on the valid states (the stratum's rank drops at
+every switching), and each step is a probability distribution (the acceptance probability `b̲/b` is at most 1). -/
+theorem run_mass (S : SwitchSystem X ζ τ)
+    (h_init : ∀ t, S.initial t = true → t ∈ S.strata)
+    (h_move : ∀ x ∈ S.states, S.stratum x ∈ S.strata → S.final (S.stratum x) = false →
+      ∀ z ∈ S.slots x, ∀ x', S.move x z = some x' →
+        x' ∈ S.states ∧ S.stratum x' ∈ S.strata ∧ S.rank (S.stratum x') < S.rank (S.stratum x))
+    (h_blo : ∀ x' ∈ S.states, S.stratum x' ∈ S.strata → ∀ t ∈ S.strata, S.final t = false →
+      S.blo t (S.stratum x') ≤ S.bcount t x') :
+    S.run.mass = 1 := by
+  classical
+  by_cases hst : S.states.Nonempty
+  swap
+  · rw [run_empty S (Finset.not_nonempty_iff_eq_empty.1 hst)]; exact Rand.mass_pure _
+  -- each step of a run from a valid state is a probability distribution
+  have hbody : ∀ x, x ∈ S.states → S.stratum x ∈ S.strata → (S.body x).mass = 1 := by
+    intro x hx hxs
+    unfold body
+    split_ifs with hf hs
+    · exact Rand.mass_pure _
+    · have hf' : S.final (S.stratum x) = false := by simpa using hf
+      rw [Rand.mass_bind _ _ (fun _ => ?_), Rand.mass_work]
+      rw [Rand.mass_bind_of _ _ (fun z hz => ?_)]
+      · exact Rand.uniform_mass _ hs
+      · have hz' : z ∈ S.slots x := by
+          by_contra hn; exact hz (by rw [Rand.uniform_dist _ hs]; simp [hn])
+        split
+        · exact Rand.mass_pure _
+        · rename_i x' hmv
+          obtain ⟨hx's, hx'st, -⟩ := h_move x hx hxs hf' z hz' x' hmv
+          have hle := h_blo x' hx's hx'st _ hxs hf'
+          rw [Rand.mass_bind _ _ (fun c => Rand.mass_pure _)]
+          have hq0 : (0 : ℚ) ≤ (S.blo (S.stratum x) (S.stratum x') : ℚ) / S.bcount (S.stratum x) x' := by positivity
+          have hq1 : (S.blo (S.stratum x) (S.stratum x') : ℚ) / S.bcount (S.stratum x) x' ≤ 1 := by
+            rcases Nat.eq_zero_or_pos (S.bcount (S.stratum x) x') with h0 | hpos
+            · simp [h0]
+            · rw [div_le_one (by exact_mod_cast hpos)]; exact_mod_cast hle
+          exact Rand.bernoulli_mass _ hq0 hq1
+    · exact Rand.mass_pure _
+  rw [run_eq S hst, Rand.mass_bind_of _ _ (fun x₀ hx₀ => ?_)]
+  · exact Rand.uniform_mass _ hst
+  · have hx : x₀ ∈ S.states := by
+      by_contra hn; exact hx₀ (by rw [Rand.uniform_dist _ hst]; simp [hn])
+    split_ifs with hi
+    · rw [Rand.mass]
+      have := Rand.iterLim_mass_of_ranked_on S.D (fun x => x ∈ S.states ∧ S.stratum x ∈ S.strata)
+        (fun x => S.rank (S.stratum x)) ?_ ?_ x₀ ⟨hx, h_init _ hi⟩
+      · exact this
+      · intro x x' hgood hD
+        by_contra hbad
+        refine hD ?_
+        unfold D body
+        split_ifs with hf hs
+        · simp [Rand.dist_pure]
+        · have hf' : S.final (S.stratum x) = false := by simpa using hf
+          rw [Rand.dist_bind_work, Rand.dist_bind]
+          refine ENNReal.tsum_eq_zero.2 fun z => ?_
+          by_cases hz : z ∈ S.slots x
+          · split
+            · simp [Rand.dist_pure]
+            · rename_i y hmv
+              obtain ⟨hy, hyst, hrk⟩ := h_move x hgood.1 hgood.2 hf' z hz y hmv
+              rw [Rand.dist_bind, Rand.tsum_bool]
+              by_cases hyx : y = x'
+              · subst hyx; exact absurd ⟨⟨hy, hyst⟩, hrk⟩ hbad
+              · simp [Rand.dist_pure, Ne.symm hyx, hyx]
+          · simp [Rand.uniform_dist _ hs, hz]
+        · simp [Rand.dist_pure]
+      · intro x hx'
+        have := hbody x hx'.1 hx'.2
+        rwa [Rand.mass] at this
+    · exact Rand.mass_pure _
 
 end SwitchSystem
 

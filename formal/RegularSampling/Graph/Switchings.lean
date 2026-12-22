@@ -222,32 +222,167 @@ noncomputable def avgDeg : ℝ := (D.M : ℝ) / D.R.card
 
 /-! ### Skeleton leaves -/
 
-/-- **CPROB for FB** (milestone M3: the hypotheses of `SwitchSystem.run_dist` via Lemma FB-B, and the count `Π y_j!`
-of pairings of a simple graph). One FB run outputs each simple graph on `R` with degrees `y` with probability
-exactly `cFB`, and outputs nothing else. -/
+/-! ### The hypotheses of Lemma CPROB for FB and FB′ -/
+
+theorem fb_init : ∀ t, D.fbSystem.initial t = true → t ∈ D.fbSystem.strata := by
+  intro t ht
+  cases t with
+  | none => simp [fbSystem] at ht
+  | some j =>
+    simp only [fbSystem, decide_eq_true_eq] at ht
+    simpa [fbSystem] using ht
+
+theorem fbp_init : ∀ t, D.fbpSystem.initial t = true → t ∈ D.fbpSystem.strata := by
+  intro t ht
+  rcases t with _ | ⟨l, j⟩
+  · simp [fbpSystem] at ht
+  · simp only [fbpSystem, decide_eq_true_eq] at ht
+    simpa [fbpSystem] using ht
+
+/-- **Slot counts of FB** (III.1): a pairing with `j ≥ 1` doubles (no loops, multiplicity ≤ 2) has `4jM²` d-slots. -/
+theorem fb_slots : ∀ x ∈ D.fbSystem.states, D.fbSystem.stratum x ∈ D.fbSystem.strata →
+    D.fbSystem.final (D.fbSystem.stratum x) = false →
+    (D.fbSystem.slots x).card = D.fbSystem.fbar (D.fbSystem.stratum x) := by
+  sorry
+
+/-- **d-switchings move down one stratum** (III.1). -/
+theorem fb_move : ∀ x ∈ D.fbSystem.states, D.fbSystem.stratum x ∈ D.fbSystem.strata →
+    D.fbSystem.final (D.fbSystem.stratum x) = false →
+    ∀ z ∈ D.fbSystem.slots x, ∀ x', D.fbSystem.move x z = some x' →
+      x' ∈ D.fbSystem.states ∧ D.fbSystem.stratum x' ∈ D.fbSystem.strata ∧
+        D.fbSystem.rank (D.fbSystem.stratum x') < D.fbSystem.rank (D.fbSystem.stratum x) := by
+  sorry
+
+/-- **Lemma FB-B** (III.1): `b̲_D(j′)` is a lower bound on the number of d-switchings landing on a pairing with `j′`
+doubles. -/
+theorem fb_blo : ∀ x' ∈ D.fbSystem.states, D.fbSystem.stratum x' ∈ D.fbSystem.strata →
+    ∀ t ∈ D.fbSystem.strata, D.fbSystem.final t = false →
+      D.fbSystem.blo t (D.fbSystem.stratum x') ≤ D.fbSystem.bcount t x' := by
+  sorry
+
+/-- **Slot counts of FB′** (III.1): `2ℓM²` l-slots while there are loops, then `4jM²` d-slots. -/
+theorem fbp_slots : ∀ x ∈ D.fbpSystem.states, D.fbpSystem.stratum x ∈ D.fbpSystem.strata →
+    D.fbpSystem.final (D.fbpSystem.stratum x) = false →
+    (D.fbpSystem.slots x).card = D.fbpSystem.fbar (D.fbpSystem.stratum x) := by
+  sorry
+
+/-- **l- and d-switchings move down one stratum** (III.1). -/
+theorem fbp_move : ∀ x ∈ D.fbpSystem.states, D.fbpSystem.stratum x ∈ D.fbpSystem.strata →
+    D.fbpSystem.final (D.fbpSystem.stratum x) = false →
+    ∀ z ∈ D.fbpSystem.slots x, ∀ x', D.fbpSystem.move x z = some x' →
+      x' ∈ D.fbpSystem.states ∧ D.fbpSystem.stratum x' ∈ D.fbpSystem.strata ∧
+        D.fbpSystem.rank (D.fbpSystem.stratum x') < D.fbpSystem.rank (D.fbpSystem.stratum x) := by
+  sorry
+
+/-- **Lemmas FB-L and FB-B** (III.1) for FB′'s inverse counts. -/
+theorem fbp_blo : ∀ x' ∈ D.fbpSystem.states, D.fbpSystem.stratum x' ∈ D.fbpSystem.strata →
+    ∀ t ∈ D.fbpSystem.strata, D.fbpSystem.final t = false →
+      D.fbpSystem.blo t (D.fbpSystem.stratum x') ≤ D.fbpSystem.bcount t x' := by
+  sorry
+
+/-! ### Simple pairings and graphs -/
+
+/-- A pairing in FB's final stratum (no loops, no multiple pairs) gives a simple graph with degrees `y`. -/
+theorem final_graphOf_mem : ∀ π ∈ D.pairings, D.fbSystem.stratum π = some 0 → D.graphOf π ∈ D.graphs := by
+  sorry
+
+/-- **Each simple graph comes from `Π y_j!` pairings** (the points at each vertex can be matched to its neighbours in
+`y_j!` ways). -/
+theorem card_final_graphOf : ∀ H ∈ D.graphs,
+    (D.pairings.filter fun π => D.fbSystem.stratum π = some 0 ∧ D.graphOf π = H).card = ∏ j ∈ D.R, (D.y j).factorial := by
+  sorry
+
+/-- FB and FB′ have the same final pairings (the simple ones). -/
+theorem fbp_final_iff : ∀ π ∈ D.pairings, D.fbpSystem.stratum π = some (0, 0) ↔ D.fbSystem.stratum π = some 0 := by
+  sorry
+
+/-! ### CPROB for FB and FB′, and termination -/
+
+theorem graph_dist_of_run [DecidableEq τ] (S : SwitchSystem D.Pairing ζ τ) (t₀ : τ) (σ : ℚ)
+    (hrun : ∀ π, S.run.dist (some π) =
+      if π ∈ D.pairings ∧ S.stratum π = t₀ then ENNReal.ofReal σ else 0)
+    (hfin : ∀ π ∈ D.pairings, S.stratum π = t₀ ↔ D.fbSystem.stratum π = some 0)
+    (H : Fin n → Fin n → Bool) :
+    (Rand.map (Option.map D.graphOf) S.run).dist (some H) =
+      if H ∈ D.graphs then ENNReal.ofReal (((σ * ∏ j ∈ D.R, ((D.y j).factorial : ℚ) : ℚ)) : ℝ) else 0 := by
+  classical
+  rw [Rand.dist_map_eq, tsum_option]
+  simp only [Option.map_none, reduceCtorEq, ↓reduceIte, zero_add, Option.map_some, Option.some.injEq]
+  have hterm : ∀ π, (if D.graphOf π = H then S.run.dist (some π) else 0) =
+      if π ∈ D.pairings.filter (fun π => D.fbSystem.stratum π = some 0 ∧ D.graphOf π = H)
+        then ENNReal.ofReal σ else 0 := by
+    intro π
+    rw [hrun]
+    by_cases hp : π ∈ D.pairings
+    · by_cases hg : D.graphOf π = H
+      · simp [hp, hg, hfin π hp]
+      · simp [hg]
+    · simp [hp]
+  simp_rw [hterm]
+  rw [tsum_fintype, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul]
+  split_ifs with hH
+  · rw [card_final_graphOf D H hH]
+    have hcast : (((σ * ∏ j ∈ D.R, ((D.y j).factorial : ℚ) : ℚ)) : ℝ) =
+        (σ : ℝ) * ((∏ j ∈ D.R, (D.y j).factorial : ℕ) : ℝ) := by push_cast; ring
+    rw [hcast, ENNReal.ofReal_mul' (Nat.cast_nonneg _), ENNReal.ofReal_natCast, mul_comm]
+  · have : D.pairings.filter (fun π => D.fbSystem.stratum π = some 0 ∧ D.graphOf π = H) = ∅ := by
+      ext π
+      simp only [Finset.mem_filter, Finset.notMem_empty, iff_false, not_and]
+      intro hp hs hg
+      exact hH (hg ▸ final_graphOf_mem D π hp hs)
+    rw [this]; simp
+
+/-- **CPROB for FB.** One FB run outputs each simple graph on `R` with degrees `y` with probability exactly `cFB`,
+and outputs nothing else. -/
 theorem fbGraph_dist (H : Fin n → Fin n → Bool) :
     D.fbGraph.dist (some H) = if H ∈ D.graphs then ENNReal.ofReal D.cFB else 0 := by
-  sorry
+  have hrun : ∀ π, D.fbSystem.run.dist (some π) =
+      if π ∈ D.pairings ∧ D.fbSystem.stratum π = some 0 then ENNReal.ofReal (D.fbSystem.sigma (some 0)) else 0 := by
+    intro π
+    rw [D.fbSystem.run_dist D.fb_init D.fb_slots D.fb_move D.fb_blo π]
+    have hfin : D.fbSystem.final (D.fbSystem.stratum π) = true ↔ D.fbSystem.stratum π = some 0 := by
+      simp [fbSystem]
+    by_cases hp : π ∈ D.pairings
+    · by_cases hs : D.fbSystem.stratum π = some 0
+      · have h1 : π ∈ D.fbSystem.states ∧ D.fbSystem.stratum π ∈ D.fbSystem.strata ∧
+            D.fbSystem.final (D.fbSystem.stratum π) = true := ⟨hp, by rw [hs]; simp [fbSystem], hfin.2 hs⟩
+        rw [if_pos h1, if_pos ⟨hp, hs⟩, hs]
+      · rw [if_neg (fun h => hs (hfin.1 h.2.2)), if_neg (fun h => hs h.2)]
+    · rw [if_neg (fun h => hp h.1), if_neg (fun h => hp h.1)]
+  rw [fbGraph, graph_dist_of_run D D.fbSystem (some 0) _ hrun (fun π _ => Iff.rfl), cFB]
 
-/-- **CPROB for FB′** (milestone M3, via Lemmas FB-B and FB-L). -/
+/-- **CPROB for FB′.** -/
 theorem fbpGraph_dist (H : Fin n → Fin n → Bool) :
     D.fbpGraph.dist (some H) = if H ∈ D.graphs then ENNReal.ofReal D.cFBp else 0 := by
-  sorry
+  have hrun : ∀ π, D.fbpSystem.run.dist (some π) =
+      if π ∈ D.pairings ∧ D.fbpSystem.stratum π = some (0, 0) then
+        ENNReal.ofReal (D.fbpSystem.sigma (some (0, 0))) else 0 := by
+    intro π
+    rw [D.fbpSystem.run_dist D.fbp_init D.fbp_slots D.fbp_move D.fbp_blo π]
+    have hfin : D.fbpSystem.final (D.fbpSystem.stratum π) = true ↔ D.fbpSystem.stratum π = some (0, 0) := by
+      simp [fbpSystem]
+    by_cases hp : π ∈ D.pairings
+    · by_cases hs : D.fbpSystem.stratum π = some (0, 0)
+      · have h1 : π ∈ D.fbpSystem.states ∧ D.fbpSystem.stratum π ∈ D.fbpSystem.strata ∧
+            D.fbpSystem.final (D.fbpSystem.stratum π) = true := ⟨hp, by rw [hs]; simp [fbpSystem], hfin.2 hs⟩
+        rw [if_pos h1, if_pos ⟨hp, hs⟩, hs]
+      · rw [if_neg (fun h => hs (hfin.1 h.2.2)), if_neg (fun h => hs h.2)]
+    · rw [if_neg (fun h => hp h.1), if_neg (fun h => hp h.1)]
+  rw [fbpGraph, graph_dist_of_run D D.fbpSystem (some (0, 0)) _ hrun (D.fbp_final_iff), cFBp]
 
-/-- **FB terminates** (milestone M3): its run is a ranked iteration (the rank of the stratum drops at every
-switching), so it ends almost surely. -/
+/-- **FB terminates**: its run is a ranked iteration (the rank of the stratum drops at every switching). -/
 theorem fbGraph_mass : D.fbGraph.mass = 1 := by
-  sorry
+  rw [fbGraph, Rand.mass_map]; exact D.fbSystem.run_mass D.fb_init D.fb_move D.fb_blo
 
-/-- **FB′ terminates** (milestone M3). -/
+/-- **FB′ terminates.** -/
 theorem fbpGraph_mass : D.fbpGraph.mass = 1 := by
-  sorry
+  rw [fbpGraph, Rand.mass_map]; exact D.fbpSystem.run_mass D.fbp_init D.fbp_move D.fbp_blo
 
-theorem cFB_nonneg : 0 ≤ D.cFB := by
-  sorry
+theorem cFB_nonneg : 0 ≤ D.cFB :=
+  mul_nonneg (D.fbSystem.sigma_nonneg _) (Finset.prod_nonneg fun _ _ => by positivity)
 
-theorem cFBp_nonneg : 0 ≤ D.cFBp := by
-  sorry
+theorem cFBp_nonneg : 0 ≤ D.cFBp :=
+  mul_nonneg (D.fbpSystem.sigma_nonneg _) (Finset.prod_nonneg fun _ _ => by positivity)
 
 /-- **Lemma FB-SUCC′ (a)** (milestone M3). For fixed `K₁ ≥ 1`, `0 < κ ≤ 1` and `C_D`, there are `C_FB` and `m₀` such
 that, on `m ≥ m₀` vertices with average degree `D̄ ≥ 1`, `Δ ≤ K₁D̄`, `M₂ ≥ κMD̄` and `D̄ ≤ C_D √m`, FB succeeds with
