@@ -502,6 +502,7 @@ step 6. Next: step 5 (§4.3 and Appendix B).
   - |φ_j| ≥ ρ₀ for j ≤ m, and Σ_{j≤m}φ_j² ≤ Λ^{−1}n^{−σ+ε};
   - S₁ := Σ_{j≤m}|φ_j| ≤ min(ρn^{1−σ−ε}, m) (Lemma GP);
   - |z_j| ≤ u(|φ_j|[j ≤ m] + S₁/n), with u from GP.
+- *(Constant corrected in step 6f, Correction 7: a_RD := 1500e^{3C}uτ_J².)*
 - *Claim.* The coefficients in [IM]'s decomposition satisfy
   - |α_j| ≤ a_RD·ΛS₁ and |γ_jj| ≤ a_RD·ΛS₁;
   - |γ_jk| ≤ a_RD·ΛS₁/n (j ≠ k);
@@ -888,7 +889,8 @@ Substituting:
 - Write N := T^{−1}. By the block-inverse formula, T₂₂^{−1} = N₂₂ − N₂₁N₁₁^{−1}N₁₂.
 - Lemma MT bounds ‖N₁₁^{−1}‖_∞ ≤ 2/u_min when m ≤ ζn with ζ ≤ u_min/(2u).
 - So ‖T₂₂^{−1}‖_∞ ≤ u + u + (ζu)(2/u_min)u ≤ 3u, and ‖T_J^{−1}‖_{1,∞} ≤ 1 + 3u(b + 1).
-- Hence **τ_J := 1 + 3u(b + 1) ≤ 358e^{54C}** and a_RD = 100e^{3C}u³τ_J ≤ 1.76·10⁸·e^{156C}.
+- Hence **τ_J := 1 + 3u(b + 1) ≤ 358e^{54C}** and a_RD = 100e^{3C}u³τ_J ≤ 1.76·10⁸·e^{156C}. *(Both corrected in step 6f:
+  τ_J = 663e^{66C} (Correction 6) and a_RD = 1500e^{3C}uτ_J² (Correction 7).)*
 
 *(Superseded by step 6f, Correction 5: the linear-coefficient bound below is wrong when Λn ≫ n^{2σ}; use K_CD″.)*
 **Lemma CD′ (explicit `cumdifference`, with ‖δ‖_∞ ≤ 2).** |θ_CD| ≤ K_CD′·m, where:
@@ -1034,6 +1036,41 @@ For shifted boxes the script had used the in-box coefficient bounds. Corrected:
 
 The maximum moves from 2.3136·10⁹ to 2.3173·10⁹ (the shifted-box T5). K_CD″ changes the IB threshold (below).
 
+### Correction 6: τ_J must also bound the off-diagonal entries of T_J^{−1}
+
+- *What was missed.* Lemma RD uses T_J^{−1} to move the coefficients of Ỹ_j (j ≤ m) onto the other variables. For this the
+  entries must be O(1/n), not only the row and column sums. "τ_J bounds the M_property constants of T_J" includes
+  n·max|off-diagonal entry|.
+- *The entry bounds.* The block −T₁₂T₂₂^{−1} has entries |Σ_ℓT_{jℓ}(T₂₂^{−1})_{ℓk}| ≤ (t_o/n)·‖T₂₂^{−1}‖₁ ≤ 3ut_o/n, since row j ≤ m
+  of T₁₂ contains no diagonal entry of T. The off-diagonal entries of T₂₂^{−1} = N₂₂ − N₂₁N₁₁^{−1}N₁₂ are ≤ (u + 2ζu²/u_min)/n ≤ 2u/n.
+- *Corrected value.* **τ_J := max(1 + 3u(b + 1), 3ut_o) = 3ut_o ≤ 663e^{66C}**, not 358e^{54C}. Hence
+  a_RD ≤ 100e^{3C}u³τ_J ≤ 3.3·10⁸·e^{168C}.
+- This changes only the shifted-box thresholds (through a_RD in E_γ, C^♭ and K_CD″), and the maximum only slightly
+  (re-run below).
+
+### Correction 7: Lemma RD's constant, re-derived
+
+Notation: W := −T₁₂T₂₂^{−1}, so Ỹ_j = Σ_{ℓ>m}W_{jℓ}Ỹ_ℓ for j ≤ m, with |W_{jℓ}| ≤ τ_J/n and row sums ≤ τ_J (Correction 6).
+By LT(d) and E2, for ℓ ∈ {1, 2},
+  |Δc_{ℓ,jk}| ≤ 75λ_jk|z_j + z_k| ≤ 150e^{3C}Λu(|φ_j|[j ≤ m] + |φ_k|[k ≤ m] + 2S₁/n).
+Hence Σ_k|Δc_{ℓ,jk}| ≤ 150e^{3C}Λu(n|φ_j|[j ≤ m] + 3S₁).
+
+- *Linear.*
+  - For k > m, the direct coefficient is ≤ 450e^{3C}uΛS₁.
+  - Coefficients at j ≤ m (size ≈ Λnu|φ_j|) are moved through W and add ≤ Σ_{j≤m}150e^{3C}Λu(n|φ_j| + 3S₁)·τ_J/n
+    ≤ 600e^{3C}uτ_JΛS₁ (m ≤ n).
+  - So |α| ≤ 1050e^{3C}uτ_JΛS₁.
+- *Quadratic.* Substitute into (Ỹ_j + Ỹ_k)²:
+  - direct diagonal terms: ≤ 450e^{3C}uΛS₁;
+  - direct off-diagonal terms: ≤ 2·150e^{3C}Λu·3S₁/n;
+  - terms with one W factor: ≤ 2Σ_{j≤m}150e^{3C}Λu(|φ_j| + 2S₁/n)τ_J/n ≤ 900e^{3C}uτ_JΛS₁/n;
+  - terms with two W factors: ≤ Σ_{j≤m}Σ_k|Δc_{2,jk}|(τ_J/n)² ≤ 600e^{3C}uτ_J²ΛS₁/n.
+  The diagonal γ_ℓℓ collects at most n of the off-diagonal-size terms, which is still ≤ 1500e^{3C}uτ_J²ΛS₁.
+
+**a_RD := 1500e^{3C}uτ_J²** covers every case. The step 5a value 100e^{3C}u³τ_J does not dominate the two-W term once
+τ_J > u², which holds after Correction 6. With u = 17e^{33C} and τ_J = 663e^{66C}: a_RD ≤ 1.13·10¹⁰·e^{168C}. The form
+of Lemma RD is unchanged.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -1077,3 +1114,4 @@ The maximum moves from 2.3136·10⁹ to 2.3173·10⁹ (the shifted-box T5). K_CD
   - test_im_thresholds_all_finite added.
 - *Iteration 139:* second check pass, part 1. Correction 5: Lemma CD′'s linear coefficient; K_CD″ replaces K_CD′, and the O(m) form is unchanged. The script's shifted-box coefficient bounds are fixed.
 - *Iteration 139 (continued):* FULL's own cutoffs (V.1 (7), IV.6, JOINT-λ, FB-SUCC′(b)) evaluated by `full_cutoffs`. The largest is ln m ≥ 3.22·10⁶ (JOINT-λ's D₀, linear in K₃). Overall ln m₁ ≤ 2.3173·10⁹, still set by the shifted-box GB-T5.
+- *Iteration 139 (continued):* Corrections 6 (τ_J must bound n·|off-diagonal entries| of T_J^{−1}: 663e^{66C}) and 7 (a_RD re-derived as 1500e^{3C}uτ_J²). Only the shifted-box thresholds move.

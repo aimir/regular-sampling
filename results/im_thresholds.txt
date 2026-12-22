@@ -1,9 +1,9 @@
 Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
 
 [EIM at p=3, B/4]  ln(threshold) for each inequality:
-  sparse/shift/GB-T5           ln n >= 2.3173e+09
+  sparse/shift/GB-T5           ln n >= 2.3176e+09
   sparse/inbox/GB-T5           ln n >= 1.06079e+09
-  sparse/IB                    ln n >= 4.64273e+08
+  sparse/IB                    ln n >= 4.66706e+08
   sparse/GP2                   ln n >= 1.99151e+08
   sparse/inbox/GB-T6           ln n >= 2.48899e+07
   sparse/CUT1                  ln n >= 1.1717e+07
@@ -11,7 +11,7 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   sparse/CUT2                  ln n >= 6.31579e+06
   dense/BL                     ln n >= 6.04315e+06
   dense/GP2                    ln n >= 6.00533e+06
-  sparse/shift/AD(iii)         ln n >= 624354
+  sparse/shift/AD(iii)         ln n >= 661783
   dense/CUT1                   ln n >= 262541
   dense/inbox/GB-T5            ln n >= 261253
   sparse/inbox/AD(iii)         ln n >= 226081
@@ -22,7 +22,7 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   dense/box-C3                 ln n >= 131270
   sparse/box-MM                ln n >= 131085
   sparse/MM-sum                ln n >= 130997
-  sparse/shift/TS(4)           ln n >= 73113.6
+  sparse/shift/TS(4)           ln n >= 74445.1
   dense/inbox/GB-T6            ln n >= 72898.7
   sparse/inbox/TS(4)           ln n >= 58902.6
   dense/GP1                    ln n >= 46846.1
@@ -43,7 +43,7 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   sparse/MM-|J|                ln n >= 2229.63
   sparse/box-C1                ln n >= 2032.15
   dense/box-C1                 ln n >= 2032.15
-  sparse/shift/TS(5)           ln n >= 1505.44
+  sparse/shift/TS(5)           ln n >= 1505.46
   sparse/inbox/TS(5)           ln n >= 1360.85
   dense/inbox/AD(i)            ln n >= 1043.9
   dense/inbox/TS(5)            ln n >= 955.771
@@ -61,11 +61,11 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   dense/n^p>=34                ln n >= 1.17545
 
 [EEP at B/2] ln c_Delta = 401908, ln c_xi = 401909, ln c' = 401910
-  ln n_EEP <= 5.79792e+08 (max over 61 conditions)
+  ln n_EEP <= 5.79942e+08 (max over 61 conditions)
 
 [step 6c] ln c2 = 266.21, ln c1 = 402132, ln K3 = 402180
   ln B* = ln 2 + K3 = ln 2 + e^402180
-  ln m_SW <= 5.79792e+08
+  ln m_SW <= 5.79942e+08
 
 [FULL's own constants, V.1]  C1=11.01, C=24.02, ln_eta1=-161.3, h1=0.09979, h2=0.344, h1p=0.006071, ln_c0=-167.8, ln_c1=-165, ln_Cstar=214.9, ln_CFB=480.2, ln_L=325.4
 [FULL's cutoffs: V.1(7), IV.6, FB-SUCC'(b)]  ln(threshold):
@@ -80,5 +80,5 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   FB-SUCC'(b) hand-off m_HO          ln m >= 83.3812
   V1(7) D>=12cK/eps                  ln m >= 40.6014
 
-[FULL's m_1, all explicit conditions]  ln m_1 <= 2.3173e+09   (log10 m_1 <= 1.00639e+09)
+[FULL's m_1, all explicit conditions]  ln m_1 <= 2.3176e+09   (log10 m_1 <= 1.00652e+09)
   c_p = 17 (Theorem EIM, with l0+ = 2ceil((1+p)/sigma)+2 = 66, r0+ = 64)

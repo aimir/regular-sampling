@@ -122,8 +122,8 @@ class Consts:
         self.letabar = math.log(4.3e9) + 138 * C
         self.letacheck = self.leta + math.log(45) + 33 * C
         # tau_J, a_RD (step 6d)
-        self.ltauJ = math.log(358) + 54 * C
-        self.laRD = math.log(100) + 3 * C + 3 * self.lu + self.ltauJ
+        self.ltauJ = math.log(663) + 66 * C              # tau_J = 3 u t_o (step 6f, Correction 6)
+        self.laRD = math.log(1500) + 3 * C + self.lu + 2 * self.ltauJ   # a_RD (step 6f, Correction 7)
         # c_eta, c_I
         self.lceta = 2 * (self.leta - LN2) - 6 * C - math.log(8 * PI ** 2)   # c_{eta/2}: CUT1 is applied with eta/2
         self.lcI = -6 * C - math.log(4 * PI ** 2) + 2 * (self.lrr0 - self.lu)
