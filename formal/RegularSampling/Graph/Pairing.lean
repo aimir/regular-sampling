@@ -257,6 +257,360 @@ theorem card_partner_in_double (π : D.Pairing) (p : Fin D.M)
   have : (Finset.univ.filter fun q => D.owner q = D.owner p ∧ D.owner (π q) = D.owner (π p)).card = 2 := h2
   omega
 
+/-! ### Re-pairing points -/
+
+/-- The points of a list of point pairs. -/
+def pairPoints {m : ℕ} (l : List (Fin m × Fin m)) : List (Fin m) := l.flatMap fun ab => [ab.1, ab.2]
+
+theorem repair_other (π : D.Pairing) (l : List (Fin D.M × Fin D.M)) (p : Fin D.M)
+    (hp : ∀ ab ∈ l, ab.1 ≠ p ∧ ab.2 ≠ p) : D.repair π l p = π p := by
+  unfold repair
+  have : l.find? (fun ab => decide (ab.1 = p ∨ ab.2 = p)) = none := by
+    rw [List.find?_eq_none]
+    intro ab hab
+    simp [(hp ab hab).1, (hp ab hab).2]
+  rw [this]
+
+theorem repair_pair (π : D.Pairing) : ∀ (l : List (Fin D.M × Fin D.M)), (pairPoints l).Nodup →
+    ∀ ab ∈ l, D.repair π l ab.1 = ab.2 ∧ D.repair π l ab.2 = ab.1
+  | [], _, ab, hab => by simp at hab
+  | (c, d) :: rest, hnd, ab, hab => by
+    simp only [pairPoints, List.flatMap_cons, List.cons_append, List.nil_append, List.nodup_cons,
+      List.mem_cons, not_or] at hnd
+    obtain ⟨⟨hcd, hcr⟩, hdr, hrest⟩ := hnd
+    rcases List.mem_cons.1 hab with rfl | hab'
+    · unfold repair
+      simp [hcd, Ne.symm hcd]
+    · have h1 : ab.1 ∈ pairPoints rest := List.mem_flatMap.2 ⟨ab, hab', by simp⟩
+      have h2 : ab.2 ∈ pairPoints rest := List.mem_flatMap.2 ⟨ab, hab', by simp⟩
+      have ih := repair_pair π rest hrest ab hab'
+      have hc1 : c ≠ ab.1 := fun h => hcr (h ▸ h1)
+      have hd1 : d ≠ ab.1 := fun h => hdr (h ▸ h1)
+      have hc2 : c ≠ ab.2 := fun h => hcr (h ▸ h2)
+      have hd2 : d ≠ ab.2 := fun h => hdr (h ▸ h2)
+      unfold repair at ih ⊢
+      simp only [List.find?_cons, hc1, hd1, hc2, hd2, false_or, decide_false] at ih ⊢
+      exact ih
+
+/-- **Local change of multiplicities**: if `σ'` agrees with `σ` off `L`, the multiplicities differ by the oriented
+pairs of `L`. -/
+theorem mult_add_local (σ σ' : D.Pairing) (L : Finset (Fin D.M)) (h : ∀ p ∉ L, σ' p = σ p) (a b : Fin n) :
+    D.mult σ' a b + (L.filter fun p => D.owner p = a ∧ D.owner (σ p) = b).card =
+      D.mult σ a b + (L.filter fun p => D.owner p = a ∧ D.owner (σ' p) = b).card := by
+  classical
+  have hsplit : ∀ τ : D.Pairing, D.mult τ a b = (L.filter fun p => D.owner p = a ∧ D.owner (τ p) = b).card +
+      ((Finset.univ \ L).filter fun p => D.owner p = a ∧ D.owner (τ p) = b).card := by
+    intro τ
+    unfold mult
+    rw [← Finset.card_union_of_disjoint (Finset.disjoint_filter_filter Finset.disjoint_sdiff)]
+    congr 1; ext p; by_cases hp : p ∈ L <;> simp [hp]
+  have hout : ((Finset.univ \ L).filter fun p => D.owner p = a ∧ D.owner (σ' p) = b) =
+      ((Finset.univ \ L).filter fun p => D.owner p = a ∧ D.owner (σ p) = b) :=
+    Finset.filter_congr fun p hp => by rw [h p (Finset.mem_sdiff.1 hp).2]
+  rw [hsplit σ', hsplit σ, hout]; ring
+
+theorem mem_pairPoints {m : ℕ} {l : List (Fin m × Fin m)} {p : Fin m} :
+    p ∈ pairPoints l ↔ ∃ ab ∈ l, ab.1 = p ∨ ab.2 = p := by
+  simp only [pairPoints, List.mem_flatMap, List.mem_cons, List.not_mem_nil, or_false]
+  constructor
+  · rintro ⟨ab, hab, h | h⟩ <;> exact ⟨ab, hab, by tauto⟩
+  · rintro ⟨ab, hab, h | h⟩ <;> exact ⟨ab, hab, by tauto⟩
+
+/-- **Repairs stay pairings**: re-pairing a set of distinct points that is closed under the pairing. -/
+theorem repair_mem_pairings {σ : D.Pairing} (hσ : σ ∈ D.pairings) (l : List (Fin D.M × Fin D.M))
+    (hnd : (pairPoints l).Nodup) (hcl : ∀ p ∈ pairPoints l, σ p ∈ pairPoints l) :
+    D.repair σ l ∈ D.pairings := by
+  have hinv := fun p => (mem_pairings.1 hσ p).1
+  have hfix := fun p => (mem_pairings.1 hσ p).2
+  -- the two points of a listed pair differ
+  have hne : ∀ ab ∈ l, ab.1 ≠ ab.2 := by
+    intro ab hab heq
+    have : ([ab.1, ab.2] : List (Fin D.M)).Nodup :=
+      (List.nodup_flatMap.1 hnd).1 ab hab
+    simp [heq] at this
+  refine mem_pairings.2 fun p => ?_
+  by_cases hp : p ∈ pairPoints l
+  · obtain ⟨ab, hab, h | h⟩ := mem_pairPoints.1 hp
+    · subst h
+      obtain ⟨h1, h2⟩ := repair_pair σ l hnd ab hab
+      rw [h1, h2]; exact ⟨rfl, (hne ab hab).symm⟩
+    · subst h
+      obtain ⟨h1, h2⟩ := repair_pair σ l hnd ab hab
+      rw [h2, h1]; exact ⟨rfl, hne ab hab⟩
+  · have hoff : ∀ q, q ∉ pairPoints l → ∀ ab ∈ l, ab.1 ≠ q ∧ ab.2 ≠ q := fun q hq ab hab =>
+      ⟨fun h => hq (mem_pairPoints.2 ⟨ab, hab, Or.inl h⟩), fun h => hq (mem_pairPoints.2 ⟨ab, hab, Or.inr h⟩)⟩
+    have hσp : σ p ∉ pairPoints l := fun h => hp (by rw [← hinv p]; exact hcl _ h)
+    rw [repair_other σ l p (hoff p hp), repair_other σ l (σ p) (hoff _ hσp)]
+    exact ⟨hinv p, hfix p⟩
+
+/-- Counting over a duplicate-free list of points. -/
+theorem card_filter_toFinset {m : ℕ} (ps : List (Fin m)) (hps : ps.Nodup) (Q : Fin m → Prop) [DecidablePred Q] :
+    (ps.toFinset.filter Q).card = ps.countP (fun p => decide (Q p)) := by
+  have : ps.toFinset.filter Q = (ps.filter fun p => decide (Q p)).toFinset := by ext; simp
+  rw [this, List.toFinset_card_of_nodup (hps.filter _), List.countP_eq_length_filter]
+
+/-- **Multiplicity change of a repair**, as counts in the lists of old and new oriented vertex pairs. -/
+theorem mult_repair {σ : D.Pairing} (l : List (Fin D.M × Fin D.M)) (hnd : (pairPoints l).Nodup) (a b : Fin n) :
+    D.mult (D.repair σ l) a b +
+        ((pairPoints l).map fun p => (D.owner p, D.owner (σ p))).count (a, b) =
+      D.mult σ a b + (l.flatMap fun ab => [(D.owner ab.1, D.owner ab.2), (D.owner ab.2, D.owner ab.1)]).count (a, b) := by
+  classical
+  have hoff : ∀ q, q ∉ (pairPoints l).toFinset → D.repair σ l q = σ q := by
+    intro q hq
+    rw [List.mem_toFinset] at hq
+    exact repair_other σ l q fun ab hab =>
+      ⟨fun h => hq (mem_pairPoints.2 ⟨ab, hab, Or.inl h⟩), fun h => hq (mem_pairPoints.2 ⟨ab, hab, Or.inr h⟩)⟩
+  have h := mult_add_local σ (D.repair σ l) (pairPoints l).toFinset hoff a b
+  rw [card_filter_toFinset _ hnd, card_filter_toFinset _ hnd] at h
+  have hold : (pairPoints l).countP (fun p => decide (D.owner p = a ∧ D.owner (σ p) = b)) =
+      ((pairPoints l).map fun p => (D.owner p, D.owner (σ p))).count (a, b) := by
+    rw [List.count, List.countP_map]; congr 1
+  have hnew : (pairPoints l).countP (fun p => decide (D.owner p = a ∧ D.owner (D.repair σ l p) = b)) =
+      (l.flatMap fun ab => [(D.owner ab.1, D.owner ab.2), (D.owner ab.2, D.owner ab.1)]).count (a, b) := by
+    have : ((pairPoints l).map fun p => (D.owner p, D.owner (D.repair σ l p))) =
+        l.flatMap fun ab => [(D.owner ab.1, D.owner ab.2), (D.owner ab.2, D.owner ab.1)] := by
+      unfold pairPoints
+      rw [List.map_flatMap]
+      refine List.flatMap_congr fun ab hab => ?_
+      obtain ⟨h1, h2⟩ := repair_pair σ l hnd ab hab
+      simp [h1, h2]
+    rw [← this, List.count, List.countP_map]; congr 1
+  rw [hold, hnew] at h
+  omega
+
+theorem loops_eq_zero_of {π : D.Pairing} (h : ∀ u, D.mult π u u = 0) : D.loops π = 0 := by
+  classical
+  unfold loops
+  rw [card_loopPoints, Finset.sum_eq_zero fun u _ => h u, Nat.zero_div]
+
+set_option linter.unusedSimpArgs false in
+/-- **The d-switching** (III.1) on a loop-free pairing of multiplicity ≤ 2 gives a loop-free pairing of multiplicity
+≤ 2, in which exactly the double `{u, v}` has been removed. -/
+theorem dmove_spec {π : D.Pairing} (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mult π a b ≤ 2)
+    {z : D.DSlot} (hz : z ∈ D.dslots π) (hv : D.dvalid π z) :
+    let π' := D.repair π [(z.1, z.2.2.1), (z.2.1, z.2.2.2), (π z.1, π z.2.2.1), (π z.2.1, π z.2.2.2)]
+    π' ∈ D.pairings ∧ (∀ a, D.mult π' a a = 0) ∧ (∀ a b, D.mult π' a b ≤ 2) ∧
+      ∀ a b, (D.mult π' a b = 2 ↔ D.mult π a b = 2 ∧
+        ¬((a = D.owner z.1 ∧ b = D.owner (π z.1)) ∨ (a = D.owner (π z.1) ∧ b = D.owner z.1))) := by
+  classical
+  obtain ⟨p1, p3, p5, p7⟩ := z
+  dsimp only
+  simp only [dslots, Finset.mem_filter, Finset.mem_univ, true_and] at hz
+  obtain ⟨h13, hu3, hv4, huv, h2⟩ := hz
+  simp only [dvalid] at hv
+  obtain ⟨hnd, h56, h78, h15, h17, h26, h48⟩ := hv
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
+  have hinv := fun p => (mem_pairings.1 hπ p).1
+  have i1 := hinv p1
+  have i3 := hinv p3
+  have i5 := hinv p5
+  have i7 := hinv p7
+  set l : List (Fin D.M × Fin D.M) := [(p1, p5), (p3, p7), (π p1, π p5), (π p3, π p7)] with hl_def
+  have hpts : pairPoints l = [p1, p5, p3, p7, π p1, π p5, π p3, π p7] := by
+    simp [l, pairPoints]
+  have hnodup : (pairPoints l).Nodup := by
+    rw [hpts]
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    grind
+  have hcl : ∀ p ∈ pairPoints l, π p ∈ pairPoints l := by
+    rw [hpts]
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp ⊢
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [i1, i3, i5, i7]
+  have hπ' : D.repair π l ∈ D.pairings := repair_mem_pairings hπ l hnodup hcl
+  have key := fun a b => mult_repair (σ := π) l hnodup a b
+  rw [hpts] at key
+  simp only [l, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.cons_append,
+    List.nil_append, List.append_nil, i1, i3, i5, i7, ← hu3, ← hv4] at key
+  have hm0 := mult_self_eq_zero hπ hl
+  have hsym := mult_symm hπ
+  have h65 : D.mult π (D.owner (π p5)) (D.owner p5) = 1 := by rw [hsym]; exact h56
+  have h87 : D.mult π (D.owner (π p7)) (D.owner p7) = 1 := by rw [hsym]; exact h78
+  have h51 : D.mult π (D.owner p5) (D.owner p1) = 0 := by rw [hsym]; exact h15
+  have h71 : D.mult π (D.owner p7) (D.owner p1) = 0 := by rw [hsym]; exact h17
+  have h62 : D.mult π (D.owner (π p5)) (D.owner (π p1)) = 0 := by rw [hsym]; exact h26
+  have h84 : D.mult π (D.owner (π p7)) (D.owner (π p1)) = 0 := by rw [hsym]; exact h48
+  have h2' : D.mult π (D.owner (π p1)) (D.owner p1) = 2 := by rw [hsym]; exact h2
+  generalize D.repair π l = π' at *
+  generalize D.owner p1 = u at *
+  generalize D.owner (π p1) = v at *
+  generalize D.owner p5 = w5 at *
+  generalize D.owner (π p5) = w6 at *
+  generalize D.owner p7 = w7 at *
+  generalize D.owner (π p7) = w8 at *
+  obtain ⟨⟨a1, a2, a3, a4, a5⟩, ⟨b1, b2, b3, b4⟩, ⟨c1, c2, c3⟩, ⟨d1, d2⟩, e1, -⟩ := hnd
+  have hcase : ∀ a b, (D.mult π' a b = 0 ∧ ((a = u ∧ b = v) ∨ (a = v ∧ b = u))) ∨
+      (D.mult π' a b = 0 ∧ D.mult π a b = 1) ∨ (D.mult π' a b = 1 ∧ D.mult π a b = 0 ∧ a ≠ b) ∨
+      (D.mult π' a b = D.mult π a b ∧ ¬((a = u ∧ b = v) ∨ (a = v ∧ b = u))) := by
+    intro a b
+    have k := key a b
+    by_cases hA : (a = u ∧ b = v) ∨ (a = v ∧ b = u)
+    · left
+      refine ⟨?_, hA⟩
+      rcases hA with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [List.count_cons, a1, a2, a3, a4, a5, b1, b2, b3, b4, c1, c2, c3, d1, d2, e1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm a5, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm b4, Ne.symm c1, Ne.symm c2, Ne.symm c3, Ne.symm d1, Ne.symm d2, Ne.symm e1] at k <;> omega
+    by_cases hB : (a = w5 ∧ b = w6) ∨ (a = w6 ∧ b = w5) ∨ (a = w7 ∧ b = w8) ∨ (a = w8 ∧ b = w7)
+    · right; left
+      rcases hB with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        simp [List.count_cons, a1, a2, a3, a4, a5, b1, b2, b3, b4, c1, c2, c3, d1, d2, e1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm a5, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm b4, Ne.symm c1, Ne.symm c2, Ne.symm c3, Ne.symm d1, Ne.symm d2, Ne.symm e1] at k <;> exact ⟨by omega, by omega⟩
+    by_cases hC : (a = u ∧ b = w5) ∨ (a = w5 ∧ b = u) ∨ (a = u ∧ b = w7) ∨ (a = w7 ∧ b = u) ∨
+        (a = v ∧ b = w6) ∨ (a = w6 ∧ b = v) ∨ (a = v ∧ b = w8) ∨ (a = w8 ∧ b = v)
+    · right; right; left
+      rcases hC with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
+        ⟨rfl, rfl⟩ <;> simp [List.count_cons, a1, a2, a3, a4, a5, b1, b2, b3, b4, c1, c2, c3, d1, d2, e1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm a5, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm b4, Ne.symm c1, Ne.symm c2, Ne.symm c3, Ne.symm d1, Ne.symm d2, Ne.symm e1] at k <;> exact ⟨by omega, by omega, by simp [a1, a2, a3, a4, a5, b1, b2, b3, b4, c1, c2, c3, d1, d2, e1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm a5, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm b4, Ne.symm c1, Ne.symm c2, Ne.symm c3, Ne.symm d1, Ne.symm d2, Ne.symm e1]⟩
+    right; right; right
+    refine ⟨?_, hA⟩
+    have ho : List.count (a, b) [(u, v), (w5, w6), (u, v), (w7, w8), (v, u), (w6, w5), (v, u), (w8, w7)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
+        first | (apply hA; simp; done) | (apply hB; simp; done)
+    have hn : List.count (a, b) [(u, w5), (w5, u), (u, w7), (w7, u), (v, w6), (w6, v), (v, w8), (w8, v)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
+        first | (apply hA; simp; done) | (apply hB; simp; done) | (apply hC; simp; done)
+    rw [ho, hn] at k
+    omega
+  refine ⟨hπ', fun a => ?_, fun a b => ?_, fun a b => ?_⟩
+  · rcases hcase a a with ⟨h0, -⟩ | ⟨h0, -⟩ | ⟨-, -, hne⟩ | ⟨heq, -⟩
+    · exact h0
+    · exact h0
+    · exact absurd rfl hne
+    · rw [heq]; exact hm0 a
+  · rcases hcase a b with ⟨h0, -⟩ | ⟨h0, -⟩ | ⟨h1, -, -⟩ | ⟨heq, -⟩
+    · omega
+    · omega
+    · omega
+    · rw [heq]; exact hm a b
+  · rcases hcase a b with ⟨h0, hA⟩ | ⟨h0, h1⟩ | ⟨h1, h0, -⟩ | ⟨heq, hA⟩
+    · rw [h0]; simp only [OfNat.zero_ne_ofNat, false_iff, not_and, not_not]; exact fun _ => hA
+    · rw [h0, h1]; simp
+    · rw [h1, h0]; simp
+    · rw [heq]; exact ⟨fun h => ⟨h, hA⟩, fun h => h.1⟩
+
+/-- Removing exactly one double. -/
+theorem doubles_succ {π π' : D.Pairing} (hπ : π ∈ D.pairings) {u v : Fin n} (huv : u ≠ v)
+    (h2 : D.mult π u v = 2)
+    (hiff : ∀ a b, D.mult π' a b = 2 ↔ D.mult π a b = 2 ∧ ¬((a = u ∧ b = v) ∨ (a = v ∧ b = u))) :
+    D.doubles π' + 1 = D.doubles π := by
+  classical
+  -- the double `{u, v}` in increasing order
+  obtain ⟨a₀, b₀, hab₀, h2₀, hiff₀⟩ : ∃ a₀ b₀ : Fin n, a₀ < b₀ ∧ D.mult π a₀ b₀ = 2 ∧
+      ∀ a b, D.mult π' a b = 2 ↔ D.mult π a b = 2 ∧ ¬((a = a₀ ∧ b = b₀) ∨ (a = b₀ ∧ b = a₀)) := by
+    rcases lt_or_gt_of_ne huv with hlt | hgt
+    · exact ⟨u, v, hlt, h2, hiff⟩
+    · refine ⟨v, u, hgt, by rw [mult_symm hπ]; exact h2, fun a b => ?_⟩
+      rw [hiff]; tauto
+  unfold doubles
+  have hS : Finset.univ.filter (fun uv : Fin n × Fin n => uv.1 < uv.2 ∧ D.mult π uv.1 uv.2 = 2) =
+      insert (a₀, b₀) (Finset.univ.filter fun uv : Fin n × Fin n => uv.1 < uv.2 ∧ D.mult π' uv.1 uv.2 = 2) := by
+    ext ⟨a, b⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Prod.mk.injEq, hiff₀]
+    constructor
+    · rintro ⟨hab, h⟩
+      by_cases he : a = a₀ ∧ b = b₀
+      · exact Or.inl he
+      · right
+        refine ⟨hab, h, ?_⟩
+        rintro (h' | ⟨rfl, rfl⟩)
+        · exact he h'
+        · exact absurd (hab.trans hab₀) (lt_irrefl _)
+    · rintro (⟨rfl, rfl⟩ | ⟨hab, h, -⟩)
+      · exact ⟨hab₀, h2₀⟩
+      · exact ⟨hab, h⟩
+  rw [hS, Finset.card_insert_of_notMem]
+  simp [hiff₀]
+
+set_option linter.unusedSimpArgs false in
+/-- **The l-switching** (III.1) removes the loop at `v` and changes no other multiplicity beyond `≤ 1`. -/
+theorem lmove_spec {π : D.Pairing} (hπ : π ∈ D.pairings) {z : D.LSlot} (hz : z ∈ D.lslots π) (hv : D.lvalid π z) :
+    let π' := D.repair π [(z.1, z.2.1), (π z.1, z.2.2), (π z.2.1, π z.2.2)]
+    π' ∈ D.pairings ∧ D.mult π' (D.owner z.1) (D.owner z.1) + 2 = D.mult π (D.owner z.1) (D.owner z.1) ∧
+      (∀ a, a ≠ D.owner z.1 → D.mult π' a a = D.mult π a a) ∧
+      ∀ a b, a ≠ b → ((D.mult π' a b ≤ 1 ∧ D.mult π a b ≤ 1) ∨ D.mult π' a b = D.mult π a b) := by
+  classical
+  obtain ⟨p1, p3, p5⟩ := z
+  dsimp only
+  simp only [lslots, Finset.mem_filter, Finset.mem_univ, true_and] at hz
+  simp only [lvalid] at hv
+  obtain ⟨hnd, h34, h56, h13, h15, h46⟩ := hv
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
+  have hinv := fun p => (mem_pairings.1 hπ p).1
+  have hfix := fun p => (mem_pairings.1 hπ p).2
+  have i1 := hinv p1
+  have i3 := hinv p3
+  have i5 := hinv p5
+  have f1 := hfix p1
+  set l : List (Fin D.M × Fin D.M) := [(p1, p3), (π p1, p5), (π p3, π p5)] with hl_def
+  have hpts : pairPoints l = [p1, p3, π p1, p5, π p3, π p5] := by
+    simp [l, pairPoints]
+  have hnodup : (pairPoints l).Nodup := by
+    rw [hpts]
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    grind
+  have hcl : ∀ p ∈ pairPoints l, π p ∈ pairPoints l := by
+    rw [hpts]
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp ⊢
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [i1, i3, i5]
+  have hπ' : D.repair π l ∈ D.pairings := repair_mem_pairings hπ l hnodup hcl
+  have key := fun a b => mult_repair (σ := π) l hnodup a b
+  rw [hpts] at key
+  simp only [l, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.cons_append,
+    List.nil_append, List.append_nil, i1, i3, i5, ← hz] at key
+  have hsym := mult_symm hπ
+  have h43 : D.mult π (D.owner (π p3)) (D.owner p3) = 1 := by rw [hsym]; exact h34
+  have h65 : D.mult π (D.owner (π p5)) (D.owner p5) = 1 := by rw [hsym]; exact h56
+  have h31 : D.mult π (D.owner p3) (D.owner p1) = 0 := by rw [hsym]; exact h13
+  have h51 : D.mult π (D.owner p5) (D.owner p1) = 0 := by rw [hsym]; exact h15
+  have h64 : D.mult π (D.owner (π p5)) (D.owner (π p3)) = 0 := by rw [hsym]; exact h46
+  generalize D.repair π l = π' at *
+  generalize D.owner p1 = v at *
+  generalize D.owner p3 = w3 at *
+  generalize D.owner (π p3) = w4 at *
+  generalize D.owner p5 = w5 at *
+  generalize D.owner (π p5) = w6 at *
+  obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3⟩, ⟨c1, c2⟩, d1, -⟩ := hnd
+  refine ⟨hπ', ?_, fun a ha => ?_, fun a b hab => ?_⟩
+  · have k := key v v
+    simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k
+    omega
+  · have k := key a a
+    have ho : List.count (a, a) [(v, w3), (w3, v), (v, w5), (w5, v), (w4, w6), (w6, w4)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> simp_all
+    have hn : List.count (a, a) [(v, v), (w3, w4), (v, v), (w5, w6), (w4, w3), (w6, w5)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> simp_all
+    rw [ho, hn] at k
+    omega
+  · have k := key a b
+    by_cases hB : (a = w3 ∧ b = w4) ∨ (a = w4 ∧ b = w3) ∨ (a = w5 ∧ b = w6) ∨ (a = w6 ∧ b = w5)
+    · left
+      rcases hB with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k <;> exact ⟨by omega, by omega⟩
+    by_cases hC : (a = v ∧ b = w3) ∨ (a = w3 ∧ b = v) ∨ (a = v ∧ b = w5) ∨ (a = w5 ∧ b = v) ∨
+        (a = w4 ∧ b = w6) ∨ (a = w6 ∧ b = w4)
+    · left
+      rcases hC with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k <;> exact ⟨by omega, by omega⟩
+    right
+    have ho : List.count (a, b) [(v, w3), (w3, v), (v, w5), (w5, v), (w4, w6), (w6, w4)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
+        apply hC <;> simp
+    have hn : List.count (a, b) [(v, v), (w3, w4), (v, v), (w5, w6), (w4, w3), (w6, w5)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
+        first | exact hab rfl | (apply hB; simp; done)
+    rw [ho, hn] at k
+    omega
+
+
 variable (D)
 
 /-! ### The hypotheses of Lemma CPROB for FB and FB′ -/
@@ -339,7 +693,33 @@ theorem fb_move : ∀ x ∈ D.fbSystem.states, D.fbSystem.stratum x ∈ D.fbSyst
     ∀ z ∈ D.fbSystem.slots x, ∀ x', D.fbSystem.move x z = some x' →
       x' ∈ D.fbSystem.states ∧ D.fbSystem.stratum x' ∈ D.fbSystem.strata ∧
         D.fbSystem.rank (D.fbSystem.stratum x') < D.fbSystem.rank (D.fbSystem.stratum x) := by
-  sorry
+  classical
+  intro π hπ hin hnf z hz π' hmove
+  change π ∈ D.pairings at hπ
+  change z ∈ D.dslots π at hz
+  change D.dmove π z = some π' at hmove
+  have hst : D.loops π = 0 ∧ ∀ u w, D.mult π u w ≤ 2 := by
+    by_contra hc
+    simp [fbSystem, hc] at hin
+  have hsπ : D.fbSystem.stratum π = some (D.doubles π) := by simp [fbSystem, hst]
+  rw [hsπ] at hin hnf ⊢
+  have hJ : D.doubles π ≤ D.capJ := by
+    simp [fbSystem] at hin; omega
+  have hd0 : D.doubles π ≠ 0 := by simpa [fbSystem] using hnf
+  unfold dmove at hmove
+  split_ifs at hmove with hv
+  obtain rfl := Option.some.inj hmove
+  obtain ⟨hπ', hm0', hm', hiff⟩ := dmove_spec hπ hst.1 hst.2 hz hv
+  have hz' := hz
+  simp only [dslots, Finset.mem_filter, Finset.mem_univ, true_and] at hz'
+  have hdd := doubles_succ hπ hz'.2.2.2.1 hz'.2.2.2.2 hiff
+  have hsπ' : D.fbSystem.stratum (D.repair π [(z.1, z.2.2.1), (z.2.1, z.2.2.2), (π z.1, π z.2.2.1),
+      (π z.2.1, π z.2.2.2)]) = some (D.doubles (D.repair π [(z.1, z.2.2.1), (z.2.1, z.2.2.2), (π z.1, π z.2.2.1),
+      (π z.2.1, π z.2.2.2)])) := by
+    simp [fbSystem, loops_eq_zero_of hm0', hm']
+  refine ⟨hπ', ?_, ?_⟩
+  · rw [hsπ']; simp [fbSystem]; omega
+  · rw [hsπ']; simp [fbSystem]; omega
 
 /-- **Lemma FB-B** (III.1): `b̲_D(j′)` is a lower bound on the number of d-switchings landing on a pairing with `j′`
 doubles. -/
@@ -372,7 +752,79 @@ theorem fbp_move : ∀ x ∈ D.fbpSystem.states, D.fbpSystem.stratum x ∈ D.fbp
     ∀ z ∈ D.fbpSystem.slots x, ∀ x', D.fbpSystem.move x z = some x' →
       x' ∈ D.fbpSystem.states ∧ D.fbpSystem.stratum x' ∈ D.fbpSystem.strata ∧
         D.fbpSystem.rank (D.fbpSystem.stratum x') < D.fbpSystem.rank (D.fbpSystem.stratum x) := by
-  sorry
+  classical
+  intro π hπ hin hnf z hz π' hmove
+  change π ∈ D.pairings at hπ
+  have hst : (∀ u, D.mult π u u ≤ 2) ∧ (∀ u w, u ≠ w → D.mult π u w ≤ 2) := by
+    by_contra hc
+    simp [fbpSystem, hc] at hin
+  have hsπ : D.fbpSystem.stratum π = some (D.loops π, D.doubles π) := by
+    simp only [fbpSystem]; rw [if_pos hst]
+  rw [hsπ] at hin hnf ⊢
+  have hLJ : D.loops π ≤ D.capL ∧ D.doubles π ≤ D.capJ := by
+    simp [fbpSystem] at hin; omega
+  change z ∈ (if 0 < D.loops π then (D.lslots π).map Function.Embedding.inl
+    else (D.dslots π).map Function.Embedding.inr) at hz
+  by_cases hl : 0 < D.loops π
+  · rw [if_pos hl] at hz
+    obtain ⟨z', hz', rfl⟩ := Finset.mem_map.1 hz
+    change D.lmove π z' = some π' at hmove
+    unfold lmove at hmove
+    split_ifs at hmove with hv
+    obtain rfl := Option.some.inj hmove
+    obtain ⟨hπ', hvv, hdiag, hoff⟩ := lmove_spec hπ hz' hv
+    generalize D.repair π _ = π' at hπ' hvv hdiag hoff ⊢
+    have hst' : (∀ u, D.mult π' u u ≤ 2) ∧ (∀ u w, u ≠ w → D.mult π' u w ≤ 2) := by
+      refine ⟨fun u => ?_, fun u w huw => ?_⟩
+      · by_cases hu : u = D.owner z'.1
+        · subst hu; have := hst.1 (D.owner z'.1); omega
+        · rw [hdiag u hu]; exact hst.1 u
+      · rcases hoff u w huw with h | h
+        · omega
+        · rw [h]; exact hst.2 u w huw
+    have hloops : D.loops π' + 1 = D.loops π := by
+      unfold loops
+      rw [card_loopPoints, card_loopPoints,
+        ← Finset.add_sum_erase _ _ (Finset.mem_univ (D.owner z'.1)),
+        ← Finset.add_sum_erase _ (fun u => D.mult π u u) (Finset.mem_univ (D.owner z'.1)),
+        Finset.sum_congr rfl fun u hu => hdiag u (Finset.ne_of_mem_erase hu), ← hvv]
+      omega
+    have hdoub : D.doubles π' = D.doubles π := by
+      unfold doubles
+      congr 1
+      ext ⟨a, b⟩
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_congr_right_iff]
+      intro hab
+      rcases hoff a b (ne_of_lt hab) with h | h
+      · constructor <;> intro h' <;> omega
+      · rw [h]
+    have hsπ' : D.fbpSystem.stratum π' = some (D.loops π', D.doubles π') := by
+      simp only [fbpSystem]; rw [if_pos hst']
+    refine ⟨hπ', ?_, ?_⟩
+    · rw [hsπ']; simp [fbpSystem]; omega
+    · rw [hsπ']; simp [fbpSystem]; omega
+  · rw [if_neg hl] at hz
+    have hl0 : D.loops π = 0 := by omega
+    obtain ⟨z', hz', rfl⟩ := Finset.mem_map.1 hz
+    change D.dmove π z' = some π' at hmove
+    unfold dmove at hmove
+    split_ifs at hmove with hv
+    obtain rfl := Option.some.inj hmove
+    have hm : ∀ a b, D.mult π a b ≤ 2 := fun a b => by
+      by_cases hab : a = b
+      · subst hab; exact hst.1 a
+      · exact hst.2 a b hab
+    obtain ⟨hπ', hm0', hm', hiff⟩ := dmove_spec hπ hl0 hm hz' hv
+    have hz'' := hz'
+    simp only [dslots, Finset.mem_filter, Finset.mem_univ, true_and] at hz''
+    have hdd := doubles_succ hπ hz''.2.2.2.1 hz''.2.2.2.2 hiff
+    generalize D.repair π _ = π' at hπ' hm0' hm' hiff hdd ⊢
+    have hsπ' : D.fbpSystem.stratum π' = some (D.loops π', D.doubles π') := by
+      simp only [fbpSystem]; rw [if_pos ⟨fun u => hm' u u, fun u w _ => hm' u w⟩]
+    rw [loops_eq_zero_of hm0'] at hsπ'
+    refine ⟨hπ', ?_, ?_⟩
+    · rw [hsπ']; simp [fbpSystem]; omega
+    · rw [hsπ']; simp [fbpSystem]; omega
 
 /-- **Lemmas FB-L and FB-B** (III.1) for FB′'s inverse counts. -/
 theorem fbp_blo : ∀ x' ∈ D.fbpSystem.states, D.fbpSystem.stratum x' ∈ D.fbpSystem.strata →
