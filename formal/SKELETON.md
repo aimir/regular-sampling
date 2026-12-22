@@ -10,10 +10,11 @@ statement with `sorry`; the definitions it talks about are all complete (no `sor
 the geometric draw, Huber's factory (exactness and cost), SAR, the SAR-BF step and CPROB. B4 (`exact_of_conds`, in
 `Full/Exact.lean`) is proved from the exposure-tree and switching leaves. In M3 so far, the exposure tree and all of
 CPROB's hypotheses for FB and FB′ are proved (`Graph/Exposure.lean`, `Graph/Pairing.lean`, `Graph/Inverse.lean`), so
-`fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass` and `fbpGraph_mass` are sorry-free. `#print axioms` on each of these
-gives only `propext`, `Classical.choice` and `Quot.sound`. 6 leaves remain (`lake build` reports 6 `declaration uses
-sorry`): `fb_succ`, `fbp_succ` (FB-SUCC′), `count_formula`, `edge_probability` ([IM]), `exists_params` and
-`exists_machine`.
+`fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass` and `fbpGraph_mass` are sorry-free. FB-SUCC′ (`fb_succ`, `fbp_succ`)
+is proved too, through the Lu–Székely local lemma for canonical matching events ([LS],
+[arXiv:0905.3983](https://arxiv.org/abs/0905.3983), Theorems 1 and 3). `#print axioms` on each of these gives only
+`propext`, `Classical.choice` and `Quot.sound`. 4 leaves remain (`lake build` reports 4 `declaration uses sorry`):
+`count_formula`, `edge_probability` ([IM]), `exists_params` and `exists_machine`.
 
 - **Cost model** (`Prob/Rand.lean`):
   - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
@@ -31,7 +32,7 @@ sorry`): `fb_succ`, `fbp_succ` (FB-SUCC′), `count_formula`, `edge_probability`
 | Exposure tree | `Graph/Exposure.lean` | `consistent_root`, `consistent_child`, `completions_partition`, `completions_eq_fill`, `complAdj_regAdj` | M3, **proved** |
 | Switchings | `Graph/SwitchSamplers.lean` (definitions in `Graph/Switchings.lean`) | `fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass`, `fbpGraph_mass`, `cFB_nonneg`, `cFBp_nonneg` | M3, **proved** |
 | Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
-| FB-SUCC′ | `Graph/SwitchSamplers.lean` | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
+| FB-SUCC′ | `Graph/FBSucc.lean`; uses `Prob/LocalLemma.lean` ([LS] Thm 1), `Graph/Canonical.lean` ([LS] Thm 3), `Graph/Init.lean` (FB-INIT), `Graph/SuccCount.lean` and `Graph/Success.lean` (FB-F, FB-L forward, `σ` recursion), `Sampler/SwitchingBounds.lean`, `Graph/SuccNumerics.lean` (real estimates) | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3, **proved** |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean` from the M3 leaves above), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 

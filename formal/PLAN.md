@@ -101,8 +101,7 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 
 ## Next step
 
-M2 is done, and M3's combinatorial half is done: the exposure-tree leaves and every CPROB hypothesis of FB and FB′
-(switching moves, slot counts, FB-B, FB-L, and the `Π y_j!` count of simple pairings) are proved, so the switching
-samplers are exact. M3 continues with FB-SUCC′ (`fb_succ`, `fbp_succ`), whose proof uses the Lu–Székely local lemma for
-canonical matching events ([LS], arXiv:0905.3983, Theorems 1 and 3), and with Part IV (running time) inside
-`exists_params`.
+M2 is done. In M3, the exposure-tree leaves, every CPROB hypothesis of FB and FB′ (switching moves, slot counts,
+FB-B, FB-L, and the `Π y_j!` count of simple pairings) and FB-SUCC′ (`fb_succ`, `fbp_succ`, through the Lu–Székely
+local lemma for canonical matching events, [LS], [arXiv:0905.3983](https://arxiv.org/abs/0905.3983), Theorems 1 and 3)
+are proved. M3 continues with Part IV (running time) inside `exists_params`.

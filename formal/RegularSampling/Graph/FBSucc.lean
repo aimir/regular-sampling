@@ -426,7 +426,80 @@ theorem fbp_succ (K₁ κ : ℝ) (hK : 1 ≤ K₁) (hκ0 : 0 < κ) (hκ1 : κ �
     ∃ η : ℝ, 0 < η ∧ ∃ m₀ : ℕ, ∀ (n : ℕ) (D : DegSeq n), D.graphs.Nonempty → m₀ ≤ D.R.card → 1 ≤ D.avgDeg → (D.maxDeg : ℝ) ≤ K₁ * D.avgDeg →
       κ * D.M * D.avgDeg ≤ D.M2 → D.avgDeg ^ 3 ≤ η * D.R.card →
         (1 : ℝ) / 3 ≤ D.cFBp * D.graphs.card := by
-  sorry
+  obtain ⟨B, hBdef⟩ : ∃ B : ℝ, B = K₁ ^ 4 / κ ^ 2 := ⟨_, rfl⟩
+  have hB : B * κ ^ 2 = K₁ ^ 4 := by rw [hBdef]; field_simp
+  obtain ⟨hB0, hK4B, hBκ, hK21, hK24, hK34, hK14, hB1⟩ := SuccNum.B_facts hK hκ0 hκ1 hB
+  have hKB : K₁ ^ 4 ≤ B := hK4B.trans hBκ
+  have hcpos : 0 < 540000 * B ^ 2 := by positivity
+  refine ⟨1 / (540000 * B ^ 2), by positivity, ⌈(540000 * B ^ 2) ^ 4⌉₊ + 2 ^ 22, ?_⟩
+  intro n D hgr hm hx hΔ hκ hx3
+  -- the real parameters
+  have hmr : (540000 * B ^ 2) ^ 4 + 2 ^ 22 ≤ (D.R.card : ℝ) := by
+    have h1 := Nat.le_ceil ((540000 * B ^ 2) ^ 4)
+    have h2 : ((⌈(540000 * B ^ 2) ^ 4⌉₊ + 2 ^ 22 : ℕ) : ℝ) ≤ D.R.card := by exact_mod_cast hm
+    push_cast at h2
+    linarith
+  have hmnat : 2 ^ 22 ≤ D.R.card := by omega
+  have hmpos : (0 : ℝ) < D.R.card := by positivity
+  have hm4 : (540000 * B ^ 2) ^ 4 ≤ (D.R.card : ℝ) := by
+    have : (0 : ℝ) ≤ 2 ^ 22 := by positivity
+    linarith
+  have hm100 : (100 : ℝ) ≤ D.R.card := by
+    have : ((2 ^ 22 : ℕ) : ℝ) ≤ D.R.card := by exact_mod_cast hmnat
+    push_cast at this
+    linarith
+  have hMeq : (D.M : ℝ) = D.avgDeg * D.R.card := by
+    unfold avgDeg; rw [div_mul_cancel₀ _ hmpos.ne']
+  have hMr : (100 : ℝ) ≤ D.M := by
+    rw [hMeq]
+    have : (D.R.card : ℝ) ≤ D.avgDeg * D.R.card := le_mul_of_one_le_left hmpos.le hx
+    linarith
+  have hM100 : 100 ≤ D.M := by exact_mod_cast hMr
+  have hM2pos : 0 < D.M2 := by
+    have : (0 : ℝ) < κ * D.M * D.avgDeg := by
+      have : (0 : ℝ) < D.M := by linarith
+      have : 0 < D.avgDeg := by linarith
+      positivity
+    exact_mod_cast this.trans_le hκ
+  have hS : (D.sumSq : ℝ) ≤ (D.maxDeg : ℝ) ^ 2 * D.M2 := by exact_mod_cast sumSq_le (D := D)
+  have hJ := capJ_le (D := D) (by omega)
+  have hL := capL_le (D := D) (by omega)
+  have hlam := lam_pow_four_le hmnat
+  have hlam1 : (1 : ℝ) ≤ D.lam := by unfold lam; norm_cast; omega
+  have hΔ0 : (0 : ℝ) ≤ D.maxDeg := Nat.cast_nonneg _
+  have hx0 : 0 ≤ D.avgDeg := by linarith
+  have hx3' : 540000 * B ^ 2 * D.avgDeg ^ 3 ≤ (D.R.card : ℝ) := by
+    calc 540000 * B ^ 2 * D.avgDeg ^ 3 ≤ 540000 * B ^ 2 * (1 / (540000 * B ^ 2) * (D.R.card : ℝ)) := by gcongr
+      _ = (D.R.card : ℝ) := by field_simp
+  have hQ := SuccNum.fbp_small hB1 hx (by linarith) hlam hx3' hm4
+  -- the bounds on `ℓ_D`, `ℓ_L`, `W′`, `δ′`
+  have hΔ3 : (D.maxDeg : ℝ) ^ 3 ≤ B * D.avgDeg ^ 3 := by
+    calc (D.maxDeg : ℝ) ^ 3 ≤ (K₁ * D.avgDeg) ^ 3 := pow_le_pow_left₀ hΔ0 hΔ 3
+      _ = K₁ ^ 3 * D.avgDeg ^ 3 := by ring
+      _ ≤ B * D.avgDeg ^ 3 := by gcongr; linarith
+  have hΔ4 : (D.maxDeg : ℝ) ^ 4 ≤ B * D.avgDeg ^ 4 := by
+    calc (D.maxDeg : ℝ) ^ 4 ≤ (K₁ * D.avgDeg) ^ 4 := pow_le_pow_left₀ hΔ0 hΔ 4
+      _ = K₁ ^ 4 * D.avgDeg ^ 4 := by ring
+      _ ≤ B * D.avgDeg ^ 4 := by gcongr
+  have hℓD := SuccNum.ellD_le hK hκ0 hκ1 hB hmpos hx hMeq hΔ0 hΔ hκ hS hJ (by linarith)
+  have hℓL := SuccNum.ellL_le hK hκ0 hκ1 hB hmpos hx hMeq hΔ0 hΔ hκ hJ (Nat.cast_nonneg _) hL (by linarith)
+  have hW := SuccNum.fbp_W hΔ3 hΔ4 hmpos hx hMeq
+  have hδ := SuccNum.fbp_delta hB1 hΔ3 hΔ4 (by linarith) hx hMeq
+  have hJB : (D.capJ : ℝ) ≤ B * D.avgDeg ^ 2 + D.lam := by
+    have : (D.maxDeg : ℝ) ^ 2 ≤ K₁ ^ 2 * D.avgDeg ^ 2 := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ hΔ0 hΔ 2
+    have : K₁ ^ 2 * D.avgDeg ^ 2 ≤ B * D.avgDeg ^ 2 := by gcongr; linarith
+    linarith
+  have hLB : (D.capL : ℝ) ≤ 3 * B * D.avgDeg + D.lam := by
+    have : K₁ * D.avgDeg ≤ B * D.avgDeg := by gcongr; linarith
+    linarith
+  obtain ⟨h1, h2, h3, h4⟩ := SuccNum.fbp_final hB1 hmpos hx (by linarith) (Nat.cast_nonneg _) hJB
+    (Nat.cast_nonneg _) hLB hℓD hℓL hW hδ hQ
+  refine le_trans ?_ (fbp_succ_struct hgr hM100 hM2pos (by push_cast; linarith) (by push_cast; linarith)
+    (by push_cast; linarith))
+  apply SuccNum.one_third_le
+  push_cast
+  linarith
 
 end DegSeq
 
