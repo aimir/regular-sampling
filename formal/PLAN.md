@@ -101,6 +101,5 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 
 ## Next step
 
-M1: write the skeleton (interfaces A2 and B4, the explicit-constant statements EIM and EEP as Lean definitions and
-theorems, FB-SUCC′, Part IV, and F4), and prove the top-level theorem from them. You then review the frozen
-interfaces.
+M1 is written (see SKELETON.md): every interface is a typechecked statement, and the top-level theorem is proved from
+them. Exit criterion: you review and freeze the interfaces. Then M2 (semantics and framework leaves).

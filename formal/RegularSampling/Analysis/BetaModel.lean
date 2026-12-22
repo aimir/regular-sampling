@@ -22,6 +22,12 @@ structure Host (m : ℕ) where
 def Host.IsNearComplete (G : Host m) (e : ℕ) : Prop :=
   ((Finset.univ.filter (fun p : Fin m × Fin m => p.1 < p.2 ∧ G.adj p.1 p.2 = false)).card ≤ e)
 
+/-- The complete graph `K_m`. -/
+def completeHost (m : ℕ) : Host m where
+  adj j k := decide (j ≠ k)
+  symm j k := by simp [eq_comm]
+  loopless j := by simp
+
 open Classical in
 /-- `N(G, y)`: the number of spanning subgraphs of `G` with degree sequence `y`. -/
 noncomputable def count (G : Host m) (y : Fin m → ℕ) : ℕ :=
@@ -41,6 +47,12 @@ def hostDeg (G : Host m) (j : Fin m) : ℕ := (Finset.univ.filter (fun k => G.ad
 /-- `δ_j = Σ_{k : jk ∈ G} λ_jk − y_j`: the error of `β` as a solution of the degree equations. -/
 noncomputable def delta (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (j : Fin m) : ℝ :=
   (∑ k ∈ Finset.univ.filter (fun k => G.adj j k = true), lam β j k) - y j
+
+open Classical in
+/-- The β-model estimate `β*(y)` on `K_m`: a solution of `Σ_{k ≠ j} λ(β_j + β_k) = y_j` (all `δ_j = 0`) if one exists
+(it is then unique), and `0` otherwise. -/
+noncomputable def betaStar (y : Fin m → ℕ) : Fin m → ℝ :=
+  if h : ∃ β, ∀ j, delta (completeHost m) y β j = 0 then h.choose else 0
 
 /-- Density `λ = Σ y / Σ g` and `Λ = λ(1 − λ)`. -/
 noncomputable def density (G : Host m) (y : Fin m → ℕ) : ℝ :=

@@ -1,36 +1,87 @@
 # M1 skeleton: status and leaves
 
 `RegularSampling/Main.lean` proves `exists_exact_poly_time_regular_sampler : MainStatement` with no `sorry` of its
-own. The remaining gaps are the leaves below. Each is a Lean theorem whose statement is meant to be frozen once you
-have reviewed it.
+own. It uses three top-level leaves in `Full/Leaves.lean` plus the generic SAR theorems. Everything below is a Lean
+statement with `sorry`; the definitions it talks about are all complete (no `sorry` in any definition).
 
-## Frozen so far (M1a and part of M1b)
+`lake build` passes. `#print axioms` on the main theorem gives the standard three plus `sorryAx`.
 
-| Group | File | Leaf | Role |
+## How the main theorem is assembled (`Main.lean`)
+
+1. `exists_machine` gives a size exponent `e` such that every parameter choice `Θ` is realized by a coin machine with a
+   polynomial-time transition map.
+2. `exists_params e` gives parameters `Θ` for which the exactness conditions (E1)–(E4) hold at every visitable node, and
+   the expected cost is polynomial (for that `e`).
+3. `exact_of_conds` turns (E1)–(E4) into the SAR hypotheses. `sampler_uniform` and `sampler_cost` then give exact
+   uniformity and the cost bound.
+4. For `d > (n − 1)/2` the sampler complements an (n − 1 − d)-regular sample (`complAdj_regAdj`).
+
+The order of quantifiers matters. A machine step costs a polynomial in the state length whose degree `e` depends on the
+implementation. BASE nodes then cost about `8^{m(e+1)}`, so the fallback split `C_*` must be chosen after `e`.
+
+## The algorithm, as defined (`Full/Algorithm.lean`)
+
+- **Parameters** `FullParams`: ε, K, ηZ, δZ, B, m₁, c_p, Γ, B*, C_env, C_*. p = 3 and σ = 1/8 are fixed.
+- **Exposure tree** (`Graph/Exposure.lean`), with an adaptive exposure rule.
+  - A node records the exposed set `E` and the decided entries.
+  - A child exposes one residual vertex `u` with a neighbourhood `S` of size `y_u`, among the residual vertices of
+    positive residual degree.
+- **Classification** (V.2), first rule wins:
+  - BASE if `m ≤ max(m₁, 3 log₂ n)`;
+  - FALLBACK if some vertex is severe or (Z2) holds. It is BASE-fallback if `C_*² m ≤ D²`, and FB-fallback otherwise;
+  - HAND-OFF if `D⁸ < (6B)⁸ m`, or at the root when `d⁴ ≤ n`;
+  - OUT-OF-BAND, which exposes the vertex of largest score;
+  - TAME, which exposes the least residual vertex.
+- **U:**
+  - `N` at BASE and FALLBACK nodes;
+  - `1/c_FB′` at HAND-OFF nodes;
+  - `max(0, Γ·F_p·K_m)` at formula nodes. Here `F_p` is `IM.formulaF` on `K_m` at the β-model estimate `β*` (exact,
+    not an approximation).
+- **Formula steps** (SAR-BF):
+  - Proposal: `0.95·q_{β*} + 0.05·uniform`, where `q_{β*}` is the conditional-Bernoulli law with weights `e^{β*_j}`.
+  - Factory: Huber's, with constant `B̃` and slack `m⁻²/2`.
+  - `B̃ = B*·3^{⌈C_env·D⌉}` if the node may have an FB-fallback child, and `B*` otherwise.
+  - Base coins: `realCoin(U(c)/(q(S)U(v)B̃))`. At FB-fallback children the coin is one FB run AND
+    `realCoin(1/(c_FB q(S) U(v) B̃))`, which is LEAF-COIN.
+- **Terminal programs:**
+  - BASE: uniform over the completions, with declared work `8^m·poly(m)`;
+  - FB-fallback: FB until it succeeds;
+  - HAND-OFF: one FB′ run.
+- **Switching samplers** (`Graph/Switchings.lean`):
+  - The configuration model, d- and l-switchings, and FB and FB′ as instances of a generic f/b-rejection sampler
+    (`Sampler/Switching.lean`).
+  - Their exact per-graph probability `c = σ(final)·Π y_j!` is the CPROB recursion.
+- **Cost model** (`Prob/Rand.lean`):
+  - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
+  - `cost e` charges `c·(s+1)^e`. This is how exact counting and the factory's growing numbers are paid for.
+
+## Leaves
+
+| Group | File | Leaves | Milestone |
 |---|---|---|---|
-| A. Semantics | `Prob/Rand.lean` | (definitions only) | `Rand` programs with `coin` and state-carrying `iter`; `dist` (sub-probability of each result) and `cost` (expected fair coins) |
-| A. Factory | `Prob/Factory.lean` | `bernoulli_dist`, `bernoulli_cost`, `geometric_dist`, `huber_dist`, `huber_cost` | exact rational coins; Huber's linear factory (exactness, polynomial cost) |
-| Bridge | `Machine/Realize.lean` | (definition only) | `Realizes M x n P c K`: the machine's output probabilities equal `P.dist`, and its expected running time (step cost `c`) is ≤ `K·(P.cost + 1)` |
-| B. SAR | `Sampler/SAR.lean` | `attempt_dist`, `sampler_uniform`, `sampler_cost` | generic exactness and cost of SAR over any exposure tree, given exact step and terminal laws |
-| B. SAR-BF | `Sampler/Step.lean` | `sarbfStep_dist`, `sarbfStep_cost` | one step = proposal + base coins + factory + acceptance stage gives the target law; its cost |
-| Tree | `Concrete/RegTree.lean` | `completions_partition` | the exposure tree for d-regular graphs (children's completions partition the parent's) |
-| D. [IM] | `Analysis/BetaModel.lean`, `Analysis/IM.lean` | `count_formula`, `edge_probability` | [IM] Thms 1.2 and 1.4 on hosts K_m minus ≤ 2 edges, with existential constants; `F_p` is defined algebraically (Wick sums, moment–cumulant recursion) |
-| Concrete | `Concrete/Leaf.lean` | `exists_full_algorithm` | SAR-FULL's node programs and bounds exist, satisfy the SAR hypotheses and a cost bound, and are realized by a polynomial-time machine |
+| Basic samplers | `Prob/Basic.lean` | `bernoulli_dist/_cost`, `bernoulliPow_dist/_cost`, `uniform_dist/_cost`, `realCoin_dist/_cost`, `condBernoulli_dist/_cost`, `map_dist_injective`, `map_cost` | M2 |
+| Factory | `Prob/Factory.lean` | `geometric_dist`, `huber_dist`, `huber_cost` | M2 |
+| SAR | `Sampler/SAR.lean` | `attempt_dist`, `sampler_uniform`, `sampler_cost` | M2 |
+| SAR-BF | `Sampler/Step.lean` | `sarbfStep_dist`, `sarbfStep_cost` | M2 |
+| CPROB | `Sampler/Switching.lean` | `SwitchSystem.run_dist` | M2 |
+| Exposure tree | `Graph/Exposure.lean` | `consistent_root`, `consistent_child`, `completions_partition`, `completions_eq_fill`, `complAdj_regAdj` | M3 |
+| Switchings | `Graph/Switchings.lean` | `fbGraph_dist`, `fbpGraph_dist` (CPROB with FB-B, FB-L and the `Π y_j!` count), `cFB_nonneg`, `cFBp_nonneg`, `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
+| [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
+| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
-## Still to write in M1b
+`exists_params` is still coarse. In M3/M4 it is proved from the [IM] leaves, `fb_succ`, `fbp_succ`, and the β-model
+lemmas (TAME-λ, MV, SWAP, TILT) and Part IV lemmas (HYP, RD, KFOLD-λ, JOINT-λ, QUEUE, ORDER), which get their own
+statements when that work starts.
 
-`exists_full_algorithm` is still a single leaf. M1b replaces it with a proof from the following, still to be written:
-1. **Switching samplers**: FB and FB′ as `Rand` programs on the configuration model; their exact per-graph probability
-   (CPROB) and their success probabilities (FB-SUCC).
-2. **BASE**: an exact counting sampler for small residual sequences.
-3. **β-model lemmas**: MV, TAME-λ, SWAP and TILT, stated against `count` and the conditional-Bernoulli proposal.
-4. **SAR-FULL**: the concrete node programs and bounds (classification, `U`, proposal, base coins), defined from the
-   above. The inequalities (E1)–(E4) are proved from `count_formula`, `edge_probability`, TILT and FB-SUCC.
-5. **Running time**: the Part IV rare-event bounds, giving the weighted-cost bound.
-6. **Implementation**: a coin machine realizing SAR-FULL with a polynomial-time step (CSLib multi-tape machines).
+## Deviations from the paper, all deliberate
 
-## A simplification the statement allows
-
-`MainStatement` only asserts that a machine exists, so the proof may pick constants classically. The analytic leaves
-are therefore stated with existential constants (as in [IM]), not the explicit ones of `notes/im_explicit.md`. Those
-remain a guide to the proofs.
+- **β\* exactly.** The proposal uses the exact `β*`, and coins with real bias are flipped by lazy comparison. The paper
+  uses a rational approximation `β̃`. This removes the `1 ± 2m⁻³` factor from (E2). Expected running time absorbs the
+  unbounded precision of the lazy comparisons.
+- **Envelope growth** `3^{⌈C_env D⌉}` instead of `e^{C′_FB D}`, so that `B̃` is rational. Take
+  `C_env ≥ C′_FB / ln 3`.
+- **Logarithms in the caps** `J` and `L₀`: `⌊log₂ m⌋ + 1 ≥ ln m`. The caps are larger, which only helps FB-SUCC′'s
+  Markov step, and the constants are existential.
+- **Huber's `R` coin** is drawn as `i` coins of probability `1/(1 + ε/2)`. The law is the same, and the numbers stay
+  small.
+- **Range split** `2d ≤ n − 1` vs complement (this also covers `n = 0`, where every `d` is vacuously regular).

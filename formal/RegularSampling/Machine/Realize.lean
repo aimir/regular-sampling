@@ -8,13 +8,12 @@ namespace RegularSampling
 
 open scoped ENNReal
 
-/-- `M` realizes the program `P` on input `x` (outputs being adjacency matrices on `Fin n`) at overhead `K` for the
-step cost `c`, if its output probabilities are those of `P` and its expected running time is at most `K` times the
-expected number of coins of `P` plus one. `K` absorbs the deterministic work between coins, which depends on the
-sizes of the values the program holds; for programs whose values can grow (Huber's factory), proving such a bound
-needs the growth to be rare. -/
-def Realizes (M : CoinMachine) (x : Bits) (n : ℕ) (P : Rand (Fin n → Fin n → Bool)) (c : ℕ → ℕ) (K : ℝ≥0∞) :
-    Prop :=
-  (∀ A, M.outputProb x n A = P.dist A) ∧ M.expectedCost x c ≤ K * (P.cost + 1)
+/-- `M` realizes the program `P` on input `x` (outputs being adjacency matrices on `Fin n`) at overhead `K`, for the
+machine step cost `c` and the program size exponent `e`: its output probabilities are those of `P`, and its expected
+running time is at most `K` times the expected cost of `P` plus one. Each coin of `P` and each unit of its declared
+work (`Rand.work`) is matched by machine steps whose cost is at most `K` times the declared cost. -/
+def Realizes (M : CoinMachine) (x : Bits) (n : ℕ) (P : Rand (Fin n → Fin n → Bool)) (c : ℕ → ℕ) (e : ℕ)
+    (K : ℝ≥0∞) : Prop :=
+  (∀ A, M.outputProb x n A = P.dist A) ∧ M.expectedCost x c ≤ K * (P.cost e + 1)
 
 end RegularSampling

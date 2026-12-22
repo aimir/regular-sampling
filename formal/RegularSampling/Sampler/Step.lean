@@ -37,12 +37,12 @@ theorem sarbfStep_dist {ι : Type} (q : Rand ι) (qp : ι → ℝ≥0∞) (hq : 
 /-- **Cost of a SAR-BF step.** The factory's cost, plus the acceptance stage. The acceptance stage runs with
 probability `Σ target` and then takes `Bt / Σ target` iterations in expectation, so its contribution is at most
 `Bt` iterations. -/
-theorem sarbfStep_cost : ∃ K : ℕ, ∀ {ι : Type} (q : Rand ι) (coinFor : ι → Rand Bool) (Bt ε : ℚ) (c : ℝ≥0∞),
+theorem sarbfStep_cost (e : ℕ) : ∃ K : ℕ, ∀ {ι : Type} (q : Rand ι) (coinFor : ι → Rand Bool) (Bt ε : ℚ) (c : ℝ≥0∞),
     q.mass = 1 → (∀ i, (coinFor i).mass = 1) → 2 ≤ Bt → 0 < ε → ε < 1 →
     ENNReal.ofReal Bt * (Rand.bind q coinFor).dist true ≤ ENNReal.ofReal (1 - ε) →
-    (∀ i, (coinFor i).cost ≤ c) →
-      (sarbfStep q coinFor Bt ε).cost ≤
-        K * ENNReal.ofReal (Bt / ε) * ((Rand.bitSize Bt + Rand.bitSize ε) ^ K : ℕ) * (q.cost + c + 1) := by
+    (∀ i, (coinFor i).cost e ≤ c) →
+      (sarbfStep q coinFor Bt ε).cost e ≤
+        K * ENNReal.ofReal (Bt / ε) * ((Rand.bitSize Bt + Rand.bitSize ε) ^ K : ℕ) * (q.cost e + c + 1) := by
   sorry
 
 end RegularSampling
