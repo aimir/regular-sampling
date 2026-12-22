@@ -1071,6 +1071,32 @@ Hence Σ_k|Δc_{ℓ,jk}| ≤ 150e^{3C}Λu(n|φ_j|[j ≤ m] + 3S₁).
 τ_J > u², which holds after Correction 6. With u = 17e^{33C} and τ_J = 663e^{66C}: a_RD ≤ 1.13·10¹⁰·e^{168C}. The form
 of Lemma RD is unchanged.
 
+### Correction 8: the lattice wrap in Appendix B's condition P2 (a gap in [IM]'s application, closed with a margin)
+
+- *The gap.* [IM]'s proof of `boxingOK` says that conditions (i) and (ii) of `MishaMagic` imply |w_j| > ρ₀ and
+  Σ_{j∈J}w_j² ≤ Λ^{−1}n^{−σ+ε}. That holds if the point x′ ∈ B − B_abs supplied by (ii) (equivalently P2 in the definition
+  of Ω_J) satisfies x′_j = w_j on J. But (ii) is stated with τ_B, which may wrap.
+  - A tile's base point x = Σ_{j∈J}t_jf_j has θ = Tx = 2πt, supported on J.
+  - If some |θ_i| > π − bρ (i ∈ J), then x + y with y ∈ U_J(ρ) can leave B. In that case x′ = x + y − ℓ with
+    ℓ = 2πT^{−1}k ≠ 0.
+  - Such tiles exist in the sparse branch, since ℬ_φ allows a few coordinates near ±π in θ.
+- *The fix.* Let W ⊆ J be the wrapped indices, e_i := Σ_{s≠i}(T^{−1})_{is}θ_s, and c_a as in Appendix B.
+  - *Errors.* l:oneU(a) gives Σ_J|t_j| ≤ c_aζnρ. Hence |e_i| ≤ 2πuc_aζρ and |W| ≤ 4c_aζnρ (wrapped |t_j| ≥ ¼).
+  - *Non-wrapped i ∈ J:* x′_i = x_i − ℓ_i with |ℓ_i| ≤ 2π|W|u/n ≤ 8πuc_aζρ.
+  - *Wrapped i:* x′_i = (T^{−1})_{ii}(θ_i − 2πk_i) + e_i − Σ_{s∈W∖i}2π(T^{−1})_{is}k_s, and |θ_i − 2πk_i| = 2π − |θ_i| ≥ |θ_i|. So
+    |x′_i| ≥ |x_i| − 2|e_i| − 2π|W|u/n.
+  - In both cases **|w_i| ≤ |x′_i| + c_wrζρ with c_wr := 12πuc_a**.
+- *Margins.* Define ℬ_φ (hence B_abs, GP and the tiles' P2) with **ρ₀^{GP} := ρ₀/2 = ρe^{−6C}/72**, and keep (i)'s
+  threshold ρe^{−6C}/36 for Corollary IB's c_I. Add the condition
+  **(WR) c_wrζ ≤ 0.01·e^{−6C}/72**, i.e. 9n^{−σ−ε}·12πuc_a ≤ e^{−6C}/7200.
+  - Then for j ∈ J, |x′_j| ≥ ρe^{−6C}/36 − c_wrζρ ≥ ρ₀^{GP}, so J ⊆ M(x′, ρ₀^{GP}).
+  - Also (|x′_j| + c_wrζρ)² ≤ 1.03x′_j², so Σ_Jw_j² ≤ 1.03Λ^{−1}n^{−σ+ε} and |J| ≤ 1.03(ρ/ρ₀^{GP})²n^{1−σ−ε}.
+  - Corollary IB's inputs change by these factors only. ΛS₁² ≤ 1.03m·n^{−σ+ε} ≤ m still holds for n^{σ−ε} ≥ 1.03.
+- *Effect on the constants.* GP uses ρ₀^{GP} (η := ρ₀^{GP}/(3uρ), which is half as large), and the |J| bounds get the
+  factor 4.12. The threshold script is updated.
+- *Why this is a gap and not an error in [IM]'s theorem.* `MishaMagic` itself is correct as stated. The gap is in
+  checking its hypothesis (ii) ⇒ IB's assumptions (b) in the application, and the margin closes it.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -1115,3 +1141,4 @@ of Lemma RD is unchanged.
 - *Iteration 139:* second check pass, part 1. Correction 5: Lemma CD′'s linear coefficient; K_CD″ replaces K_CD′, and the O(m) form is unchanged. The script's shifted-box coefficient bounds are fixed.
 - *Iteration 139 (continued):* FULL's own cutoffs (V.1 (7), IV.6, JOINT-λ, FB-SUCC′(b)) evaluated by `full_cutoffs`. The largest is ln m ≥ 3.22·10⁶ (JOINT-λ's D₀, linear in K₃). Overall ln m₁ ≤ 2.3173·10⁹, still set by the shifted-box GB-T5.
 - *Iteration 139 (continued):* Corrections 6 (τ_J must bound n·|off-diagonal entries| of T_J^{−1}: 663e^{66C}) and 7 (a_RD re-derived as 1500e^{3C}uτ_J²). Only the shifted-box thresholds move.
+- *Iteration 140:* Correction 8 (Appendix B's wrap τ_B: with a wrap, w's J-coordinates match x′'s only up to O(ζρ); closed by ρ₀^{GP} := ρ₀/2, condition (WR) and a factor 1.03). Constant-level.

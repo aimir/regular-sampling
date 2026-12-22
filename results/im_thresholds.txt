@@ -9,40 +9,41 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   sparse/CUT1                  ln n >= 1.1717e+07
   sparse/GP1                   ln n >= 1.10661e+07
   sparse/CUT2                  ln n >= 6.31579e+06
-  dense/BL                     ln n >= 6.04315e+06
+  dense/BL                     ln n >= 6.04332e+06
   dense/GP2                    ln n >= 6.00533e+06
   sparse/shift/AD(iii)         ln n >= 661783
-  dense/CUT1                   ln n >= 262541
+  dense/CUT1                   ln n >= 262718
   dense/inbox/GB-T5            ln n >= 261253
   sparse/inbox/AD(iii)         ln n >= 226081
   dense/inbox/AD(iii)          ln n >= 216144
-  sparse/CUT3a                 ln n >= 148991
-  dense/CUT3a                  ln n >= 148991
-  sparse/box-C3                ln n >= 131270
-  dense/box-C3                 ln n >= 131270
+  sparse/CUT3a                 ln n >= 149079
+  dense/CUT3a                  ln n >= 149079
+  sparse/box-C3                ln n >= 131359
+  dense/box-C3                 ln n >= 131359
   sparse/box-MM                ln n >= 131085
   sparse/MM-sum                ln n >= 130997
   sparse/shift/TS(4)           ln n >= 74445.1
   dense/inbox/GB-T6            ln n >= 72898.7
   sparse/inbox/TS(4)           ln n >= 58902.6
-  dense/GP1                    ln n >= 46846.1
-  sparse/CUT3b                 ln n >= 29303.7
+  dense/GP1                    ln n >= 46847.5
+  sparse/CUT3b                 ln n >= 29274.1
   sparse/MM-rho                ln n >= 29080.9
   sparse/MM-zeta               ln n >= 25097.5
   dense/CUT2                   ln n >= 22885.2
   sparse/inbox/AD(iv)          ln n >= 19054.5
   sparse/shift/AD(iv)          ln n >= 19054.5
   sparse/IB-z                  ln n >= 14564.5
+  sparse/MM-wrap               ln n >= 13157.2
   sparse/IB-S1                 ln n >= 13102.7
   sparse/n_SP                  ln n >= 9341.67
   sparse/shift/AD(i)           ln n >= 9325.78
   sparse/inbox/AD(i)           ln n >= 9320.52
-  sparse/IB-m<=zeta n          ln n >= 8767.5
+  sparse/IB-m<=zeta n          ln n >= 8778.17
   dense/inbox/TS(4)            ln n >= 5299.17
-  dense/CUT3b                  ln n >= 2858.9
-  sparse/MM-|J|                ln n >= 2229.63
-  sparse/box-C1                ln n >= 2032.15
-  dense/box-C1                 ln n >= 2032.15
+  dense/CUT3b                  ln n >= 2856.01
+  sparse/MM-|J|                ln n >= 2240.29
+  sparse/box-C1                ln n >= 2033.53
+  dense/box-C1                 ln n >= 2033.53
   sparse/shift/TS(5)           ln n >= 1505.46
   sparse/inbox/TS(5)           ln n >= 1360.85
   dense/inbox/AD(i)            ln n >= 1043.9
@@ -61,7 +62,7 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   dense/n^p>=34                ln n >= 1.17545
 
 [EEP at B/2] ln c_Delta = 401908, ln c_xi = 401909, ln c' = 401910
-  ln n_EEP <= 5.79942e+08 (max over 61 conditions)
+  ln n_EEP <= 5.79942e+08 (max over 62 conditions)
 
 [step 6c] ln c2 = 266.21, ln c1 = 402132, ln K3 = 402180
   ln B* = ln 2 + K3 = ln 2 + e^402180

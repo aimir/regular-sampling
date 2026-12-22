@@ -111,7 +111,8 @@ class Consts:
         self.lumin = -math.log(2) - 3 * C
         self.lnT = math.log(83) + 36 * C                  # n_T
         self.lrr0 = -6 * C - math.log(36)                 # ln(rho0/rho)
-        self.leta = -39 * C - math.log(1836)              # ln eta
+        self.lrr0GP = self.lrr0 - LN2                     # rho0^GP = rho0/2 (Correction 8)
+        self.leta = self.lrr0GP - math.log(3) - self.lu    # eta = rho0^GP/(3 u rho)
         self.lM = math.log(24 * PI) + 33 * C              # ln ||M||_inf
         # M_property (M = 2 pi T^{-1}), as logs
         self.lkd, self.lKd, self.lko = math.log(PI) - 3 * C, math.log(4 * PI) + 3 * C, math.log(34 * PI) + 33 * C
@@ -244,7 +245,7 @@ def cut_list(k, sig):
     out.append(('CUT3a', lambda L: 2 * eps * L >= math.log(4) - k.lc2 - 2 * k.leta
                 + lae(math.log(math.log(2 * PI) + L), LN2 + k.lc3)))
     out.append(('CUT3b', lambda L: k.letabar + 4 * k.letacheck - math.log(B) + (-sig + 4 * eps) * L <= 0))
-    out.append(('GP1', lambda L: (sig + 2 * eps) * L >= math.log(9) + 2 * k.lu + lb - 2 * k.lrr0))
+    out.append(('GP1', lambda L: (sig + 2 * eps) * L >= math.log(9) + 2 * k.lu + lb - 2 * k.lrr0GP))
     out.append(('GP2', lambda L: eps * L >= math.log(9) + 2 * k.lu + lb))
     return out
 
@@ -289,8 +290,9 @@ def sparse_extra(k):
     zeta_star, rho_star = lzeta_star, lrho_star
     out.append(('MM-zeta', lambda L: math.log(9) + (-sig - eps) * L <= zeta_star))
     out.append(('MM-rho', lambda L: -0.5 * math.log(B) + (-sig / 2 + eps) * L <= rho_star))
-    out.append(('MM-|J|', lambda L: (sig + eps) * L >= LN2 - 2 * k.lrr0))
-    out.append(('IB-m<=zeta n', lambda L: -2 * k.lrr0 + (-sig - eps) * L <= lzmt))
+    out.append(('MM-|J|', lambda L: (sig + eps) * L >= LN2 + math.log(1.03) - 2 * k.lrr0GP))
+    out.append(('MM-wrap', lambda L: math.log(9 * 12 * PI) + k.lu + lca + (-sig - eps) * L <= -6 * C - math.log(7200)))
+    out.append(('IB-m<=zeta n', lambda L: math.log(1.03) - 2 * k.lrr0GP + (-sig - eps) * L <= lzmt))
     out.append(('MM-sum', lambda L: k.lcI - LN2 + 2 * eps * L >= math.log(LN2 + L + k.lM)))
     return out
 

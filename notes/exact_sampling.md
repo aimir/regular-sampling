@@ -6233,8 +6233,17 @@ the shifted boxes use:
 The script's shifted-box coefficient bounds were also fixed, and FULL's own cutoffs (Part IV, V.1 (7), FB-SUCC′(b))
 are now evaluated. The largest of these is ln m ≈ 3.2·10⁶. Overall ln m₁ ≤ 2.3176·10⁹.
 
-Still to re-check line by line: steps 3a–3b (AD, TS), CUT3, MT, FC, IB, the Appendix B conditions, and then the
-exactness chain of FULL with the explicit constants substituted.
+*Second half, part 1 (iteration 140).*
+- Steps 3a–3b re-checked: the AD combinatorial sum evaluates to ≤ 45 ≤ 150, and TS(1)–(2)'s exponents are re-derived.
+  No change.
+- CUT3's PSD Schur bound is re-checked. No change.
+- **Correction 8 (Appendix B, a gap in [IM]'s application).** The wrap τ_B in condition P2 means w's J-coordinates
+  agree with those of the point in B − B_abs only up to O(ζρ). So "|w_j| > ρ₀ and Σ_Jw_j² ≤ Λ^{−1}n^{−σ+ε}" lacks a margin.
+  It is closed by defining ℬ_φ with ρ₀/2, adding the smallness condition (WR) on ζ, and paying a factor 1.03. This is
+  constant-level, and the thresholds barely move.
+
+Still to re-check line by line: MT, FC, the six Appendix B lemmas, and the exactness chain of FULL with the explicit
+constants substituted.
 
 ## Progress log
 
@@ -6781,3 +6790,4 @@ exactness chain of FULL with the explicit constants substituted.
 * Iterations 131–135: [IM] constants made explicit, step by step (im_explicit.md steps 1–5b): matrix bounds, cumulant bounds (EC, ECD), `applydaughter`, `truncatedsum`, `genbox`, the three cuts, `goodplaces`, §4.3 and Appendix B.
 * Iterations 136–138: assembly. Theorem EIM (c_p = 17) and Theorem EEP; FULL's c₁, c₂ and K₃; closed forms for every remaining constant; four constant-level corrections; threshold script (ln m₁ ≤ 2.32·10⁹); Lemma FB-SUCC′. Theorem FULL restated in constructive form (§115).
 * Iteration 139: second check pass, first half. Corrections 5–7 (constants of CD′, τ_J, a_RD); Part IV cutoffs evaluated; ln m₁ ≤ 2.3176·10⁹. All 81 tests pass.
+* Iteration 140: second check pass, part 2. Correction 8 (Appendix B's lattice wrap; margin ρ₀/2 plus condition (WR)). ln m₁ ≤ 2.3176·10⁹ unchanged.
