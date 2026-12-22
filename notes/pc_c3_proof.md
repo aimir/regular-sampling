@@ -98,6 +98,12 @@ weights cost (1 − ŵ/w)·share per step, which is unbounded past √n. See exa
 - Phase L: the rates of pc_c_full.md II.3 (main and loop-jump), normalised the same way.
 
 *Stage 2: densities (Lemma WA-max).*
+- Stage 2 runs on a box of strata that includes *virtual* (empty) strata, as fixed in IV.3: q ≤ Q_box, Tri ≤ T_box.
+  Virtual strata get the same m := 1/#pairings and their self-model rates (formulas evaluated there).
+  - This changes nothing for exactness. A virtual stratum has no states, so its h enters only through window minima
+    in ℓ, where including it can only lower ℓ.
+  - It makes the fixed-point equation the same polynomial recursion on both sides of the feasibility boundary, which
+    the shift-covariance of the analysis (IV.3) needs.
 - Start with L ≡ 0 and h ≡ m. Sweep the strata top-down in (L, Λ), and within a level in any fixed order. At each
   stratum σ set
   L(σ) := max(L(σ), ℓ(h)(σ)),  h(σ) := m + L(σ).
@@ -109,17 +115,28 @@ weights cost (1 − ŵ/w)·share per step, which is unbounded past √n. See exa
   w_κ(h) := h(σ′)ρ_τ(σ′)/UB_τ(σ′).
 - *Main group* (types main and jump, k = 0, source in the same (t, w)).
   - Each anchor a has Δ_a := q(σ′) − q(σ) ≥ 0. Put w^τ_Δ(h) := min{w_κ(h) : κ of type τ with that Δ and
-    |Tri(σ′) − Tri(σ)| ≤ 7d}, and φ_Δ := min(w^M_Δ, w^J_Δ).
-  - Then ℓ_main(h)(σ) := max_{α,β≥0: α−βΔ≤φ_Δ ∀Δ≤Δ_max}[α·B₀,lo(σ) − β·D_hi(σ)] + Σ_{τ∈{M,J}}min_Δ(w^τ_Δ − φ_Δ)·N_τ,lo(σ).
-  - B₀,lo, N_τ,lo are proved lower bounds and D_hi a proved upper bound on D(y) := Σ_aΔ_a (Part III), and Δ_max := 4m·d
-    bounds Δ.
-  - *Validity:* every anchor a of type τ has w_a ≥ w^τ_{Δ_a} = φ_{Δ_a} + (w^τ_{Δ_a} − φ_{Δ_a}) ≥ (α − βΔ_a) + min_Δ(w^τ_Δ − φ_Δ).
-    Summing over anchors and inserting the count bounds (with α, β ≥ 0) gives Σ_a w_a ≥ ℓ_main(h)(σ).
+    |Tri(σ′) − Tri(σ)| ≤ 7d}, for τ ∈ {M, J}.
+  - With the proved count bounds B₀,lo ≤ B₀(y) (all main-group anchors), N_J,lo ≤ N_J(y) ≤ N_J,hi (jump anchors),
+    N_M,lo := B₀,lo − N_J,hi, and D_hi ≥ D(y) := Σ_aΔ_a, define the **monotone split-merge bound**
+    ℓ_main(h)(σ) := max{ G(α_M, α_J) − β·D_hi(σ) : α_M, α_J, β ≥ 0, α_τ − βΔ ≤ w^τ_Δ(h) for all Δ ≤ Δ_max, τ ∈ {M, J} },
+    G(α_M, α_J) := min{ α_M(B₀,lo − N_J,lo) + α_J·N_J,lo , α_M·N_M,lo + α_J·N_J,hi }.
+  - *Validity:* Σ_a w_a ≥ Σ_{a∈M}(α_M − βΔ_a) + Σ_{a∈J}(α_J − βΔ_a) = α_M B₀ + (α_J − α_M)N_J − βD.
+    - If α_J ≥ α_M this is ≥ α_M B₀,lo + (α_J − α_M)N_J,lo − βD_hi, the first form.
+    - If α_J < α_M it equals α_J B₀ + (α_M − α_J)N_M ≥ α_J B₀,lo + (α_M − α_J)N_M,lo − βD_hi, the second form.
+    - In each case the relevant form is the smaller of the two, so it equals G.
+  - *Structure:* G is the minimum of two linear forms with nonnegative coefficients (given N_M,lo ≥ 0), so it is
+    monotone, concave and positively homogeneous. The constraint set is jointly convex in (α, β, h), because each
+    w^τ_Δ(h) is a minimum of linear functions of h. Hence ℓ_main is **monotone, concave and positively homogeneous in
+    h**. To first order it responds to the jump weights with coefficient ≈ N_J/B₀ (their share), not through a
+    minimum. This is what keeps the main/jump mismatch local (IV.3).
+  - It is a 3-variable LP (two LPs, one per linear form of G).
 - *Every other class* — k = 1, 2 (main and jump), multi-part, RP, cap-boundary, upward coincidence — enters as
   Σ_Δ[min_{κ∈group(Δ)} w_κ(h)]·N_{group(Δ),lo}(σ), split by Δ (and by type and k). Classes with k ≥ 3 are omitted, and
   so are classes whose count lower bound is 0.
 - ℓ(h)(σ) := ℓ_main(h)(σ) + (the other classes). By construction ℓ(h)(σ) ≤ min_{y∈σ}W_h(y) for every h, given the count
-  bounds of Part III.
+  bounds of Part III. Every term is monotone, concave and positively homogeneous in h, and depends only on h over the
+  source strata 𝒮(σ). With monotone ℓ, Stage 2 is the ordinary monotone iteration (the max in WA-max is then
+  automatic), and h increases to the least fixed point h* = m + ℓ(h*).
 - *Phase L:* ℓ(h)(σ) := Σ_{classes}[min source weight]·(count lower bound), with classes main and loop-jump (Lemma LP's
   form).
 
@@ -212,15 +229,99 @@ between ℓ and the actual inflow count; the absolute level of h does not.
 - |Δ_Tri ln c^ξ_s| ≤ s_T := C/(n²d) (class 1b);
 - second differences ≤ s_q(s)·O(1/(nd²) + 1/s).
 
-**IV.3 (G2) Fixed-point comparison.** Put R(σ) := h(σ)/h^self(σ). Every per-anchor weight equals (1 − η)R(source)·(the
-self-model weight). Claims:
-- (i) ln R(σ) − ln R(sources of σ) = −s_q·Δ̄(σ) − η + O(per-step gaps). Hence the main and jump weights into a common
-  target differ by a factor 1 + O(s_qΔ̄) = 1 + O(d² log n/n²).
-- (ii) |Δ_q ln R| = O(Σ_levels s_q/(nd²)) and |Δ_Tri ln R| = O(1/(n²d)). So spreads inside Δ-groups and Tri windows are
-  O(d log n/n²) per step.
-- *Proof plan:* top-down induction on levels. Write R(σ) = [m + ℓ(h)(σ)]/[m + L^self(σ)], expand ℓ group by group, and use
-  (G1) together with the smoothness of the explicit count formulas.
-- The drift of R itself is **not** a loss. Both W and ℓ contain it, so it cancels in ε.
+**IV.3 (G2) Fixed-point comparison.**
+
+*Notation.*
+- h^self is the self-model density, h* the Stage-2 fixed point, and F := ln(h*/h^self).
+- θ(σ) := L^self(σ)/h^self(σ) ∈ [0, 1], so 1 − θ = m/h^self is the initial-mass share.
+- D(σ) := ℓ(h^self)(σ)/L^self(σ) is the *self-defect*: ℓ evaluated at the self-model densities, which carry the true
+  cross-slice weights, relative to the self-model's own-slice inflow.
+- Every per-anchor weight at h* equals (1 − η)e^{F(source)}·(self-model weight), so it suffices to control F.
+
+**Lemma SSW (share-weighted sandwich).** Let ℓ be any finite sum over groups G of terms of the form
+"(min over G's sources of the weight) × (count bound)", or of the monotone split-merge form. For σ and any F, let
+F_±(G) be the max and min of F over G's sources, and let π_G(σ) be G's share of ℓ(h^self)(σ). Then
+  Σ_Gπ_G F_−(G) − 0 ≤ ln[ℓ(h^self e^F)(σ)/ℓ(h^self)(σ)] ≤ Σ_Gπ_G F_+(G) + ⅛(max_G F_+(G) − min_G F_+(G))².
+- *Proof.*
+  - Each group term is monotone and positively homogeneous in its sources' densities. So it lies between
+    e^{F_−(G)} and e^{F_+(G)} times its value at h^self.
+  - Summing gives ℓ(h^self e^F) ∈ [Σπ_Ge^{F_−(G)}, Σπ_Ge^{F_+(G)}]·ℓ(h^self). Then Jensen gives the lower bound, and
+    Hoeffding's lemma (ln E e^X ≤ E X + (b − a)²/8) gives the upper bound.
+  - The split-merge term needs care. At equal self-model weights α_M = α_J = α, both linear forms of G equal αB₀,lo.
+    Scaling the main weights by e^a and the jump weights by e^b gives
+    G = αB₀,lo·[(1 − π)e^a + πe^b],
+    with jump share π = N_J,lo/B₀,lo if b ≥ a and π = N_J,hi/B₀,lo if b < a. In both cases π = O(d/n), so the same
+    share-weighted sandwich holds with that π. ∎
+
+**Lemma FP (fixed-point recursion).** For every σ,
+  F(σ) = ln[(1 − θ(σ)) + θ(σ)·D(σ)·e^{Φ(σ)}],  Φ(σ) := ln[ℓ(h*)(σ)/ℓ(h^self)(σ)],
+and Φ(σ) obeys Lemma SSW with F evaluated at h*.
+- *Proof.* h* = m + ℓ(h*) and h^self = m + L^self. Divide, and write ℓ(h*) = ℓ(h^self)·e^Φ = L^self·D·e^Φ. ∎
+- The map x ↦ ln[(1 − θ) + θe^x] is nondecreasing with derivative in [0, 1]. So
+  |F(σ) − Φ(σ) − ln D(σ)| ≤ (1 − θ(σ))·|Φ(σ) + ln D(σ)|.
+
+**Lemma LD (level differences are local).** Let σ′ ∈ 𝒮(σ) be a main-group source of σ. Then
+  |F(σ) − F(σ′)| ≤ |ln D(σ)| + (1 − θ(σ))|Φ(σ) + ln D(σ)| + Sp(σ) + ⅛Sp(σ)²,
+where Sp(σ) is the share-weighted spread of F over 𝒮(σ):
+  Sp(σ) := Σ_Gπ_G(F_+(G) − F_−(G)) + Σ_Gπ_G|F_+(G) − F(σ′)|.
+- *Proof.* Lemma FP, Lemma SSW, and the triangle inequality. ∎
+- *What enters Sp.*
+  - The main group carries share ≈ 1 − 2d/n − (k ≥ 1 shares). Its sources are at level s + 1 in a Δ-range and a Tri
+    window, so it contributes the q/Tri shift differences (Lemma SD).
+  - The jump part carries share ≈ 2d/n, and its sources are one level higher. It contributes
+    (2d/n)·(level difference one level up).
+  - The k = 1 groups carry share ≈ d/n with sources at the same level (lateral), and the k = 2 groups share ≈ d²/n²
+    with sources one level down.
+  - So level differences enter Sp only through shares O(d/n). The recursion
+    L(s) ≤ |ln D| + (1 − θ)|Φ + ln D| + (q/Tri spreads) + O(d/n)·max(L(s + 1), L(s), L(s − 1))
+    does not accumulate.
+
+**Lemma SD (q- and Tri-shift differences; maximum principle).** For a shift π ∈ {e_q, e_Tri}, let
+M_π(s) := sup_{σ at level s}|F(σ + π) − F(σ)|. Then
+  M_π(s) ≤ 2Σ_{s′≥s−1}δ̄_π(s′),
+where δ̄_π(s′) bounds, over all strata at level s′, the π-sensitivity of the coefficients:
+  |Δ_π ln D| + |Δ_π θ|·|e^{Φ}D − 1|/((1 − θ) + θe^{Φ}D) + (the π-change of the shares and count bounds)·(spread).
+- *Proof.*
+  - The source structure is shift-covariant: the sources of σ + π are the π-shifts of the sources of σ, with the same
+    (type, k, Δ). Applying Lemma FP at σ and σ + π and subtracting gives
+    M_π(s) ≤ δ̄_π(s) + (1 − ε_lat − ε_up)·max(M_π(s + 1), M_π(s + 2)) + ε_lat·M_π(s) + ε_up·M_π(s − 1),
+    with ε_lat ≈ d/n and ε_up ≈ d²/n² the lateral and upward shares.
+  - Ψ(s) := 2Σ_{s′≥s−1}δ̄_π(s′) is a supersolution of this recursion when δ̄ varies slowly and ε_lat + ε_up ≤ 1/4. The
+    check is δ̄(s) + ε_upΨ-increment ≤ (1 − ε)·2δ̄(s − 1).
+  - At the top level F = 0 (only initial mass). Hence M_π ≤ Ψ by the maximum principle. ∎
+- *Sizes.*
+  - δ̄_{e_q} ≈ s_q·|Δ_qΔ̄| + (1 − θ)s_q|F| ≈ (4 ln/n)(8/(nd²)) + (1 − θ)s_q|F|. Summed over ≈ μ levels this is O(ln n/n²).
+  - δ̄_{e_Tri} = O(1/(n²d³)) per level, which is O(1/(n²d)) in total.
+
+**Corollary G2.**
+- (i) *Main/jump mismatch.* For the main and jump sources of a common target with equal Δ,
+  |1 − r_J| ≤ |ln D| + (1 − θ)|Φ + ln D| + O(d ln n/n²).
+  - Here |ln D| ≈ s_qΔ̄ + η + (per-step gaps) = O(d² ln n/n²).
+  - The term (1 − θ)|Φ + ln D| is the initial-mass share times the accumulated drift. In the bulk (1 − θ) ≲ 1/√μ, and
+    the drift accumulated above the bulk is ≲ (t* − μ + C√μ)·16μ/n² = O(d³/n²). Below the bulk (1 − θ) is
+    exponentially small. So this term is O(d² ln n/n²) as well.
+- (ii) *Window spreads.* Inside Δ-groups and Tri windows the spreads are O(Δ_max ln n/n² + d/(n²d)) = O(d ln n/n²).
+- (iii) *Drift.* The drift of F itself (≈ −Σs_qΔ̄ ≈ −d⁴ ln n/n² from top to bottom) is **not** a loss. It enters W and
+  ℓ alike.
+
+*Boundary convention (needed for SD's shift-covariance).*
+- Stage 2 computes h on a full box of virtual strata: (s, t, w) as before, q ∈ [0, Q_box], Tri ∈ [0, T_box]. The
+  formulas are polynomials and can be evaluated at virtual strata. Window minima in ℓ range over all box strata in
+  the window.
+- This is still a valid lower bound: virtual strata contain no states, so they contribute no anchors, and a minimum
+  over a superset of the true sources is smaller. (VB) for a virtual target is vacuous.
+- Choose Q_box := nd² + (H + n)Δ_max and T_box := nd²/6 + 7d(H + n). Lateral sources (k ≥ 1 at the same level) can
+  raise q or Tri without lowering the level, so no region is exactly closed under taking sources.
+  - Instead, shift-covariance holds exactly at every box stratum whose window stays inside the box.
+  - A nonempty stratum reaches the box boundary only through ≥ n lateral or upward source steps. Each such step carries
+    share ≤ 2d/n in Lemma SSW, so the boundary's influence on F at nonempty strata is ≤ (2d/n)^n·A, where A is the crude
+    a-priori bound |F| ≤ A = O(H log n). That is negligible.
+  - SD's maximum principle is applied with this additive error. (To be written out with the explicit A.)
+- The box has poly(n) strata.
+
+*Status of IV.3.* SSW, FP and LD are proved as stated. SD's supersolution check and the sizes of δ̄ need the explicit
+slope bounds of G1 and the explicit count formulas (Part III). These are written as estimates above, with constants to
+be fixed.
 
 **IV.4 (G3) Class costs.** As in route1ppp_audit.md, with every class at its true weight. That removes the
 assumption losses of the first design. In addition:

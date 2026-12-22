@@ -26,3 +26,8 @@ n=6 d=2: 10395 states, 10 strata (L, j, components); 19s
   n=7 seed 1 lower bound class sweeps  1: max rel |V-h| = 3.2e-15, output spread = 3.1e-15, success prob = 0.7268
   n=7 seed 1 lower bound class sweeps  3: max rel |V-h| = 3.2e-15, output spread = 3.1e-15, success prob = 0.7268
   n=7 seed 1 lower bound class sweeps 30: max rel |V-h| = 3.2e-15, output spread = 3.1e-15, success prob = 0.7268
+  n=7 seed 1 lower bound type  sweeps  1: max rel |V-h| = 3.9e-15, output spread = 2.6e-15, success prob = 0.8239
+  n=7 seed 1 lower bound type  sweeps  3: max rel |V-h| = 3.9e-15, output spread = 2.6e-15, success prob = 0.8239
+  n=7 seed 1 lower bound type  sweeps 30: max rel |V-h| = 3.9e-15, output spread = 2.6e-15, success prob = 0.8239
+  n=7 seed 1 lower bound all   sweeps  1: max rel |V-h| = 3.9e-15, output spread = 1.7e-15, success prob = 0.6598
+  n=7 seed 1 lower bound all   sweeps  3: max rel |V-h| = 3.9e-15, output spread = 1.7e-15, success prob = 0.6598
