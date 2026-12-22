@@ -1,0 +1,9 @@
+spread   N_ee=    5024  sum_(u~v) a s a s =    288  R2' =   32
+spread   N_ee=    4960  sum_(u~v) a s a s =    288  R2' =   32
+spread   N_ee=    5120  sum_(u~v) a s a s =    288  R2' =   32
+spread   N_ee=    5024  sum_(u~v) a s a s =    288  R2' =   32
+adjacent N_ee=    4080  sum_(u~v) a s a s =    576  R2' =   64
+adjacent N_ee=    3552  sum_(u~v) a s a s =    648  R2' =   72
+adjacent N_ee=    4784  sum_(u~v) a s a s =    432  R2' =   48
+adjacent N_ee=    3872  sum_(u~v) a s a s =    576  R2' =   64
+n=24, d=5, j=4: mean N_ee(adjacent) - mean N_ee(spread) = -960.0; predicted -4*Delta(sum a s a s) = -1080.0 (sum includes both orders; leading term only)

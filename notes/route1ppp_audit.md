@@ -83,3 +83,15 @@ proved.
 **Caveat.** Two previous horizon claims (n^{3/5}, n^{2/3}) were withdrawn after deeper audits. This audit is the first
 one organised by the exact loss principle over *all* classes. It is still leading order, and nothing here is claimed
 until the lemmas above are proved.
+
+## Sanity check for class 3 (iteration 121)
+
+experiments/nc2_variation_check.py, results/nc2_variation_check.txt.
+- *Setup.* n = 24, d = 5, j = 4 vertex-disjoint doubles (q = 0), created from random d-regular graphs. In "spread"
+  placements no two doubles are adjacent; in "adjacent" placements they are joined by single edges.
+- *Count.* The one-coincidence-at-each-end subclass of N_{C2} is enumerated exactly.
+- *Result.* Mean N_ee is 5032 (spread) and 4072 (adjacent). The difference, −960, matches the leading-order prediction
+  −4·Δ(Σ_{u∼v}a_us_ua_vs_v) = −1080.
+- *Meaning.* The variation term behind the n^{3/5} horizon estimate exists and has the predicted size. This is a sanity
+  check only. The lemma (an exact decomposition with bounds, plus E[R′₂] under the uniform law on a stratum) is
+  still to be proved.
