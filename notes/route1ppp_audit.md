@@ -103,3 +103,64 @@ experiments/nc2_variation_check.py, results/nc2_variation_check.txt.
 - *Meaning.* The variation term behind the n^{3/5} horizon estimate exists and has the predicted size. This is a sanity
   check only. The lemma (an exact decomposition with bounds, plus E[R′₂] under the uniform law on a stratum) is
   still to be proved.
+
+## Lemma C2-var (class 3), proved modulo a visited-q bound (iteration 122)
+
+*Notation.* Fix a phase-M target y (no loops, multiplicities ≤ m). For each vertex x let a_x be the number of points of x
+in multi-edges and s_x := d − a_x. Put
+- A2_x := a_x(a_x − 1),
+- A1_x := 2a_xs_x,
+- S2_x := s_x(s_x − 1).
+These count the ordered pairs of distinct points at x with two, exactly one, or no multi point.
+
+*Statement.* Let N₂(y) be the number of valid inverse main anchors with exactly two created coincidences (validity:
+M_{uv} = 0, six distinct vertices, M_{w₁w₂} = M_{w₃w₄} = 0). Let F₂(y) := Σ_{u≠v}[A2_uS2_v + A1_uA1_v + S2_uA2_v] be the
+count with the validity conditions dropped. Then:
+- (a) N₂ ≤ F₂ and F₂ − N₂ ≤ V(y) := V₀ + V₁ + V₂, where
+  - V₀ ≤ 6d³·Σ_xa_x²,
+  - V₁ ≤ 8m²d³·Σ_xa_x,
+  - V₂ ≤ 8m²d³·Σ_xa_x.
+- (b) Write F₂ = Φ(Σa, Σa²) − Ψ(y). Here Φ is a fixed polynomial and Ψ := Σ_x(2A2_xS2_x + A1_x²) − 6d²Σa² (the part not
+  fixed by Σa and Σa²) satisfies |Ψ| ≤ 24d·Σa³ + 12Σa⁴ ≤ 36d²·Σa².
+- (c) Hence, within a stratum σ = (ℓ, t, w, q, Tri), where Σa = 2(2ℓ + 3t + 4w) is fixed and
+  Σa² = 4Σk² + O(t·d + w·d) = 8(q + ℓ) + O((t + w)d):
+  **E_σN₂ − min_σN₂ ≤ C_m·d³·(q + ℓ + (t + w)d)**, with C_m = 48 + 16m² + 72/d.
+
+*Proof.*
+1. *(a), dropping conditions only removes tuples.* So N₂ ≤ F₂, and the removed tuples are those violating one of the
+   conditions. Each family is counted crudely, using A·, S· ≤ d·(points) and the requirement of two multi points:
+   - V₀ (u ∼ v): ≤ Σ_{u∼v}[A2_uS2_v + A1_uA1_v + S2_uA2_v] ≤ d²Σ_{u∼v}(a_u² + 4a_ua_v + a_v²) ≤ 6d²·Σ_{u∼v}a_u², using
+     2a_ua_v ≤ a_u² + a_v². This equals 6d³Σa², since each u has d neighbours counted with multiplicity.
+   - V₁ (a vertex coincidence such as w₁ = w₂): choose the common vertex w and u, v ∈ N(w) (≤ d² choices). The two
+     points joining u and v to w give ≤ m² choices. Two of the four points must be multi points, and the multi points
+     at u or v number ≤ a_u, a_v. Summing over the ≤ 4 coincidence patterns gives ≤ 4m²·d²·Σ_w(Σ_{u∈N(w)}a_u)·2/d…,
+     crudely ≤ 8m²d³Σa.
+   - V₂ (w₁ ∼ w₂ or w₃ ∼ w₄): choose the edge w₁w₂ via p₁'s partner and one neighbour (≤ d choices). Then v is fixed up
+     to m choices, and the remaining points give ≤ d² choices with two multi points among them. Hence ≤ 8m²d³Σa.
+2. *(b).* Expand: ΣA2 = Σa² − Σa, ΣS2 = nd(d − 1) − (2d − 1)Σa + Σa², ΣA1 = 2(dΣa − Σa²). So
+   (ΣA2)(ΣS2), (ΣA1)² and ΣA2·ΣS2 are functions of (Σa, Σa²). The diagonal correction is
+   Σ_x[2a(a − 1)(d − a)(d − a − 1) + 4a²(d − a)²] = 6d²Σa² + (terms with Σa³, Σa⁴ and lower), with coefficients bounded as
+   stated. Then a_x ≤ d gives Σa³ ≤ dΣa² and Σa⁴ ≤ d²Σa².
+3. *(c).*
+   - E_σF₂ − min_σF₂ ≤ 2·max_σ|Ψ| ≤ 72d²Σa².
+   - E_σN₂ − min_σN₂ ≤ (E F₂ − min F₂) + max_σV, since N₂ ≥ F₂ − V. This is
+     ≤ 72d²Σa² + 6d³Σa² + 16m²d³Σa.
+   - Substitute Σa² ≤ 8(q + ℓ) + O((t + w)d) and Σa = O(ℓ + t + w). ∎
+
+*Cost.*
+- Class 3 costs (c_{ℓ−2}/c_ℓ)·(E_σN₂ − min_σN₂)/min_σB. Here c_{ℓ−2}/c_ℓ = r_ℓr_{ℓ−1} ≤ (2 + 2μ/ℓ)(2 + 2μ/(ℓ − 1)) (§55(c);
+  the D1 coefficients change this only by 1 + O(d/n)), and min B ≥ (1 − o(1))n²d⁴ (B-range″).
+- So the cost per level is ≤ C(1 + μ/ℓ)²·(q + ℓ + (t + w)d)/(n²d).
+- With ≤ 2 visits per level:
+  - the ℓ-part sums to O(μ² log μ/(n²d)) = O(d³ log n/n²);
+  - the q-part, with q ≤ q̄ in visited strata, sums to O(μ²·Σ_ℓ q̄/ℓ²/(n²d)).
+- *Visited-q bound (lemma needed, as in R-b).* Under the lumped chain the visited q satisfies E[q at level ℓ] ≲ 2ℓ²/n + O(d).
+  Moves change q by ≤ d, and coincidences create doubles at the same vertex with probability O(d/n) per step. Granted
+  this, the q-part is O(μ²·(1/n + d/ℓ²)·…/(n²d)) = o(1).
+- Similarly (t + w)d: E[t] ≤ t₀ = O(d³/n), so this part is O(μ²·t₀d/(n²d)·Σ1/ℓ²) = O(d⁶/n³)·… — **to recheck: at d = n^{3/5}
+  this is n^{0.6}**, unless the t-dependence enters only through Σa² at small ℓ, where t is already small.
+
+*Status.*
+- Lemma C2-var (a)–(c) is proved with crude constants.
+- The cost bound needs the visited-q and visited-t bounds. The t-term flagged above must be rechecked: at small ℓ the
+  surviving triples (≈ e^{−3}t₀) contribute to Σa², and the factor (μ/ℓ)² is large there.
