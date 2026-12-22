@@ -170,6 +170,8 @@ follows from the same counts. ∎
   - F is a closed-form binomial estimate rather than F_p, and the proposal is uniform. Neither affects exactness.
 - *Result.* The output passes the harness report (results/full_toy.txt; test_full_toy_end_to_end_uniform). Three
   further seeds of 30 000 samples at (2,)⁷ give the 7-cycle versus 3+4 split within |z| ≤ 1.32.
+  The run saved in results/full_toy.txt (seed 7) shows p ≈ 0.04 for that split. It is not repeated on independent seeds
+  (z = −0.51, −0.84, +1.32, combined z ≈ 0), so it is a fluctuation, not a bias.
 
 The following were run in the harness:
 - SAR exact path probabilities: test_sar_exact_uniformity_small;
