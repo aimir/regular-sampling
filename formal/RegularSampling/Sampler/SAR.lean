@@ -70,19 +70,6 @@ structure SARHyp {ν β : Type} [DecidableEq β] (T : ExpTree ν β) (P : NodePr
 
 /-! ### Proofs (milestone M2) -/
 
-theorem tsum_option {β : Type} (f : Option β → ℝ≥0∞) : ∑' o, f o = f none + ∑' b, f (some b) := by
-  classical
-  rw [tsum_eq_add_tsum_ite none]
-  congr 1
-  have h := (Option.some_injective β).tsum_eq (f := fun o => if o = none then 0 else f o) (by
-    intro o ho
-    cases o with
-    | none => simp at ho
-    | some b => exact ⟨b, rfl⟩)
-  simp only [reduceCtorEq, ↓reduceIte] at h
-  rw [h]
-  exact tsum_congr fun o => by congr
-
 section SAR
 variable {ν β : Type} (P : NodePrograms ν β) (root : ν)
 
