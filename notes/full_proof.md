@@ -506,6 +506,58 @@ Assume throughout M ≥ κmD and M₂ ≥ κMD.
   only the envelope B̃ at the parent and the expected number of runs on arrival (§104). Earlier drafts used U = 1/c here,
   an excess e^{O(D)} that the parent's superadditivity cannot absorb (§104, gap 1).
 
+**Lemma FB-SUCC′ (explicit constants; iteration 138, for the constructive form of FULL).**
+*Setting.* D := M/m ≥ 1, Δ ≤ K₁D, M₂ ≥ κMD, with 0 < κ ≤ 1 ≤ K₁, and M ≥ 100. Put
+- ε^{FB} := 9(1.02K₁ + 4K₁⁴D²/m)/m and ε^{FB′} := 9(0.53K₁³D + 4K₁⁴D²)/m²;
+- a₁ := 28K₁² + K₁²/κ + 7K₁⁴/κ² + 48K₁³/κ;
+- J^max := K₁²D² + log m + 2 and L₀^max := 2.04K₁D + log m + 2;
+- ℓ_d := 12K₁²D/m + 8J^max/(mD) + K₁²/(κm) + 7K₁⁴D/(κ²m) + 24J^maxK₁/(κmD);
+- ℓ_L := (3K₁²D² + 8K₁D + 4L₀^max + 8J^max)/(mD) + L₀^maxK₁²/(κm) + (4 + 8K₁D)J^max/(κmD²) + 6K₁/m + (2L₀^max + 4J^max)/(mD)
+  + 2K₁²D/m.
+
+Claims:
+- **(a)** If D ≤ C_D√m, K₁²D² ≥ log m + 2, ε^{FB} ≤ 1/40 and a₁C_D/√m ≤ ½, then P_succ(FB) ≥ e^{−C_FB·D}, with
+  **C_FB := 0.33 + 1.05K₁ + 0.19K₁⁴C_D² + 4K₁²C_D²a₁**.
+- **(b)** Let X := K₁⁴D³/m and Φ := 2(L₀^maxℓ_L + J^maxℓ_d). If ε^{FB′} ≤ 1/40, ℓ_d ≤ ½, ℓ_L ≤ ½ and 0.46X + Φ ≤ 0.31,
+  then P_succ(FB′) ≥ 1/3.
+
+*Proof.* The ingredients are the same as FB-SUCC's, with every O(·) evaluated.
+1. *[LS] hypotheses.*
+   - Each bad event uses ≤ 6 points, and conflicting events share a point. Through a fixed point p at w, the bad events
+     are bounded as follows (using (M − 1)(M − 3)(M − 5) ≥ 0.91M³ for M ≥ 100):
+     - loops: ≤ (Δ − 1)/(M − 1) ≤ 1.02Δ/M;
+     - double loops: ≤ (Δ³/2)·1.05/M²;
+     - triples: ≤ M(Δ⁴/2)·1.1/M³ ≤ 4Δ⁴/M².
+   - With Pr + 2Pr² ≤ 1.5Pr, every conflict sum is ≤ ε^{FB} for FB (loops and triples) and ≤ ε^{FB′} for FB′ (double
+     loops and triples). The same holds for the conflict sum of any canonical B (a double or a loop, ≤ 4 points).
+   - Every Pr(A_i) is ≤ 1/(M − 1) ≤ ε^{FB}. So [LS] Theorem 1 applies with ε := 1/40 < ¼, and y(ε) ≤ 2.
+2. *Initial events.*
+   - λ₁ = M₂/(2(M − 1)) ≤ ΔM/(2(M − 1)) ≤ 0.51K₁D.
+   - E₃ ≤ ½(Σ_uC(y_u, 3))²·6·1.1/M³ ≤ 0.0917Δ⁴/M ≤ 0.0917X, using Σ_uC(y_u, 3) ≤ Δ²M/6.
+   - E₂L ≤ (Δ³M/24)·3·1.05/M² ≤ 0.132K₁³D²/m ≤ 0.132X.
+   - [LS] (ii), with ΣPr² ≤ maxPr·ΣPr ≤ ΣPr/99, gives:
+     - P(FB's initial event) ≥ exp(−2.05(λ₁ + E₃)) ≥ exp(−(1.05K₁ + 0.19K₁⁴C_D²)D), using X ≤ K₁⁴C_D²D when D² ≤ C_D²m;
+     - P(A′) ≥ exp(−2.05·0.224X) ≥ e^{−0.46X}.
+3. *Markov.* By FB-INIT step 4 with Π_{i~B}(1 − 2Pr(A_i)) ≥ 1 − 2ε ≥ 0.95, Pr(B | ·) ≤ Pr(B)/0.95. Hence:
+   - E[j | ·] ≤ μ₂/0.95 ≤ (M₂²/(4M²))(1 + 5/M)/0.95, and J ≥ M₂²/M², so P(j > J | ·) ≤ 1.05/3.8 ≤ 0.28;
+   - for FB′, E[ℓ | ·] ≤ λ₁/0.95 and L₀ ≥ 4λ₁, so P(ℓ > L₀ | ·) ≤ 0.264.
+4. *Phases.*
+   - The counts satisfy j ≤ J ≤ J^max and ℓ ≤ L₀ ≤ 4λ₁ + log m + 2 ≤ L₀^max.
+   - Substituting Δ ≤ K₁D, M = mD and M₂ ≥ κmD² into FB-F, FB-B and FB-L, the per-step rejection probability
+     (1 − f/f̄) + (1 − b̲/b̄) is ≤ ℓ_d for a d-step and ≤ ℓ_L for an l-step. (Σ_u[y_u]₂² ≤ Δ²M₂ is used in FB-B.)
+   - Since 1 − x ≥ e^{−2x} for x ≤ ½, the phases succeed with probability ≥ exp(−2(#l-steps·ℓ_L + #d-steps·ℓ_d)).
+5. *(a)* With J ≤ 2K₁²D² and D ≥ 1, ℓ_d ≤ a₁D/m ≤ a₁C_D/√m ≤ ½. Also 2J·ℓ_d ≤ 4K₁²D³a₁/m ≤ 4K₁²C_D²a₁D. So
+   P_succ(FB) ≥ 0.72·exp(−(1.05K₁ + 0.19K₁⁴C_D² + 4K₁²C_D²a₁)D) ≥ e^{−C_FBD}, since ln(1/0.72) ≤ 0.33 ≤ 0.33D.
+6. *(b)* P_succ(FB′) ≥ e^{−0.46X}·(1 − 0.28 − 0.264)·e^{−Φ} = 0.456e^{−0.46X−Φ}, which is ≥ 1/3 when 0.46X + Φ ≤ 0.31. ∎
+
+*Use at the hand-off level.* There D < 6Bm^σ and the node is not FALLBACK, so FB′ is applied with K₁ = 4(2K + 1)/ε and
+κ = ε/(32K) (as in V.1(5)).
+- X ≤ K₁⁴(6B)³m^{3σ−1}.
+- Φ = O(K₁⁶κ^{−2}(Bm^σ)³/m + log²m/m^{1−σ}). Every term is a fixed polynomial in m^σ and log m divided by a power m^{c}
+  with c ≥ 1 − 3σ = ⅝.
+- So "0.46X + Φ ≤ 0.31 and ε^{FB′}, ℓ_d, ℓ_L within bounds" holds for all m ≥ m_HO, the least m for which these explicit
+  inequalities hold. Then **Γ = 3** is valid for m ≥ m_HO. This replaces "m ≥ m₁" in FB-SUCC's first use.
+
 ---
 
 ## Part IV. Rare events of the exposure process
