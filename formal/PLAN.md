@@ -34,8 +34,8 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
   counting semantics of the statement (`outputProb`, `expectedCost`) equals the denotation, with costs preserved up
   to a polynomial factor.
 - A3: exact Bernoulli(a/b) and Geometric(a/b) from fair coins, each with O(1) expected rounds.
-- A4: Huber's linear Bernoulli factory: exactness and expected coins ≤ 9.5C/ε (arXiv:1308.1562, a martingale
-  argument). Optional-stopping style lemmas are needed here.
+- A4: Huber's linear Bernoulli factory (arXiv:1308.1562): exactness by Huber's martingale, and a polynomial cost
+  bound in `C/ε` and the bit sizes (proved; Huber's sharp `9.5 C/ε` is not needed).
 
 **B. Exact-sampling framework** (`Sampler/`). These lemmas are generic over U, B̃ and Γ.
 - B1: SAR. On the vertex-exposure tree, superadditive U gives every leaf probability 1/U(root).
@@ -101,5 +101,7 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 
 ## Next step
 
-M1 is written (see SKELETON.md): every interface is a typechecked statement, and the top-level theorem is proved from
-them. Exit criterion: you review and freeze the interfaces. Then M2 (semantics and framework leaves).
+M1 is frozen. M2 status: `Prob/` and `Sampler/` (groups A1, A3, A4, B1–B3) are sorry-free. Remaining for M2 is B4,
+`exact_of_conds`: the per-node conditions (E1)–(E4) give the SAR hypotheses for the concrete tree. It is proved from
+the exposure-tree leaves and `fbGraph_dist`/`fbpGraph_dist`, which stay leaves until M3. A2 (compiling `Rand` to coin
+machines) is part of `exists_machine` and moves to M5.

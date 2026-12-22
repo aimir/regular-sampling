@@ -3,6 +3,8 @@ import RegularSampling.Sanity
 import RegularSampling.Prob.Rand
 import RegularSampling.Prob.Basic
 import RegularSampling.Prob.Factory
+import RegularSampling.Prob.RatSize
+import RegularSampling.Prob.FactoryCost
 import RegularSampling.Machine.Realize
 import RegularSampling.Sampler.SAR
 import RegularSampling.Sampler.Step

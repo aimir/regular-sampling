@@ -1,7 +1,7 @@
 /-
   Geometric draws, and Huber's linear Bernoulli factory
   (M. Huber, Nearly optimal Bernoulli factories for linear functions, CPC 25 (2016), arXiv:1308.1562, §2.2).
-  Geometric draws and Huber's exactness are proved here; the cost theorem `huber_cost` is still a skeleton leaf.
+  Geometric draws and Huber's exactness are proved here; the cost bound `huber_cost` is in `FactoryCost`.
 -/
 import RegularSampling.Prob.Basic
 
@@ -640,15 +640,6 @@ theorem huber_dist (base : Rand Bool) (p : ℝ≥0∞) (hheads : base.dist true 
   refine ⟨htrue, ?_⟩
   rw [← htrue]
   exact ENNReal.eq_sub_of_add_eq (ne_top_of_le_ne_top ENNReal.one_ne_top (hmass1 ▸ le_add_self)) hmass1
-
-/-- Huber's theorem, cost: the expected number of base-coin calls is `O(C/ε)` ([H, Thm 1]: at most `9.5 C/ε`). The
-other costs (geometric draws, the coins `R`, and the declared work on the growing state) are polynomial in `C/ε` and
-the bit sizes, for every size exponent `e`, because the number of phases has a geometric tail. -/
-theorem huber_cost (e : ℕ) : ∃ K : ℕ, ∀ (base : Rand Bool) (p : ℝ≥0∞), base.dist true = p → base.mass = 1 →
-    ∀ (C ε : ℚ), 2 ≤ C → 0 < ε → ε < 1 → ENNReal.ofReal C * p ≤ ENNReal.ofReal (1 - ε) →
-      (huber base C ε).cost e ≤
-        K * ENNReal.ofReal (C / ε) * ((bitSize C + bitSize ε) ^ K : ℕ) * (base.cost e + 1) := by
-  sorry
 
 end Rand
 

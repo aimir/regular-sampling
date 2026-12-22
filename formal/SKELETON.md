@@ -1,10 +1,14 @@
-# M1 skeleton: status and leaves
+# Skeleton: status and leaves
 
 `RegularSampling/Main.lean` proves `exists_exact_poly_time_regular_sampler : MainStatement` with no `sorry` of its
 own. It uses three top-level leaves in `Full/Leaves.lean` plus the generic SAR theorems. Everything below is a Lean
 statement with `sorry`; the definitions it talks about are all complete (no `sorry` in any definition).
 
 `lake build` passes. `#print axioms` on the main theorem gives the standard three plus `sorryAx`.
+
+**Status (M2).** `Prob/` and `Sampler/` are sorry-free: the `Rand` calculus, the basic samplers, the geometric draw,
+Huber's factory (exactness and cost), SAR, the SAR-BF step and CPROB. `#print axioms` on each of these gives only
+`propext`, `Classical.choice` and `Quot.sound`. 16 leaves remain (`lake build` reports 16 `declaration uses sorry`).
 
 ## How the main theorem is assembled (`Main.lean`)
 
@@ -59,11 +63,11 @@ implementation. BASE nodes then cost about `8^{m(e+1)}`, so the fallback split `
 
 | Group | File | Leaves | Milestone |
 |---|---|---|---|
-| Basic samplers | `Prob/Basic.lean` | `bernoulli_dist/_cost`, `bernoulliPow_dist/_cost`, `uniform_dist/_cost`, `realCoin_dist/_cost`, `condBernoulli_dist/_cost`, `map_dist_injective`, `map_cost` | M2 |
-| Factory | `Prob/Factory.lean` | `geometric_dist`, `huber_dist`, `huber_cost` | M2 |
-| SAR | `Sampler/SAR.lean` | `attempt_dist`, `sampler_uniform`, `sampler_cost` | M2 |
-| SAR-BF | `Sampler/Step.lean` | `sarbfStep_dist`, `sarbfStep_cost` | M2 |
-| CPROB | `Sampler/Switching.lean` | `SwitchSystem.run_dist` | M2 |
+| Basic samplers | `Prob/Basic.lean` | `bernoulli_dist/_cost`, `bernoulliPow_dist/_cost`, `uniform_dist/_cost`, `realCoin_dist/_cost`, `condBernoulli_dist/_cost`, `map_dist_injective`, `map_cost` | M2, **proved** |
+| Factory | `Prob/Factory.lean`, `Prob/FactoryCost.lean` | `geometric_dist`, `huber_dist`, `huber_cost` | M2, **proved** |
+| SAR | `Sampler/SAR.lean` | `attempt_dist`, `sampler_uniform`, `sampler_cost` | M2, **proved** |
+| SAR-BF | `Sampler/Step.lean` | `sarbfStep_dist`, `sarbfStep_cost` | M2, **proved** |
+| CPROB | `Sampler/Switching.lean` | `SwitchSystem.run_dist` | M2, **proved** |
 | Exposure tree | `Graph/Exposure.lean` | `consistent_root`, `consistent_child`, `completions_partition`, `completions_eq_fill`, `complAdj_regAdj` | M3 |
 | Switchings | `Graph/Switchings.lean` | `fbGraph_dist`, `fbpGraph_dist` (CPROB with FB-B, FB-L and the `Π y_j!` count), `cFB_nonneg`, `cFBp_nonneg`, `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
@@ -84,4 +88,9 @@ statements when that work starts.
   Markov step, and the constants are existential.
 - **Huber's `R` coin** is drawn as `i` coins of probability `1/(1 + ε/2)`. The law is the same, and the numbers stay
   small.
+- **Huber's cost is bounded polynomially, not sharply.** `huber_cost` gives
+  `cost ≤ K ((C/ε)(|C| + |ε|))^K (cost(base) + 1)` with `K` depending only on the size exponent, not Huber's
+  `9.5 C/ε` base coins. The proof bounds the walk's upward drift below by `ε₀³/(3C)` (from `C_s ≤ C e^{ε₀}` and
+  `e^x ≤ 1 + x + x²`), uses an exponential potential for the walk, and sums the phases against the continuation
+  probability `≤ 10/33`. The slack in SAR-FULL is `ε = m⁻²/2`, so any polynomial in `C/ε` suffices.
 - **Range split** `2d ≤ n − 1` vs complement (this also covers `n = 0`, where every `d` is vacuously regular).

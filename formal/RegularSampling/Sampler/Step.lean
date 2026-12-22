@@ -2,7 +2,7 @@
   One SAR-BF step (full_proof.md I.5, V.2): proposal, base coins, Huber's factory, then the acceptance stage.
   The LEAF-COIN coins of fallback children (one FB run AND a rational coin) are an instance of `coinFor`.
 -/
-import RegularSampling.Prob.Factory
+import RegularSampling.Prob.FactoryCost
 
 namespace RegularSampling
 
@@ -104,14 +104,102 @@ theorem sarbfStep_dist {ι : Type} (q : Rand ι) (qp : ι → ℝ≥0∞) (hq : 
       _ = target i := by rw [ENNReal.mul_inv_cancel hρ0 hρt, ENNReal.inv_mul_cancel hB0 hBt', mul_one, mul_one]
 
 /-- **Cost of a SAR-BF step.** The factory's cost, plus the acceptance stage. The acceptance stage runs with
-probability `Σ target` and then takes `Bt / Σ target` iterations in expectation, so its contribution is at most
-`Bt` iterations. -/
+probability `Bt · p` (where `p` is the base coin's heads probability) and then takes `1/p` iterations in expectation,
+so it contributes at most `Bt` iterations of (`q`, then a coin). -/
 theorem sarbfStep_cost (e : ℕ) : ∃ K : ℕ, ∀ {ι : Type} (q : Rand ι) (coinFor : ι → Rand Bool) (Bt ε : ℚ) (c : ℝ≥0∞),
     q.mass = 1 → (∀ i, (coinFor i).mass = 1) → 2 ≤ Bt → 0 < ε → ε < 1 →
     ENNReal.ofReal Bt * (Rand.bind q coinFor).dist true ≤ ENNReal.ofReal (1 - ε) →
     (∀ i, (coinFor i).cost e ≤ c) →
       (sarbfStep q coinFor Bt ε).cost e ≤
-        K * ENNReal.ofReal (Bt / ε) * ((Rand.bitSize Bt + Rand.bitSize ε) ^ K : ℕ) * (q.cost e + c + 1) := by
-  sorry
+        K * (ENNReal.ofReal (Bt / ε) * ((Rand.bitSize Bt + Rand.bitSize ε : ℕ) : ℝ≥0∞)) ^ K * (q.cost e + c + 1) := by
+  obtain ⟨Kh, hKh⟩ := Rand.huber_cost e
+  refine ⟨Kh + 1, ?_⟩
+  intro ι q coinFor Bt ε c hqm hcm hBt hε0 hε1 hp hc
+  classical
+  set base : Rand Bool := Rand.bind q coinFor with hbase
+  set p := base.dist true with hpdef
+  have hqm' : ∑' i, q.dist i = 1 := hqm
+  have hbmass : base.mass = 1 := by
+    rw [Rand.mass]; simp_rw [hbase, Rand.dist_bind]
+    rw [ENNReal.tsum_comm]; simp_rw [ENNReal.tsum_mul_left]
+    have : ∀ j, ∑' b, (coinFor j).dist b = 1 := fun j => hcm j
+    simp_rw [this, mul_one]; exact hqm
+  have hbcost : base.cost e ≤ q.cost e + c := by
+    rw [hbase, Rand.cost_bind]
+    gcongr
+    calc ∑' i, q.dist i * (coinFor i).cost e ≤ ∑' i, q.dist i * c := by gcongr with i; exact hc i
+      _ = c := by rw [ENNReal.tsum_mul_right, hqm', one_mul]
+  have hH := hKh base p rfl hbmass Bt ε hBt hε0 hε1 hp
+  have hdist := Rand.huber_dist base p rfl hbmass Bt ε (by linarith) hε0 hε1 hp
+  -- the acceptance loop
+  set A : Rand (Option ι) := Rand.bind q fun i => Rand.bind (coinFor i) fun b => Rand.pure (if b then some i else none)
+    with hA
+  have hAnone : 1 = p + A.dist none := by
+    have hp' : p = ∑' i, q.dist i * (coinFor i).dist true := by rw [hpdef, hbase, Rand.dist_bind]
+    have hn : A.dist none = ∑' i, q.dist i * (coinFor i).dist false := by
+      rw [hA, Rand.dist_bind]
+      refine tsum_congr fun i => ?_
+      rw [Rand.dist_bind, Rand.tsum_bool]
+      simp [Rand.dist_pure]
+    rw [hp', hn, ← ENNReal.tsum_add]
+    simp_rw [← mul_add]
+    have : ∀ i, (coinFor i).dist true + (coinFor i).dist false = 1 := fun i => by
+      have := hcm i; rw [Rand.mass, Rand.tsum_bool] at this; rw [add_comm]; exact this
+    simp_rw [this, mul_one]; exact hqm'.symm
+  have h1A : 1 - A.dist none = p :=
+    ENNReal.sub_eq_of_eq_add (ne_top_of_le_ne_top ENNReal.one_ne_top (hAnone ▸ le_add_self)) hAnone
+  have hAcost : A.cost e ≤ q.cost e + c := by
+    rw [hA, Rand.cost_bind]
+    gcongr
+    calc ∑' i, q.dist i * (Rand.bind (coinFor i) fun b => Rand.pure (if b then some i else none)).cost e
+        ≤ ∑' i, q.dist i * c := by
+          gcongr with i
+          rw [Rand.cost_bind]
+          simp only [Rand.cost_pure, mul_zero, tsum_zero, add_zero]
+          exact hc i
+      _ = c := by rw [ENNReal.tsum_mul_right, hqm', one_mul]
+  -- the step's cost
+  have hstep : (sarbfStep q coinFor Bt ε).cost e =
+      (Rand.huber base Bt ε).cost e + ENNReal.ofReal Bt * p * (A.cost e * p⁻¹) := by
+    rw [sarbfStep, Rand.cost_bind, Rand.tsum_bool]
+    simp only [Bool.false_eq_true, ↓reduceIte, Rand.cost_pure, mul_zero, zero_add]
+    rw [Rand.cost_bind]
+    simp only [Rand.cost_pure, mul_zero, tsum_zero, add_zero]
+    rw [Rand.cost_loop, ← hA, h1A, hdist.1]
+  rw [hstep]
+  set Y : ℝ≥0∞ := ((Rand.bitSize Bt + Rand.bitSize ε : ℕ) : ℝ≥0∞)
+  set Z := ENNReal.ofReal (Bt / ε) * Y
+  set X := q.cost e + c + 1
+  have h0 : (0 : ℝ) < ε := by exact_mod_cast hε0
+  have h1 : (ε : ℝ) < 1 := by exact_mod_cast hε1
+  have hBt' : (2 : ℝ) ≤ Bt := by exact_mod_cast hBt
+  have hY1 : 1 ≤ Y := by
+    simp only [Y]; exact_mod_cast (by unfold Rand.bitSize; omega : 1 ≤ Rand.bitSize Bt + Rand.bitSize ε)
+  have hBZ : ENNReal.ofReal Bt ≤ Z := by
+    calc ENNReal.ofReal Bt ≤ ENNReal.ofReal (Bt / ε) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [le_div_iff₀ h0]; nlinarith
+      _ = ENNReal.ofReal (Bt / ε) * 1 := (mul_one _).symm
+      _ ≤ Z := mul_le_mul' le_rfl hY1
+  have hZ1 : 1 ≤ Z := by
+    refine le_trans ?_ hBZ
+    rw [← ENNReal.ofReal_one]; exact ENNReal.ofReal_le_ofReal (by linarith)
+  have hacc : ENNReal.ofReal Bt * p * (A.cost e * p⁻¹) ≤ Z * X := by
+    calc ENNReal.ofReal Bt * p * (A.cost e * p⁻¹) = ENNReal.ofReal Bt * (p * p⁻¹) * A.cost e := by ring
+      _ ≤ Z * 1 * (q.cost e + c + 1) := by
+          gcongr
+          · exact ENNReal.mul_inv_le_one p
+          · exact hAcost.trans le_self_add
+      _ = Z * X := by rw [mul_one]
+  have hhub : (Rand.huber base Bt ε).cost e ≤ Kh * Z ^ Kh * X := by
+    refine hH.trans ?_
+    gcongr
+    exact add_le_add hbcost le_rfl
+  calc (Rand.huber base Bt ε).cost e + ENNReal.ofReal Bt * p * (A.cost e * p⁻¹)
+      ≤ Kh * Z ^ Kh * X + Z * X := add_le_add hhub hacc
+    _ ≤ Kh * Z ^ (Kh + 1) * X + 1 * Z ^ (Kh + 1) * X := by
+        refine add_le_add (mul_le_mul' (mul_le_mul' le_rfl (pow_le_pow_right₀ hZ1 (by omega))) le_rfl) ?_
+        rw [one_mul]; exact mul_le_mul' (le_self_pow₀ hZ1 (by omega)) le_rfl
+    _ = ((Kh + 1 : ℕ) : ℝ≥0∞) * Z ^ (Kh + 1) * X := by push_cast; ring
 
 end RegularSampling
