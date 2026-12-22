@@ -337,6 +337,99 @@ def eep_thresholds(sig, eps, B, C):
     return res, lcD, lcxi
 
 
+def hfun(x):
+    return x * math.log(x) - x + 1
+
+
+def full_cutoffs(lK3, B, sig, epsF, K, lnEEP_part):
+    """FULL's own constants (V.1) and cutoffs (V.1(7), IV.6, FB-SUCC'(b) at hand-off), as explicit inequalities.
+
+    All D-conditions are imposed at formula levels, where D_m >= 6 B m^sig; each returns ln m threshold.
+    lK3 = ln K_3 (K_3 itself is astronomically large and is carried by its log).
+    """
+    out = {}
+    eps, cK = epsF, 2 + 4 * K
+    epsp, Kp = eps / 4, 4 * K
+    C1 = math.log(Kp / epsp) + math.log(1 / epsp) + 2
+    # II.4: eta_T = 2^-14 e^{-10C1-10}, delta_T = 2^-14 e^{-12C1-10} give zeta <= 7*2^-14 e^{-10C1-10} < 2^-10 e^{-10C1-10}
+    letaT = -14 * LN2 - 10 * C1 - 10
+    ldeltaT = -14 * LN2 - 12 * C1 - 10
+    letaZ, ldeltaZ = letaT - LN2, ldeltaT - LN2
+    lc3 = math.log(6400) + 20
+    leta1s = min(-math.log(128) - lc3, letaZ - math.log(8) - lc3)
+    leta1 = min(letaT - math.log(4), letaZ - math.log(8), math.log(eps / (16 * (1 + 2 * K))), -math.log(64), leta1s)
+    h1 = 0.5 * min(hfun(17 * eps / 16 + 1 / 8), hfun(7 * (K - 1 / 16) / 8))
+    h2 = min(hfun(17 * eps / 16), hfun(K - 1 / 16))
+    h1p = 0.5 * min(hfun(3 * eps / 2 + eps / 16 + 1 / 8), hfun(7 * (2 * K / 3 - eps / 16) / 8))
+    lc1 = leta1 + math.log(h1 / 4)
+    lc0 = math.log(h1p / 2) + min(math.log(eps / (4 * cK)), leta1 - LN2)
+    lc2 = min(lc0, lc1) - LN2
+    lnc = math.log(math.log(8) + 3)
+    lCs2 = max(lnc - lc2, math.log(320) + lnc - leta1 - 2 * letaZ)   # ln C_*^2
+    lCst = 0.5 * lCs2
+    K1, kap = 4 * (2 * K + 1) / eps, eps / (32 * K)
+    a1 = 28 * K1 ** 2 + K1 ** 2 / kap + 7 * K1 ** 4 / kap ** 2 + 48 * K1 ** 3 / kap
+    lCD = math.log(4 * K) + lCst
+    lCFB = lae(math.log(0.33), math.log(1.05 * K1), math.log(0.19 * K1 ** 4) + 2 * lCD,
+               math.log(4 * K1 ** 2 * a1) + 2 * lCD)
+    lCFBp = math.log(4 * K) + lCFB
+    lL = max(math.log(3) + lnc - 2 * leta1, math.log(4) + lnc - math.log(h2))
+    out['consts'] = dict(C1=C1, C=2 * C1 + 2, ln_eta1=leta1, h1=h1, h2=h2, h1p=h1p, ln_c0=lc0, ln_c1=lc1,
+                         ln_Cstar=lCst, ln_CFB=lCFB, ln_L=lL)
+    lD = lambda L: math.log(6 * B) + sig * L        # ln D at formula levels
+    thr = {}
+    # V.1(7)
+    for name, lval in [('12cK/eps', math.log(12 * cK / eps)), ('8/etaZ', math.log(8) - letaZ),
+                       ('320C\'FB/(eta1 etaZ^2)', math.log(320) + lCFBp - leta1 - 2 * letaZ),
+                       ('2560(ln8+3)/(dZ etaZ^2)', math.log(2560) + lnc - ldeltaZ - 2 * letaZ),
+                       ('D>=2/eta1', LN2 - leta1)]:
+        thr['V1(7) D>=' + name] = least_L(lambda L, lv=lval: lD(L) >= lv)
+    thr['V1(7) m>=2560C\'FB/(dZ etaZ^2)'] = math.log(2560) + lCFBp - ldeltaZ - 2 * letaZ
+    def lsq(L):  # ln(4 sqrt(L_param * m) + 1)
+        return lae(math.log(4) + 0.5 * (lL + L), 0.0)
+
+    def lpos(x):
+        return math.log(max(x, 1e-300))
+
+    # ORDER (IV.6 step 4): h1 D/2 >= ln(12e/h1) + 2 ln m + ln C_s - ln(eta1 D/2),
+    # with ln C_s <= ln 2 + K3 + ln(4 sqrt(L m) + 1), D_s <= L m, 1/lambda <= m
+    def order(L):
+        rest = math.log(12 * math.e / h1) + LN2 + 2 * L + lsq(L) - (leta1 + lD(L) - LN2)
+        return math.log(h1 / 2) + lD(L) >= lae(lpos(rest), lK3)
+    thr['IV.6 ORDER (D0)'] = least_L(order)
+
+    def qcond(L):  # Corollary (Q): the same form with h1' and k' >= min(eps D/(4 cK), eta1 D/2)
+        lk = min(math.log(eps / (4 * cK)), leta1 - LN2) + lD(L)
+        rest = math.log(12 * math.e / h1p) + LN2 + 2 * L + lsq(L) - lk
+        return math.log(h1p / 2) + lD(L) >= lae(lpos(rest), lK3)
+    thr['IV.6 (Q) (D0)'] = least_L(qcond)
+    leta = letaZ - LN2
+    def joint(L):  # JOINT-lambda's last step (full_proof.md V.5'), eta = eta_Z/2
+        rest = LN2 + 1 + lsq(L) + max(math.log(8) - ldeltaZ, LN2 + L - leta1 - lD(L))
+        return 2 * leta - math.log(80) + lD(L) >= lae(lpos(rest), lK3)
+    thr['JOINT-lambda (D0)'] = least_L(joint)
+    # FB-SUCC'(b) at hand-off: D <= 6 B m^sig
+    def handoff(L):
+        m = math.exp(min(L, 700))
+        if L > 700:
+            return True  # all terms are negative powers of m times polylog; checked below 700 where they bind
+        D = 6 * B * m ** sig
+        if m * D < 100:
+            return False
+        X = K1 ** 4 * D ** 3 / m
+        Jm, L0m = K1 ** 2 * D ** 2 + L + 2, 2.04 * K1 * D + L + 2
+        ld = 12 * K1 ** 2 * D / m + 8 * Jm / (m * D) + K1 ** 2 / (kap * m) + 7 * K1 ** 4 * D / (kap ** 2 * m) \
+            + 24 * Jm * K1 / (kap * m * D)
+        lL_ = (3 * K1 ** 2 * D ** 2 + 8 * K1 * D + 4 * L0m + 8 * Jm) / (m * D) + L0m * K1 ** 2 / (kap * m) \
+            + (4 + 8 * K1 * D) * Jm / (kap * m * D ** 2) + 6 * K1 / m + (2 * L0m + 4 * Jm) / (m * D) + 2 * K1 ** 2 * D / m
+        Phi = 2 * (L0m * lL_ + Jm * ld)
+        epsFBp = 9 * (0.53 * K1 ** 3 * D + 4 * K1 ** 4 * D ** 2) / m ** 2
+        return epsFBp <= 1 / 40 and ld <= 0.5 and lL_ <= 0.5 and 0.46 * X + Phi <= 0.31
+    thr['FB-SUCC\'(b) hand-off m_HO'] = least_L(handoff, L_max=300)
+    out['thresholds'] = thr
+    return out
+
+
 def main():
     import sys
     # FULL's parameters: p = 3, sigma = 1/8, eps = sigma/16; band (eps_F, K) = (1/8, 2) gives C = 2 C_1 + 2.
@@ -368,8 +461,13 @@ def main():
     print(f"\n[step 6c] ln c2 = {lc2:.6g}, ln c1 = {lc1:.6g}, ln K3 = {lK3:.6g}")
     print(f"  ln B* = ln 2 + K3 = ln 2 + e^{lK3:.6g}")
     print(f"  ln m_SW <= {lnSW:.6g}")
-    lnm1 = max(lnEIM, lnSW, math.log(4) + 2 * C)
-    print(f"\n[IM-dependent part of FULL's m_1]  ln m_1 <= {lnm1:.6g}   (log10 m_1 <= {lnm1 / math.log(10):.6g})")
+    fc = full_cutoffs(lK3, B, sig, epsF, Kb, lnEEP)
+    print("\n[FULL's own constants, V.1]  " + ", ".join(f"{k}={v:.4g}" for k, v in fc['consts'].items()))
+    print("[FULL's cutoffs: V.1(7), IV.6, FB-SUCC'(b)]  ln(threshold):")
+    for a, v in sorted(fc['thresholds'].items(), key=lambda kv: -kv[1]):
+        print(f"  {a:34s} ln m >= {v:.6g}")
+    lnm1 = max(lnEIM, lnSW, math.log(4) + 2 * C, max(fc['thresholds'].values()))
+    print(f"\n[FULL's m_1, all explicit conditions]  ln m_1 <= {lnm1:.6g}   (log10 m_1 <= {lnm1 / math.log(10):.6g})")
     print("  c_p = 17 (Theorem EIM, with l0+ = 2ceil((1+p)/sigma)+2 = "
           f"{2 * math.ceil((1 + p) / sig) + 2}, r0+ = {2 * math.ceil((1 + p) / sig)})")
 

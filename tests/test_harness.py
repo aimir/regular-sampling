@@ -1141,3 +1141,5 @@ def test_im_thresholds_all_finite():
     assert all(math.isfinite(v) for v in res.values())
     eep, _, _ = mod.eep_thresholds(1 / 8, 1 / 128, 0.5, C)
     assert all(math.isfinite(v) for v in eep.values())
+    fc = mod.full_cutoffs(402180.0, 1.0, 1 / 8, 1 / 8, 2, 0.0)
+    assert all(math.isfinite(v) for v in fc['thresholds'].values())

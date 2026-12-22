@@ -67,5 +67,18 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   ln B* = ln 2 + K3 = ln 2 + e^402180
   ln m_SW <= 5.79792e+08
 
-[IM-dependent part of FULL's m_1]  ln m_1 <= 2.3173e+09   (log10 m_1 <= 1.00639e+09)
+[FULL's own constants, V.1]  C1=11.01, C=24.02, ln_eta1=-161.3, h1=0.09979, h2=0.344, h1p=0.006071, ln_c0=-167.8, ln_c1=-165, ln_Cstar=214.9, ln_CFB=480.2, ln_L=325.4
+[FULL's cutoffs: V.1(7), IV.6, FB-SUCC'(b)]  ln(threshold):
+  JOINT-lambda (D0)                  ln m >= 3.21956e+06
+  IV.6 (Q) (D0)                      ln m >= 3.21747e+06
+  IV.6 ORDER (D0)                    ln m >= 3.21745e+06
+  V1(7) D>=320C'FB/(eta1 etaZ^2)     ln m >= 7268.75
+  V1(7) D>=2560(ln8+3)/(dZ etaZ^2)   ln m >= 3369.78
+  V1(7) D>=D>=2/eta1                 ln m >= 1282.01
+  V1(7) D>=8/etaZ                    ln m >= 1046.35
+  V1(7) m>=2560C'FB/(dZ etaZ^2)      ln m >= 903.643
+  FB-SUCC'(b) hand-off m_HO          ln m >= 83.3812
+  V1(7) D>=12cK/eps                  ln m >= 40.6014
+
+[FULL's m_1, all explicit conditions]  ln m_1 <= 2.3173e+09   (log10 m_1 <= 1.00639e+09)
   c_p = 17 (Theorem EIM, with l0+ = 2ceil((1+p)/sigma)+2 = 66, r0+ = 64)
