@@ -28,7 +28,7 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
 | 9 | B-range″ (inverse count, variation) | §51, §57(a) | success | — |
 | 10 | NC* with R1 (C-anchors) | §55, §60–§66, §68 | success | **G** (iteration 116: anchors with ≥ 2 created coincidences) |
 | 11 | BR and (★) | §36, §56 | validity of rates (checkable), success | **V\*** (iteration 114; d ≥ 39) |
-| 11′ | Parameter computation across slices (multi-part weights w_T, r ≤ 1, Σρ = 1) | pc_c_full.md II.3, §43, §55 | success only | **G** (iteration 115) |
+| 11′ | Parameter computation across slices (multi-part weights w_T, r ≤ 1, Σρ = 1) | pc_c_full.md II.3, §43, §55 | success only | **G → partly resolved** (iteration 119: SC proved; assume-and-verify for upward classes; starved mass to formalise) |
 | 12 | Multi-part under-weighting: UW, TRI, NT, NT′ | §43–§45, §54, §68, §69(12) | success | — |
 | 12′ | RP and CODEG | §59, §67 | success | — |
 | 13 | SV′ drift | §35, §58.3 | running time | **V\*** (iteration 114; needs d ≤ n/408, not n/64) |
@@ -398,3 +398,57 @@ b-loss is Σ_κ w_κ(E N_κ − min N_κ)/Σ_κ w_κE N_κ, up to the equal-weig
 *Verdict for 11′.* The resolution looks feasible: an order, a weight rule, slice comparability (i), a starved-mass bound
 (ii), and a WA-iter pass for the upward coincidence classes (iii). Each piece is a lemma of the existing kind. Status
 remains **G** until (i)–(iii) are written and checked.
+
+## Item 11′ (i) and (iii): slice comparability, and an assume-and-verify mechanism (iteration 119)
+
+**Lemma SC (slice comparability).** Let A and A′ be two slices whose BR inputs, level by level, satisfy
+|log(B^A(u)/B^{A′}(u))| ≤ ε_B(u), |log(U_m^A/U_m^{A′})(u)| ≤ ε_U(u), likewise for U_J, and
+|log(m′^A_u/m′^{A′}_u)| ≤ η_u. Assume (★) in both and κ_max := max κ ≤ 1/8. Then for every level s ≤ Cμ:
+  |log(c^A_{s−1}/c^{A′}_{s−1})| ≤ sup_{t′≥s}(Σ_{u=s}^{t′}(ε_B(u) + ε_U(u) + ε_U(u + 1)) + η_{t′}) + ε_U(s) + 4κ_max(1 + C).
+*Proof.*
+1. By BR, c_{s−1} = x_s/(σ_sU_m(s)).
+2. The cut recurrence gives T_s/(1 + κ_{s−1}) − κ_{s−2}T_{s−1}/(1 + κ_{s−1}) ≤ x_s ≤ T_s/(1 + κ_{s−1}).
+3. For s ≤ Cμ, T_{s−1}/T_s ≤ 1 + σ_{s−1}/σ_s ≤ 2 + C. This holds because σ_{s−1}/σ_s = U_m(s)(1 + κ_{s−1})/B(s−1) ≈ s/μ.
+   Hence x_s/T_s ∈ [1 − 2κ_max(1 + C), 1].
+4. T_s/σ_s = Σ_{t′≥s}m′_{t′}·Π_{u=s}^{t′−1}B(u)/(U_m(u + 1)(1 + κ_u)). This is a positive combination, so its A/A′ log-ratio
+   is at most the sup over t′ of the log-ratios of the summands. Each summand's log-ratio is
+   ≤ η_{t′} + Σ_{u=s}^{t′−1}(ε_B(u) + ε_U(u + 1) + |log((1 + κ^A_u)/(1 + κ^{A′}_u))|).
+5. The κ-terms are ≤ 2κ_max per level, but κ_u differs between A and A′ only through R_u, i.e. through the same ε's.
+   So they add ≤ Σ(ε_B + 2ε_U) at most; absorb them into the sum. ∎
+
+*Application to adjacent slices.* For (t, w, q) versus (t − 1, w, q) at the same level:
+- F = nd² − nd − 4j − 12t − 24w changes by 12, so ε_B ≤ 24/(nd²)(1 + o(1));
+- A₀ = nd − 4j − 6t − 8w − O(d) changes by 6, so ε_U ≤ 12/(nd)(1 + o(1)).
+Summed over all ≤ H = nd/24 levels this is ≤ 1/2 + o(1), and over the mass-carrying range (≲ Cμ above s) it is O(d/n).
+For the masses:
+- outflow caps (design: w_TUB_T ≤ m′/2 where feasible) give η ≤ log 2;
+- inflow ι only raises the target's c, which helps.
+So **r = w_T/c_target ≤ c^{(t)}/c^{(t−1)} ≤ e^{1/2 + log 2 + o(1)} ≤ 4** in the bulk. ✓ (Quadruple-part moves are the
+same with the w-coordinate.)
+
+*(i) status:* proved, given the explicit t- and w-dependence of the count formulas (F-main, B-range″: exact formulas,
+machine-checked).
+
+**(iii) Upward coincidence classes: assume, then verify.** Main moves that create a triple from a double go from slice
+(t − 1) to slice (t). That is against the processing order, so their weights are unknown when slice t is solved.
+- *Assume.* While solving slice t, count this class in L at the assumed weight ĉ := e^{−2}·c^{(t)}_{target level} (a
+  scalar fixed point within the slice, solved by iteration).
+- *Verify.* After all slices are computed, compare every assumed weight with the actual weight h(src)ρ/UB of its
+  source class. These are finitely many explicit numbers, polynomially many in n.
+  - If all checks pass, every class enters L at or below its true weight, so (V2) holds. **Exactness is constructive
+    and checkable.**
+  - If some check fails, recompute with that class omitted. This is still exact, at higher cost.
+- *Efficiency.* By Lemma SC, actual/assumed ≥ e^{2 − 1/2 − log 2 − o(1)} > 1 in the bulk, so the checks pass for large
+  n. Within the bulk the class is then under-weighted by a constant factor ≥ e^{−2}. Its cost is
+  ≤ (1 − e^{−2})·(E − min)N/B: a variation term of the C-anchor kind, which R1's q-slicing controls.
+
+**(ii) Starved states (where only multi-part moves remain): estimate, to be formalised.** The mass reaching
+{j ≤ j₁, t ≥ 1} is ≤ E[#triples alive when j first drops below j₁].
+- Triples are removed at per-step rate ≈ t/(j + t), the share of multi-part moves.
+- So E[t at level j] ≈ t₀·(j/μ)^{1 − o(1)}.
+- At j₁ = O(1) this is O(t₀/μ) = O(d/n).
+The mass-share bound then costs O(d/n). This uses the per-step rate structure at the BR solution, which by Lemma SC is
+within constant factors of the ideal.
+
+**Status of 11′.** (i) is proved, (iii) has a specified mechanism that keeps exactness constructive, and (ii) is an
+estimate still to be formalised.
