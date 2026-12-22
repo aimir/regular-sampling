@@ -78,7 +78,8 @@ Sample run (`results/harness_n8_d3.txt`, 3-regular graphs on 8 vertices, N = 193
 | switch, 5 steps (too short) | 0 | 0 | 0 | **fail** |
 
 Route 1″ assembly checklist (target: exact sampling for d ≤ n^{3/5−δ}, not yet proved): [`notes/pc_c_theorem.md`](notes/pc_c_theorem.md).
-Self-contained PC-c write-up in progress (Part I, exactness, is done): [`notes/pc_c_full.md`](notes/pc_c_full.md).
+PC-c write-up: [`notes/pc_c_full.md`](notes/pc_c_full.md). Its n^{3/5} horizon is withdrawn: as designed, route 1″ is polynomial
+only for d = O(√n) (`notes/exact_sampling.md` §109).
 
 Dense band d ≥ cn (route 4′, an assembled argument that has not been independently verified and is not claimed): [`notes/dense_theorem.md`](notes/dense_theorem.md).
 
@@ -92,5 +93,7 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
 - *Caveats:* the constants exist by Isaev–McKay's O(·) bounds but are not explicit. Not independently verified, and not
   claimed. Constructiveness is analysed in `notes/exact_sampling.md` §108.
 
-PC-c′ (d ≤ n^{2/3−δ}, switching route 1″) would be a constructive exact sampler. Its line-by-line verification is
-under way in [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
+PC-c′ verification ledger: [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
+- Exactness is repaired and constructive (design D1 with an assume-and-verify check).
+- Efficiency is blocked at √n by the starved-chain obstruction (§109).
+- The next step on this route is Tri-slicing (route 1‴), which is open.
