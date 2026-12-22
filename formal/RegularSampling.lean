@@ -19,6 +19,7 @@ import RegularSampling.Graph.Canonical
 import RegularSampling.Graph.SuccCount
 import RegularSampling.Graph.Success
 import RegularSampling.Graph.Init
+import RegularSampling.Graph.FBSucc
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
