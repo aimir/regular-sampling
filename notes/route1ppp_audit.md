@@ -31,8 +31,8 @@ proved.
 | 1 | main + jump, k = 0 (merged, B_eq) | equal (BR); cross-q and cross-Tri spread ε_× | ≈ 1 | B-range″: ≤ 10m/(nd) | Σ_ℓ ≤ 10m·d/(2n) + spread | B-range″ proved (§51); spread: see 1a, 1b |
 | 1a | cross-q spread of class 1 | relative mismatch ≈ (μ/ℓ)·16Δq/(nd²), Δq ≤ d | — | applied to the main/jump split | O(d log n/n) (§61–§68) | R1 (§61–§68): re-verify with D1 weights |
 | 1b | cross-Tri spread of class 1 | ∂log c/∂Tri ≈ Σ_levels ∂log B/∂Tri ≈ μ·12d/(n²d⁴) = 3/(n²d); ΔTri ≤ O(d) | — | — | ≤ 3/n² per step | Lemma needed (easy: slope of B in Tri from the B-range″ cycle terms) |
-| 2 | k = 1 coincidences (C1) | over-weighted, r ≈ μ/ℓ (below bulk); under-weighted above | ≈ 8d/n | non-profile part: d²·R′₂ with R′₂ := Σ_{u∼v}a_ua_v (mean 16ℓ²d/n, min 0), plus cycles (now fixed by Tri) | O(d³/n²) | Lemma needed: E − min of N_{C1} within σ |
-| 3 | k = 2 coincidences (C2) | over-weighted, r ≈ (μ/ℓ)² | ≈ 24d²/n² | ≈ d/n (one coincidence at each end; R′₂ term) | ≈ 12d⁵/n³ | Lemma needed: E − min of N_{C2} |
+| 2 | k = 1 coincidences (C1) | over-weighted, r ≈ μ/ℓ (below bulk); under-weighted above | ≈ 8d/n | the adjacency correction is a profile function at leading order (Σ_{u∼v}a_u = dΣa); the next order gives 4d²R′₂, so E − min ≈ 32ℓd³ | O(d³/n²) | Lemma needed: E − min of N_{C1} within σ |
+| 3 | k = 2 coincidences (C2) | over-weighted, r ≈ (μ/ℓ)² | ≈ 4d²/n² | N₂ ≈ F₂(profile) − 4d²R′₂ − …, so min N₂ sits at **max** R′₂ ≤ 8d(q + ℓ): relvar⁻ ≈ min(1, d/(2ℓ)) | O(d³ log n/n²) (corrected; was ≈ 12d⁵/n³) | Lemma needed: the decomposition with an explicit remainder |
 | 4 | k ≥ 3 coincidences | omitted from L | ≈ 32d³/n³ | — (lost) | ≈ 16d⁵/n³ | proved by the omission (mass share) |
 | 5 | triple-, quadruple-part, bulk (r ≤ 1) | under-weighted | ≈ 3t/μ | max − E side: ≤ 32gjd³K/(n²d⁴) (§55 NT′) | O(d³/n²) | NT′ (§54, §68): re-verify |
 | 6 | triple-part, starved chain (j = 0, forced ρ_T = 1) | over-weighted, r ≈ μ/(3t) | ≈ 1 | **within a Tri-slice**: N_T = (nd/2)d⁴ − 12d²·Tri + 2Σc² + …, Tri fixed, Σc² varies by ≤ 6d·Tri, so ≈ 2/(nd) | ≈ e^{−3}t₀·2/(nd) ≈ d²/(120n²) | Lemma needed: exact N_T in terms of (Tri, Σc², …) within σ |
@@ -69,11 +69,19 @@ proved.
 ## Verdict
 
 - No new obstruction appears at leading order.
-- The binding terms are classes 3 and 4 and the m = 4 cap. All three give **d ≤ n^{3/5−δ}**.
+- *Correction (iteration 122).* Classes 2 and 3 were first costed with E R′₂ − min R′₂. But N_{C1} and N_{C2} *decrease*
+  in R′₂, so their minimum over σ sits at the **maximum** of R′₂. Using R′₂ ≤ d·Σ_ua_u² ≤ 8d(q + ℓ), their costs are
+  O(d³/n²) and O(d³ log n/n²): fine up to n^{2/3}/polylog.
+- The binding terms are class 4 (k ≥ 3 omitted, ≈ 16d⁵/n³) and the m = 4 cap. Both give **d ≤ n^{3/5−δ}**.
 - Route 1‴ is the candidate for a **constructive exact sampler for d ≤ n^{3/5−δ}**.
+- *Further upside.* Include k = 3 at its true weight (a third-order term in the BR balance, handled by assume-and-verify)
+  and use cap m = 5 (PC-c′'s INIT₅). The horizon would then be n^{2/3}/polylog, provided class 4's relvar⁻ behaves like
+  class 3's (≈ min(1, d/(3ℓ))).
 
 **Lemmas needed, in order of risk:**
-1. E − min of N_{C2} (class 3), exactly, with an enumeration check. It sets the horizon.
+1. E − min of N_{C2} (class 3): the decomposition N₂ = F₂ − 4d²R′₂ − (remainder), with F₂ a function of
+   (Σa, Σa², Σa³, Σa⁴), an explicit remainder bound, and R′₂ ≤ d·Σa². Enumeration check:
+   experiments/nc2_variation_check.py (leading term confirmed).
 2. N_T's exact form within σ (class 6).
 3. E − min of N_{C1} with Tri fixed (class 2).
 4. The mass in atypical Tri-slices (R-b).
