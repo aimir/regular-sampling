@@ -7,4 +7,6 @@ import RegularSampling.Sampler.SAR
 import RegularSampling.Sampler.Step
 import RegularSampling.Concrete.RegTree
 import RegularSampling.Concrete.Leaf
+import RegularSampling.Analysis.BetaModel
+import RegularSampling.Analysis.IM
 import RegularSampling.Main
