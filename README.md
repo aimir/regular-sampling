@@ -17,7 +17,7 @@ Repository: `aimir/regular-sampling` (private).
 
 ```
 python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-../.venv/bin/python -m pytest -q tests          # 76 tests, ~35 s
+../.venv/bin/python -m pytest -q tests          # 77 tests, ~95 s
 ```
 
 ## Layout
@@ -94,7 +94,9 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
   claimed. Constructiveness is analysed in `notes/exact_sampling.md` §108.
 
 PC-c′ verification ledger: [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
-- Exactness is repaired and constructive (design D1 with an assume-and-verify check).
+- Exactness is repaired and constructive. Since iteration 124 it uses design G: rates come first, then h by
+  max-iteration of any valid lower bound (Lemma WA-max, exact_sampling.md §110). This replaces assume-and-verify,
+  which was shown to lose ≈ d⁴/n² past √n.
 - Efficiency is blocked at √n by the starved-chain obstruction (§109).
 - The next step on this route is Tri-slicing (route 1‴), which is open. Its class-by-class audit is in
   [`notes/route1ppp_audit.md`](notes/route1ppp_audit.md). Consolidated proof in progress: [`notes/pc_c3_proof.md`](notes/pc_c3_proof.md).

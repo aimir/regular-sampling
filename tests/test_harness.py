@@ -817,6 +817,17 @@ def test_route1pp_pipeline_exact_uniformity():
     assert nl > 0 and e < 1e-9 and spread < 1e-9 and tot > 0.8
 
 
+def test_design_g_wa_max_exact_any_rates_any_lower_bound():
+    """Design G / Lemma WA-max (notes/exact_sampling.md §110, pc_c3_proof.md Part II): random rates (with and
+    without slack) and different valid lower bounds ell, including the non-monotone split-merge bound, give an
+    exactly uniform output with cross-stratum flows (strata (L, j, #components)) at n = 6, d = 2."""
+    mod = _load_experiment("design_g_exact")
+    ns, nst, res = mod.run(6, 2, seeds=(1, 2), modes=("class", "split", "all"), sweeps_list=(1, 2))
+    assert nst >= 8 and len(res) == 12
+    for seed, mode, sw, e, spread, tot in res:
+        assert e < 1e-9 and spread < 1e-9 and tot > 0.3
+
+
 def test_lemma_COMB_success_bound():
     """Lemma COMB (notes/exact_sampling.md §50): exact success >= P(A)(1-eps)^T on n = 6, d = 2."""
     mod = _load_experiment("comb_check")

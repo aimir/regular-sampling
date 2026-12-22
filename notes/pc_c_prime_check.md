@@ -441,6 +441,11 @@ machine-checked).
 - *Efficiency.* By Lemma SC, actual/assumed ≥ e^{2 − 1/2 − log 2 − o(1)} > 1 in the bulk, so the checks pass for large
   n. Within the bulk the class is then under-weighted by a constant factor ≥ e^{−2}. Its cost is
   ≤ (1 − e^{−2})·(E − min)N/B: a variation term of the C-anchor kind, which R1's q-slicing controls.
+- **Correction (iteration 124): this cost claim is wrong.** An *under-assumed* weight (ŵ below the class's own true
+  weight) costs (1 − ŵ/w)·share per step, not a variation term (exact_sampling.md §110). Here that is
+  ≈ Σ_{j≤μ}2·8j/n² ≈ d⁴/n², unbounded past √n. Assume-and-verify is replaced by design G (Lemma WA-max: rates first,
+  then h by max-iteration of any valid lower bound). Design G puts every class in at its true weight, so exactness is
+  free and constructive.
 
 **(ii) Starved states (where only multi-part moves remain): estimate, to be formalised.** The mass reaching
 {j ≤ j₁, t ≥ 1} is ≤ E[#triples alive when j first drops below j₁].

@@ -5924,6 +5924,82 @@ R1-type cross-slice slope analysis, since every move changes Tri by O(d). This i
 - *Route 3:* blocked (§21 area: non-explicit constants and overcount e^{Θ(√n)}).
 - *Route 2 (CFTP):* not pursued, and no obstruction recorded.
 
+## 110. Assume-and-verify is lossy past √n; design G (rates first, h by max-iteration) makes exactness free (iteration 124)
+
+**The flaw.** When a class κ enters L at an assumed weight ŵ_κ below its true weight w_κ, the b-side loss gains
+(1 − ŵ_κ/w_κ)·share_κ per step. This is a share term, not a variation term.
+- *Derivation.* Write W = c·B_all − (1 − r)c·N_κ with r = w_κ/c, and L = c·min(B_all − (1 − r̂)N_κ) with r̂ = ŵ_κ/c.
+  Then E W − L = c[(E B_all − min B_all) + (1 − r̂)(max N_κ − E N_κ) + (r − r̂)E N_κ].
+- *Consequences.*
+  - pc_c3_proof.md I.5 (first version) discounted every cross-(q, Tri)-slice class by e^{−1/n}. Almost every k = 0 main
+    anchor is cross-Tri, so this costs ≈ (1/n)·(d²/2 steps) = d²/(2n): **unbounded past √n**.
+  - pc_c_prime_check.md 11′(iii) put the upward coincidence class (a double becomes a triple) in at e^{−2}c. Its share is
+    ≈ 8j/n² per step, so the cost is ≈ (1 − e^{−2})·Σ_{j≤μ}2·8j/n² ≈ d⁴/n²: **unbounded past √n**. The ledger's claim
+    "its cost is a variation term" conflated *under-weighted relative to c* (which costs only max − E) with
+    *under-assumed relative to its own true weight* (which costs the share).
+  - More generally, a class with share σ_κ per step must be assumed to within relative ε_κ with ε_κσ_κ·d² = o(1). For
+    the cross-slice k = 0 class (σ ≈ 1) that is ε ≪ 1/d². No a-priori comparability lemma (SC gives a constant factor)
+    is that sharp.
+- *A second issue.* The per-slice self-model of R1 sets L(σ) := c^σ_sB_lo(σ) with the slice's own c. But k = 0 main
+  anchors into σ come from sources with q_src = q + k_{u₁} + k_{v₁} ≥ q. These have *smaller* c (the q-slope is negative,
+  §63), so W(y) < c^σ_sB(y) is possible and **(V2) can fail**. R1's mean-shift expansion (§61) is an efficiency
+  estimate, not a proved lower bound on W.
+
+**Lemma WA-max (any valid lower bound suffices).** Fix rates ρ with Σ_τρ_τ(σ) ≤ 1 and bounds UB_τ(σ) ≥ max_σf_τ. Let ℓ be
+any map from h ≥ 0 to per-stratum values with
+  ℓ(h)(σ) ≤ min_{y∈σ}W_h(y) for all h ≥ 0 and all σ,   (VB)
+where W_h(y) := Σ_{anchors (x, S) of y}h(σ(x))ρ_{τ(S)}(σ(x))/UB_{τ(S)}(σ(x)). Start with L ≡ 0, h ≡ m. Repeatedly pick a
+stratum σ, set L(σ) := max(L(σ), ℓ(h)(σ)) and h(σ) := m(σ) + L(σ). Then after any finite number of updates, (h, L)
+satisfies (V1) and (V2).
+- *Proof.* (V1) holds by construction. For (V2), the invariant is L(σ′) ≤ min_{y∈σ′}W_h(y) for every σ′. It holds
+  initially (L ≡ 0). An update of σ only raises h(σ), and W_h(y) is nondecreasing in h, so the invariant persists for
+  every σ′ ≠ σ. For σ itself, the new L(σ) is either the old value (≤ min W_{h_old} ≤ min W_{h_new}) or ℓ(h_old)(σ),
+  which is ≤ min W_{h_old} by (VB) and hence ≤ min W_{h_new}. ∎
+- *Remarks.*
+  - No monotonicity of ℓ in h is needed. This matters, because the natural split-merge bound for main + jump (below) is
+    not monotone.
+  - It also needs no fixed point, no convergence and no "verify" step: every finite stage gives exact parameters.
+
+**Design G.**
+1. *Stage 1 (rates).* Compute ρ by any explicit rule. The efficiency analysis uses: the per-slice self-model (BR in D1
+   form on each (t, w, q, Tri)-slice, own-slice weights everywhere), with ρ_τ(σ) := (self-model type-τ outflow)/h^self(σ),
+   normalised to Σ_τρ_τ = 1. Use a fallback such as ρ_main = 1 on any slice where the self-model has a negative entry.
+2. *Stage 2 (densities).* Run Lemma WA-max with an explicit ℓ built from deterministic count bounds (below), top-down
+   Gauss–Seidel, for a fixed polynomial number of sweeps.
+3. *Exactness* is Theorem I together with WA-max. It holds for every n and d, with no assumption and no check, and it is
+   constructive.
+
+**The lower bound ℓ (phase M, target σ at level s).** Classes are κ = (source stratum, type, k); all anchors of κ carry
+w_κ(h) = h(σ′)ρ_τ(σ′)/UB_τ(σ′).
+- *Main group* (main or jump, k = 0, same (t, w)). Index anchors by Δ := q(src) − q(σ) ≥ 0. For main anchors
+  Δ = k_{u₁}(y) + k_{v₁}(y); for jump anchors the two endpoints of the halved double add their k's as well. Let
+  w^τ_Δ(h) := min over source strata with that Δ and |Tri(src) − Tri(σ)| ≤ 7d of w(h). (A move changes Tri by at most
+  7d: it removes ≤ 3 edges of the simple graph and adds ≤ 4, each in ≤ d triangles.) Put φ_Δ := min(w^M_Δ, w^J_Δ). For
+  any α, β ≥ 0 with α − βΔ ≤ φ_Δ for all Δ ∈ [0, Δ_max]:
+  Σ_{a∈main group}w_a ≥ α·B₀(y) − β·D(y) + Σ_{τ∈{M,J}}min_Δ(w^τ_Δ − φ_Δ)·N_τ(y),
+  where B₀(y) := #(main-group anchors) and D(y) := Σ_aΔ_a. Replace B₀, N_τ by proved lower bounds and D by a proved
+  upper bound, and maximise over (α, β) (a 2-variable LP).
+- *Other classes* (k ≥ 1, multi-part, RP, cap-boundary, upward): each enters with its source-min weight times a proved
+  lower bound on its count, split by Δ where its weight depends on Δ at first order.
+- (VB) holds by construction, given the deterministic count bounds. The affine minorant costs only the convexity gap
+  ≈ ½s²·E[Δ²], with s the q-slope of ln w. The split-merge costs |1 − r_J|·(variation of the heavier type's count).
+
+**What efficiency now needs** (all of it asymptotic analysis; none of it affects exactness).
+- (G1) Self-model slopes. |Δ_q ln c^ξ_s| ≤ (4 + o(1))ln(eμ/s)/n (R1-b; §63, §65, §66), |Δ_Tri ln c| ≤ C/(n²d)
+  (class 1b), and second differences of lower order.
+- (G2) Fixed-point comparison. R(σ) := h*(σ)/h^self(σ) changes by O(s_j·Δ̄ + per-step loss) per level and is smooth
+  in (q, Tri). Hence main/jump weights into a common target agree to within |1 − r_J| = O(d² log n/n²), and spreads
+  inside Δ-groups are O(1/n²).
+- (G3) Class costs, as in route1ppp_audit.md, but every class is now at its true weight (no assumption losses).
+- (G4) Summation over the run (COMB′, VIS lemmas).
+- The leading new term, the main/jump mismatch, costs Σ|1 − r_J|·share_J·relvar_J ≈ (d² log n/n²)(2d/n)(d²/2) = d⁵ log n/n³.
+  This is the same n^{3/5} horizon.
+
+**Check.** experiments/design_g_exact.py: the d = 2 pipeline (all pairings without double loops or triples) with strata
+(L, j, #components), so that several strata share a level and flows cross strata. Random rates are used, including
+Σρ = 0.9. Four lower bounds (per class, per type with min weight, a single global min, split-merge) are each run for
+1, 3 and 30 Gauss–Seidel sweeps of WA-max. The exact law comes from a sparse solve. Results: results/design_g_exact.txt.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6459,3 +6535,4 @@ R1-type cross-slice slope analysis, since every move changes Tri by O(d). This i
 * Iteration 122 (continued): the flagged t-term is real. Surviving triples placed adjacent give E − min ≈ 72td³ for the 2-coincidence count, costing ≈ 0.03d⁶/n³ at low levels. Fix D2: f-reject moves with ≥ 2 coincidences at levels j ≤ j* ≈ 0.04d⁶/n³, costing ≈ 2d⁸/n⁵, which is o(1) for d ≤ n^{5/8−δ}. Class 3 is then O(1) up to n^{3/5−δ}.
 * Iteration 123: route 1‴ visited-statistics lemmas proved: VIS-t (E t ≤ t₀ + O(d⁴/n²)), VIS-q (E[Δq | σ] = −2q/j for main moves, so E q ≤ 2ℓ²/n + 16dℓ²/n²) and VIS-Tri. Class 6 reduced to a TRI-type codegree-moment lemma; class 1b (cross-Tri spread O(1/n²)) proved. Next: consolidated proof of Theorem PC-c‴ (constructive, 39 ≤ d ≤ n^{3/5−δ}).
 * Iteration 123 (continued): started the consolidated proof of Theorem PC-c‴ (notes/pc_c3_proof.md). Part I specifies the algorithm REG‴ precisely: state space, strata (j, t, w, q, Tri), moves with D2, and parameter computation by assume, solve (BR in D1 form), verify, with a terminating fallback. Part II proves exactness for every n and d from (V1)/(V2), using only the deterministic count lemmas of Part III, so exactness is constructive.
+* Iteration 124: found that assume-and-verify (pc_c3_proof.md I.5 v1; ledger 11′(iii)) is lossy past √n: an under-assumed weight costs (1 − ŵ/w)·share, so the e^{−1/n} cross-slice discount costs d²/(2n) and the upward class at e^{−2} costs ≈ d⁴/n². Also R1's self-model L can violate (V2). Fix: design G (§110). Rates come first, from the per-slice self-model. Then h comes from Lemma WA-max, which proves exactness for ANY rates and ANY valid lower bound ℓ, with no monotonicity, fixed point or verification needed. The asymptotic content moves entirely to efficiency (G1–G4). Exact check: experiments/design_g_exact.py.
