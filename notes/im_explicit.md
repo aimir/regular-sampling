@@ -1076,3 +1076,4 @@ The maximum moves from 2.3136·10⁹ to 2.3173·10⁹ (the shifted-box T5). K_CD
   - experiments/im_thresholds.py evaluates every threshold: ln m₁ ≤ 2.32·10⁹ for FULL's parameters; c_p = 17; K₃ = e^{4.02·10⁵}.
   - test_im_thresholds_all_finite added.
 - *Iteration 139:* second check pass, part 1. Correction 5: Lemma CD′'s linear coefficient; K_CD″ replaces K_CD′, and the O(m) form is unchanged. The script's shifted-box coefficient bounds are fixed.
+- *Iteration 139 (continued):* FULL's own cutoffs (V.1 (7), IV.6, JOINT-λ, FB-SUCC′(b)) evaluated by `full_cutoffs`. The largest is ln m ≥ 3.22·10⁶ (JOINT-λ's D₀, linear in K₃). Overall ln m₁ ≤ 2.3173·10⁹, still set by the shifted-box GB-T5.

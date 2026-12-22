@@ -930,8 +930,21 @@ literature constants above. The ingredients not written out earlier are:
 - *"D large" in V.3 (i)* means D ≥ 2/η_Z, which is already listed in V.1 (7).
 - BASE costs 8^{m₀}·poly with m₀ = max(m₁, ⌈3 log n⌉). That is n^{O(1)} times the constant 8^{m₁}.
 
-*Not done:* a numerical evaluation of the Part IV cutoffs, which affect only the running time. Every one of them is an
-explicit inequality of the form above.
+*Evaluated (iteration 139, experiments/im_thresholds.py → `full_cutoffs`).* The script evaluates every cutoff of V.1 (7),
+IV.6 (ORDER, (Q)), JOINT-λ and FB-SUCC′(b) at the hand-off, with the V.1 constants chosen as follows (ε = ⅛, K = 2):
+- η_T := 2^{−14}e^{−10C₁−10} and δ_T := 2^{−14}e^{−12C₁−10}. Then II.4's ζ ≤ 7·2^{−14}e^{−10C₁−10} < 2^{−10}e^{−10C₁−10}.
+- η₁ := min(η_T/4, η_Z/8, ε/(16(1 + 2K)), 1/64, η₁*).
+- h₁, h₂ and h₁′ are as in IV.3 and IV.6.
+- c₀, c₁, C_*, C_FB and L are as in V.1 (4)–(6).
+
+Results, as logarithms:
+- ln η₁ ≈ −161 and ln C_* ≈ 215;
+- ln C_FB ≈ 480 and ln L ≈ 325;
+- the largest cutoff is JOINT-λ's D₀ condition, ln m ≥ 3.22·10⁶, because it is linear in K₃ = e^{4.02·10⁵};
+- the hand-off condition gives Γ = 3 for ln m ≥ 83.4.
+
+All of these are below the [IM] thresholds. So **ln m₁ ≤ 2.32·10⁹** covers every condition of FULL, both exactness and
+running time.
 
 ### V.6 What this proof depends on
 
