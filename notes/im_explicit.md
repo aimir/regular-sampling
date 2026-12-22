@@ -487,16 +487,15 @@ step 6. Next: step 5 (§4.3 and Appendix B).
 - *Setting.* For real ζ, put λ̃ := λe^{iζ}/(1 + λ(e^{iζ} − 1)), with λ ≤ ¼. Then:
 - (a) |1 + λ(e^{iζ} − 1)| ≥ 1 − 2λ ≥ ½, so |λ̃| ≤ 2λ.
 - (b) f_{λ̃}(y) = f_λ(y + ζ) − f_λ(ζ). This is [IM]'s factorisation (lambdatilde).
-- (c) |c_ℓ(λ̃)| ≤ 8λ for every ℓ ≥ 1.
-- (d) |c_ℓ(λ̃) − c_ℓ(λ)| ≤ 8(ℓ + 1)λ|ζ|.
+- (c) |c_ℓ(λ̃)| ≤ 25λ for every ℓ ≥ 1.
+- (d) |c_ℓ(λ̃) − c_ℓ(λ)| ≤ 25(ℓ + 1)λ|ζ|.
 
 *Proof.*
 - (a): |1 + λ(e^{iζ} − 1)| ≥ 1 − λ|e^{iζ} − 1| ≥ 1 − 2λ.
-- (c): For |y| ≤ 1, |λ̃(e^{iy} − 1)| ≤ 2λ(e − 1) ≤ 0.86. Cauchy's estimate then gives
-  |c_ℓ(λ̃)| ≤ −ln(1 − 2(e − 1)λ) ≤ 4·2λ, since −ln(1 − u) ≤ 2u for u ≤ 0.86·…
-  *(precise: −ln(1 − u) ≤ u/(1 − u) ≤ 7.2u for u ≤ 0.86, so the constant is 7.2·2(e − 1)λ ≤ 25λ; **use 25λ**.)*
-- (d): By (b), (d/dζ)c_ℓ(λ̃(ζ)) = (ℓ + 1)c_{ℓ+1}(λ̃(ζ)). Integrate along [0, ζ], using (c) with 25λ.
-  This gives |c_ℓ(λ̃) − c_ℓ(λ)| ≤ 25(ℓ + 1)λ|ζ|. ∎ (The constants in (c) and (d) are 25, not 8.)
+- (c): For |y| ≤ 1, u := |λ̃(e^{iy} − 1)| ≤ 2λ(e − 1) ≤ 0.859. So f_{λ̃} is analytic on a disc of radius > 1, and Cauchy's
+  estimate gives |c_ℓ(λ̃)| ≤ −ln(1 − u) ≤ u/(1 − u) ≤ 7.1u ≤ 7.1·2(e − 1)λ ≤ 25λ.
+- (d): By (b), c_ℓ(λ̃(ζ)) is the ℓ-th Taylor coefficient of f_λ at ζ. So (d/dζ)c_ℓ(λ̃(ζ)) = (ℓ + 1)c_{ℓ+1}(λ̃(ζ)). Integrate
+  along [0, ζ] and use (c) at each point. ∎
 
 **Lemma RD (explicit `redistribution`).**
 - *Setting* (Assumptions 4.1 of [IM]):
@@ -522,14 +521,20 @@ same for M^{−1} with constants (κ′_d, K′_d, κ′_o). If |J| ≤ ζn with
 (The case |J| ≥ (1 − ζ)n is analogous, with M̂ = M·diag(…).)
 *Proof.* ‖M_Jx‖_∞ ≥ κ_d‖x‖_∞ − |J|(κ_o/n)‖x‖_∞ ≥ (κ_d/2)‖x‖_∞. Then [IM]'s identity. ∎
 
-**Lemma FC (explicit `fewcumulants`).** Apply Theorem GB (step 3b) with:
-- the complex coefficients c_ℓ(λ̃_jk), bounded by 25e^{3C}·2Λ (Lemma LT(c));
-- the γ-terms of Lemma RD. They satisfy Lemma AD's γ-hypothesis with g_γ := a_RD, because
-  ΛS₁ ≤ Λρn^{1−σ−ε} = Λ^{1/2}n^{1/2−σ} ≤ Λn^{1−σ/2}·B^{−1/2}n^{−σ/2−1/2}·…, which is ≤ Λn^{1−σ/2} for n ≥ 1;
-- the linear coefficients iδ_j + α_j: ‖·‖_∞ ≤ 1 + a_RDΛS₁ ≤ 1 + a_RD·Λ^{1/2}n^{1/2−σ}.
+**Lemma FC (explicit `fewcumulants`).** Apply Theorem GB (step 3b) with three inputs.
+- *Coefficients:* the complex c_ℓ(λ̃_jk), with |c_ℓ(λ̃_jk)| ≤ 25λ_jk ≤ 50e^{3C}Λ (Lemma LT(c) and E2). The constant 8e^{6C} of steps 1–3
+  is then replaced by 50e^{3C} + 8e^{6C}.
+- *Quadratic terms:* the γ-terms of Lemma RD.
+  - S₁ ≤ m ≤ n^{1−σ−ε}, so |γ_jj| ≤ a_RDΛS₁ ≤ a_RDΛn^{1−σ/2} and |γ_jk| ≤ a_RDΛS₁/n ≤ a_RDΛn^{−σ/2}.
+  - So Lemma AD's γ-hypothesis holds with g_γ := a_RD.
+- *Linear terms:* iδ_j + α_j.
+  - |δ_j| ≤ 1 ≤ B^{−1/2}Λ^{1/2}n^{1/2−σ/2}, since Λn ≥ Bn^σ.
+  - |α_j| ≤ a_RDΛS₁ ≤ a_RDΛρn^{1−σ−ε} = a_RDΛ^{1/2}n^{1/2−σ} ≤ a_RDΛ^{1/2}n^{1/2−σ/2}.
+  - So ‖iδ + α‖_∞ ≤ āΛ^{1/2}n^{1/2−σ/2} with ā := B^{−1/2} + a_RD. In Lemma AD the linear term then contributes
+    2bt₂ā·n^{−σ/2+ε} to Δ̂₁; that is, read a_lin as āB^{1/2} there.
 
-Assumption 3.1(c), ‖α‖_∞ ≤ O(Λ^{1/2}n^{1/2−σ/2}), holds with constant 1 + a_RD. GB then gives the stated form with
-relative error ≤ 8n^{−p} for n ≥ n_FC (explicit: n_GB evaluated with E + E_γ and the larger coefficient constants).
+GB then gives [IM]'s stated form with relative error ≤ 8n^{−p} for n ≥ n_FC. This is n_GB evaluated with E + E_γ, ā and the
+coefficient constant 50e^{3C} + 8e^{6C}.
 
 **Lemma CD (explicit `cumdifference`).** E e^{f(X̊)} = e^{θ}E e^{R(TX)} with |θ| ≤ K_CD·(mn^ε + ΛS₁²), where
   K_CD := Σ_{r≤r₁}K_r(ℓ₀, S)·max(1, C̃)^r·(r ℓ₀/2·μ̂ + 4Σμ̂_ℓ)/r!
@@ -540,16 +545,19 @@ and μ̂, μ̂_ℓ are [IM]'s μ, μ_ℓ with their O(·) replaced by:
 *Proof.* [IM]'s case analysis, with every O(·) replaced as above, through Lemma ECD (step 2). The final line uses
 S₁ ≤ min(ρn^{1−σ−ε}, m) and the GP bound. ∎
 
-**Corollary IB (explicit `Ibound`).** |I(φ₁, …, φ_m)| ≤ 2exp(−m·c_In^{2ε})·|A|^{1/2}|J₀| for n ≥ n_IB, where
-c_I := (e^{−6C}/(4π²))·(ρ₀/(uρ))², and n_IB is the least n with n^ε ≥ 4K_CD/c_I and S₁/n ≤ ½ρ₀/u.
+**Corollary IB (explicit `Ibound`).** |I(φ₁, …, φ_m)| ≤ 2exp(−m(c_In^{2ε} − 2K_CDn^ε))·|A|^{1/2}|J₀|·W_n, where
+c_I := (e^{−6C}/(8π²))·(ρ₀/(uρ))². Here W_n := (|J₀|'s upper bound)/(|J₀|'s lower bound) is the two-sided factor of Lemma J0. For
+n ≥ n_IB (n^ε ≥ 4K_CD/c_I, S₁/n ≤ ρ₀/(4u²), and W_n absorbed as in CUT3), this is ≤ 2e^{−mc_In^{2ε}/2}|A|^{1/2}|J₀|.
+
 *Proof.*
-1. For j ≤ m and k > m, |z_j + z_k|_{2π} ≥ ρ₀/u − 2uS₁/n ≥ ρ₀/(2u). Here |z_j| ≥ ‖T^{−1}‖_∞^{−1}ρ₀, |z_j| ≤ π + O(ρ), and
-   z_k = O(S₁/n).
-2. Each j ≤ m has ≥ n/2 such k (K_m-type host, m ≤ n/2). So E1(a) gives
-   Π|1 + λ_jk(e^{i(z_j+z_k)} − 1)| ≤ exp(−(2/π²)e^{−6C}Λ·(n/2)m·(ρ₀/(2u))²) = exp(−c_Imn^{2ε}).
-3. Lemma CD contributes e^{K_CD(mn^ε + ΛS₁²)}. Here ΛS₁² ≤ Λρ²n^{2−2σ−2ε} = n^{1−2σ}, which must be absorbed as
-   well: ΛS₁² ≤ m·Λ·ρ·(S₁/m)… ≤ mn^{ε}·(explicit), since S₁ ≤ m^{1/2}Λ^{−1/2}n^{−σ/2+ε/2}.
-4. The remaining factors are the (2π/(Λn))^{(n−m)/2} normalisation and |J₀|'s two-sided bound (Lemma J0). ∎
+1. *Bounds on z.* For j ≤ m, |z_j| ≥ ‖T^{−1}‖_∞^{−1}ρ₀ ≥ ρ₀/u and |z_j| ≤ π + O(ρ). For k > m, |z_k| ≤ uS₁/n. Hence
+   |z_j + z_k|_{2π} ≥ ρ₀/u − 2uS₁/n ≥ ρ₀/(2u).
+2. *The product.* Each j ≤ m has ≥ n/2 neighbours k > m (K_m-type host, m ≤ n/2). E1(a) with w_jk ≥ e^{−6C}Λ gives
+   Π_{jk∈G}|1 + λ_jk(e^{i(z_j+z_k)} − 1)| ≤ exp(−(2/π²)e^{−6C}Λ·(n/2)·m·(ρ₀/(2u))²) = exp(−c_I·m·n^{2ε}),
+   using Λρ² = n^{−1+2ε}.
+3. *Lemma CD.* It contributes e^{|θ|} with |θ| ≤ K_CD(mn^ε + ΛS₁²). Use S₁ ≤ m^{1/2}Λ^{−1/2}n^{−σ/2+ε/2} (Cauchy–Schwarz with
+   Σφ_j² ≤ Λ^{−1}n^{−σ+ε}) twice: ΛS₁² ≤ m·n^{−σ+ε} ≤ m. So |θ| ≤ 2K_CDmn^ε.
+4. *Collect* with [IM]'s (Jm) and (Jmbound), and Lemma J0 for |J₀|. ∎
 
 ## Step 5b (iteration 134): Appendix B with explicit smallness conditions (in progress)
 
