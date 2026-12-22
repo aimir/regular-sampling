@@ -378,6 +378,96 @@ using Lemma BT):
 such that (explicit inequality)", and each inequality has a positive exponent margin. A script that evaluates them
 numerically for given (p, σ, ε, B, C) is to be written with the assembly (step 6).
 
+## Step 4 (iteration 133): [IM] §4.1–4.2 with explicit constants (K_m-type hosts, n = m)
+
+Throughout: m ≥ m₀^{(COV)} from step 2, n = m, ε ≤ σ/16, and ρ = Λ^{−1/2}n^{−1/2+ε}, so Λnρ² = n^{2ε}.
+
+**Lemma J0 (explicit two-sided size of J₀ := ∫_{ℬ₀}F_β).** For n ≥ n_GB,
+  ½·(2π)^{n/2}(Λn)^{−n/2}(2e^{6C})^{−n/2}e^{−K_J n^{1−σ}} ≤ |J₀| ≤ 2·(2π)^{n/2}(Λn)^{−n/2}(½e^{−6C})^{−n/2}e^{K_J n^{1−σ}},
+where K_J := Σ_{r≤r₀}K_r(ℓ₀, S)·max(1, C̃)^r/r!, and C̃ is the constant of Lemma BT.
+- *Proof.* Theorem GB with 𝒞 = U_n(ρ). Bound |Ã| between μ_min^n and μ_max^n (step 1: ½e^{−6C} ≤ μ ≤ 2e^{6C}). Lemma BT bounds
+  each |κ_r(R_{ℓ₀}(Y))| by K_r·max(1, C̃)^r·n^{1−σ} (r ≥ 1). The factor |1 + θ| lies in [½, 2]. ∎
+
+**Lemma CUT1 (explicit `firstcut`, K_m-type hosts).** Let η ∈ (0, 1] and c_η := η²e^{−6C}/(8π²). Let ℬ′ be the set of
+θ ∈ [−π, π]^n with more than ½n^{1−ε/2} coordinates in [ηρ, π − ηρ] ∪ [−π + ηρ, −ηρ]. Then
+  ∫_{ℬ′}|F_β| ≤ 2(2π)^n·exp(−c_η n^{1+ε}),
+which is ≤ exp(−½c_η n^{1+ε})|J₀| once n ≥ n_C1 := the least n with ½c_ηn^{1+ε} ≥ n(½ln n + 2 + 3C) + K_Jn^{1−σ} + 3.
+- *Proof.*
+  1. *One sign.* For at least ¼n^{1−ε/2} coordinates θ_j, say the set U, all lie in [ηρ, π − ηρ], or all lie in the
+     negative interval. In the negative case, apply θ ↦ −θ, which maps |F| to itself.
+  2. *One edge suffices.* For j, k ∈ U, θ_j + θ_k ∈ [2ηρ, 2π − 2ηρ], so |θ_j + θ_k|_{2π} ≥ 2ηρ. In K_m-type hosts every pair
+     j, k ∈ U is an edge, except at most two. So no odd walks are needed (cf. [IM] `oddpaths`).
+  3. *Bound on the integrand.* By E1(a) with w_jk ≥ e^{−6C}Λ,
+     |F_β(θ)| ≤ exp(−(2/π²)e^{−6C}Λ·(|U|²/4)·4η²ρ²) ≤ exp(−c_ηn^{1+ε}),
+     using |U|²/4 ≥ n^{2−ε}/64 and C(|U|, 2) − 2 ≥ |U|²/4 for |U| ≥ 4.
+  4. *Volume.* The region has volume ≤ (2π)^n, and the sign choice gives a factor 2. Compare with Lemma J0's lower
+     bound, using Λ ≤ ¼. ∎
+
+**Lemma CUT2 (explicit `secondcut`).** Let ℬ″ be the set of θ with at most ½n^{1−ε/2} coordinates in the middle ranges,
+and at least Λ^{−1}log²n coordinates in each of U₁ := [−ηρ, ηρ] and U₂ := π + [−ηρ, ηρ]. Then for ηρ ≤ π/4,
+  ∫_{ℬ″}|F_β| ≤ 2(2π)^n·exp(−e^{−6C}n log²n/7),
+which is ≤ exp(−e^{−6C}n log²n/14)|J₀| once n ≥ n_C2 (explicit, of the form log n ≥ 14e^{6C}(…)).
+- *Proof.*
+  1. *Cross edges.* For j ∈ U₁ and k ∈ U₂, |θ_j + θ_k|_{2π} ≥ π − 2ηρ ≥ π/2, and jk is an edge except for at most two
+     pairs. So E1(a) gives |F| ≤ exp(−½e^{−6C}Λ(|U₁||U₂| − 2)).
+  2. *Sizes.* |U₁| + |U₂| ≥ n − ½n^{1−ε/2} ≥ 2n/3, so max(|U₁|, |U₂|) ≥ n/3 and |U₁||U₂| ≥ (n/3)Λ^{−1}log²n. ∎
+  - No paths of length 3 are needed (cf. [IM] `shortpaths`).
+
+**Lemma CUT3 (explicit `thirdcut`).**
+- *Setting.* After CUT1, CUT2 and the symmetry θ ↦ θ + (π, …, π), at least n − n^{1−ε/2} coordinates lie in
+  M₀ := {|θ_j| ≤ ½ηρ}. Put M₂ := {|θ_j| > ηρ}, and let ℬ‴ be the set where Σ_{j∈M₂}θ_j² ≥ bn^{−σ}Λ^{−1}.
+- *Claim.* There is an explicit b(η) such that for b ≥ b(η) and n ≥ n_C3 (explicit),
+  ∫_{ℬ‴}|F_β| ≤ 2exp(−n^{2ε})·|J₀|.
+- *Explicit ingredients.*
+  1. *Per-edge bounds.*
+     - Inside M₀ ∪ M₁, use E1(b) with the edge's own w_jk.
+     - For j ∈ M₂ and k ∈ M₀, |θ_j + θ_k|_{2π} ≥ ½|θ_j|. (If θ_j + θ_k ≤ π this is ≥ |θ_j| − ½ηρ ≥ ½|θ_j|. Otherwise it is
+       2π − θ_j − θ_k ≥ π − ½ηρ ≥ ½|θ_j|.) So E1(a) gives exp(−(e^{−6C}/(2π²))Λθ_j²).
+     - Every other edge contributes a factor ≤ 1.
+     - Each j ∈ M₂ has ≥ |M₀| − 2 ≥ n/2 neighbours in M₀ (n ≥ 16), so I₁(m) ≤ (2π)^m·exp(−c₂Λn·Σ_{j≤m}θ_j²), with
+       c₂ := e^{−6C}/(4π²).
+     - On ℬ‴, Σθ_j² ≥ max(bn^{−σ}Λ^{−1}, mη²ρ²), so I₁(m) ≤ (2π)^m·exp(−½c₂(bn^{1−σ} + mη²n^{2ε})).
+  2. *The quartic term.*
+     - Σ_{jk}(w_jk/24)(θ_j + θ_k)⁴ ≤ (2/3)e^{6C}Λn·Σ_jθ_j⁴.
+     - Change variables θ̌ = T_mφ̌. The bounds of [mother, Lem. 4.9] apply to A_m, the host K_{n−m} minus ≤ 2 edges, with
+       the same constants up to the factor (n − m)/n ≥ ½ (m ≤ n^{1−ε/2} ≤ n/2). They give t_d := max|(T_m)_jj| and
+       t_o := n·max_{j≠k}|(T_m)_jk|.
+     - Then θ_j⁴ ≤ 8(t_d⁴φ_j⁴ + (t_o/n)⁴(Σ_k|φ_k|)⁴) and (Σ|φ_k|)⁴ ≤ n³Σφ_k⁴, so Σθ_j⁴ ≤ 8(t_d⁴ + t_o⁴)Σφ_j⁴. Hence
+       η̄ := (16/3)e^{6C}(t_d⁴ + t_o⁴).
+     - Put η̌ := η·‖T_m^{−1}‖_∞. For n with η̄η̌⁴B^{−1}n^{−σ+4ε} ≤ 1, e^{y} ≤ 1 + 2y applies, and
+       I₂(m) ≤ |A_m|^{−1/2}(2π/(Λn))^{(n−m)/2}·exp(6η̄/Λ).
+  3. *Determinant comparison* (in place of [IM]'s diagonal-dominance argument).
+     - Write A = [[Â, Āᵀ], [Ā, A_m + diag(Ā)]]. Then |A| = |Â|·|S| with Schur complement S ⪯ A_m + diag(Ā).
+     - Since det(I + X) ≤ e^{tr X} for X ⪰ 0,
+       |A|/|A_m| ≤ |Â|·exp(tr(A_m^{−1}diag(Ā))) ≤ (2e^{6C})^m·exp(a₀′e^{6C}m),
+       where a₀′ ≤ 2·3e^{6C} bounds the diagonal of A_m^{−1} (QINV′ at n − m ≥ n/2).
+     - So |A_m|^{−1/2} ≤ e^{c₃m}|A|^{−1/2} with c₃ := ½(ln(2e^{6C}) + 6e^{12C}).
+  4. *Collecting.*
+     - I₁I₂ ≤ (2πe^{2c₃}·exp(−c₂η²n^{2ε}))^{m/2}·exp(−½c₂bn^{1−σ} + 6η̄B^{−1}n^{1−σ} + K_Jn^{1−σ})·(J₀ normalisation).
+     - Choose b(η) := (2/c₂)(6η̄B^{−1} + K_J + 1). The n^{1−σ} terms then total −n^{1−σ}.
+     - The per-coordinate factor is ≤ e^{−c₂η²n^{2ε}/4} once n^{2ε} ≥ (4/(c₂η²))·ln(2πe^{2c₃}).
+     - Sum over M₂ with Σ_mC(n, m)e^{−mc₂η²n^{2ε}/4} ≤ (1 + e^{−c₂η²n^{2ε}/4})^n − 1 ≤ 2ne^{−c₂η²n^{2ε}/4}.
+       This is ≤ 2e^{−n^{2ε}}·(stated form) for n large, with explicit n_C3 (the constant c₂η²/4 replaces 1 in the
+       exponent). ∎
+
+**Corollary BL (explicit `bigLambda`, dense case σ > 1 − 2ε).** CUT1–CUT3 already cover everything outside
+U_n(ηρ) ∪ (U_n(ηρ) + π). So ∫_{[−π,π]^n}F_β = (2 + θ)∫_{ℬ₀}F_β, with |θ| ≤ 6e^{−c n^{2ε}} for explicit c and n ≥ max(n_C1, n_C2, n_C3).
+- In this case §4.3 and Appendix B are not needed. For FULL that covers formula nodes with Λ ≥ Bn^{−2ε}, i.e. only the
+  dense end. The sparser formula nodes need step 5.
+
+**Lemma GP (explicit `goodplaces`).** Let u bound |(T^{−1})_jj| and n·|(T^{−1})_jk| (j ≠ k); by [mother, Lem. 4.9] with
+step 1's inputs, u ≤ (r + 1)(r + γ^{1/2})d_max^{1/2}/γ^{1/2} + (the max-norm bound)·n, which is explicit. Take
+ρ₀ := (min_jt_jj/(9max_jt_jj))·ρ and η := ρ₀/(3uρ). Then T^{−1}ℬ_θ(η) ⊆ ℬ_φ for n ≥ n_GP, where n_GP is the least n
+with 2uη + (explicit)·n^{−σ−2ε} ≤ ρ₀/ρ and (6 + 1/2)u²b(η) ≤ n^{ε}.
+- *Proof.* [IM]'s argument, with every "o(1)" replaced by its explicit bound from part (a):
+  |M(θ, ηρ)| ≤ b(η)n^{1−σ−2ε}/η² and Σ_{M}|θ_j| ≤ b(η)ρn^{1−σ−2ε}/η. ∎
+
+*Status of step 4.* [IM] §4.1–4.2 is explicit for K_m-type hosts. Simplifications relative to [IM]:
+- direct edges replace `oddpaths` and `shortpaths`;
+- a PSD Schur bound replaces the diagonal-dominance argument for |I + Ǎ|.
+The thresholds n_C1, n_C2, n_C3 and n_GP are "least n with (explicit inequality)" and enter the threshold script of
+step 6. Next: step 5 (§4.3 and Appendix B).
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -392,3 +482,6 @@ numerically for given (p, σ, ε, B, C) is to be written with the assembly (step
 - *Iteration 132 (continued):* step 3b written: TS (explicit truncation, cumulant Lipschitz bound, untruncation via [mother,
   Lem. 4.1]), BT (explicit `better` via EC), GB (explicit `genbox`/`inbox` with |θ| ≤ 8n^{−p}). Section 3 of [IM] is explicit
   for K_m-type hosts. Next: step 4 (§4.2: the three cuts, `goodplaces`).
+- *Iteration 133:* step 4 done: J0 (two-sided), CUT1–CUT3, BL and GP with explicit constants. K_m-type hosts allow direct
+  edges instead of odd walks or short paths, and a PSD Schur bound for the determinant ratio. Next: step 5 (§4.3: `redistribution`,
+  `fewcumulants`, `cumdifference`, `Ibound`; Appendix B: `MishaMagic` and six lemmas).
