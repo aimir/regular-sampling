@@ -737,6 +737,506 @@ theorem fb_blo : ∀ x' ∈ D.fbSystem.states, D.fbSystem.stratum x' ∈ D.fbSys
     simp [fbSystem, hl0, hm, hdd]
   · exact Nat.zero_le _
 
+set_option linter.unusedSimpArgs false in
+/-- **The inverse l-switching** (III.1, FB-L): a good inverse tuple `(p₁, p₂, p₄)` at `π′` (two points at a loop-free
+vertex `v`, an oriented pair `(p₄, p₆)`, five distinct vertices, `vw₃, vw₅, w₄w₆` single, `w₃w₄, w₅w₆` absent) gives a
+pairing `π` with one more loop and a valid l-slot of `π` whose switching lands on `π′`. -/
+theorem linv_spec {π' : D.Pairing} (hπ' : π' ∈ D.pairings) (hdiag : ∀ u, D.mult π' u u ≤ 2)
+    (hoff : ∀ u w, u ≠ w → D.mult π' u w ≤ 2) {p1 p2 p4 : Fin D.M} (h12 : p1 ≠ p2)
+    (hv2 : D.owner p1 = D.owner p2)
+    (hnd : [D.owner p1, D.owner (π' p1), D.owner p4, D.owner (π' p2), D.owner (π' p4)].Nodup)
+    (hvv : D.mult π' (D.owner p1) (D.owner p1) = 0)
+    (h13 : D.mult π' (D.owner p1) (D.owner (π' p1)) = 1) (h15 : D.mult π' (D.owner p1) (D.owner (π' p2)) = 1)
+    (h46 : D.mult π' (D.owner p4) (D.owner (π' p4)) = 1)
+    (h34 : D.mult π' (D.owner (π' p1)) (D.owner p4) = 0) (h56 : D.mult π' (D.owner (π' p2)) (D.owner (π' p4)) = 0) :
+    let π := D.repair π' [(p1, p2), (π' p1, p4), (π' p2, π' p4)]
+    π p1 = p2 ∧ π (π' p1) = p4 ∧ π ∈ D.pairings ∧ (∀ u, D.mult π u u ≤ 2) ∧ (∀ u w, u ≠ w → D.mult π u w ≤ 2) ∧
+      D.loops π = D.loops π' + 1 ∧ D.doubles π = D.doubles π' ∧
+      (p1, π' p1, π' p2) ∈ D.lslots π ∧ D.lmove π (p1, π' p1, π' p2) = some π' := by
+  classical
+  dsimp only
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
+  have hinv := fun p => (mem_pairings.1 hπ' p).1
+  have i1 := hinv p1
+  have i2 := hinv p2
+  have i4 := hinv p4
+  set l : List (Fin D.M × Fin D.M) := [(p1, p2), (π' p1, p4), (π' p2, π' p4)] with hl_def
+  have hpts : pairPoints l = [p1, p2, π' p1, p4, π' p2, π' p4] := by
+    simp [l, pairPoints]
+  have hnodup : (pairPoints l).Nodup := by
+    rw [hpts]
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    grind
+  have hcl : ∀ p ∈ pairPoints l, π' p ∈ pairPoints l := by
+    rw [hpts]
+    intro p hp
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hp ⊢
+    rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> simp [i1, i2, i4]
+  have hπ : D.repair π' l ∈ D.pairings := repair_mem_pairings hπ' l hnodup hcl
+  have r1 := repair_pair π' l hnodup (p1, p2) (by simp [l])
+  have r3 := repair_pair π' l hnodup (π' p1, p4) (by simp [l])
+  have r5 := repair_pair π' l hnodup (π' p2, π' p4) (by simp [l])
+  simp only at r1 r3 r5
+  refine ⟨r1.1, r3.1, hπ, ?_⟩
+  have hback : D.repair (D.repair π' l) [(p1, π' p1), (D.repair π' l p1, π' p2),
+      (D.repair π' l (π' p1), D.repair π' l (π' p2))] = π' := by
+    rw [r1.1, r3.1, r5.1]
+    refine repair_eq_of hπ' _ ?_ ?_ ?_
+    · have : pairPoints [(p1, π' p1), (p2, π' p2), (p4, π' p4)] = [p1, π' p1, p2, π' p2, p4, π' p4] := by
+        simp [pairPoints]
+      rw [this]
+      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      grind
+    · intro ab hab
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hab
+      rcases hab with rfl | rfl | rfl <;> rfl
+    · intro p hp
+      have hp' : p ∉ pairPoints l := by
+        rw [hpts]
+        simp only [pairPoints, List.flatMap_cons, List.flatMap_nil, List.cons_append, List.nil_append,
+          List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at hp ⊢
+        intro h
+        apply hp
+        rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> simp
+      exact repair_other π' l p fun ab hab =>
+        ⟨fun h => hp' (mem_pairPoints.2 ⟨ab, hab, Or.inl h⟩), fun h => hp' (mem_pairPoints.2 ⟨ab, hab, Or.inr h⟩)⟩
+  have key := fun a b => mult_repair (σ := π') l hnodup a b
+  rw [hpts] at key
+  simp only [l, List.map_cons, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.cons_append,
+    List.nil_append, List.append_nil, i1, i2, i4, ← hv2] at key
+  have hsym := mult_symm hπ'
+  have h31 : D.mult π' (D.owner (π' p1)) (D.owner p1) = 1 := by rw [hsym]; exact h13
+  have h51 : D.mult π' (D.owner (π' p2)) (D.owner p1) = 1 := by rw [hsym]; exact h15
+  have h64 : D.mult π' (D.owner (π' p4)) (D.owner p4) = 1 := by rw [hsym]; exact h46
+  have h43 : D.mult π' (D.owner p4) (D.owner (π' p1)) = 0 := by rw [hsym]; exact h34
+  have h65 : D.mult π' (D.owner (π' p4)) (D.owner (π' p2)) = 0 := by rw [hsym]; exact h56
+  have hslot : (p1, π' p1, π' p2) ∈ D.lslots (D.repair π' l) := by
+    simp only [lslots, Finset.mem_filter, Finset.mem_univ, true_and, r1.1]
+    exact hv2
+  have hvalid : D.lvalid (D.repair π' l) (p1, π' p1, π' p2) ↔
+      D.mult (D.repair π' l) (D.owner (π' p1)) (D.owner p4) = 1 ∧
+      D.mult (D.repair π' l) (D.owner (π' p2)) (D.owner (π' p4)) = 1 ∧
+      D.mult (D.repair π' l) (D.owner p1) (D.owner (π' p1)) = 0 ∧
+      D.mult (D.repair π' l) (D.owner p1) (D.owner (π' p2)) = 0 ∧
+      D.mult (D.repair π' l) (D.owner p4) (D.owner (π' p4)) = 0 := by
+    simp only [lvalid, r3.1, r5.1]
+    constructor
+    · rintro ⟨-, h⟩; exact h
+    · intro h
+      refine ⟨?_, h⟩
+      simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or]
+      exact hnd
+  have hmv : D.lmove (D.repair π' l) (p1, π' p1, π' p2) = some π' ↔ D.lvalid (D.repair π' l) (p1, π' p1, π' p2) := by
+    unfold lmove
+    constructor
+    · intro h; split_ifs at h with hv; exact hv
+    · intro hv; rw [if_pos hv]; exact congrArg some hback
+  rw [hmv, hvalid]
+  clear hvalid hmv hback r1 r3 r5
+  generalize D.repair π' l = π at *
+  generalize D.owner p1 = v at *
+  generalize D.owner (π' p1) = w3 at *
+  generalize D.owner p4 = w4 at *
+  generalize D.owner (π' p2) = w5 at *
+  generalize D.owner (π' p4) = w6 at *
+  obtain ⟨⟨a1, a2, a3, a4⟩, ⟨b1, b2, b3⟩, ⟨c1, c2⟩, d1, -⟩ := hnd
+  have hcase : ∀ a b, (a = v ∧ b = v ∧ D.mult π a b = 2) ∨ (D.mult π a b = 1 ∧ D.mult π' a b = 0 ∧ a ≠ b) ∨
+      (D.mult π a b = 0 ∧ D.mult π' a b = 1 ∧ a ≠ b) ∨
+      (D.mult π a b = D.mult π' a b ∧ ¬(a = v ∧ b = v)) := by
+    intro a b
+    have k := key a b
+    by_cases hA : a = v ∧ b = v
+    · left
+      obtain ⟨rfl, rfl⟩ := hA
+      refine ⟨rfl, rfl, ?_⟩
+      simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k
+      omega
+    by_cases hB : (a = w3 ∧ b = w4) ∨ (a = w4 ∧ b = w3) ∨ (a = w5 ∧ b = w6) ∨ (a = w6 ∧ b = w5)
+    · right; left
+      rcases hB with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k <;> exact ⟨by omega, by omega, by simp [a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1]⟩
+    by_cases hC : (a = v ∧ b = w3) ∨ (a = w3 ∧ b = v) ∨ (a = v ∧ b = w5) ∨ (a = w5 ∧ b = v) ∨
+        (a = w4 ∧ b = w6) ∨ (a = w6 ∧ b = w4)
+    · right; right; left
+      rcases hC with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+        simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k <;> exact ⟨by omega, by omega, by simp [a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1]⟩
+    right; right; right
+    refine ⟨?_, hA⟩
+    have ho : List.count (a, b) [(v, w3), (v, w5), (w3, v), (w4, w6), (w5, v), (w6, w4)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
+        apply hC <;> simp
+    have hn : List.count (a, b) [(v, v), (v, v), (w3, w4), (w4, w3), (w5, w6), (w6, w5)] = 0 := by
+      refine List.count_eq_zero.2 ?_
+      simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq]
+      rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
+        first | exact hA ⟨rfl, rfl⟩ | (apply hB; simp; done)
+    rw [ho, hn] at k
+    omega
+  have hdg : ∀ u, u ≠ v → D.mult π u u = D.mult π' u u := fun u hu => by
+    rcases hcase u u with ⟨h, -, -⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨h, -⟩
+    · exact absurd h hu
+    · exact absurd rfl h
+    · exact absurd rfl h
+    · exact h
+  have hvv' : D.mult π v v = 2 := by
+    rcases hcase v v with ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, -, h⟩ | ⟨-, h⟩
+    · exact h
+    · exact absurd rfl h
+    · exact absurd rfl h
+    · exact absurd ⟨rfl, rfl⟩ h
+  have f1 : D.mult π w3 w4 = 1 := by have k := key w3 w4; simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k; omega
+  have f2 : D.mult π w5 w6 = 1 := by have k := key w5 w6; simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k; omega
+  have f3 : D.mult π v w3 = 0 := by have k := key v w3; simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k; omega
+  have f4 : D.mult π v w5 = 0 := by have k := key v w5; simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k; omega
+  have f5 : D.mult π w4 w6 = 0 := by have k := key w4 w6; simp [List.count_cons, a1, a2, a3, a4, b1, b2, b3, c1, c2, d1, Ne.symm a1, Ne.symm a2, Ne.symm a3, Ne.symm a4, Ne.symm b1, Ne.symm b2, Ne.symm b3, Ne.symm c1, Ne.symm c2, Ne.symm d1] at k; omega
+  refine ⟨fun u => ?_, fun u w huw => ?_, ?_, ?_, hslot, f1, f2, f3, f4, f5⟩
+  · by_cases hu : u = v
+    · rw [hu, hvv']
+    · rw [hdg u hu]; exact hdiag u
+  · rcases hcase u w with ⟨rfl, rfl, -⟩ | ⟨h, -, -⟩ | ⟨h, -, -⟩ | ⟨h, -⟩
+    · exact absurd rfl huw
+    · omega
+    · omega
+    · rw [h]; exact hoff u w huw
+  · unfold loops
+    rw [card_loopPoints, card_loopPoints,
+      ← Finset.add_sum_erase _ _ (Finset.mem_univ v),
+      ← Finset.add_sum_erase _ (fun u => D.mult π' u u) (Finset.mem_univ v),
+      Finset.sum_congr rfl fun u hu => hdg u (Finset.ne_of_mem_erase hu), hvv', hvv]
+    omega
+  · unfold doubles
+    congr 1
+    ext ⟨a, b⟩
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_congr_right_iff]
+    intro hab
+    rcases hcase a b with ⟨rfl, rfl, -⟩ | ⟨h1, h0, -⟩ | ⟨h0, h1, -⟩ | ⟨h, -⟩
+    · exact absurd hab (lt_irrefl _)
+    · rw [h1, h0]; simp
+    · rw [h1, h0]; simp
+    · rw [h]
+
+/-! ### Counting inverse l-tuples (Lemma FB-L) -/
+
+open Classical in
+variable (D) in
+/-- Inverse l-tuples `(p₁, p₂, p₄)`: distinct points `p₁, p₂` at a common vertex `v`, and any point `p₄`. -/
+noncomputable def ltuples : Finset D.LSlot :=
+  Finset.univ.filter fun t => D.owner t.1 = D.owner t.2.1 ∧ t.1 ≠ t.2.1
+
+theorem mem_ltuples {t : D.LSlot} : t ∈ D.ltuples ↔ D.owner t.1 = D.owner t.2.1 ∧ t.1 ≠ t.2.1 := by
+  classical
+  simp [ltuples]
+
+theorem card_ltuples : (D.ltuples).card = D.M2 * D.M := by
+  classical
+  have : D.ltuples = (D.ptPairs ×ˢ (Finset.univ : Finset (Fin D.M))).map (Equiv.prodAssoc _ _ _).toEmbedding := by
+    ext ⟨a, b, c⟩
+    simp [ltuples, ptPairs]
+  rw [this, Finset.card_map, Finset.card_product, card_ptPairs, Finset.card_univ, Fintype.card_fin]
+
+open Classical in
+variable (D) in
+/-- Loop points. -/
+noncomputable def loopPts (π : D.Pairing) : Finset (Fin D.M) := Finset.univ.filter fun p => D.owner p = D.owner (π p)
+
+theorem card_loopPts {π : D.Pairing} (hπ : π ∈ D.pairings) : (D.loopPts π).card = 2 * D.loops π := by
+  classical
+  have he := even_loopPoints hπ
+  unfold loops loopPts
+  obtain ⟨k, hk⟩ := he
+  convert (show (Finset.univ.filter fun p => D.owner p = D.owner (π p)).card = 2 * (k + k) / 2 by omega) using 1
+  · rw [hk]; omega
+
+open Classical in
+/-- At most `ℓ` vertices carry a loop. -/
+theorem card_loopVerts_le {π : D.Pairing} (hπ : π ∈ D.pairings) :
+    (Finset.univ.filter fun v : Fin n => D.mult π v v ≠ 0).card ≤ D.loops π := by
+  classical
+  have hsum : ∑ v, D.mult π v v = 2 * D.loops π := by
+    rw [← card_loopPoints]
+    have := card_loopPts hπ
+    unfold loopPts at this
+    convert this using 2
+  have h2 : ∀ v ∈ Finset.univ.filter (fun v : Fin n => D.mult π v v ≠ 0), 2 ≤ D.mult π v v := by
+    intro v hv
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hv
+    obtain ⟨p, hp⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hv)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    have hinv := (mem_pairings.1 hπ p).1
+    have := two_le_mult π (mem_pairings.1 hπ p).2.symm (hp.1.trans hp.2.symm) (by rw [hinv]; exact hp.2.trans hp.1.symm)
+    rw [hp.1, hp.2] at this
+    exact this
+  have := Finset.card_nsmul_le_sum _ _ 2 h2
+  have h3 : ∑ v ∈ Finset.univ.filter (fun v : Fin n => D.mult π v v ≠ 0), D.mult π v v ≤ ∑ v, D.mult π v v :=
+    Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+  rw [smul_eq_mul] at this
+  omega
+
+section BadL
+
+variable {π' : D.Pairing}
+
+variable (D) in
+/-- The good inverse l-tuples `(p₁, p₂, p₄)` at `π′`: the hypotheses of `linv_spec`. -/
+def LGood (π' : D.Pairing) (t : D.LSlot) : Prop :=
+  [D.owner t.1, D.owner (π' t.1), D.owner t.2.2, D.owner (π' t.2.1), D.owner (π' t.2.2)].Nodup ∧
+    D.mult π' (D.owner t.1) (D.owner t.1) = 0 ∧
+    D.mult π' (D.owner t.1) (D.owner (π' t.1)) = 1 ∧ D.mult π' (D.owner t.1) (D.owner (π' t.2.1)) = 1 ∧
+    D.mult π' (D.owner t.2.2) (D.owner (π' t.2.2)) = 1 ∧
+    D.mult π' (D.owner (π' t.1)) (D.owner t.2.2) = 0 ∧ D.mult π' (D.owner (π' t.2.1)) (D.owner (π' t.2.2)) = 0
+
+/-- A tuple avoiding the thirteen bad events is good. -/
+theorem lgood_of (hoff : ∀ u w, u ≠ w → D.mult π' u w ≤ 2)
+    {t : D.LSlot} (ht : t ∈ D.ltuples)
+    (n1 : D.mult π' (D.owner t.1) (D.owner t.1) = 0)
+    (n2 : ¬(D.owner t.1 ≠ D.owner (π' t.1) ∧ D.mult π' (D.owner t.1) (D.owner (π' t.1)) = 2))
+    (n3 : ¬(D.owner t.2.1 ≠ D.owner (π' t.2.1) ∧ D.mult π' (D.owner t.2.1) (D.owner (π' t.2.1)) = 2))
+    (n4 : D.owner t.2.2 ≠ D.owner t.1) (n5 : D.owner t.2.2 ≠ D.owner (π' t.1))
+    (n6 : D.owner t.2.2 ≠ D.owner (π' t.2.1)) (n7 : D.owner (π' t.2.2) ≠ D.owner t.1)
+    (n8 : D.owner (π' t.2.2) ≠ D.owner (π' t.1)) (n9 : D.owner (π' t.2.2) ≠ D.owner (π' t.2.1))
+    (n10 : D.owner t.2.2 ≠ D.owner (π' t.2.2))
+    (n11 : ¬(D.owner t.2.2 ≠ D.owner (π' t.2.2) ∧ D.mult π' (D.owner t.2.2) (D.owner (π' t.2.2)) = 2))
+    (n12 : D.mult π' (D.owner (π' t.1)) (D.owner t.2.2) = 0)
+    (n13 : D.mult π' (D.owner (π' t.2.1)) (D.owner (π' t.2.2)) = 0) : D.LGood π' t := by
+  obtain ⟨p1, p2, p4⟩ := t
+  rw [mem_ltuples] at ht
+  obtain ⟨h12, hne12⟩ := ht
+  simp only at n1 n2 n3 n4 n5 n6 n7 n8 n9 n10 n11 n12 n13 h12 hne12
+  dsimp only [LGood]
+  have hz : ∀ p, D.mult π' (D.owner p) (D.owner (π' p)) ≠ 0 := fun p => (mult_pos_self π' p).ne'
+  have v3 : D.owner p1 ≠ D.owner (π' p1) := fun h => hz p1 (by rw [← h]; exact n1)
+  have v5 : D.owner p1 ≠ D.owner (π' p2) := fun h => hz p2 (by rw [← h, ← h12]; exact n1)
+  have m1 := mult_pos_self π' p1
+  have m2 := mult_pos_self π' p2
+  have m4 := mult_pos_self π' p4
+  have k1 := hoff _ _ v3
+  have k2 := hoff _ _ (h12 ▸ v5 : D.owner p2 ≠ D.owner (π' p2))
+  have k4 := hoff _ _ n10
+  have e1 : D.mult π' (D.owner p1) (D.owner (π' p1)) ≠ 2 := fun h => n2 ⟨v3, h⟩
+  have e2 : D.mult π' (D.owner p2) (D.owner (π' p2)) ≠ 2 := fun h => n3 ⟨h12 ▸ v5, h⟩
+  have e4 : D.mult π' (D.owner p4) (D.owner (π' p4)) ≠ 2 := fun h => n11 ⟨n10, h⟩
+  refine ⟨?_, n1, by omega, by rw [h12]; omega, by omega, n12, n13⟩
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true,
+    not_false_eq_true]
+  refine ⟨⟨v3, fun h => n4 h.symm, v5, fun h => n7 h.symm⟩, ⟨fun h => n5 h.symm, fun h => ?_, fun h => n8 h.symm⟩,
+    ⟨n6, n10⟩, fun h => n9 h.symm⟩
+  have := two_le_mult π' hne12 h12 h
+  omega
+
+/-- `p₁` (or `p₂`) at a vertex in a bad class `A₀`-coded way: `|A₀| · Δ · M`. -/
+theorem card_badL_first (A0 : Finset (Fin D.M)) (g : D.LSlot → Fin D.M × Fin D.M)
+    (hg : ∀ t ∈ D.ltuples, ∀ s ∈ D.ltuples, g t = g s → t.2.2 = s.2.2 → t = s)
+    (P : D.LSlot → Prop) [DecidablePred P]
+    (hS : ∀ t ∈ D.ltuples, P t → (g t).1 ∈ A0 ∧ D.owner (g t).2 = D.owner (g t).1) :
+    ((D.ltuples).filter P).card ≤ A0.card * D.maxDeg * D.M := by
+  classical
+  have := card_le_chain ((D.ltuples).filter P) (fun t => ((g t).1, (g t).2, t.2.2, ()))
+    (fun t ht s hs h => by
+      simp only [Prod.mk.injEq] at h
+      exact hg t (Finset.mem_filter.1 ht).1 s (Finset.mem_filter.1 hs).1 (Prod.ext h.1 h.2.1) h.2.2.1)
+    A0 (fun a => D.pointsAt (D.owner a)) (fun _ _ => Finset.univ) (fun _ _ _ => Finset.univ) (kC := D.M) (kE := 1)
+    (fun _ => D.card_pointsAt_le _) (fun _ _ => by simp) (fun _ _ _ => by simp)
+    (fun t ht => by
+      rw [Finset.mem_filter] at ht
+      obtain ⟨h1, h2⟩ := hS t ht.1 ht.2
+      simp only [mem_pointsAt, Finset.mem_univ, and_true]
+      exact ⟨h1, h2⟩)
+  simpa using this
+
+/-- `p₄` in a set of size `≤ k` determined by `(p₁, p₂)`: `M₂ · k`. -/
+theorem card_badL_pair (X : Fin D.M × Fin D.M → Finset (Fin D.M)) {k : ℕ} (hX : ∀ ab, (X ab).card ≤ k)
+    (P : D.LSlot → Prop) [DecidablePred P] (hS : ∀ t ∈ D.ltuples, P t → t.2.2 ∈ X (t.1, t.2.1)) :
+    ((D.ltuples).filter P).card ≤ D.M2 * k := by
+  classical
+  have := card_le_chain ((D.ltuples).filter P) (fun t => ((t.1, t.2.1), t.2.2, (), ()))
+    (fun t _ s _ h => by
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1.1 (Prod.ext h.1.2 h.2.1))
+    D.ptPairs X (fun _ _ => Finset.univ) (fun _ _ _ => Finset.univ) (kC := 1) (kE := 1)
+    hX (fun _ _ => by simp) (fun _ _ _ => by simp)
+    (fun t ht => by
+      rw [Finset.mem_filter] at ht
+      have h1 := hS t ht.1 ht.2
+      have h2 := mem_ltuples.1 ht.1
+      simp only [ptPairs, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
+      exact ⟨h2, h1⟩)
+  rw [card_ptPairs] at this
+  simpa using this
+
+open Classical in
+/-- **Lemma FB-L** (counting, III.1): at a pairing `π′` of FB′'s state space with `ℓ′` loops and `j` doubles, at least
+`b̲_L(ℓ′, j)` inverse l-tuples are good. -/
+theorem bloL_le_card_lgood (hπ' : π' ∈ D.pairings) (hoff : ∀ u w, u ≠ w → D.mult π' u w ≤ 2) :
+    D.bloL (D.loops π') (D.doubles π') ≤ ((D.ltuples).filter (D.LGood π')).card := by
+  classical
+  obtain ⟨B1, hB1⟩ : ∃ B, B = (D.ltuples).filter fun t => D.mult π' (D.owner t.1) (D.owner t.1) ≠ 0 := ⟨_, rfl⟩
+  obtain ⟨B2, hB2⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.1 ≠ D.owner (π' t.1) ∧ D.mult π' (D.owner t.1) (D.owner (π' t.1)) = 2 := ⟨_, rfl⟩
+  obtain ⟨B3, hB3⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.2.1 ≠ D.owner (π' t.2.1) ∧ D.mult π' (D.owner t.2.1) (D.owner (π' t.2.1)) = 2 := ⟨_, rfl⟩
+  obtain ⟨B4, hB4⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.2.2 = D.owner t.1 := ⟨_, rfl⟩
+  obtain ⟨B5, hB5⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.2.2 = D.owner (π' t.1) := ⟨_, rfl⟩
+  obtain ⟨B6, hB6⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.2.2 = D.owner (π' t.2.1) := ⟨_, rfl⟩
+  obtain ⟨B7, hB7⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner (π' t.2.2) = D.owner t.1 := ⟨_, rfl⟩
+  obtain ⟨B8, hB8⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner (π' t.2.2) = D.owner (π' t.1) := ⟨_, rfl⟩
+  obtain ⟨B9, hB9⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner (π' t.2.2) = D.owner (π' t.2.1) := ⟨_, rfl⟩
+  obtain ⟨B10, hB10⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.2.2 = D.owner (π' t.2.2) := ⟨_, rfl⟩
+  obtain ⟨B11, hB11⟩ : ∃ B, B = (D.ltuples).filter fun t => D.owner t.2.2 ≠ D.owner (π' t.2.2) ∧ D.mult π' (D.owner t.2.2) (D.owner (π' t.2.2)) = 2 := ⟨_, rfl⟩
+  obtain ⟨B12, hB12⟩ : ∃ B, B = (D.ltuples).filter fun t => D.mult π' (D.owner (π' t.1)) (D.owner t.2.2) ≠ 0 := ⟨_, rfl⟩
+  obtain ⟨B13, hB13⟩ : ∃ B, B = (D.ltuples).filter fun t => D.mult π' (D.owner (π' t.2.1)) (D.owner (π' t.2.2)) ≠ 0 := ⟨_, rfl⟩
+  obtain ⟨G, hG⟩ : ∃ G, G = (D.ltuples).filter (D.LGood π') := ⟨_, rfl⟩
+  rw [← hG]
+  have hcov : D.ltuples ⊆ (((((((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) ∪ B10) ∪ B11) ∪ B12) ∪ B13) := by
+    intro t ht
+    subst hG hB1 hB2 hB3 hB4 hB5 hB6 hB7 hB8 hB9 hB10 hB11 hB12 hB13
+    simp only [Finset.mem_union, Finset.mem_filter, ht, true_and]
+    by_contra hc
+    simp only [not_or, ne_eq, not_not] at hc
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hg, n1⟩, n2⟩, n3⟩, n4⟩, n5⟩, n6⟩, n7⟩, n8⟩, n9⟩, n10⟩, n11⟩, n12⟩, n13⟩ := hc
+    exact hg (lgood_of hoff ht n1 (by simpa using n2) (by simpa using n3) n4 n5 n6 n7 n8 n9 n10
+      (by simpa using n11) n12 n13)
+  have hcard := Finset.card_le_card hcov
+  have u1 := Finset.card_union_le G B1
+  have u2 := Finset.card_union_le (G ∪ B1) B2
+  have u3 := Finset.card_union_le ((G ∪ B1) ∪ B2) B3
+  have u4 := Finset.card_union_le (((G ∪ B1) ∪ B2) ∪ B3) B4
+  have u5 := Finset.card_union_le ((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) B5
+  have u6 := Finset.card_union_le (((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) B6
+  have u7 := Finset.card_union_le ((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) B7
+  have u8 := Finset.card_union_le (((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) B8
+  have u9 := Finset.card_union_le ((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) B9
+  have u10 := Finset.card_union_le (((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) B10
+  have u11 := Finset.card_union_le ((((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) ∪ B10) B11
+  have u12 := Finset.card_union_le (((((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) ∪ B10) ∪ B11) B12
+  have u13 := Finset.card_union_le ((((((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) ∪ B10) ∪ B11) ∪ B12) B13
+  have hinv := fun p => (mem_pairings.1 hπ' p).1
+  have b1 : B1.card ≤ D.loops π' * D.maxDeg * D.maxDeg * D.M := by
+    rw [hB1]
+    have := card_le_chain ((D.ltuples).filter fun t => D.mult π' (D.owner t.1) (D.owner t.1) ≠ 0)
+      (fun t => (D.owner t.1, t.1, t.2.1, t.2.2)) (fun t _ s _ h => by
+        simp only [Prod.mk.injEq] at h
+        exact Prod.ext h.2.1 (Prod.ext h.2.2.1 h.2.2.2))
+      (Finset.univ.filter fun v : Fin n => D.mult π' v v ≠ 0) (fun v => D.pointsAt v) (fun v _ => D.pointsAt v)
+      (fun _ _ _ => Finset.univ) (kE := D.M) (fun _ => D.card_pointsAt_le _) (fun _ _ => D.card_pointsAt_le _)
+      (fun _ _ _ => by simp)
+      (fun t ht => by
+        rw [Finset.mem_filter, mem_ltuples] at ht
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_pointsAt, and_true]
+        exact ⟨ht.2, ht.1.1.symm⟩)
+    calc _ ≤ _ := this
+      _ ≤ D.loops π' * D.maxDeg * D.maxDeg * D.M := by gcongr; exact card_loopVerts_le hπ'
+  have b2 : B2.card ≤ 4 * D.doubles π' * D.maxDeg * D.M := by
+    rw [hB2, ← card_dblPoints hπ']
+    refine card_badL_first _ (fun t => (t.1, t.2.1)) (fun t _ s _ h h' => by
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2 h')) _ fun t ht hP => ?_
+    rw [mem_ltuples] at ht
+    simp only [dblPoints, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hP, ht.1.symm⟩
+  have b3 : B3.card ≤ 4 * D.doubles π' * D.maxDeg * D.M := by
+    rw [hB3, ← card_dblPoints hπ']
+    refine card_badL_first _ (fun t => (t.2.1, t.1)) (fun t _ s _ h h' => by
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.2 (Prod.ext h.1 h')) _ fun t ht hP => ?_
+    rw [mem_ltuples] at ht
+    simp only [dblPoints, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hP, ht.1⟩
+  have b4 : B4.card ≤ D.M2 * D.maxDeg := by
+    rw [hB4]
+    exact card_badL_pair (fun ab => D.pointsAt (D.owner ab.1)) (fun _ => D.card_pointsAt_le _) _
+      fun t _ hP => (D.mem_pointsAt).2 hP
+  have b5 : B5.card ≤ D.M2 * D.maxDeg := by
+    rw [hB5]
+    exact card_badL_pair (fun ab => D.pointsAt (D.owner (π' ab.1))) (fun _ => D.card_pointsAt_le _) _
+      fun t _ hP => (D.mem_pointsAt).2 hP
+  have b6 : B6.card ≤ D.M2 * D.maxDeg := by
+    rw [hB6]
+    exact card_badL_pair (fun ab => D.pointsAt (D.owner (π' ab.2))) (fun _ => D.card_pointsAt_le _) _
+      fun t _ hP => (D.mem_pointsAt).2 hP
+  have b7 : B7.card ≤ D.M2 * D.maxDeg := by
+    rw [hB7]
+    exact card_badL_pair (fun ab => Finset.univ.filter fun x => D.owner (π' x) = D.owner ab.1)
+      (fun _ => card_partners_le hπ' _) _ fun t _ hP => by simpa using hP
+  have b8 : B8.card ≤ D.M2 * D.maxDeg := by
+    rw [hB8]
+    exact card_badL_pair (fun ab => Finset.univ.filter fun x => D.owner (π' x) = D.owner (π' ab.1))
+      (fun _ => card_partners_le hπ' _) _ fun t _ hP => by simpa using hP
+  have b9 : B9.card ≤ D.M2 * D.maxDeg := by
+    rw [hB9]
+    exact card_badL_pair (fun ab => Finset.univ.filter fun x => D.owner (π' x) = D.owner (π' ab.2))
+      (fun _ => card_partners_le hπ' _) _ fun t _ hP => by simpa using hP
+  have b10 : B10.card ≤ D.M2 * (2 * D.loops π') := by
+    rw [hB10, ← card_loopPts hπ']
+    exact card_badL_pair (fun _ => D.loopPts π') (fun _ => le_rfl) _ fun t _ hP => by simpa [loopPts] using hP
+  have b11 : B11.card ≤ D.M2 * (4 * D.doubles π') := by
+    rw [hB11, ← card_dblPoints hπ']
+    exact card_badL_pair (fun _ => D.dblPoints π') (fun _ => le_rfl) _ fun t _ hP => by simpa [dblPoints] using hP
+  have b12 : B12.card ≤ D.M2 * (D.maxDeg * D.maxDeg) := by
+    rw [hB12]
+    refine card_badL_pair (fun ab => (D.pointsAt (D.owner (π' ab.1))).biUnion fun q => D.pointsAt (D.owner (π' q)))
+      (fun _ => (card_pointsAt_biUnion_le _ _).trans (Nat.mul_le_mul_right _ (D.card_pointsAt_le _))) _
+      fun t _ hP => ?_
+    obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    simp only [Finset.mem_biUnion, mem_pointsAt]
+    exact ⟨q, hq.1, hq.2.symm⟩
+  have b13 : B13.card ≤ D.M2 * (D.maxDeg * D.maxDeg) := by
+    rw [hB13]
+    refine card_badL_pair (fun ab => (D.pointsAt (D.owner (π' ab.2))).biUnion fun q =>
+        Finset.univ.filter fun x => D.owner (π' x) = D.owner (π' q))
+      (fun ab => Finset.card_biUnion_le.trans ?_) _ fun t _ hP => ?_
+    · calc ∑ q ∈ D.pointsAt (D.owner (π' ab.2)), (Finset.univ.filter fun x => D.owner (π' x) = D.owner (π' q)).card
+          ≤ ∑ _q ∈ D.pointsAt (D.owner (π' ab.2)), D.maxDeg := Finset.sum_le_sum fun q _ => card_partners_le hπ' _
+        _ ≤ D.maxDeg * D.maxDeg := by
+          rw [Finset.sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right _ (D.card_pointsAt_le _)
+    · obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+      simp only [Finset.mem_biUnion, mem_pointsAt, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨q, hq.1, hq.2.symm⟩
+  have hlt := card_ltuples (D := D)
+  have hsum : D.M2 * D.M ≤ G.card + D.loops π' * D.maxDeg * D.maxDeg * D.M +
+      2 * (4 * D.doubles π' * D.maxDeg * D.M) + 6 * (D.M2 * D.maxDeg) + D.M2 * (2 * D.loops π') +
+      D.M2 * (4 * D.doubles π') + 2 * (D.M2 * (D.maxDeg * D.maxDeg)) := by omega
+  unfold bloL
+  rw [Int.toNat_le]
+  have e1 : ((D.M2 * D.M : ℕ) : ℤ) ≤ ((G.card + D.loops π' * D.maxDeg * D.maxDeg * D.M +
+      2 * (4 * D.doubles π' * D.maxDeg * D.M) + 6 * (D.M2 * D.maxDeg) + D.M2 * (2 * D.loops π') +
+      D.M2 * (4 * D.doubles π') + 2 * (D.M2 * (D.maxDeg * D.maxDeg)) : ℕ) : ℤ) := by exact_mod_cast hsum
+  push_cast at e1
+  have hpos : (0 : ℤ) ≤ D.doubles π' * D.M := by positivity
+  nlinarith
+
+open Classical in
+/-- **Good inverse l-tuples inject into the forward l-switchings landing on `π′`.** -/
+theorem card_lgood_le (hπ' : π' ∈ D.pairings) (hdiag : ∀ u, D.mult π' u u ≤ 2)
+    (hoff : ∀ u w, u ≠ w → D.mult π' u w ≤ 2) (T : Finset (Σ _ : D.Pairing, D.PSlot))
+    (hT : ∀ π z, π ∈ D.pairings → (∀ u, D.mult π u u ≤ 2) → (∀ u w, u ≠ w → D.mult π u w ≤ 2) →
+      D.loops π = D.loops π' + 1 → D.doubles π = D.doubles π' → z ∈ D.lslots π → D.lmove π z = some π' →
+      (⟨π, Sum.inl z⟩ : Σ _ : D.Pairing, D.PSlot) ∈ T) :
+    ((D.ltuples).filter (D.LGood π')).card ≤ T.card := by
+  classical
+  refine Finset.card_le_card_of_injOn (fun t => ⟨D.repair π' [(t.1, t.2.1), (π' t.1, t.2.2), (π' t.2.1, π' t.2.2)],
+    Sum.inl (t.1, π' t.1, π' t.2.1)⟩) ?_ ?_
+  · intro t ht
+    rw [Finset.mem_coe, Finset.mem_filter, mem_ltuples] at ht
+    obtain ⟨⟨h12, hne12⟩, hnd, hvv, h13, h15, h46, h34, h56⟩ := ht
+    obtain ⟨-, -, hπ, hd, ho, hl, hdd, hz, hmv⟩ :=
+      linv_spec hπ' hdiag hoff hne12 h12 hnd hvv h13 h15 h46 h34 h56
+    exact hT _ _ hπ hd ho hl hdd hz hmv
+  · intro t ht s hs h
+    rw [Finset.mem_coe, Finset.mem_filter, mem_ltuples] at ht hs
+    obtain ⟨⟨h12, hne12⟩, hnd, hvv, h13, h15, h46, h34, h56⟩ := ht
+    obtain ⟨⟨h12', hne12'⟩, hnd', hvv', h13', h15', h46', h34', h56'⟩ := hs
+    obtain ⟨r1, r3, -⟩ := linv_spec hπ' hdiag hoff hne12 h12 hnd hvv h13 h15 h46 h34 h56
+    obtain ⟨r1', r3', -⟩ := linv_spec hπ' hdiag hoff hne12' h12' hnd' hvv' h13' h15' h46' h34' h56'
+    simp only [Sigma.mk.injEq, heq_eq_eq, Sum.inl.injEq, Prod.mk.injEq] at h
+    obtain ⟨hπeq, e1, e3, -⟩ := h
+    rw [hπeq, e1] at r1
+    rw [hπeq, e3] at r3
+    exact Prod.ext e1 (Prod.ext (r1.symm.trans r1') (r3.symm.trans r3'))
+
+end BadL
+
 variable (D) in
 /-- **Lemmas FB-L and FB-B** (III.1) for FB′'s inverse counts. -/
 theorem fbp_blo : ∀ x' ∈ D.fbpSystem.states, D.fbpSystem.stratum x' ∈ D.fbpSystem.strata →
@@ -758,7 +1258,18 @@ theorem fbp_blo : ∀ x' ∈ D.fbpSystem.states, D.fbpSystem.stratum x' ∈ D.fb
   show (if 0 < l ∧ D.loops π' + 1 = l ∧ D.doubles π' = j then D.bloL (D.loops π') j
     else if l = 0 ∧ D.loops π' = 0 ∧ D.doubles π' + 1 = j then D.bloD (D.doubles π') else 0) ≤ _
   split_ifs with hL hD
-  · sorry
+  · obtain ⟨hl0, rfl, rfl⟩ := hL
+    refine (bloL_le_card_lgood hπ' hst.2).trans ?_
+    refine card_lgood_le hπ' hst.1 hst.2 _ fun π z hπ hd ho hl hdd hz hmv => ?_
+    simp only [Finset.mem_filter, Finset.mem_sigma]
+    refine ⟨⟨hπ, ?_⟩, ?_, hmv⟩
+    · show Sum.inl z ∈ (if 0 < D.loops π then (D.lslots π).map Function.Embedding.inl
+        else (D.dslots π).map Function.Embedding.inr)
+      rw [if_pos (by omega)]
+      exact Finset.mem_map_of_mem _ hz
+    · have : D.fbpSystem.stratum π = some (D.loops π, D.doubles π) := by
+        simp only [fbpSystem]; rw [if_pos ⟨hd, ho⟩]
+      rw [this, hl, hdd]
   · obtain ⟨rfl, hl0, rfl⟩ := hD
     have hm : ∀ a b, D.mult π' a b ≤ 2 := fun a b => by
       by_cases hab : a = b
