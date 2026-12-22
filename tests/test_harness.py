@@ -1143,3 +1143,19 @@ def test_im_thresholds_all_finite():
     assert all(math.isfinite(v) for v in eep.values())
     fc = mod.full_cutoffs(402180.0, 1.0, 1 / 8, 1 / 8, 2, 0.0)
     assert all(math.isfinite(v) for v in fc['thresholds'].values())
+
+
+def test_full_toy_end_to_end_uniform():
+    """SAR-FULL end to end at small n (experiments/full_toy.py). All four node types (BASE, FB-fallback with LEAF-COIN,
+    HAND-OFF with FB′ and CPROB, formula nodes with SAR-BF base coins) use the real component samplers. The factory is an
+    oracle, and K_m and Bt are calibrated so that (E1)-(E4) hold. The output passes the harness uniformity report."""
+    import random
+    mod = _load_experiment("full_toy")
+    for d0, N, seed in [((3, 3, 2, 2, 2, 2), 3000, 5), ((2,) * 7, 6000, 11)]:
+        toy = mod.Toy(d0)
+        assert toy.check_inequalities() <= 1 + 1e-12
+        assert {mod.kind(v) for v in toy.nodes} >= {"formula", "fb", "ho"}
+        rng = random.Random(seed)
+        out = [toy.sample(rng) for _ in range(N)]
+        for r in full_report(np.array(out), realizations(d0), len(d0)):
+            assert r.pvalue > 1e-3, str(r)

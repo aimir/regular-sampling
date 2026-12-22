@@ -1,0 +1,6 @@
+node kinds reachable: {'formula': 31, 'fb': 73, 'ho': 7}  K_m: {5: 3.086, 6: 3.108, 7: 3.172}
+max (1+m^-2) rho_v = 1.0  acceptance N/U(root) = 0.5477931600985715
+labelled: chi2=494.7 dof=464 p=0.156 TV~0.0987
+triangles: chi2=4.1 dof=1 p=0.0434 TV~0.0094
+four_cycles: chi2=4.1 dof=1 p=0.0434 TV~0.0094
+components: chi2=4.1 dof=1 p=0.0434 TV~0.0094

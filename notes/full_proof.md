@@ -157,6 +157,20 @@ follows from the same counts. ∎
 
 ### I.9 Checks (harness)
 
+*End-to-end check (iteration 143).* experiments/full_toy.py runs SAR-FULL in miniature: roots (2,)⁷ and (3,3,2,2,2,2).
+- *Node types.* All four types of V.2 are present, with the real component samplers:
+  - BASE for m ≤ 3;
+  - FB-fallback at severe nodes (residual degree 0), with LEAF-COIN (a) and (b) using real FB runs;
+  - HAND-OFF at m = 4, with one real FB′ run and U = 1/c from CPROB;
+  - formula nodes, with SAR-BF's proposal, base coins and LEAF-COIN coins.
+- *Simplifications.*
+  - The Bernoulli factory is an oracle that uses the exact ρ_v. In FULL it is [H].
+  - K_m and B̃ are calibrated by enumeration so that (E1)–(E4) hold at this size. In FULL they come from the explicit
+    constants, which apply only for m ≥ m₁.
+  - F is a closed-form binomial estimate rather than F_p, and the proposal is uniform. Neither affects exactness.
+- *Result.* The output passes the harness report (results/full_toy.txt; test_full_toy_end_to_end_uniform). Three
+  further seeds of 30 000 samples at (2,)⁷ give the 7-cycle versus 3+4 split within |z| ≤ 1.32.
+
 The following were run in the harness:
 - SAR exact path probabilities: test_sar_exact_uniformity_small;
 - SAR-BF with an oracle factory: test_sar_bf_step_exact;

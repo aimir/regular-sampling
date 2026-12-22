@@ -6807,3 +6807,4 @@ are now evaluated. The largest of these is ln m ≈ 3.2·10⁶. Overall ln m₁ 
 * Iteration 140: second check pass, part 2. Correction 8 (Appendix B's lattice wrap; margin ρ₀/2 plus condition (WR)). ln m₁ ≤ 2.3176·10⁹ unchanged.
 * Iterations 141–142: second check pass completed (MT, FC, exactness chain, all Appendix B lemmas). Corrections 9 and 10. ln m₁ ≤ 2.3176·10⁹.
 * Iteration 142 (status): FULL is complete, constructive and written out. Self-checks: four passes of the exactness chain and two of the explicit constants; the last found only constant-level corrections. It has not been independently verified.
+* Iteration 143: end-to-end SAR-FULL toy (experiments/full_toy.py). The real BASE, FB-fallback/LEAF-COIN, HAND-OFF/FB′/CPROB and formula-node SAR-BF components run as one sampler, with an oracle factory and K_m and B̃ calibrated so that (E1)–(E4) hold. The output passes the harness report at (2,)⁷ and (3,3,2,2,2,2). 82 tests pass.
