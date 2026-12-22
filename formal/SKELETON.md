@@ -54,6 +54,9 @@ statements when that work starts.
 - **`fb_succ` and `fbp_succ` quantify the vertex count inside the constants.** They read `∃ C m₀, ∀ D : DegSeq n, …`
   with `n` fixed outside, so `m₀ := n + 1` made them vacuous (`|R| ≤ n`). They now read `∃ C m₀, ∀ n (D : DegSeq n), …`,
   which is what `exists_params` needs.
+- **`fb_succ` and `fbp_succ` assume a graph exists (`D.graphs.Nonempty`).** Without it they are false: if the
+  degree sum `M` is odd there are no pairings, so the success probability is `0`. SAR-FULL only runs FB and FB′ at
+  nodes with completions, where this holds.
 - **`expose` sets the diagonal entry to `false`.** It used to copy `A u u`, which made `completions_partition` false at
   inconsistent nodes. The diagonal of a node's matrix plays no role in the algorithm otherwise.
 - **`SwitchSystem.run` fails on an empty state space.** It used to draw from `uniform ∅`, which has mass 0, so
