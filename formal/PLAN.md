@@ -101,7 +101,8 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 
 ## Next step
 
-M2 is done: `Prob/` and `Sampler/` (A1, A3, A4, B1–B3) are sorry-free, and B4 (`exact_of_conds`) is proved from the
-M3 leaves. A2 (compiling `Rand` to coin machines) is part of `exists_machine` and moves to M5. Next is M3: the
-exposure-tree leaves, the switching leaves (CPROB hypotheses via FB-B/FB-L, termination, FB-SUCC′) and the running
-time (Part IV).
+M2 is done, and M3's combinatorial half is done: the exposure-tree leaves and every CPROB hypothesis of FB and FB′
+(switching moves, slot counts, FB-B, FB-L, and the `Π y_j!` count of simple pairings) are proved, so the switching
+samplers are exact. M3 continues with FB-SUCC′ (`fb_succ`, `fbp_succ`), whose proof uses the Lu–Székely local lemma for
+canonical matching events ([LS], arXiv:0905.3983, Theorems 1 and 3), and with Part IV (running time) inside
+`exists_params`.

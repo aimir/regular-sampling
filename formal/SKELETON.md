@@ -6,57 +6,15 @@ statement with `sorry`; the definitions it talks about are all complete (no `sor
 
 `lake build` passes. `#print axioms` on the main theorem gives the standard three plus `sorryAx`.
 
-**Status: M2 done.** `Prob/` and `Sampler/` are sorry-free: the `Rand` calculus, the basic samplers, the geometric
-draw, Huber's factory (exactness and cost), SAR, the SAR-BF step and CPROB. `#print axioms` on each of these gives
-only `propext`, `Classical.choice` and `Quot.sound`. B4 (`exact_of_conds`, in `Full/Exact.lean`) is proved from the
-exposure-tree and switching leaves. 17 leaves remain, all in M3–M5 (`lake build` reports 17 `declaration uses
-sorry`).
+**Status: M2 done; M3 in progress.** `Prob/` and `Sampler/` are sorry-free: the `Rand` calculus, the basic samplers,
+the geometric draw, Huber's factory (exactness and cost), SAR, the SAR-BF step and CPROB. B4 (`exact_of_conds`, in
+`Full/Exact.lean`) is proved from the exposure-tree and switching leaves. In M3 so far, the exposure tree and all of
+CPROB's hypotheses for FB and FB′ are proved (`Graph/Exposure.lean`, `Graph/Pairing.lean`, `Graph/Inverse.lean`), so
+`fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass` and `fbpGraph_mass` are sorry-free. `#print axioms` on each of these
+gives only `propext`, `Classical.choice` and `Quot.sound`. 6 leaves remain (`lake build` reports 6 `declaration uses
+sorry`): `fb_succ`, `fbp_succ` (FB-SUCC′), `count_formula`, `edge_probability` ([IM]), `exists_params` and
+`exists_machine`.
 
-## How the main theorem is assembled (`Main.lean`)
-
-1. `exists_machine` gives a size exponent `e` such that every parameter choice `Θ` is realized by a coin machine with a
-   polynomial-time transition map.
-2. `exists_params e` gives parameters `Θ` for which the exactness conditions (E1)–(E4) hold at every visitable node, and
-   the expected cost is polynomial (for that `e`).
-3. `exact_of_conds` turns (E1)–(E4) into the SAR hypotheses. `sampler_uniform` and `sampler_cost` then give exact
-   uniformity and the cost bound.
-4. For `d > (n − 1)/2` the sampler complements an (n − 1 − d)-regular sample (`complAdj_regAdj`).
-
-The order of quantifiers matters. A machine step costs a polynomial in the state length whose degree `e` depends on the
-implementation. BASE nodes then cost about `8^{m(e+1)}`, so the fallback split `C_*` must be chosen after `e`.
-
-## The algorithm, as defined (`Full/Algorithm.lean`)
-
-- **Parameters** `FullParams`: ε, K, ηZ, δZ, B, m₁, c_p, Γ, B*, C_env, C_*. p = 3 and σ = 1/8 are fixed.
-- **Exposure tree** (`Graph/Exposure.lean`), with an adaptive exposure rule.
-  - A node records the exposed set `E` and the decided entries.
-  - A child exposes one residual vertex `u` with a neighbourhood `S` of size `y_u`, among the residual vertices of
-    positive residual degree.
-- **Classification** (V.2), first rule wins:
-  - BASE if `m ≤ max(m₁, 3 log₂ n)`;
-  - FALLBACK if some vertex is severe or (Z2) holds. It is BASE-fallback if `C_*² m ≤ D²`, and FB-fallback otherwise;
-  - HAND-OFF if `D⁸ < (6B)⁸ m`, or at the root when `d⁴ ≤ n`;
-  - OUT-OF-BAND, which exposes the vertex of largest score;
-  - TAME, which exposes the least residual vertex.
-- **U:**
-  - `N` at BASE and FALLBACK nodes;
-  - `1/c_FB′` at HAND-OFF nodes;
-  - `max(0, Γ·F_p·K_m)` at formula nodes. Here `F_p` is `IM.formulaF` on `K_m` at the β-model estimate `β*` (exact,
-    not an approximation).
-- **Formula steps** (SAR-BF):
-  - Proposal: `0.95·q_{β*} + 0.05·uniform`, where `q_{β*}` is the conditional-Bernoulli law with weights `e^{β*_j}`.
-  - Factory: Huber's, with constant `B̃` and slack `m⁻²/2`.
-  - `B̃ = B*·3^{⌈C_env·D⌉}` if the node may have an FB-fallback child, and `B*` otherwise.
-  - Base coins: `realCoin(U(c)/(q(S)U(v)B̃))`. At FB-fallback children the coin is one FB run AND
-    `realCoin(1/(c_FB q(S) U(v) B̃))`, which is LEAF-COIN.
-- **Terminal programs:**
-  - BASE: uniform over the completions, with declared work `8^m·poly(m)`;
-  - FB-fallback: FB until it succeeds;
-  - HAND-OFF: one FB′ run.
-- **Switching samplers** (`Graph/Switchings.lean`):
-  - The configuration model, d- and l-switchings, and FB and FB′ as instances of a generic f/b-rejection sampler
-    (`Sampler/Switching.lean`).
-  - Their exact per-graph probability `c = σ(final)·Π y_j!` is the CPROB recursion.
 - **Cost model** (`Prob/Rand.lean`):
   - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
   - `cost e` charges `c·(s+1)^e`. This is how exact counting and the factory's growing numbers are paid for.
@@ -70,8 +28,10 @@ implementation. BASE nodes then cost about `8^{m(e+1)}`, so the fallback split `
 | SAR | `Sampler/SAR.lean` | `attempt_dist`, `sampler_uniform`, `sampler_cost` | M2, **proved** |
 | SAR-BF | `Sampler/Step.lean` | `sarbfStep_dist`, `sarbfStep_cost` | M2, **proved** |
 | CPROB | `Sampler/Switching.lean` | `SwitchSystem.run_dist` | M2, **proved** |
-| Exposure tree | `Graph/Exposure.lean` | `consistent_root`, `consistent_child`, `completions_partition`, `completions_eq_fill`, `complAdj_regAdj` | M3 |
-| Switchings | `Graph/Switchings.lean` | `fbGraph_dist`, `fbpGraph_dist` (CPROB with FB-B, FB-L and the `Π y_j!` count), `fbGraph_mass`, `fbpGraph_mass` (termination), `cFB_nonneg`, `cFBp_nonneg`, `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
+| Exposure tree | `Graph/Exposure.lean` | `consistent_root`, `consistent_child`, `completions_partition`, `completions_eq_fill`, `complAdj_regAdj` | M3, **proved** |
+| Switchings | `Graph/SwitchSamplers.lean` (definitions in `Graph/Switchings.lean`) | `fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass`, `fbpGraph_mass`, `cFB_nonneg`, `cFBp_nonneg` | M3, **proved** |
+| Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
+| FB-SUCC′ | `Graph/SwitchSamplers.lean` | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean` from the M3 leaves above), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
@@ -88,6 +48,19 @@ statements when that work starts.
   FB-fallback and HAND-OFF nodes. They follow from the same hypotheses as `SwitchSystem.run_dist`, since a run is a
   ranked iteration.
 - `huber_cost` and `sarbfStep_cost` have the polynomial form `K ((C/ε)(|C| + |ε|))^K (…)` (see below).
+
+## Leaf changes made during M3
+
+- **`expose` sets the diagonal entry to `false`.** It used to copy `A u u`, which made `completions_partition` false at
+  inconsistent nodes. The diagonal of a node's matrix plays no role in the algorithm otherwise.
+- **`SwitchSystem.run` fails on an empty state space.** It used to draw from `uniform ∅`, which has mass 0, so
+  `fbGraph_mass` was false when `M` is odd (no pairings). `run_eq` (for nonempty states) and `run_empty` replace the
+  old unfolding lemma.
+- The switching leaves of M1 (`fbGraph_dist` etc.) are now proved from finer leaves, all proved: the CPROB hypotheses
+  for FB and FB′ (`Graph/Pairing.lean`, `Graph/Inverse.lean`) and the count of simple pairings per graph.
+- FB-B and FB-L are proved by the crude counting of III.1: an injection from the good inverse tuples into the forward
+  switchings landing on `π′`, and one bound per bad event. FB-B uses `16j′ΔM₂` for the created-double events, inside
+  the paper's `24j′ΔM₂`.
 
 ## Deviations from the paper, all deliberate
 
