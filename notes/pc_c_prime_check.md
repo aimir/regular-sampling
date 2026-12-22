@@ -21,6 +21,7 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
 | # | Item | Where | Role | Status |
 |---|---|---|---|---|
 | 1–2 | Exactness: Theorem I (WA-cyc, WA-iter, WA-pt) | pc_c_full.md I.3–I.4, §18–§19 | exactness | **V** (iteration 115) |
+| 2′ | Lemma II: the concrete L satisfies (V2) | pc_c_full.md II.3, §61 (balance with N_C) | exactness | **G** (iteration 116: anchors with k ≥ 2 coincidences counted at c_{j−1}) |
 | 3 | INIT′ / INIT₅: P(𝒜) ≥ ½ | §47, §56, §69(3) | success | — |
 | 4–7 | Phase L: F-loop, B-loop, N-LJ, LP | §37, §38, §48, §53 | success | — |
 | 8 | F-multi, F-main, F-jump (forward counts, freeness) | §27, §32, §34, §52 | success | — |
@@ -215,3 +216,39 @@ gap in the parameter computation across slices. PC-c′ stays unclaimed until 11
 *Scope.* The same gap affects PC-c (m = 4, n^{3/5}), since its NC* is identical. It does not affect exactness, which is
 constructive (items 1–2). Together with item 11′ (cross-slice and lower-side weights), **PC-c′'s efficiency proof has
 two open gaps**. PC-c and PC-c′ remain unclaimed. PC-b remains the best claimed result.
+
+### Item 10, refined, and a validity issue (item 2′) (iteration 116, continued)
+
+*R1 already fixes Σk².*
+- R1 slices strata by q = Σ_vC(k_v, 2), so Σ_xk_x² = 2q + 2j is a stratum function.
+- The leading term of N_{C,2}, ≈ 8nd²·Σk² plus a j-profile term, therefore has no within-stratum variation.
+- What is left of N_{C,2}'s variation is lower order: adjacent-double correlations R₂ = Σ_{u∼v}k_uk_v, cycle terms,
+  and higher moments. For an *over-weighted* class Lemma UW charges only E − min, and these rare-structure statistics
+  have minimum 0 and uniform mean of order (j²d/n)·…, so the cost is likely small. That is to be proved as a lemma.
+
+*But R1's balance mis-weights k ≥ 2 anchors (item 2′, an exactness issue).*
+- §61 (line "m + c_jB_eq(j, q) = c_{j−1}(UB_m(j) − N_C(j, q)) + c_{j−2}UB_J(j)") counts **every** C-anchor at the source
+  weight c_{j−1}.
+- An anchor with k coincidences actually carries c_{j−k}. Above the bulk c_{j−k} < c_{j−1} (c_{ℓ−1}/c_ℓ ≈ μ/ℓ < 1 for
+  ℓ > μ).
+- So an L computed from this balance overstates the k ≥ 2 inflow there, and **(V2) L ≤ min W can fail**: the output
+  would not be exactly uniform. "Exactness by construction" (Lemma II) holds only if L uses each class's actual
+  weight.
+- *Fix (keeps exactness constructive).* Write the balance at level ℓ (within a slice) with true weights:
+  m + c_ℓB_eq(ℓ) = c_{ℓ−1}(UB_m(ℓ) − N_{1,lo}(ℓ)) + c_{ℓ−2}(UB_J(ℓ) − N_{2,lo}(ℓ)) − c_{ℓ−3}N_{3,lo}(ℓ) − c_{ℓ−4}N_{4,lo}(ℓ).
+  - N_{k,lo} are lower bounds on the anchors with k coincidences: k from main moves out of level ℓ + 1 − k, and k + 1
+    from jump moves out of level ℓ + 2 − k.
+  - L then uses the same true-weight sum, so (V2) holds by construction. Alternatively use the decoupled design of
+    item 11′ point 4 (rates first, h by WA-iter), which is exact for any rates.
+- *Efficiency then needs:*
+  - (a) a BR/EW-flow existence lemma for this order-4 recurrence. Its extra terms are relatively O((d/n)^{k−1}) compared
+    with UB_m and UB_J (aggregate check: N₁/UB_m ≈ 8d/n, N₂/UB_J ≈ 16d/n), but they couple *upward* from lower levels,
+    which the cut argument of §28 must accommodate;
+  - (b) the E − min lemma above, per k.
+
+**Overall status of PC-c′ (iteration 116).**
+- Exactness lemmas (items 1–2): verified.
+- The concrete validity of L (item 2′) needs the true-weight correction. With it, exactness is constructive.
+- Efficiency: items 10 (k ≥ 2 classes) and 11′ (cross-slice and lower-side weights) are open.
+- Items 3–9 and 12–12′ are not yet re-checked. Items 11, 13 and 14 are verified with constant fixes.
+- PC-c and PC-c′ remain unclaimed.
