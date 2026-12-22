@@ -236,7 +236,8 @@ noncomputable def sampler (n d : ℕ) : Rand (Fin n → Fin n → Bool) :=
 
 /-- **The per-node exactness conditions (V.3, V.5′).**
 * FB-fallback and HAND-OFF nodes with a completion: the switching sampler has positive per-graph probability.
-* Formula nodes: `U > 0` if there is a completion, and where `U > 0`:
+* Formula nodes: `U > 0` exactly when there is a completion (formula nodes are tame, hence graphical), and where
+  `U > 0`:
   - `2 ≤ B̃` (the factory needs `C ≥ 2`);
   - (E1) superadditivity with slack: `Σ_S U(c_S) ≤ (1 − m⁻²/2) U(v)`;
   - (E2) and (E3) the envelope: `U(c_S) ≤ q(S) U(v) B̃` at every child that is not FB-fallback;
@@ -247,7 +248,7 @@ noncomputable def ExactConds (n d : ℕ) (v : RegNode n) : Prop :=
   | .fbFallback => 0 < (v.completions d).card → 0 < (resDS d v).cFB
   | .handoff => 0 < (v.completions d).card → 0 < (resDS d v).cFBp
   | .outOfBand | .tame =>
-    (0 < (v.completions d).card → 0 < Θ.Ureal d v) ∧
+    (0 < (v.completions d).card ↔ 0 < Θ.Ureal d v) ∧
     (0 < Θ.Ureal d v → ∀ h : v.residual.Nonempty,
       let u := RegNode.exposed (Θ.rule d) v h
       2 ≤ Θ.Btilde d v u ∧

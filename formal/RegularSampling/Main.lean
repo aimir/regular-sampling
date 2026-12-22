@@ -25,7 +25,7 @@ theorem sar_part (Θ : FullParams) (e : ℕ)
   have hleaves : (Θ.tree n d).leaves (RegNode.root n) = regAdj n d := completions_root n d
   have hne' : ((Θ.tree n d).leaves (RegNode.root n)).Nonempty := hleaves ▸ hne
   obtain ⟨heq, hsum⟩ := sampler_uniform (Θ.tree n d) (Θ.programs n d) (Θ.U n d) (RegNode.root n) hsar hne'
-  have hc := sampler_cost e (Θ.tree n d) (Θ.programs n d) (Θ.U n d) (RegNode.root n) hsar hne'
+  have hc := sampler_cost (Θ.tree n d) (Θ.programs n d) (Θ.U n d) (RegNode.root n) e hsar hne'
   rw [hleaves] at heq hsum hc
   exact ⟨heq, hsum, hc.trans (ENNReal.div_le_of_le_mul (hr n d h2 hne))⟩
 

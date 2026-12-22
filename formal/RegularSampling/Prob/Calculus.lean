@@ -207,6 +207,50 @@ theorem iterLim_eq_of_ranked (rank : σ → ℕ) (hrank : ∀ s s', D s (.inl s'
     rw [iterLim_fix, hV]
     exact stepOp_congr D s b fun s' hD => ih s' (by have := hrank s s' hD; omega)
 
+/-- **Ranked iterations on a closed set of states**, for one result `b`: if positive-probability steps from `good`
+states stay `good` and decrease a rank, the limit law at `b` is the unique solution of the fixpoint equation on
+`good` states. -/
+theorem iterLim_eq_of_ranked_on (good : σ → Prop) (rank : σ → ℕ) (b : α)
+    (hgood : ∀ s s', good s → D s (.inl s') ≠ 0 → good s' ∧ rank s' < rank s)
+    (V : σ → α → ℝ≥0∞) (hV : ∀ s, good s → V s b = stepOp D V s b) :
+    ∀ s, good s → iterLim D s b = V s b := by
+  suffices h : ∀ n s, good s → rank s < n → iterLim D s b = V s b from fun s hs => h _ s hs (Nat.lt_succ_self _)
+  intro n
+  induction n with
+  | zero => intro s _ hs; omega
+  | succ n ih =>
+    intro s hs hr
+    rw [iterLim_fix, hV s hs]
+    exact stepOp_congr D s b fun s' hD =>
+      ih s' (hgood s s' hs hD).1 (by have := (hgood s s' hs hD).2; omega)
+
+/-- **Ranked iterations terminate**: with proper one-step laws on `good` states, the total limit mass is 1. -/
+theorem iterLim_mass_of_ranked_on (good : σ → Prop) (rank : σ → ℕ)
+    (hgood : ∀ s s', good s → D s (.inl s') ≠ 0 → good s' ∧ rank s' < rank s)
+    (hD : ∀ s, good s → ∑' x, D s x = 1) : ∀ s, good s → ∑' b, iterLim D s b = 1 := by
+  classical
+  suffices h : ∀ n s, good s → rank s < n → ∑' b, iterLim D s b = 1 from fun s hs => h _ s hs (Nat.lt_succ_self _)
+  intro n
+  induction n with
+  | zero => intro s _ hs; omega
+  | succ n ih =>
+    intro s hs hr
+    have : ∀ b, iterLim D s b = stepOp D (iterLim D) s b := fun b => iterLim_fix D s b
+    simp_rw [this, stepOp]
+    rw [tsum_comm]
+    conv_rhs => rw [← hD s hs]
+    refine tsum_congr fun x => ?_
+    rw [ENNReal.tsum_mul_left]
+    cases x with
+    | inl s' =>
+      by_cases h0 : D s (.inl s') = 0
+      · simp [h0]
+      · simp only [Sum.elim_inl]
+        rw [ih s' (hgood s s' hs h0).1 (by have := (hgood s s' hs h0).2; omega), mul_one]
+    | inr a =>
+      simp only [Sum.elim_inr]
+      rw [tsum_eq_single a (fun b hb => by simp [Ne.symm hb])]; simp
+
 /-! #### Almost-sure termination -/
 
 theorem runAux_le_one (hD : ∀ s, ∑' x, D s x ≤ 1) : ∀ N s, runAux D N s ≤ 1
