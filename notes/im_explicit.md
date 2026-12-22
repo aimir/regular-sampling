@@ -313,9 +313,12 @@ Then |E e^{g(X̂)}/exp(Σ_{r=1}^sκ_r(g(X̂))/r!) − 1| ≤ n^{−p}.
    With ε ≤ σ/16, (s + 1)(σ/2 − 4ε) ≥ (s + 1)σ/4, so (iv) makes this ≤ n^{−p}. ∎
 
 *Remarks.*
-- With γ ≠ 0 (used in §4.3 of [IM]), E gains the term (from (diff2) at ℓ = 2) 2·(n·γ_max + nγ_max)·x²/(1!)… ≤ 16(bt₂)²γ_maxΛ^{−1}n^{2ε}, which is
-  O(n^{−σ/2+2ε}) under γ_max ≤ e^{O(C)}Λn^{−σ/2}. The same proof applies with that term added to E (to be written when
-  §4.3 is done).
+- *With γ ≠ 0* (used in [IM] §4.3), assume |γ_jj| ≤ g_γΛn^{1−σ/2} and |γ_jk| ≤ g_γΛn^{−σ/2}.
+  - The γ-part contributes only to t ∈ {1, 2}. The diagonal terms 4γ_jjθ_j² go through (diff1), with |b_u| ≤ 4γ_maxn. The
+    off-diagonal terms go through (diff2) at ℓ = 2, with row sums ≤ nγ_max.
+  - So its derivative sum is ≤ 24γ_maxn(bt₂ρ)^{2−t}, and its contribution to Δ̂_t is ≤ 96(bt₂)²γ_maxΛ^{−1}n^{2ε}
+    ≤ 96(bt₂)²g_γn^{−σ/2+2ε}.
+  - Hence Lemma AD holds verbatim with E replaced by E + E_γ, where E_γ := 96(bt₂)²g_γ.
 - In FULL's application, every quantity in n_AD is an explicit function of (p, σ, ε, B, C).
 
 ## Step 3b (iteration 132): `truncatedsum`, `better`, `genbox`, `inbox` with explicit constants (case γ ≡ 0, as in `inbox`)
@@ -471,6 +474,103 @@ with 2uη + (explicit)·n^{−σ−2ε} ≤ ρ₀/ρ and (6 + 1/2)u²b(η) ≤ n
 The thresholds n_C1, n_C2, n_C3 and n_GP are "least n with (explicit inequality)" and enter the threshold script of
 step 6. Next: step 5 (§4.3 and Appendix B).
 
+## Step 5a (iteration 134): [IM] §4.3 (shifted boxes) with explicit constants
+
+**Case split, replacing [IM]'s "Λ = o(1)".**
+- If Λ ≥ Bn^{−ε}, take σ′ := 1 − ε in place of σ. This is allowed, since Λ ≥ Bn^{σ′−1}, and σ′ > 1 − 2ε, so Corollary BL
+  (step 4) gives the whole integral without §4.3 or Appendix B. *(The constants of steps 1–4 must then be evaluated at
+  σ′ too. Both cases enter the threshold script.)*
+- Otherwise Λ < Bn^{−ε}. With λ ≤ ½ we have λ ≤ 2Λ, so λ_jk ≤ e^{3C}λ ≤ 2Be^{3C}n^{−ε} ≤ ¼ for n ≥ n_SP := ⌈(8Be^{3C})^{1/ε}⌉.
+  **Assume this case below.**
+
+**Lemma LT (λ̃ and its coefficients).**
+- *Setting.* For real ζ, put λ̃ := λe^{iζ}/(1 + λ(e^{iζ} − 1)), with λ ≤ ¼. Then:
+- (a) |1 + λ(e^{iζ} − 1)| ≥ 1 − 2λ ≥ ½, so |λ̃| ≤ 2λ.
+- (b) f_{λ̃}(y) = f_λ(y + ζ) − f_λ(ζ). This is [IM]'s factorisation (lambdatilde).
+- (c) |c_ℓ(λ̃)| ≤ 8λ for every ℓ ≥ 1.
+- (d) |c_ℓ(λ̃) − c_ℓ(λ)| ≤ 8(ℓ + 1)λ|ζ|.
+
+*Proof.*
+- (a): |1 + λ(e^{iζ} − 1)| ≥ 1 − λ|e^{iζ} − 1| ≥ 1 − 2λ.
+- (c): For |y| ≤ 1, |λ̃(e^{iy} − 1)| ≤ 2λ(e − 1) ≤ 0.86. Cauchy's estimate then gives
+  |c_ℓ(λ̃)| ≤ −ln(1 − 2(e − 1)λ) ≤ 4·2λ, since −ln(1 − u) ≤ 2u for u ≤ 0.86·…
+  *(precise: −ln(1 − u) ≤ u/(1 − u) ≤ 7.2u for u ≤ 0.86, so the constant is 7.2·2(e − 1)λ ≤ 25λ; **use 25λ**.)*
+- (d): By (b), (d/dζ)c_ℓ(λ̃(ζ)) = (ℓ + 1)c_{ℓ+1}(λ̃(ζ)). Integrate along [0, ζ], using (c) with 25λ.
+  This gives |c_ℓ(λ̃) − c_ℓ(λ)| ≤ 25(ℓ + 1)λ|ζ|. ∎ (The constants in (c) and (d) are 25, not 8.)
+
+**Lemma RD (explicit `redistribution`).**
+- *Setting* (Assumptions 4.1 of [IM]):
+  - |φ_j| ≥ ρ₀ for j ≤ m, and Σ_{j≤m}φ_j² ≤ Λ^{−1}n^{−σ+ε};
+  - S₁ := Σ_{j≤m}|φ_j| ≤ min(ρn^{1−σ−ε}, m) (Lemma GP);
+  - |z_j| ≤ u(|φ_j|[j ≤ m] + S₁/n), with u from GP.
+- *Claim.* The coefficients in [IM]'s decomposition satisfy
+  - |α_j| ≤ a_RD·ΛS₁ and |γ_jj| ≤ a_RD·ΛS₁;
+  - |γ_jk| ≤ a_RD·ΛS₁/n (j ≠ k);
+  with a_RD := 100e^{3C}u³·τ_J, where τ_J bounds the M_property constants of T_J (l:Mtrans, below).
+- *Proof.*
+  1. Lemma LT(d) at ℓ = 1, 2 with |ζ| = |z_j + z_k| gives coefficient changes ≤ 75λ_jk|z_j + z_k|.
+  2. Expanding (Ỹ_j + Ỹ_k)^ℓ in the variables Ỹ via T_J^{−1} ([IM]'s proof) distributes these with the row and column
+     sums of T_J^{−1} as weights. Those are bounded by τ_J.
+  3. Σ_k|z_j + z_k| ≤ n|z_j| + Σ_k|z_k| ≤ u(n|φ_j| + 2S₁).
+  4. Collect, using λ_jk ≤ 2e^{3C}Λ. ∎
+
+**Lemma MT (explicit `l:Mtrans`).** Let M have diagonal entries in [κ_d, K_d] and off-diagonal entries ≤ κ_o/n, and the
+same for M^{−1} with constants (κ′_d, K′_d, κ′_o). If |J| ≤ ζn with ζ ≤ κ_d/(2κ_o), then:
+- ‖M_J^{−1}‖_∞ ≤ 2/κ_d;
+- ‖M_J^{−1} − D_J^{−1}‖_max ≤ (2/κ_d)(κ_o/n)(1/κ_d)·n/n = 2κ_o/(κ_d²n).
+
+(The case |J| ≥ (1 − ζ)n is analogous, with M̂ = M·diag(…).)
+*Proof.* ‖M_Jx‖_∞ ≥ κ_d‖x‖_∞ − |J|(κ_o/n)‖x‖_∞ ≥ (κ_d/2)‖x‖_∞. Then [IM]'s identity. ∎
+
+**Lemma FC (explicit `fewcumulants`).** Apply Theorem GB (step 3b) with:
+- the complex coefficients c_ℓ(λ̃_jk), bounded by 25e^{3C}·2Λ (Lemma LT(c));
+- the γ-terms of Lemma RD. They satisfy Lemma AD's γ-hypothesis with g_γ := a_RD, because
+  ΛS₁ ≤ Λρn^{1−σ−ε} = Λ^{1/2}n^{1/2−σ} ≤ Λn^{1−σ/2}·B^{−1/2}n^{−σ/2−1/2}·…, which is ≤ Λn^{1−σ/2} for n ≥ 1;
+- the linear coefficients iδ_j + α_j: ‖·‖_∞ ≤ 1 + a_RDΛS₁ ≤ 1 + a_RD·Λ^{1/2}n^{1/2−σ}.
+
+Assumption 3.1(c), ‖α‖_∞ ≤ O(Λ^{1/2}n^{1/2−σ/2}), holds with constant 1 + a_RD. GB then gives the stated form with
+relative error ≤ 8n^{−p} for n ≥ n_FC (explicit: n_GB evaluated with E + E_γ and the larger coefficient constants).
+
+**Lemma CD (explicit `cumdifference`).** E e^{f(X̊)} = e^{θ}E e^{R(TX)} with |θ| ≤ K_CD·(mn^ε + ΛS₁²), where
+  K_CD := Σ_{r≤r₁}K_r(ℓ₀, S)·max(1, C̃)^r·(r ℓ₀/2·μ̂ + 4Σμ̂_ℓ)/r!
+and μ̂, μ̂_ℓ are [IM]'s μ, μ_ℓ with their O(·) replaced by:
+- μ ≤ 2u²·m/n, from σ − σ̃ = Σ_{s≤m}(t_js + t_ks)(t_{j′s} + t_{k′s}) with |t_js| ≤ u/n off the diagonal and ≤ u on it;
+- the μ_ℓ by the coefficient bounds of RD and LT(d).
+
+*Proof.* [IM]'s case analysis, with every O(·) replaced as above, through Lemma ECD (step 2). The final line uses
+S₁ ≤ min(ρn^{1−σ−ε}, m) and the GP bound. ∎
+
+**Corollary IB (explicit `Ibound`).** |I(φ₁, …, φ_m)| ≤ 2exp(−m·c_In^{2ε})·|A|^{1/2}|J₀| for n ≥ n_IB, where
+c_I := (e^{−6C}/(4π²))·(ρ₀/(uρ))², and n_IB is the least n with n^ε ≥ 4K_CD/c_I and S₁/n ≤ ½ρ₀/u.
+*Proof.*
+1. For j ≤ m and k > m, |z_j + z_k|_{2π} ≥ ρ₀/u − 2uS₁/n ≥ ρ₀/(2u). Here |z_j| ≥ ‖T^{−1}‖_∞^{−1}ρ₀, |z_j| ≤ π + O(ρ), and
+   z_k = O(S₁/n).
+2. Each j ≤ m has ≥ n/2 such k (K_m-type host, m ≤ n/2). So E1(a) gives
+   Π|1 + λ_jk(e^{i(z_j+z_k)} − 1)| ≤ exp(−(2/π²)e^{−6C}Λ·(n/2)m·(ρ₀/(2u))²) = exp(−c_Imn^{2ε}).
+3. Lemma CD contributes e^{K_CD(mn^ε + ΛS₁²)}. Here ΛS₁² ≤ Λρ²n^{2−2σ−2ε} = n^{1−2σ}, which must be absorbed as
+   well: ΛS₁² ≤ m·Λ·ρ·(S₁/m)… ≤ mn^{ε}·(explicit), since S₁ ≤ m^{1/2}Λ^{−1/2}n^{−σ/2+ε/2}.
+4. The remaining factors are the (2π/(Λn))^{(n−m)/2} normalisation and |J₀|'s two-sided bound (Lemma J0). ∎
+
+## Step 5b (iteration 134): Appendix B with explicit smallness conditions (in progress)
+
+`M_property` constants for M = 2πT: by [mother, Lem. 4.9] with step 1's inputs, diag(T) ∈ [κ_d, K_d] and
+off-diagonals ≤ κ_o/n, and likewise for T^{−1} with (κ′_d, K′_d, κ′_o); all are explicit. Put ‖M^{−1}‖_∞ ≤ K′ := K′_d + κ′_o.
+
+Explicit conditions found so far (each "sufficiently small" in [IM] Appendix B):
+- **l:MJdet**: no condition.
+- **l:pi** (a)–(c): diam(S) < 1/(2K′). This is used with diam ≤ 2ρ, so it needs **ρ ≤ 1/(4K′)**.
+- **l:oneU**:
+  - (a): Σ_{j∈J}|t_j| ≤ c_aζnρ with c_a := (2K′_d + 2κ′_o)/3 + 1, using (crit_bound) and ρ_J^+ ≤ ρ. Also |x_j| ≤ κ_oc_aζρ
+    for j ∉ J.
+  - (b): m_jjρ_J^− ≤ ρ/4 always. So it needs ρ/4 + κ_oc_aζρ < ρ/3, i.e. **ζ < 1/(12κ_oc_a)**.
+  - (c): ρ ≤ 1/(4K′), and m_jjρ_J^− − κ_oc_a′ζρ > ρm_jj/(9max m). So **ζ < κ_d/(18K_dκ_oc_a′)**, with c_a′ := c_a + 2
+    (the |t_j + k_j| sum).
+- **l:inter, l:manyU, S-lemma, main proof**: the same pattern. Each "sufficiently small ζ" is ζ·(κ-constant) < (explicit
+  margin, a fraction of ρ divided by max m_jj). Each "sufficiently small ρ" is ρ ≤ c/K′.
+  - **To do:** list each one with its constant (≈ 8 more conditions).
+- In the application, ζ = n^{−σ−ε} and ρ = Λ^{−1/2}n^{−1/2+ε} → 0 (case Λ < Bn^{−ε}), so every condition becomes an
+  explicit lower bound on n.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -488,3 +588,10 @@ step 6. Next: step 5 (§4.3 and Appendix B).
 - *Iteration 133:* step 4 done: J0 (two-sided), CUT1–CUT3, BL and GP with explicit constants. K_m-type hosts allow direct
   edges instead of odd walks or short paths, and a PSD Schur bound for the determinant ratio. Next: step 5 (§4.3: `redistribution`,
   `fewcumulants`, `cumdifference`, `Ibound`; Appendix B: `MishaMagic` and six lemmas).
+- *Iteration 134:* step 5a written:
+  - the case split Λ ≥ Bn^{−ε} (dense corollary BL) vs Λ < Bn^{−ε} (then λ_jk ≤ ¼ explicitly), replacing [IM]'s "Λ = o(1)";
+  - Lemma LT (λ̃ identity; |c_ℓ(λ̃)| ≤ 25λ and |Δc_ℓ| ≤ 25(ℓ + 1)λ|ζ|);
+  - RD, MT, FC, CD and IB with explicit constants;
+  - Lemma AD's γ-term (E_γ = 96(bt₂)²g_γ).
+  Step 5b started: M_property constants; explicit conditions for l:MJdet, l:pi and l:oneU. The remaining ≈ 8 conditions follow the same
+  pattern.
