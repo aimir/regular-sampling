@@ -5,6 +5,7 @@ import RegularSampling.Prob.Basic
 import RegularSampling.Prob.Factory
 import RegularSampling.Prob.RatSize
 import RegularSampling.Prob.FactoryCost
+import RegularSampling.Prob.LocalLemma
 import RegularSampling.Machine.Realize
 import RegularSampling.Sampler.SAR
 import RegularSampling.Sampler.Step
