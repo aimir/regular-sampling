@@ -51,6 +51,9 @@ statements when that work starts.
 
 ## Leaf changes made during M3
 
+- **`fb_succ` and `fbp_succ` quantify the vertex count inside the constants.** They read `∃ C m₀, ∀ D : DegSeq n, …`
+  with `n` fixed outside, so `m₀ := n + 1` made them vacuous (`|R| ≤ n`). They now read `∃ C m₀, ∀ n (D : DegSeq n), …`,
+  which is what `exists_params` needs.
 - **`expose` sets the diagonal entry to `false`.** It used to copy `A u u`, which made `completions_partition` false at
   inconsistent nodes. The diagonal of a node's matrix plays no role in the algorithm otherwise.
 - **`SwitchSystem.run` fails on an empty state space.** It used to draw from `uniform ∅`, which has mass 0, so
