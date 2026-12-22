@@ -721,13 +721,6 @@ theorem fb_move : ∀ x ∈ D.fbSystem.states, D.fbSystem.stratum x ∈ D.fbSyst
   · rw [hsπ']; simp [fbSystem]; omega
   · rw [hsπ']; simp [fbSystem]; omega
 
-/-- **Lemma FB-B** (III.1): `b̲_D(j′)` is a lower bound on the number of d-switchings landing on a pairing with `j′`
-doubles. -/
-theorem fb_blo : ∀ x' ∈ D.fbSystem.states, D.fbSystem.stratum x' ∈ D.fbSystem.strata →
-    ∀ t ∈ D.fbSystem.strata, D.fbSystem.final t = false →
-      D.fbSystem.blo t (D.fbSystem.stratum x') ≤ D.fbSystem.bcount t x' := by
-  sorry
-
 /-- **Slot counts of FB′** (III.1): `2ℓM²` l-slots while there are loops, then `4jM²` d-slots. -/
 theorem fbp_slots : ∀ x ∈ D.fbpSystem.states, D.fbpSystem.stratum x ∈ D.fbpSystem.strata →
     D.fbpSystem.final (D.fbpSystem.stratum x) = false →
@@ -825,12 +818,6 @@ theorem fbp_move : ∀ x ∈ D.fbpSystem.states, D.fbpSystem.stratum x ∈ D.fbp
     refine ⟨hπ', ?_, ?_⟩
     · rw [hsπ']; simp [fbpSystem]; omega
     · rw [hsπ']; simp [fbpSystem]; omega
-
-/-- **Lemmas FB-L and FB-B** (III.1) for FB′'s inverse counts. -/
-theorem fbp_blo : ∀ x' ∈ D.fbpSystem.states, D.fbpSystem.stratum x' ∈ D.fbpSystem.strata →
-    ∀ t ∈ D.fbpSystem.strata, D.fbpSystem.final t = false →
-      D.fbpSystem.blo t (D.fbpSystem.stratum x') ≤ D.fbpSystem.bcount t x' := by
-  sorry
 
 /-! ### Simple pairings and graphs -/
 

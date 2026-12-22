@@ -2,7 +2,7 @@
   The switching samplers FB and FB′ (full_proof.md III.3): their exact per-graph output probability (Lemma CPROB with
   the hypotheses from `Pairing.lean`), termination, and success probabilities (Lemma FB-SUCC′).
 -/
-import RegularSampling.Graph.Pairing
+import RegularSampling.Graph.Inverse
 
 namespace RegularSampling
 
