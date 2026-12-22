@@ -297,3 +297,39 @@ which is exactly BR's form with modified coefficients U′_m := UB_m − N₁,lo
 **Assessment.** A repaired route 1″ plausibly gives a **constructive** exact sampler for d ≤ n^{c−δ} with
 c ∈ [4/7, 3/5]. That is a polynomial factor past √n, compared with PC-b's (log n)^{1/4}. Each item above is a lemma of
 the kind already done in §27–§68, with exact enumeration checks.
+
+### Horizon of the repaired design (iteration 117, continued; leading-order estimate)
+
+*Structure of N₂.* Write a_u := Σ_{z: M_{uz}≥2}M_{uz} (points of u in multi-edges) and s_u := d − a_u.
+- An inverse main anchor of y is (u₁, v₁; ordered p₁, p₃ at u₁; ordered p₂, p₄ at v₁) with:
+  - M_y(u₁v₁) = 0;
+  - M_y(w₁w₂) = M_y(w₃w₄) = 0;
+  - the six vertices distinct.
+- It has k coincidences when exactly k of the spokes u₁w₁, u₁w₃, v₁w₂, v₁w₄ have multiplicity ≥ 2 in y.
+
+For k = 2 there are two sub-classes.
+- *Both coincidences at one end.* Leading term Σ_u[a_u]₂·n·d². Since Σ_ua_u² = 4Σk² + (small t, w, z cross terms) and
+  Σk² = 2q + 2j, this is a stratum function up to small terms.
+  - The correction for v₁ adjacent to u₁ contributes 2d·Σ_{u∼v}[a_u]₂a_v.
+  - So the relative variation is ≈ 8j/n², and the cost is fine up to n^{2/3}.
+- *One coincidence at each end.* Leading term (Σ_ua_us_u)², a stratum function (Σa_us_u = dΣa − Σa²).
+  - The excluded adjacent pairs remove ≈ d²·R′₂ with R′₂ := Σ_{u∼v}a_ua_v.
+  - R′₂ has minimum 0 and uniform mean ≈ nd(4j/n)² = 16j²d/n.
+  - So E − min ≈ 16j²d³/n against a class size ≈ 16j²d²: relative variation ≈ d/n.
+
+*Cost.*
+- Lemma UW (over-weighted, r = c_{ℓ−2}/c_ℓ ≈ (μ/ℓ)²): ≈ (μ/ℓ)²·16ℓ²d³/(n·n²d⁴) = 16μ²/(n³d) ≈ d³/n³ per level.
+- Over ≈ μ levels (≤ 2 visits each) that is ≈ d⁵/(4n³).
+- This is the **same n^{3/5} horizon** as the omitted k ≥ 3 anchors and as the m = 4 cap.
+
+*The k = 1 class, for comparison.* Its R′₂ term has coefficient ≈ 2d² and weight ratio μ/ℓ, so it costs ≈ d⁵/(4n³)·(ℓ/μ)
+summed, i.e. O(d³/n²) once the 1/ℓ is summed. That is fine up to n^{2/3}, consistent with NC*'s crude 96jd²K bound
+(which used max R₂ rather than E R₂).
+
+**Conclusion.**
+- The realistic target for route 1″ is a **repaired PC-c: a constructive exact sampler for d ≤ n^{3/5−δ}** (cap m = 4),
+  a polynomial factor past √n.
+- PC-c′ (n^{2/3}) would also need R′₂ as a slice coordinate, or the k ≥ 2 classes equal-weighted. Recorded as an
+  obstruction to the current design at n^{3/5}, not a proof that n^{2/3} is impossible.
+- These are leading-order estimates. The repaired-PC-c lemmas (N₂'s E − min bound, (★) with U′, item 11′, and the
+  unchecked items) are the next work, each with exact enumeration checks.
