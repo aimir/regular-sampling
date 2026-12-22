@@ -549,6 +549,9 @@ S₁ ≤ min(ρn^{1−σ−ε}, m) and the GP bound. ∎
 c_I := (e^{−6C}/(4π²))·(ρ₀/(uρ))². Here W_n := (|J₀|'s upper bound)/(|J₀|'s lower bound) is the two-sided factor of Lemma J0. For
 n ≥ n_IB (n^ε ≥ 4K_CD/c_I, S₁/n ≤ ρ₀/(4u²), and W_n absorbed as in CUT3), this is ≤ 2e^{−mc_In^{2ε}/2}|A|^{1/2}|J₀|.
 
+*Superseded in step 6d (Correction 2).* The factor W_n is e^{Θ(n)} and cannot be absorbed. The corrected statement
+uses the exact proportionality between J₀ and E e^{R(TX̂)}: |I| ≤ 16e^{−mc_In^{2ε}/2}|A|^{1/2}|J₀| under condition (IB) of step 6d.
+
 *Proof.*
 1. *Bounds on z.* For j ≤ m, |z_j| ≥ ‖T^{−1}‖_∞^{−1}ρ₀ ≥ ρ₀/u and |z_j| ≤ π + O(ρ). For k > m, |z_k| ≤ uS₁/n. Hence
    |z_j + z_k|_{2π} ≥ ρ₀/u − 2uS₁/n ≥ ρ₀/(2u).
@@ -643,6 +646,9 @@ for n ≥ n_BOX, the maximum of all thresholds of steps 3–5.
 - *Dense* (Λ ≥ Bn^{−ε}): steps 3 and 4 at σ′ := 1 − ε for the region outside ℬ₀ (Corollary BL). Step 3 at σ evaluates
   J₀ := ∫_{ℬ₀}F_β, which is legitimate because Λ ≥ Bn^{−ε} ≥ Bn^{σ−1}. ℬ₀ = TU_n(ρ) and ρ = Λ^{−1/2}n^{−1/2+ε} do not
   depend on σ. So both branches give the same formula, with the same (ℓ₀, r₀) computed from σ.
+
+*(Step 6d, Correction 1: read (ℓ₀, r₀) below as (ℓ₀⁺, r₀⁺) = (ℓ₀ + 2, r₀ + 2). With [IM]'s ℓ₀ the constant 17 is not
+justified when (1 + p)/σ ∈ ℤ.)*
 
 **Theorem EIM.** Let ε_box(n) be the explicit bound on |θ_box| in ∫_{[−π,π]^n}F_β = (2 + θ_box)J₀:
 - sparse branch: step 5b's 8n‖M‖_∞e^{−c_In^{2ε}/2} + 4e^{−c′log²n};
@@ -795,6 +801,149 @@ S = 24e^{30C}. This does not affect expected polynomial time: m₁ is a constant
 Next: the threshold script (log-scale evaluation of every "least n with …" condition), then the constructive restatement
 of FULL.
 
+## Step 6d (iteration 137): closed forms for the remaining constants, and three corrections
+
+This step replaces every remaining "(explicit)" in steps 1–5 by a formula, so that a script can evaluate each threshold.
+It found three errors, all at the level of constants.
+
+### Correction 1: ℓ₀ needs a positive exponent margin
+
+- *The problem.* Theorem GB claims each step costs ≤ n^{−p}/(4s). That needs a positive power of n to spare. With
+  [IM]'s ℓ₀ = 2⌈(1 + p)/σ⌉ the margin is zero whenever (1 + p)/σ is an integer. FULL's p = 3, σ = ⅛ is such a case.
+  - The first dropped cumulant r = r₀ + 1 = ℓ₀ − 1 has ⌈r/2⌉σ = ℓ₀σ/2 = 1 + p, so its bound is K_r(C^♯)^r·n^{−p}.
+  - The first truncated Taylor term (r = 1, ℓ = ℓ₀ + 2) is 8e^{6C}B^{−ℓ₀/2}K₁·n^{−p}.
+  - Neither constant is ≤ 1/(4s).
+  - [IM]'s O(n^{−p}) is still true, with a large constant. Only my "c_p* = 17" was wrong.
+- *Fix.* Use ℓ₀⁺ := 2⌈(1 + p)/σ⌉ + 2 and r₀⁺ := ℓ₀⁺ − 2 in the formula.
+  - Then the first dropped cumulant has ⌈r/2⌉σ ≥ 1 + p + σ.
+  - In the truncation, r = 1 needs ℓ ≥ ℓ₀⁺ + 2, and r ≥ 2 gives exponent ≤ 1 − σℓ₀⁺/2 ≤ −p − σ.
+  - So every step has margin n^{−σ}, and "≤ n^{−p}/(4s)" holds for n ≥ an explicit threshold.
+  - Also r₀⁺ ≤ 2(1 + p)/σ + 2 ≤ s = ⌊4(p + 1)/σ⌋ (since 2(p + 1)/σ ≥ 3) and ℓ₀⁺ ≤ ℓ₁, so Lemma TS covers the new orders.
+- *Consequence.* Theorem EIM holds with c_p* = 17 for the formula F_p⁺ built from (ℓ₀⁺, r₀⁺). FULL's F_p must use
+  (ℓ₀⁺, r₀⁺). For p = 3, σ = ⅛ these are (66, 64). The same applies to Lemma FC (ℓ₀ → ℓ₀⁺) and to c_Δ in EEP (r₀ → r₀⁺ at
+  p = 1).
+
+### Correction 2: Corollary IB does not need (and cannot afford) the factor W_n
+
+- *The problem.* Step 5a's IB carried W_n := (upper bound of |J₀|)/(lower bound of |J₀|). That is e^{Θ(n)}, which
+  e^{−mc_In^{2ε}} cannot absorb for m = 1.
+- *Fix.* J₀ is exactly proportional to the truncated expectation:
+  J₀ = |A|^{−1/2}(2π/(Λn))^{n/2}·P(X ∈ U_n(ρ))·E e^{R(TX̂)}, with X̂ := X conditioned on U_n(ρ).
+  [IM]'s `cumdifference` compares E e^{f(X̊)} with this same E e^{R(TX̂)} (its proof compares the cumulants of R_{ℓ₀}(TX̂)).
+- *(Jmbound), explicitly.* Î = (2π/(Λn))^{(n−m)/2}·(P(X ∈ U_m(ρ) × U)/P_m)·E e^{f(X̊)}, where P_m := P(N(0, (Λn)^{−1}I_m) ∈ U_m(ρ)).
+  Since P_m ≥ 1 − 2me^{−n^{2ε}/2} ≥ ½, the bracket is ≤ 2.
+- *Corrected IB.* By FC and GB both expectations are exp(Σκ_r/r!)(1 + θ) with |θ| ≤ ½. So
+  |I(φ₁, …, φ_m)| ≤ 16·exp(−m(c_In^{2ε} − K_CD′))·(Λn/(2π))^{m/2}·|A|^{1/2}|J₀|,
+  where K_CD′ := K_CD(1 + πb′) (Lemma CD′ below).
+- With Λn ≤ n/4, this is ≤ 16e^{−mc_In^{2ε}/2}|A|^{1/2}|J₀| once
+  **(IB)** c_In^{2ε}/2 ≥ K_CD′ + ½ln(n/(8π)).
+  So L(j) := 16e^{−jc_In^{2ε}/2}|A|^{1/2}|J₀|, and the Appendix B sum is ≤ 32n‖M‖_∞e^{−c_In^{2ε}/2}|A|^{1/2}|J₀| when
+  n‖M‖_∞e^{−c_In^{2ε}/2} ≤ ½.
+- *Also checked:* |z_j + z_k|_{2π} ≥ ρ₀/(2u) for j ≤ m < k. Here |z_j| ≥ ρ₀/u, |z_j| ≤ π + (4/3)t_oρ (since |y_j| ≤ (t_o/n)Σ|φ_ℓ|) and
+  |z_k| ≤ uS₁/n. The bound holds when uS₁/n ≤ ρ₀/(2u) and (4/3)t_oρ + uS₁/n ≤ π/2.
+
+### Correction 3: Lemma GP's conditions (constant 9, not 6.5)
+
+Take η := ρ₀/(3uρ). For j ∉ M(θ, ηρ), |φ_j| ≤ u|θ_j| + (u/n)Σ_k|θ_k| ≤ 2uηρ + u·b(η)ρn^{−σ−2ε}/η. This is ≤ ρ₀ iff
+**(GP1)** n^{σ+2ε} ≥ 9u²b(η)(ρ/ρ₀)².
+For j ∈ M(θ, ηρ), (x + y + z)² ≤ 3(x² + y² + z²) with z ≤ ρ₀/3 = uηρ gives Σφ_j² ≤ 3u²Σθ_j² + 6u²|M|η²ρ² ≤ 9u²Σ_Mθ_j². So
+ℬ_θ(η) maps into ℬ_φ iff **(GP2)** n^ε ≥ 9u²b(η).
+
+### Closed forms for the matrix constants (from [mother, Lem. 4.9], n_⊥ = 0)
+
+*Inputs (step 1).* r ≤ 2e^{12C}, g := γ^{−1/2} ≤ √2e^{6C}, d_min ≥ ½e^{−6C}, d_max ≤ e^{6C}.
+
+[mother, Lem. 4.9] (d) gives, verbatim:
+- ‖T‖_{1,∞} ≤ (rg + 1)d_min^{−1/2};
+- ‖T^{−1}‖_{1,∞} ≤ (r + 1)(rg + 1)d_max^{1/2};
+- ‖T − D^{−1/2}‖_max ≤ ((r² + r)/2 + r²g)d_min^{−1/2}/n;
+- ‖T^{−1} − D^{1/2}‖_max ≤ (3r/2 + r²(½ + 2g))d_max^{1/2}/n.
+
+Substituting:
+
+| Symbol | Meaning | Bound |
+|---|---|---|
+| b | ‖T‖_{1,∞} | 6e^{21C} |
+| b′ | ‖T^{−1}‖_{1,∞} | 12e^{33C} |
+| t_o | n·max_{j≠k}\|T_jk\| | 13e^{33C} |
+| t_d, t_min | max and min of T_jj | 2e^{3C} and ½e^{−3C}, for n ≥ n_T |
+| u | bounds \|(T^{−1})_jj\| and n\|(T^{−1})_jk\| | 17e^{33C} |
+| u_min | min (T^{−1})_jj | ½e^{−3C}, for n ≥ n_T |
+| n_T | | ⌈83e^{36C}⌉ |
+| ρ₀/ρ | t_min/(9t_d) | e^{−6C}/36 |
+| η | ρ₀/(3uρ) | e^{−39C}/1836 |
+| ‖M‖_∞ | for M = 2πT or 2πT^{−1} | ≤ 2πb′ = 24πe^{33C} |
+
+*M_property for M = 2πT^{−1}* (the case M = 2πT is the same with the roles swapped):
+- κ_d = πe^{−3C}, K_d = 4πe^{3C}, κ_o = 34πe^{33C};
+- κ′_d = e^{−3C}/(4π), K′_d = e^{3C}/π, κ′_o = 13e^{33C}/(2π).
+
+*CUT3's T_m (dimension n − m ≥ n/2, n ≥ 24).* d_min ≥ ¼e^{−6C}, r_m ≤ 4e^{12C} and γ_m ≥ ¼e^{−12C}. Hence:
+- t_o^{(m)} ≤ 168e^{33C};
+- t_d^{(m)} ≤ 3e^{3C} for n ≥ 168e^{36C};
+- ‖T_m^{−1}‖_∞ ≤ 45e^{33C};
+- η̄ ≤ (16/3)e^{6C}(81e^{12C} + 168⁴e^{132C}) ≤ 4.3·10⁹·e^{138C}.
+
+*τ_J (Lemma RD).* T_J = [[I, T₁₂], [0, T₂₂]], so T_J^{−1} = [[I, −T₁₂T₂₂^{−1}], [0, T₂₂^{−1}]].
+- Write N := T^{−1}. By the block-inverse formula, T₂₂^{−1} = N₂₂ − N₂₁N₁₁^{−1}N₁₂.
+- Lemma MT bounds ‖N₁₁^{−1}‖_∞ ≤ 2/u_min when m ≤ ζn with ζ ≤ u_min/(2u).
+- So ‖T₂₂^{−1}‖_∞ ≤ u + u + (ζu)(2/u_min)u ≤ 3u, and ‖T_J^{−1}‖_{1,∞} ≤ 1 + 3u(b + 1).
+- Hence **τ_J := 1 + 3u(b + 1) ≤ 358e^{54C}** and a_RD = 100e^{3C}u³τ_J ≤ 1.76·10⁸·e^{156C}.
+
+**Lemma CD′ (explicit `cumdifference`, with ‖δ‖_∞ ≤ 2).** |θ_CD| ≤ K_CD′·m, where:
+- K_CD′ := K_CD(1 + πb′) (using S₁ ≤ πb′m);
+- K_CD := Σ_{r≤r₁}K_r(ℓ₀⁺, S_*)(C^♭)^r[(rℓ₀⁺/2)μ₀ + rν]/r!;
+- S_* := 1508e^{66C};
+- C^♭ := max(1 + a_RD/2, 50e^{3C} + 8e^{6C});
+- μ₀ := 8t_d² + 32t_dt_o + 4t_o² ≤ 1540e^{66C};
+- ν := 8(ℓ₀⁺ + 1)u + 4a_RD + a_RD².
+
+*Proof.* Lemma ECD with these inputs. Every coefficient bound has the form C_ℓ ≤ C^♭n^{−1}(Λn)^{−1/2}, using Λn ≥ 1:
+- linear: |iδ_j + α_j|·½(Λn)^{−1/2} ≤ (1 + a_RD/2)(Λn)^{−1/2}, since ΛS₁(Λn)^{−1/2} ≤ n^{−σ};
+- quadratic: C₂ := ½a_RDS₁/n², via Ỹ_jỸ_k = (Λn)^{−1}(Y_jk² − Y_jj²/4 − Y_kk²/4)/2;
+- ℓ ≥ 3: (50e^{3C} + 8e^{6C})Λ(Λn)^{−ℓ/2}.
+
+The differences, with the S_n-average for the covariances, are:
+- *Covariance.* Σ_{s≤m}(t_js + t_ks)(t_j′s + t_k′s) averages to ≤ (m/n)μ₀ for meeting pairs and ≤ (m/n)μ₀/n for disjoint pairs.
+  So μ = (m/n)μ₀, and its contribution is ≤ (rℓ₀⁺/2)(C^♭)^rμ₀m.
+- *Linear.* μ₁n²C₁ = (a_RD/2)Λ^{1/2}n^{1/2}S₁. By parity a second odd factor is present. If it is ℓ ≥ 3 the term is
+  ≤ 2a_RD(C^♭)^{r−1}S₁; if it is another linear factor, ≤ (2a_RD + a_RD²)(C^♭)^{r−2}S₁. (No μ′₁ variant is needed, because
+  ‖δ‖_∞ ≤ 2.)
+- *Quadratic.* μ₂ = 1, giving ≤ 2a_RD(C^♭)^{r−1}S₁.
+- *ℓ ≥ 3.* By LT(d), Σ_{j<k}|Δc^{(ℓ)}| ≤ 100(ℓ + 1)e^{3C}Λ(Λn)^{−ℓ/2}·nuS₁, so μ_ℓ ≤ 2(ℓ + 1)uS₁/n, giving ≤ 8(ℓ₀⁺ + 1)u(C^♭)^rS₁.
+- *Covariance constant.* {Ỹ_jk} has |Cov| ≤ 9t_d² (meeting) and ≤ (32t_dt_o + 4t_o²)/n (disjoint), so S_* covers both
+  families. ∎
+
+### The complete threshold list (one branch; the script evaluates both)
+
+All inequalities below are in n, with constants from the table above and steps 1–5. Each has a positive margin (a power
+n^{c}, c > 0, or an exponential) against a constant, so "least n with …" is well defined.
+
+| Id | Source | Inequality |
+|---|---|---|
+| T1 | step 1, E2/E4 | n ≥ max(24, m₀^{(2)}, ⌈4e^{24C}⌉, n_T, 168e^{36C}) |
+| T2 | Lemma AD (i)–(iv) | as stated, with t₂ = 1 (inbox) and t₂ = 4/3 (shifted boxes), E with a_lin = 2 (+E_γ, g_γ = a_RD) |
+| T3 | Lemma TS(4) | s·Bell(s)·s!·Δ_{ℓ₁}·R_max^{s−1} ≤ n^{−p}/(4s) |
+| T4 | Lemma TS(5) | s·Bell(s)·s!·D_s·(2R_max + 1)^s ≤ n^{−p}/(4s), with D_s := 30(4ℓ₁n²e^{6C}(2b)^{ℓ₁}·2)^s·(n/B)^{sℓ₁/2}·(2n)^{1/2}e^{−t₁²n^{2ε}/4}, and n ≥ sℓ₁ + (sℓ₁)², p_out ≤ ¾ |
+| T5 | GB, ECD ℓ₁ → ℓ₀⁺ | Σ_{r≤s}(4r/r!)K_r(ℓ₁, S)(C^♯)^r·max(1, B^{−1})^{ℓ₀⁺/2+1}·n^{−p−σ} ≤ n^{−p}/4 (for ℓ > ℓ₀⁺ + 2 use (Λn)^{1−ℓ/2} ≤ (Λn)^{−ℓ₀⁺/2} since Λn ≥ 1) |
+| T6 | GB, drop r₀⁺ < r ≤ s | Σ_{r₀⁺<r≤s}K_r(ℓ₀⁺, S)(C^♯)^r·n^{−p−σ}/r! ≤ n^{−p}/4 |
+| T7 | CUT1 | ½c_ηn^{ε} ≥ ½ln n + 2 + 3C + K_Jn^{−σ} + 3/n |
+| T8 | CUT2 | e^{−6C}log²n/14 ≥ ½ln(πe^{6C}n) + K_Jn^{−σ} + (ln 4)/n |
+| T9 | CUT3 | n^{2ε} ≥ (4/(c₂η²))ln(2πn·e^{2c₃}); η̄η̌⁴B^{−1}n^{−σ+4ε} ≤ 1 |
+| T10 | GP | (GP1), (GP2) |
+| T11 | case split | n ≥ n_SP = ⌈(8Be^{3C})^{1/ε}⌉ (sparse); n^ε > b(η)/η² (dense, Corollary BL) |
+| T12 | IB | (IB); S₁/n ≤ ρ₀/(4u²); (4/3)t_oρ + uS₁/n ≤ π/2; m ≤ ζn with ζ ≤ u_min/(2u) and ζ ≤ ζ* |
+| T13 | Appendix B | 9n^{−σ−ε} ≤ ζ*; B^{−1/2}n^{−σ/2+ε} ≤ ρ*; n‖M‖_∞e^{−c_In^{2ε}/2} ≤ ½; n^{σ+ε} ≥ 2(ρ/ρ₀)² |
+| T14 | EIM | ε_box ≤ ½n^{−p}, where ε_box := 2(ε_C1 + ε_C2 + ε_C3) + 64n‖M‖_∞e^{−c_In^{2ε}/2} (sparse) or 2(ε_C1 + ε_C2 + ε_C3) (dense); n^p ≥ 34 |
+
+Here:
+- ε_C1 := e^{−½c_ηn^{1+ε}};
+- ε_C2 := e^{−e^{−6C}n log²n/14};
+- ε_C3 := 4n·e^{−c₂η²n^{2ε}/4};
+- c_η = η²e^{−6C}/(8π²), c₂ = e^{−6C}/(4π²);
+- c_I = (e^{−6C}/(4π²))(ρ₀/(uρ))² (from E1(a) with |z_j + z_k|_{2π} ≥ ρ₀/(2u), ≥ n/2 cross edges per j, and Λnρ² = n^{2ε}).
+EEP and step 6c add the thresholds listed there.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -827,3 +976,8 @@ of FULL.
   - Theorem EIM: c_p* = 17, m₀* = n_EIM explicit. The δ ≠ 0 parity argument for dropping r > r₀ is written out; the dense branch evaluates J₀ at σ.
   - Theorem EEP: c′ = 8c_Δ + 36, via a restricted-index form of Lemma EC (extra factor 2/n).
   - FULL's c₂, c₁ and K₃ are explicit (step 6c). Next: the threshold script and the constructive restatement of FULL.
+- *Iteration 137:* step 6d. Closed forms for the matrix constants, τ_J, a_RD and K_CD′, and the full threshold list (T1–T14).
+  Three corrections, all at the level of constants:
+  - ℓ₀ → ℓ₀⁺ = ℓ₀ + 2 (zero exponent margin when (1 + p)/σ ∈ ℤ, which made "c_p* = 17" false for [IM]'s ℓ₀);
+  - IB's factor W_n dropped (J₀ is exactly proportional to E e^{R(TX̂)});
+  - GP's constant is 9.
