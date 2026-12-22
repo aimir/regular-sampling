@@ -79,7 +79,286 @@ decreasing_by
   have hle : S.rank t.1 ≤ S.rankBound := Finset.le_sup ht.1
   omega
 
-/-! ### Skeleton leaf (milestone M2) -/
+/-! ### Proof of Lemma CPROB (milestone M2) -/
+
+variable (S : SwitchSystem X ζ τ)
+
+open Classical in
+/-- The body of a run's iteration. -/
+noncomputable def body (x : X) : Rand (X ⊕ Option X) :=
+  if S.final (S.stratum x) then .pure (.inr (some x))
+  else if (S.slots x).Nonempty then
+    .bind (.work S.stepWork S.stepSize) fun _ =>
+    .bind (Rand.uniform (S.slots x)) fun z =>
+      match S.move x z with
+      | none => .pure (.inr none)
+      | some x' =>
+        .bind (Rand.bernoulli ((S.blo (S.stratum x) (S.stratum x') : ℚ) / S.bcount (S.stratum x) x')) fun c =>
+          .pure (if c then .inl x' else .inr none)
+  else .pure (.inr none)
+
+noncomputable def D (x : X) (y : X ⊕ Option X) : ℝ≥0∞ := (S.body x).dist y
+
+open Classical in
+theorem run_eq : S.run = .bind (Rand.uniform S.states) fun x₀ =>
+    if S.initial (S.stratum x₀) then .iter x₀ S.body else .pure none := by
+  unfold run body; rfl
+
+open Classical in
+theorem D_inr_some (x y : X) : S.D x (.inr (some y)) = if S.final (S.stratum x) = true ∧ x = y then 1 else 0 := by
+  unfold D body
+  by_cases hf : S.final (S.stratum x) = true
+  · simp only [hf, ↓reduceIte, true_and]
+    by_cases hxy : x = y
+    · simp [Rand.dist_pure, hxy]
+    · simp [Rand.dist_pure, hxy]
+  · simp only [hf, Bool.false_eq_true, ↓reduceIte, false_and]
+    by_cases hs : (S.slots x).Nonempty
+    · simp only [hs, ↓reduceIte]
+      rw [Rand.dist_bind_work, Rand.dist_bind]
+      refine tsum_eq_zero_iff.2 fun z => ?_
+      split
+      · simp [Rand.dist_pure]
+      · rw [Rand.dist_bind]
+        refine mul_eq_zero.2 (Or.inr (tsum_eq_zero_iff.2 fun c => ?_))
+        cases c <;> simp [Rand.dist_pure]
+    · simp [hs, Rand.dist_pure]
+
+open Classical in
+/-- The probability `q = b̲_t(t') / b_t(x')` of continuing after a switching from `x` lands on `x'`. -/
+noncomputable def contProb (x x' : X) : ℝ≥0∞ :=
+  (Rand.bernoulli ((S.blo (S.stratum x) (S.stratum x') : ℚ) / S.bcount (S.stratum x) x')).dist true
+
+open Classical in
+theorem D_inl (x y : X) : S.D x (.inl y) =
+    if S.final (S.stratum x) = false ∧ (S.slots x).Nonempty then
+      ((S.slots x).card : ℝ≥0∞)⁻¹ * (((S.slots x).filter fun z => S.move x z = some y).card : ℝ≥0∞) *
+        S.contProb x y
+    else 0 := by
+  unfold D body
+  by_cases hf : S.final (S.stratum x) = true
+  · simp [hf, Rand.dist_pure]
+  · simp only [hf, Bool.false_eq_true, ↓reduceIte, true_and]
+    by_cases hs : (S.slots x).Nonempty
+    · simp only [hs, ↓reduceIte]
+      rw [Rand.dist_bind_work, Rand.dist_bind]
+      simp_rw [Rand.uniform_dist _ hs]
+      rw [tsum_eq_sum (s := S.slots x) (fun z hz => by simp [hz]), Finset.card_filter, Nat.cast_sum,
+        Finset.mul_sum, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun z hz => ?_
+      simp only [hz, ↓reduceIte]
+      split
+      · rename_i hm; simp [Rand.dist_pure, hm]
+      · rename_i x'' hm
+        rw [Rand.dist_bind, tsum_bool]
+        by_cases hy : x'' = y
+        · subst hy; simp [Rand.dist_pure, hm, contProb]
+        · have : S.move x z ≠ some y := by rw [hm]; simpa using hy
+          simp [Rand.dist_pure, hy, this]
+    · simp [hs, Rand.dist_pure]
+
+theorem contProb_eq (x y : X) (hle : S.blo (S.stratum x) (S.stratum y) ≤ S.bcount (S.stratum x) y) :
+    S.contProb x y = ENNReal.ofReal (((S.blo (S.stratum x) (S.stratum y) : ℚ) / S.bcount (S.stratum x) y : ℚ)) := by
+  unfold contProb
+  rw [Rand.bernoulli_dist _ (by positivity) ?_]
+  · simp
+  · rcases Nat.eq_zero_or_pos (S.bcount (S.stratum x) y) with h0 | h0
+    · simp [h0]
+    · rw [div_le_one (by exact_mod_cast h0)]; exact_mod_cast hle
+
+open Classical in
+/-- The total continuation mass into `y` from one stratum: `Σ_{w ∈ t} D w (inl y) = b̲_t(t_y) / f̄(t)`. -/
+theorem sum_D_stratum
+    (h_slots : ∀ x ∈ S.states, S.stratum x ∈ S.strata → S.final (S.stratum x) = false →
+      (S.slots x).card = S.fbar (S.stratum x))
+    (y : X) (t : τ) (ht : t ∈ S.strata) (hf : S.final t = false)
+    (hle : S.blo t (S.stratum y) ≤ S.bcount t y) :
+    ∑ w ∈ S.states.filter (fun w => S.stratum w = t), S.D w (.inl y) =
+      ENNReal.ofReal (((S.blo t (S.stratum y) : ℚ) / S.fbar t : ℚ)) := by
+  have hcount : (S.bcount t y : ℝ≥0∞) =
+      ∑ w ∈ S.states.filter (fun w => S.stratum w = t),
+        (((S.slots w).filter fun z => S.move w z = some y).card : ℝ≥0∞) := by
+    unfold bcount
+    rw [Finset.card_filter, Finset.sum_sigma, Nat.cast_sum, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun w hw => ?_
+    by_cases hwt : S.stratum w = t
+    · rw [if_pos hwt, Finset.card_filter]; push_cast; simp [hwt]
+    · rw [if_neg hwt]; simp [hwt]
+  rcases Nat.eq_zero_or_pos (S.fbar t) with h0 | h0
+  · -- no slots: nothing moves
+    rw [Finset.sum_eq_zero]
+    · simp [h0]
+    · intro w hw
+      obtain ⟨hws, hwt⟩ := Finset.mem_filter.1 hw
+      rw [D_inl]
+      have : ¬ (S.slots w).Nonempty := by
+        rw [← Finset.card_pos, h_slots w hws (hwt ▸ ht) (hwt ▸ hf), hwt, h0]; exact lt_irrefl 0
+      simp [this]
+  · have hterm : ∀ w ∈ S.states.filter (fun w => S.stratum w = t), S.D w (.inl y) =
+        (S.fbar t : ℝ≥0∞)⁻¹ * (((S.slots w).filter fun z => S.move w z = some y).card : ℝ≥0∞) *
+          ENNReal.ofReal (((S.blo t (S.stratum y) : ℚ) / S.bcount t y : ℚ)) := by
+      intro w hw
+      obtain ⟨hws, hwt⟩ := Finset.mem_filter.1 hw
+      have hcard := h_slots w hws (hwt ▸ ht) (hwt ▸ hf)
+      have hne : (S.slots w).Nonempty := by rw [← Finset.card_pos, hcard, hwt]; exact h0
+      rw [D_inl, if_pos ⟨hwt ▸ hf, hne⟩, hcard, hwt, contProb_eq S w y (hwt ▸ hle), hwt]
+    rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, ← Finset.mul_sum, ← hcount]
+    rcases Nat.eq_zero_or_pos (S.bcount t y) with hb | hb
+    · have : S.blo t (S.stratum y) = 0 := Nat.le_zero.1 (hb ▸ hle)
+      simp [this]
+    · rw [mul_comm ((S.fbar t : ℝ≥0∞)⁻¹), mul_comm, ← mul_assoc]
+      rw [show (((S.blo t (S.stratum y) : ℚ) / S.bcount t y : ℚ) : ℝ) = (S.blo t (S.stratum y) : ℝ) / S.bcount t y by
+        push_cast; rfl]
+      rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast hb), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
+        ENNReal.div_mul_cancel (by exact_mod_cast hb.ne') (ENNReal.natCast_ne_top _)]
+      rw [show (((S.blo t (S.stratum y) : ℚ) / S.fbar t : ℚ) : ℝ) = (S.blo t (S.stratum y) : ℝ) / S.fbar t by
+        push_cast; rfl]
+      rw [ENNReal.ofReal_div_of_pos (by exact_mod_cast h0), ENNReal.ofReal_natCast, ENNReal.ofReal_natCast,
+        div_eq_mul_inv]
+
+theorem sigma_nonneg : ∀ t, 0 ≤ S.sigma t := by
+  suffices h : ∀ n t, S.rankBound - S.rank t < n → 0 ≤ S.sigma t from fun t => h _ t (Nat.lt_succ_self _)
+  intro n
+  induction n with
+  | zero => intro t h; omega
+  | succ n ih =>
+    intro t hn
+    rw [sigma]
+    refine add_nonneg (by split_ifs <;> positivity) (Finset.sum_nonneg fun t' _ => ?_)
+    have ht' := t'.2
+    simp only [Finset.mem_filter] at ht'
+    have hle : S.rank t'.1 ≤ S.rankBound := Finset.le_sup ht'.1
+    exact div_nonneg (mul_nonneg (ih t'.1 (by omega)) (by positivity)) (by positivity)
+
+open Classical in
+/-- The initial mass: a uniform state, kept if its stratum is initial. -/
+noncomputable def mu0 (x : X) : ℝ≥0∞ :=
+  if x ∈ S.states ∧ S.initial (S.stratum x) = true then (S.states.card : ℝ≥0∞)⁻¹ else 0
+
+/-- Forward masses live on visited strata. -/
+theorem fwd_support (h_init : ∀ t, S.initial t = true → t ∈ S.strata)
+    (h_move : ∀ x ∈ S.states, S.stratum x ∈ S.strata → S.final (S.stratum x) = false →
+      ∀ z ∈ S.slots x, ∀ x', S.move x z = some x' →
+        x' ∈ S.states ∧ S.stratum x' ∈ S.strata ∧ S.rank (S.stratum x') < S.rank (S.stratum x)) :
+    ∀ k x, Rand.fwd S.D S.mu0 k x ≠ 0 → x ∈ S.states ∧ S.stratum x ∈ S.strata := by
+  classical
+  intro k
+  induction k with
+  | zero =>
+    intro x hx
+    simp only [Rand.fwd, mu0] at hx
+    split_ifs at hx with h
+    · exact ⟨h.1, h_init _ h.2⟩
+    · exact absurd rfl hx
+  | succ k ih =>
+    intro x hx
+    simp only [Rand.fwd] at hx
+    obtain ⟨w, hw⟩ : ∃ w, Rand.fwd S.D S.mu0 k w * S.D w (.inl x) ≠ 0 := by
+      by_contra hcon; push Not at hcon; exact hx (tsum_eq_zero_iff.2 hcon)
+    have hw1 : Rand.fwd S.D S.mu0 k w ≠ 0 := left_ne_zero_of_mul hw
+    have hw2 : S.D w (.inl x) ≠ 0 := right_ne_zero_of_mul hw
+    obtain ⟨hws, hwl⟩ := ih w hw1
+    rw [D_inl] at hw2
+    split_ifs at hw2 with hc
+    · obtain ⟨z, hz⟩ : ((S.slots w).filter fun z => S.move w z = some x).Nonempty := by
+        rw [← Finset.card_pos]; by_contra h0; simp at h0
+        simp at hw2; obtain ⟨⟨z, hz, hzm⟩, -⟩ := hw2; exact h0 hz hzm
+      obtain ⟨hz1, hz2⟩ := Finset.mem_filter.1 hz
+      obtain ⟨h1, h2, -⟩ := h_move w hws hwl hc.1 z hz1 x hz2
+      exact ⟨h1, h2⟩
+    · exact absurd rfl hw2
+
+open Classical in
+/-- **CPROB core**: the total forward mass of a visited state is `σ` of its stratum. -/
+theorem fwd_total (h_init : ∀ t, S.initial t = true → t ∈ S.strata)
+    (h_slots : ∀ x ∈ S.states, S.stratum x ∈ S.strata → S.final (S.stratum x) = false →
+      (S.slots x).card = S.fbar (S.stratum x))
+    (h_move : ∀ x ∈ S.states, S.stratum x ∈ S.strata → S.final (S.stratum x) = false →
+      ∀ z ∈ S.slots x, ∀ x', S.move x z = some x' →
+        x' ∈ S.states ∧ S.stratum x' ∈ S.strata ∧ S.rank (S.stratum x') < S.rank (S.stratum x))
+    (h_blo : ∀ x' ∈ S.states, S.stratum x' ∈ S.strata → ∀ t ∈ S.strata, S.final t = false →
+      S.blo t (S.stratum x') ≤ S.bcount t x') :
+    ∀ y ∈ S.states, S.stratum y ∈ S.strata →
+      ∑' k, Rand.fwd S.D S.mu0 k y = ENNReal.ofReal (S.sigma (S.stratum y)) := by
+  suffices h : ∀ n y, y ∈ S.states → S.stratum y ∈ S.strata → S.rankBound - S.rank (S.stratum y) < n →
+      ∑' k, Rand.fwd S.D S.mu0 k y = ENNReal.ofReal (S.sigma (S.stratum y)) from
+    fun y hy hl => h _ y hy hl (Nat.lt_succ_self _)
+  intro n
+  induction n with
+  | zero => intro y _ _ h; omega
+  | succ n ih =>
+    intro y hy hl hn
+    set T' := S.strata.filter (fun t => S.rank (S.stratum y) < S.rank t ∧ S.final t = false) with hT'
+    set L := S.states.filter (fun w => S.stratum w ∈ T') with hL
+    -- one step back
+    rw [tsum_eq_zero_add' CompleteLattice.summable]
+    simp only [Rand.fwd]
+    rw [tsum_comm]
+    simp_rw [ENNReal.tsum_mul_right]
+    have hw : ∀ w, (∑' k, Rand.fwd S.D S.mu0 k w) * S.D w (.inl y) =
+        if w ∈ L then ENNReal.ofReal (S.sigma (S.stratum w)) * S.D w (.inl y) else 0 := by
+      intro w
+      by_cases hwl : w ∈ S.states ∧ S.stratum w ∈ S.strata
+      · by_cases hwT : w ∈ L
+        · rw [if_pos hwT]
+          obtain ⟨hws, hwT'⟩ := Finset.mem_filter.1 hwT
+          obtain ⟨hwst, hrk, -⟩ := Finset.mem_filter.1 hwT'
+          have hle : S.rank (S.stratum w) ≤ S.rankBound := Finset.le_sup hwst
+          rw [ih w hws hwst (by omega)]
+        · rw [if_neg hwT]
+          -- D w (inl y) = 0 unless w ∈ L
+          have hD : S.D w (.inl y) = 0 := by
+            rw [D_inl]
+            split_ifs with hc
+            · obtain ⟨hcf, -⟩ := hc
+              have hzero : ((S.slots w).filter fun z => S.move w z = some y).card = 0 := by
+                rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+                intro z hz hzm
+                obtain ⟨-, -, hrk⟩ := h_move w hwl.1 hwl.2 hcf z hz y hzm
+                exact hwT (Finset.mem_filter.2 ⟨hwl.1, Finset.mem_filter.2 ⟨hwl.2, hrk, hcf⟩⟩)
+              simp [hzero]
+            · rfl
+          rw [hD, mul_zero]
+      · have hz : ∑' k, Rand.fwd S.D S.mu0 k w = 0 :=
+          tsum_eq_zero_iff.2 fun k => by_contra fun hk => hwl (fwd_support S h_init h_move k w hk)
+        have hwL : w ∉ L := fun hwL => hwl ⟨(Finset.mem_filter.1 hwL).1,
+          (Finset.mem_filter.1 (Finset.mem_filter.1 hwL).2).1⟩
+        rw [hz, zero_mul, if_neg hwL]
+    simp_rw [hw]
+    rw [tsum_eq_sum (s := L) (fun w hw => by simp [hw]), Finset.sum_ite_mem, Finset.inter_self]
+    rw [← Finset.sum_fiberwise_of_maps_to (s := L) (t := T') (g := S.stratum)
+      (fun w hw => (Finset.mem_filter.1 hw).2)]
+    have hfib : ∀ t ∈ T', ∑ w ∈ L.filter (fun w => S.stratum w = t),
+        ENNReal.ofReal (S.sigma (S.stratum w)) * S.D w (.inl y) =
+        ENNReal.ofReal (S.sigma t) * ENNReal.ofReal (((S.blo t (S.stratum y) : ℚ) / S.fbar t : ℚ)) := by
+      intro t ht
+      obtain ⟨hts, -, htf⟩ := Finset.mem_filter.1 ht
+      have hLt : L.filter (fun w => S.stratum w = t) = S.states.filter (fun w => S.stratum w = t) := by
+        ext w; simp only [hL, Finset.mem_filter]
+        constructor
+        · rintro ⟨⟨h1, -⟩, h2⟩; exact ⟨h1, h2⟩
+        · rintro ⟨h1, h2⟩; exact ⟨⟨h1, h2 ▸ ht⟩, h2⟩
+      rw [hLt, Finset.sum_congr rfl (fun w hw => by rw [(Finset.mem_filter.1 hw).2]), ← Finset.mul_sum,
+        sum_D_stratum S h_slots y t hts htf (h_blo y hy hl t hts htf)]
+    rw [Finset.sum_congr rfl hfib]
+    -- compare with the recursion for σ
+    have hσ := S.sigma_nonneg
+    conv_rhs => rw [sigma]
+    rw [Finset.sum_attach T' (fun t => S.sigma t * S.blo t (S.stratum y) / S.fbar t)]
+    push_cast
+    rw [ENNReal.ofReal_add (by split_ifs <;> positivity)
+      (Finset.sum_nonneg fun t _ => div_nonneg (mul_nonneg (by exact_mod_cast hσ t) (by positivity)) (by positivity)),
+      ENNReal.ofReal_sum_of_nonneg (fun t _ => div_nonneg (mul_nonneg (by exact_mod_cast hσ t) (by positivity))
+        (by positivity))]
+    congr 1
+    · simp only [mu0, hy, true_and]
+      split_ifs
+      · have hc : (0 : ℝ) < S.states.card := by exact_mod_cast Finset.card_pos.2 ⟨y, hy⟩
+        push_cast
+        rw [one_div, ENNReal.ofReal_inv_of_pos hc, ENNReal.ofReal_natCast]
+      · simp
+    · refine Finset.sum_congr rfl fun t _ => ?_
+      rw [← ENNReal.ofReal_mul (by exact_mod_cast hσ t), mul_div_assoc]
 
 open Classical in
 /-- **Lemma CPROB (generic).** Suppose initial strata are in `strata`; every state of a visited non-final stratum has
@@ -100,7 +379,43 @@ theorem run_dist (S : SwitchSystem X ζ τ)
       if x' ∈ S.states ∧ S.stratum x' ∈ S.strata ∧ S.final (S.stratum x') = true then
         ENNReal.ofReal (S.sigma (S.stratum x'))
       else 0 := by
-  sorry
+  by_cases hst : S.states.Nonempty
+  swap
+  · have he : S.states = ∅ := Finset.not_nonempty_iff_eq_empty.1 hst
+    rw [run_eq, Rand.dist_bind]
+    have hu : ∀ x, (Rand.uniform S.states).dist x = 0 := by
+      intro x
+      rw [he, Rand.uniform, Rand.dist_loop, Rand.dist_bind_work, Rand.dist_bits_map]
+      simp
+    refine (tsum_eq_zero_iff.2 fun x => by rw [hu x, zero_mul]).trans ?_
+    simp [he]
+  have hrun : S.run.dist (some x') = ∑' x, S.mu0 x * Rand.iterLim S.D x (some x') := by
+    rw [run_eq, Rand.dist_bind]
+    refine tsum_congr fun x => ?_
+    rw [Rand.uniform_dist _ hst]
+    unfold mu0
+    by_cases hx : x ∈ S.states <;> by_cases hi : S.initial (S.stratum x) = true
+    · simp only [hx, hi, ↓reduceIte, and_self]; rw [Rand.dist_iter]; rfl
+    · simp [hx, hi, Rand.dist_pure]
+    · simp [hx, hi]
+    · simp [hx, hi]
+  rw [hrun, Rand.tsum_mul_iterLim]
+  simp_rw [D_inr_some]
+  have hk : ∀ k, ∑' x, Rand.fwd S.D S.mu0 k x * (if S.final (S.stratum x) = true ∧ x = x' then 1 else 0) =
+      Rand.fwd S.D S.mu0 k x' * (if S.final (S.stratum x') = true then 1 else 0) := by
+    intro k
+    rw [tsum_eq_single x' (fun x hx => by simp [hx])]
+    simp
+  simp_rw [hk, ENNReal.tsum_mul_right]
+  by_cases hl : x' ∈ S.states ∧ S.stratum x' ∈ S.strata
+  · rw [fwd_total S h_init h_slots h_move h_blo x' hl.1 hl.2]
+    by_cases hf : S.final (S.stratum x') = true <;> simp [hl, hf]
+  · have hz : ∑' k, Rand.fwd S.D S.mu0 k x' = 0 :=
+      tsum_eq_zero_iff.2 fun k => by_contra fun hk => hl (fwd_support S h_init h_move k x' hk)
+    rw [hz, zero_mul]
+    split_ifs with h
+    · exact absurd ⟨h.1, h.2.1⟩ hl
+    · rfl
 
 end SwitchSystem
 

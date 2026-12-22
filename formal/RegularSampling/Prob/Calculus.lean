@@ -251,6 +251,54 @@ theorem iterLim_mass_of_ranked_on (good : σ → Prop) (rank : σ → ℕ)
       simp only [Sum.elim_inr]
       rw [tsum_eq_single a (fun b hb => by simp [Ne.symm hb])]; simp
 
+/-! #### Forward visit masses -/
+
+/-- The forward push of a mass `μ` on states through `k` continuing steps. -/
+noncomputable def fwd (μ : σ → ℝ≥0∞) : ℕ → σ → ℝ≥0∞
+  | 0 => μ
+  | k + 1 => fun y => ∑' x, fwd μ k x * D x (.inl y)
+
+theorem fwd_succ' (μ : σ → ℝ≥0∞) : ∀ k, fwd D (fwd D μ 1) k = fwd D μ (k + 1)
+  | 0 => rfl
+  | k + 1 => by
+    funext y
+    show ∑' x, fwd D (fwd D μ 1) k x * D x (.inl y) = ∑' x, fwd D μ (k + 1) x * D x (.inl y)
+    rw [fwd_succ' μ k]
+
+open Classical in
+/-- **Forward–backward identity**: averaging the law within `N` iterations over a starting mass `μ` is the same as
+summing, over the first `N` steps, the forward mass times the one-step stopping law. -/
+theorem tsum_mul_iterDistAux (b : α) : ∀ (N : ℕ) (μ : σ → ℝ≥0∞),
+    ∑' x, μ x * iterDistAux D N x b = ∑ k ∈ Finset.range N, ∑' x, fwd D μ k x * D x (.inr b)
+  | 0, μ => by simp [iterDistAux]
+  | N + 1, μ => by
+    simp only [iterDistAux]
+    have h1 : ∀ x, μ x * ∑' y, D x y * Sum.elim (fun s' => iterDistAux D N s' b) (fun a => if a = b then 1 else 0) y =
+        ∑' s', μ x * D x (.inl s') * iterDistAux D N s' b + μ x * D x (.inr b) := by
+      intro x
+      rw [tsum_sum_type, mul_add, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
+      congr 1
+      · exact tsum_congr fun s' => by simp [mul_assoc]
+      · rw [tsum_eq_single b (fun a ha => by simp [ha])]; simp
+    simp_rw [h1]
+    rw [tsum_add, tsum_comm]
+    have h2 : ∀ s', ∑' x, μ x * D x (.inl s') * iterDistAux D N s' b = fwd D μ 1 s' * iterDistAux D N s' b := by
+      intro s'; rw [ENNReal.tsum_mul_right]; rfl
+    simp_rw [h2]
+    rw [tsum_mul_iterDistAux b N (fwd D μ 1), Finset.sum_range_succ']
+    simp only [fwd_succ']
+    rfl
+
+/-- The limit version: `Σ_x μ(x) · law(x, b) = Σ_k Σ_x (forward mass at step k)(x) · P(stop at b | x)`. -/
+theorem tsum_mul_iterLim (b : α) (μ : σ → ℝ≥0∞) :
+    ∑' x, μ x * iterLim D x b = ∑' k, ∑' x, fwd D μ k x * D x (.inr b) := by
+  unfold iterLim
+  simp_rw [ENNReal.mul_iSup]
+  rw [tsum_iSup_of_monotone (fun N x => μ x * iterDistAux D N x b)
+    (fun x N M h => mul_le_mul_right (iterDistAux_monotone D x b h) _), ENNReal.tsum_eq_iSup_nat]
+  congr 1; funext N
+  exact tsum_mul_iterDistAux D b N μ
+
 /-! #### Almost-sure termination -/
 
 theorem runAux_le_one (hD : ∀ s, ∑' x, D s x ≤ 1) : ∀ N s, runAux D N s ≤ 1
