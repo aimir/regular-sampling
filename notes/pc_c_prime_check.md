@@ -25,7 +25,7 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
 | 4–7 | Phase L: F-loop, B-loop, N-LJ, LP | §37, §38, §48, §53 | success | — |
 | 8 | F-multi, F-main, F-jump (forward counts, freeness) | §27, §32, §34, §52 | success | — |
 | 9 | B-range″ (inverse count, variation) | §51, §57(a) | success | — |
-| 10 | NC* with R1 (C-anchors) | §55, §60–§66, §68 | success | — |
+| 10 | NC* with R1 (C-anchors) | §55, §60–§66, §68 | success | **G** (iteration 116: anchors with ≥ 2 created coincidences) |
 | 11 | BR and (★) | §36, §56 | validity of rates (checkable), success | **V\*** (iteration 114; d ≥ 39) |
 | 11′ | Parameter computation across slices (multi-part weights w_T, r ≤ 1, Σρ = 1) | pc_c_full.md II.3, §43, §55 | success only | **G** (iteration 115) |
 | 12 | Multi-part under-weighting: UW, TRI, NT, NT′ | §43–§45, §54, §68, §69(12) | success | — |
@@ -182,3 +182,36 @@ gap in the parameter computation across slices. PC-c′ stays unclaimed until 11
    - **Exactness is not affected and is constructive.**
    - PC-c′ is not claimed. Next step for this route: prove the consistency lemma of point 4, or find a design in which
      all cross-slice and lateral flows have computable weights fixed before their targets are solved.
+
+## Item 10: NC* and anchors with several created coincidences (iteration 116) — G
+
+*What NC\* does (§55).*
+- It writes W(y) = c_ℓB(y) + (r_ℓ − 1)c_ℓN_C(y), with a single mismatch r_ℓ := c_{ℓ−1}/c_ℓ ≤ 2 + 2μ/ℓ.
+- It bounds the cost by r_ℓ·var(N_C)/min B, with var N_C ≤ var B(M) + var B_s ≤ (10m + 10)nd³ + 160jd²K + O(nd²).
+
+*The gap: anchors with k ≥ 2 created coincidences.*
+- A move from level s with k coincidences lands at s − 1 + k (main) or s − 2 + k (jump). An anchor arriving at level ℓ
+  with k coincidences therefore carries weight c_{ℓ−k}, not c_{ℓ−1}. Its mismatch is
+  r^{(k)}_ℓ = c_{ℓ−k}/c_ℓ = Π_{i<k}r_{ℓ−i} ≈ (μ/ℓ)^k below the bulk.
+- So W(y) = c_ℓ[B_eq(y) + Σ_k r^{(k)}N_{C,k}(y)], and Lemma UW's over-weighted cost is
+  Σ_k (r^{(k)} − 1)(E N_{C,k} − min N_{C,k})/min B.
+  This needs the variation of **each** N_{C,k} separately.
+- For k = 2, NC*'s crude bound var N_{C,2} ≤ var N_C ≤ 60nd³ gives ≈ 60μ²/(ℓ²nd) per level. At ℓ = 2 that is ≈ 4d³/n,
+  unbounded for d > n^{1/3}.
+- A mean-based bound does not help either. (r^{(2)} − 1)E N_{C,2}/B is the share of the inflow carried by
+  2-coincidence moves, about C(4, 2)(2d/n)² = 24d²/n² per step. Summed over ≈ d²/2 steps that is ≈ 12d⁴/n², unbounded
+  past √n. (Per target the heavy anchors are a small perturbation, (μ/ℓ)²N_{C,2}/B ≈ 1/(16ℓ²n²) per anchor. The problem
+  is the cumulative sum over levels.)
+
+*What would close it (likely true, not proved).*
+- *Lemma NC₂-free:* N_{C,2}(y) = Φ₂(stratum) + local terms with max − mean ≤ C·ℓd³ (and similarly for k = 3, 4 with
+  extra factors d/n). Heuristic: an anchor with two coincidences needs two doubles of y in a fixed local configuration
+  around a non-adjacent pair, so N_{C,2} ≈ c·ℓ²d² is a profile term plus corrections from doubles sharing vertices,
+  of order ℓd³.
+- That would give a cost ≤ (μ/ℓ)²·Cℓd³/(n²d⁴) per level, summing to O(d³ log n/n²): O(1) up to n^{2/3}.
+- Proving it is a term-by-term inclusion–exclusion of the same kind as F-multi and B-range″, with
+  experiments/b_range_general.py-style exact checks.
+
+*Scope.* The same gap affects PC-c (m = 4, n^{3/5}), since its NC* is identical. It does not affect exactness, which is
+constructive (items 1–2). Together with item 11′ (cross-slice and lower-side weights), **PC-c′'s efficiency proof has
+two open gaps**. PC-c and PC-c′ remain unclaimed. PC-b remains the best claimed result.
