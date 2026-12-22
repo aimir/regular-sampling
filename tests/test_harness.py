@@ -1159,3 +1159,30 @@ def test_full_toy_end_to_end_uniform():
         out = [toy.sample(rng) for _ in range(N)]
         for r in full_report(np.array(out), realizations(d0), len(d0)):
             assert r.pvalue > 1e-3, str(r)
+
+
+def test_huber_linear_factory_mean():
+    """[H]'s linear Bernoulli factory (experiments/huber_factory.py, transcribed from arXiv:1308.1562 §2.2) outputs
+    1 with frequency C*p (Monte Carlo, 5 standard errors)."""
+    import random
+    mod = _load_experiment("huber_factory")
+    rng = random.Random(5)
+    for C, p, eps in [(3.0, 0.2, 0.3), (8.0, 0.1, 0.15)]:
+        N = 40000
+        s = sum(mod.linear_factory(C, eps, lambda: int(rng.random() < p), rng) for _ in range(N))
+        assert abs(s / N - C * p) < 5 * (C * p * (1 - C * p) / N) ** 0.5
+
+
+def test_full_toy_with_huber_factory_uniform():
+    """SAR-FULL end to end with NO oracle: the SAR-BF factory event is produced by [H]'s linear factory driven by the
+    real base coins (including LEAF-COIN coins with FB runs). Uses FULL's slack m^-2 on one root and slack 1/2 on the
+    other. The output passes the harness uniformity report."""
+    import random
+    mod = _load_experiment("full_toy")
+    for d0, N, seed, slack in [((3, 3, 2, 2, 2, 2), 3000, 4, None), ((2,) * 7, 4000, 21, lambda m: 0.5)]:
+        toy = mod.Toy(d0, factory="huber", slack=slack)
+        assert toy.check_inequalities() <= 1 + 1e-12
+        rng = random.Random(seed)
+        out = [toy.sample(rng) for _ in range(N)]
+        for r in full_report(np.array(out), realizations(d0), len(d0)):
+            assert r.pvalue > 1e-3, str(r)

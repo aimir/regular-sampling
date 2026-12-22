@@ -25,6 +25,7 @@ sys.path.insert(0, ".")
 from experiments.sar_sampler import count, children
 from experiments.handoff_toy import fb_model, fb_run
 from experiments import fbprime_toy
+from experiments.huber_factory import linear_factory
 
 BASE_M, HO_M = 3, 4
 
@@ -76,20 +77,25 @@ def reachable(root):
 
 
 class Toy:
-    def __init__(self, root):
+    def __init__(self, root, factory="oracle", slack=None):
+        """factory: "oracle" (exact rho_v) or "huber" ([H]'s linear factory driven by the base coin).
+        slack(m): the superadditivity slack, (E1) with 1 + slack(m); FULL uses m^-2. A larger slack keeps the
+        factory's cost 9.5 Bt/eps practical at this size. Exactness holds for any slack."""
+        self.factory = factory
+        self.slack = slack or (lambda m: m ** -2)
         self.root = tuple(root)
         self.nodes = reachable(self.root)
         self.K = {}
         for m in sorted({len(y) for y in self.nodes}):          # bottom-up calibration of K_m (E1)
             vs = [y for y in self.nodes if len(y) == m and kind(y) == "formula"]
             if vs:
-                self.K[m] = max((1 + m ** -2) * sum(self.U(c) for _, c in kids(v)) / F(v) for v in vs)
+                self.K[m] = max((1 + self.slack(m)) * sum(self.U(c) for _, c in kids(v)) / F(v) for v in vs)
         self.Bt = {}
         for v in self.nodes:                                     # envelopes (E2)/(E4)
             if kind(v) == "formula":
                 L, Uv = len(kids(v)), self.U(v)
-                self.Bt[v] = max((1 / (c_fb(c) * Uv / L)) if kind(c) == "fb" else self.U(c) / (Uv / L)
-                                 for _, c in kids(v))
+                self.Bt[v] = max(1.5, max((1 / (c_fb(c) * Uv / L)) if kind(c) == "fb" else self.U(c) / (Uv / L)
+                                          for _, c in kids(v)))
 
     def U(self, y):
         k = kind(y)
@@ -141,18 +147,29 @@ class Toy:
                 if loc is None:
                     return None
                 break
-            # formula node: oracle factory, then the acceptance stage with base coins
-            if rng.random() >= self.rho(y):
-                return None
+            # formula node: factory event of probability rho_v, then the acceptance stage with base coins
             opts, Uv, Bt = kids(y), self.U(y), self.Bt[y]
             L = len(opts)
-            while True:
+
+            def base_coin():
+                """Heads with probability q(S) w(S)/Bt summed over S, i.e. rho_v/Bt; returns (heads, S, child)."""
                 S, c = opts[rng.randrange(L)]
-                if kind(c) == "fb":
+                if kind(c) == "fb":                       # LEAF-COIN (b): one FB run AND a coin
                     heads = fb_run(c, rng) is not None if sum(c) else True
                     heads = heads and rng.random() < 1 / (c_fb(c) * (Uv / L) * Bt)
                 else:
                     heads = rng.random() < self.U(c) / ((Uv / L) * Bt)
+                return heads, S, c
+
+            if self.factory == "oracle":
+                ok = rng.random() < self.rho(y)
+            else:
+                s = self.slack(len(y))
+                ok = linear_factory(Bt, 0.99 * s / (1 + s), lambda: int(base_coin()[0]), rng)
+            if not ok:
+                return None
+            while True:
+                heads, S, c = base_coin()
                 if heads:
                     break
             edges += [(alive[0], alive[1 + j]) for j in S]
@@ -173,7 +190,7 @@ class Toy:
 
     def check_inequalities(self):
         """(E1) rho_v <= 1/(1 + m^-2) at every formula node; LEAF-COIN coins <= 1 by construction of Bt."""
-        return max(self.rho(v) * (1 + len(v) ** -2) for v in self.nodes if kind(v) == "formula")
+        return max(self.rho(v) * (1 + self.slack(len(v))) for v in self.nodes if kind(v) == "formula")
 
 
 if __name__ == "__main__":

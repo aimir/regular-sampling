@@ -172,6 +172,14 @@ follows from the same counts. ∎
   further seeds of 30 000 samples at (2,)⁷ give the 7-cycle versus 3+4 split within |z| ≤ 1.32.
   The run saved in results/full_toy.txt (seed 7) shows p ≈ 0.04 for that split. It is not repeated on independent seeds
   (z = −0.51, −0.84, +1.32, combined z ≈ 0), so it is a fluctuation, not a bias.
+- *No oracle (iteration 144).* experiments/huber_factory.py implements [H]'s linear Bernoulli factory, transcribed line by
+  line from arXiv:1308.1562 §2.2, with Geo(a) on {1, 2, …}. full_toy.py can drive the SAR-BF factory event with it, using
+  the real base coins: proposal draw, w(S)/B̃ coins, and LEAF-COIN coins with real FB runs.
+  - With FULL's own slack m^{−2} at (3,3,2,2,2,2), and with slack ½ at (2,)⁷, the output passes the harness report
+    (labelled p = 0.36 and 0.78).
+  - Tests: test_huber_linear_factory_mean and test_full_toy_with_huber_factory_uniform.
+  - The only remaining toy simplification is calibration: K_m and B̃ come from enumeration instead of the explicit
+    constants, which apply only for m ≥ m₁.
 
 The following were run in the harness:
 - SAR exact path probabilities: test_sar_exact_uniformity_small;
