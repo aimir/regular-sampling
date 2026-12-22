@@ -11,6 +11,7 @@ import RegularSampling.Sampler.SAR
 import RegularSampling.Sampler.Step
 import RegularSampling.Sampler.Switching
 import RegularSampling.Sampler.SwitchingBounds
+import RegularSampling.Sampler.PathCost
 import RegularSampling.Graph.Exposure
 import RegularSampling.Graph.Switchings
 import RegularSampling.Graph.Pairing
@@ -19,6 +20,7 @@ import RegularSampling.Graph.Canonical
 import RegularSampling.Graph.SuccCount
 import RegularSampling.Graph.Success
 import RegularSampling.Graph.Init
+import RegularSampling.Graph.SuccNumerics
 import RegularSampling.Graph.FBSucc
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Analysis.BetaModel
