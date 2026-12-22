@@ -20,13 +20,14 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
 
 | # | Item | Where | Role | Status |
 |---|---|---|---|---|
-| 1–2 | Exactness: Theorem I (WA-cyc, WA-iter, WA-pt) | pc_c_full.md I.3–I.4, §18–§19 | exactness | — |
+| 1–2 | Exactness: Theorem I (WA-cyc, WA-iter, WA-pt) | pc_c_full.md I.3–I.4, §18–§19 | exactness | **V** (iteration 115) |
 | 3 | INIT′ / INIT₅: P(𝒜) ≥ ½ | §47, §56, §69(3) | success | — |
 | 4–7 | Phase L: F-loop, B-loop, N-LJ, LP | §37, §38, §48, §53 | success | — |
 | 8 | F-multi, F-main, F-jump (forward counts, freeness) | §27, §32, §34, §52 | success | — |
 | 9 | B-range″ (inverse count, variation) | §51, §57(a) | success | — |
 | 10 | NC* with R1 (C-anchors) | §55, §60–§66, §68 | success | — |
-| 11 | BR and (★) | §36, §56 | validity of rates (checkable), success | **V\*** (iteration 114; d ≥ 39; slice-inflow bookkeeping to check) |
+| 11 | BR and (★) | §36, §56 | validity of rates (checkable), success | **V\*** (iteration 114; d ≥ 39) |
+| 11′ | Parameter computation across slices (multi-part weights w_T, r ≤ 1, Σρ = 1) | pc_c_full.md II.3, §43, §55 | success only | **G** (iteration 115) |
 | 12 | Multi-part under-weighting: UW, TRI, NT, NT′ | §43–§45, §54, §68, §69(12) | success | — |
 | 12′ | RP and CODEG | §59, §67 | success | — |
 | 13 | SV′ drift | §35, §58.3 | running time | **V\*** (iteration 114; needs d ≤ n/408, not n/64) |
@@ -104,3 +105,47 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
   receives multi-part inflow ι_s from higher (t, w, z) slices, that inflow enters h through L(σ). The balance then
   reads m + ι_s + c_sB_min = (outflows). ι_s is known when parameters are computed top-down. To confirm against §42–§43
   that the design includes it. If it does not, Σρ < 1 and the slack must be costed in φ.
+
+## Items 1–2: exactness (iteration 115) — V
+
+- *WA-cyc (§19).* With h = m + L and L ≤ min W_h, take any acceptance a = L/W_h with spectral radius ρ(Q) < 1. Then
+  V = h̃ is the unique solution of V = m̃ + VQ. The computation (h̃Q)(y) = L(σ(y)) is direct. ✓
+- *WA-iter.* The iterates h_{t+1} = m + ℓ(h_t) are monotone, and every finite iterate satisfies (i) and (ii), because
+  ℓ(h_{t−1}) ≤ ℓ(h_t) ≤ min W_{h_t}. ✓
+- *Theorem I (pc_c_full.md I.4)* is the special case with (V1) and (V2). ✓
+- *Exactness is independent of everything below.* Any parameters satisfying (V1) and (V2) give an exactly uniform
+  output. Both conditions are explicit inequalities, enforced by construction: L is an explicit lower bound on W, and
+  rates are computed and checked for nonnegativity. **Exactness of REG″₅ is constructive.**
+
+## Item 11′: computing the multi-part weights across slices (iteration 115) — G
+
+*The issue.* Phase-M strata are sliced by (t, w, z, q). Main and jump moves stay inside a slice and get equal weights
+from Lemma BR. Multi-part moves (triple-, quadruple- and quintuple-part) and created coincidences cross slices.
+- *Lemma UW needs ι in the target.* UW's accounting (§43) assumes the target's acceptance level L includes the
+  under-weighted inflow ι = (lower bound on Σ_{multi-part anchors} w_T). So with Σρ = 1, BR in the *target* slice must
+  run with masses m + ι_s − (its own multi-part outflow).
+- *II.3 omits ι.* pc_c_full.md II.3 writes m′_s = m − w_T(s)UB_T(s).
+- *Order of computation.* The target slice must be solved *after* the source fixes w_T. But "r ≤ 1" means
+  w_T(source) ≤ c_target, which is known only *after* the target is solved.
+- *No slice order fixes it.* Quintuple-part moves (5 → 3) raise t, and created coincidences raise t, w or z. So no
+  lexicographic order of slices puts every source before its targets.
+
+*What is and is not affected.*
+- Exactness: not affected (items 1–2).
+- Efficiency: affected only through two possible losses, both currently uncosted.
+  - (a) If ι is left out of the target's balance, the multi-part inflow is b-rejected. That costs ≈ the
+    multi-part share of W per step, which could total O(d³/n) — too much past n^{1/3}.
+  - (b) If r > 1 somewhere, UW's over-weighted cost applies with an unbounded r.
+
+*Candidate fixes (to be worked out).*
+- (1) *Self-loop normalisation instead of restart.* Re-draw the type when Σρ < 1, as §28 suggests. Rate slack then
+  costs nothing, but renormalising changes the per-anchor weights by 1/Σρ, and BR's equal-weight relation must be
+  re-checked under it.
+- (2) *A fixed-point iteration over slices.* Start with w_T ≡ 0. Solve all slices by BR, set w_T := min(c_target,
+  feasible), and repeat. Monotonicity and convergence need proof, though every iterate is exact by WA-iter.
+- (3) *Conservative weights.* Set w_T(source) to a computable lower bound on c_target that depends only on the target
+  slice's m-masses: e.g. BR's c with ι = 0 and with all of the target's own multi-part outflows at their maximum.
+  Then show the resulting rate slack is small.
+
+**Status of PC-c′ after this item:** exactness verified, and constructive. The efficiency proof has a specification
+gap in the parameter computation across slices. PC-c′ stays unclaimed until 11′ is resolved.
