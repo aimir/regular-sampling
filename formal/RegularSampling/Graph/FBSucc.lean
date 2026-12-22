@@ -8,6 +8,245 @@ namespace RegularSampling
 
 namespace DegSeq
 
+variable {n : ℕ} {D : DegSeq n}
+
+/-! ### The success probability as `|S₀| σ(0)` -/
+
+theorem mem_fbStratum {π : D.Pairing} {j : ℕ} :
+    π ∈ D.fbStratum j ↔ π ∈ D.pairings ∧ D.fbSystem.stratum π = some j := by
+  unfold fbStratum; exact Finset.mem_filter
+
+open Classical in
+theorem card_fbStratum_zero : (D.fbStratum 0).card = D.graphs.card * ∏ j ∈ D.R, (D.y j).factorial := by
+  classical
+  rw [Finset.card_eq_sum_card_fiberwise (f := D.graphOf) (t := D.graphs) (fun π hπ => by
+    rw [Finset.mem_coe, mem_fbStratum] at hπ
+    exact Finset.mem_coe.2 (final_graphOf_mem D π hπ.1 hπ.2))]
+  rw [Finset.sum_congr rfl fun H hH => ?_, Finset.sum_const, smul_eq_mul]
+  rw [← card_final_graphOf D H hH]
+  congr 1
+  ext π
+  rw [Finset.mem_filter, mem_fbStratum, Finset.mem_filter, and_assoc]
+
+theorem fb_success_eq : (D.cFB : ℝ) * D.graphs.card = (D.fbStratum 0).card * (D.fbSystem.sigma (some 0) : ℝ) := by
+  rw [card_fbStratum_zero, cFB]
+  push_cast
+  ring
+
+theorem fbpStratum_zero : D.fbpStratum 0 0 = D.fbStratum 0 := by
+  classical
+  ext π
+  rw [mem_fbStratum]
+  simp only [fbpStratum, Finset.mem_filter]
+  exact ⟨fun h => ⟨h.1, (fbp_final_iff D π h.1).1 h.2⟩, fun h => ⟨h.1, (fbp_final_iff D π h.1).2 h.2⟩⟩
+
+theorem fbp_success_eq :
+    (D.cFBp : ℝ) * D.graphs.card = (D.fbpStratum 0 0).card * (D.fbpSystem.sigma (some (0, 0)) : ℝ) := by
+  rw [fbpStratum_zero, card_fbStratum_zero, cFBp]
+  push_cast
+  ring
+
+/-! ### Per-step acceptance ratios -/
+
+theorem real_le_natSub (a b : ℕ) : (a : ℝ) - b ≤ ((a - b : ℕ) : ℝ) := by
+  rcases le_total b a with h | h
+  · rw [Nat.cast_sub h]
+  · rw [Nat.sub_eq_zero_of_le h, Nat.cast_zero]; have : (a : ℝ) ≤ b := by exact_mod_cast h
+    linarith
+
+theorem real_le_toNat (z : ℤ) : (z : ℝ) ≤ ((z.toNat : ℕ) : ℝ) := by
+  exact_mod_cast Int.self_le_toNat z
+
+/-- `X Y ≥ 1 − a − b` when `X ≥ 1 − a`, `Y ≥ 1 − b`, `X, Y ≥ 0`, `a, b ≥ 0`. -/
+theorem mul_ge_one_sub {X Y a b : ℝ} (hX : 1 - a ≤ X) (hY : 1 - b ≤ Y) (hX0 : 0 ≤ X) (hY0 : 0 ≤ Y) (ha : 0 ≤ a)
+    (hb : 0 ≤ b) : 1 - (a + b) ≤ X * Y := by
+  by_cases h : 1 - (a + b) ≤ 0
+  · nlinarith
+  push Not at h
+  have h1 : 0 < 1 - a := by linarith
+  have h2 : 0 < 1 - b := by linarith
+  nlinarith [mul_le_mul hX hY h2.le hX0]
+
+/-- **FB's per-step acceptance**: `ρ_D(i) ≥ 1 − ℓ_D` for `1 ≤ i ≤ J`. -/
+theorem rhoD_ge (hM : 1 ≤ D.M) (hM2 : 0 < D.M2) {i : ℕ} (hi : 1 ≤ i) (hiJ : i ≤ D.capJ) :
+    1 - (((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2) ≤ D.rhoD i := by
+  have hMr : (1 : ℝ) ≤ D.M := by exact_mod_cast hM
+  have hM2r : (0 : ℝ) < D.M2 := by exact_mod_cast hM2
+  have hir : (1 : ℝ) ≤ i := by exact_mod_cast hi
+  have hF : (0 : ℝ) < ((4 * i * D.M ^ 2 : ℕ) : ℝ) := by push_cast; positivity
+  set X := (D.fminD i : ℝ) / ((4 * i * D.M ^ 2 : ℕ) : ℝ)
+  set Y := (D.bloD (i - 1) : ℝ) / (D.M2 : ℝ) ^ 2
+  have hρ : D.rhoD i = X * Y := by
+    unfold rhoD; simp only [X, Y]; field_simp
+  rw [hρ]
+  refine mul_ge_one_sub ?_ ?_ (by positivity) (by positivity) (by positivity) (by positivity)
+  · -- `f_min / f̄ ≥ 1 − (16Δ² + 8J)/M`
+    simp only [X]
+    rw [le_div_iff₀ hF]
+    have h1 := real_le_natSub (4 * i * D.M ^ 2) (4 * i * D.M * (16 * D.maxDeg ^ 2 + 8 * i))
+    unfold fminD
+    refine le_trans ?_ h1
+    push_cast
+    have hiJ' : (i : ℝ) ≤ D.capJ := by exact_mod_cast hiJ
+    have hM0 : (0 : ℝ) < D.M := by linarith
+    rw [sub_mul, div_mul_eq_mul_div, mul_comm ((16 * (D.maxDeg : ℝ) ^ 2 + 8 * D.capJ)) _]
+    rw [show (4 * (i : ℝ) * D.M ^ 2 * (16 * (D.maxDeg : ℝ) ^ 2 + 8 * D.capJ)) / D.M =
+      4 * i * D.M * (16 * (D.maxDeg : ℝ) ^ 2 + 8 * D.capJ) by field_simp]
+    have : 4 * (i : ℝ) * D.M * (16 * (D.maxDeg : ℝ) ^ 2 + 8 * i) ≤ 4 * i * D.M * (16 * (D.maxDeg : ℝ) ^ 2 + 8 * D.capJ) := by
+      gcongr
+    linarith
+  · simp only [Y]
+    rw [le_div_iff₀ (by positivity)]
+    have h1 := real_le_toNat ((D.M2 : ℤ) ^ 2 - D.sumSq - 3 * D.M * D.maxDeg ^ 4 - 4 * D.M * D.maxDeg ^ 3 -
+      24 * ((i - 1 : ℕ) : ℤ) * D.maxDeg * D.M2)
+    unfold bloD
+    refine le_trans ?_ h1
+    push_cast
+    have hi1 : ((i - 1 : ℕ) : ℝ) ≤ D.capJ := by
+      have : i - 1 ≤ D.capJ := by omega
+      exact_mod_cast this
+    rw [sub_mul, div_mul_cancel₀ _ (by positivity)]
+    have : 24 * ((i - 1 : ℕ) : ℝ) * D.maxDeg * D.M2 ≤ 24 * D.capJ * D.maxDeg * D.M2 := by gcongr
+    linarith
+
+/-- **FB′'s per-l-step acceptance**: `ρ_L(ℓ, j) ≥ 1 − ℓ_L` for `1 ≤ ℓ ≤ L`, `j ≤ J`. -/
+theorem rhoL_ge (hM : 1 ≤ D.M) (hM2 : 0 < D.M2) {l j : ℕ} (hl : 1 ≤ l) (hlL : l ≤ D.capL) (hjJ : j ≤ D.capJ) :
+    1 - (((3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ : ℕ) : ℝ) / D.M +
+      ((D.capL : ℝ) * D.maxDeg ^ 2 * D.M + 4 * D.capJ * D.M + 8 * D.capJ * D.maxDeg * D.M +
+        6 * D.maxDeg * D.M2 + 2 * D.capL * D.M2 + 4 * D.capJ * D.M2 + 2 * D.maxDeg ^ 2 * D.M2) /
+        ((D.M2 : ℝ) * D.M)) ≤ D.rhoL l j := by
+  have hMr : (1 : ℝ) ≤ D.M := by exact_mod_cast hM
+  have hM2r : (0 : ℝ) < D.M2 := by exact_mod_cast hM2
+  have hlr : (1 : ℝ) ≤ l := by exact_mod_cast hl
+  have hM0 : (0 : ℝ) < D.M := by linarith
+  have hF : (0 : ℝ) < ((2 * l * D.M ^ 2 : ℕ) : ℝ) := by push_cast; positivity
+  set X := (D.fminL l j : ℝ) / ((2 * l * D.M ^ 2 : ℕ) : ℝ)
+  set Y := (D.bloL (l - 1) j : ℝ) / ((D.M2 : ℝ) * D.M)
+  have hρ : D.rhoL l j = X * Y := by
+    unfold rhoL; simp only [X, Y]; push_cast; field_simp
+  rw [hρ]
+  have hlL' : (l : ℝ) ≤ D.capL := by exact_mod_cast hlL
+  have hjJ' : (j : ℝ) ≤ D.capJ := by exact_mod_cast hjJ
+  refine mul_ge_one_sub ?_ ?_ (by positivity) (by positivity) (by positivity) (by positivity)
+  · simp only [X]
+    rw [le_div_iff₀ hF]
+    have h1 := real_le_natSub (2 * l * D.M ^ 2) (2 * l * D.M * (3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * l + 8 * j))
+    unfold fminL
+    refine le_trans ?_ h1
+    push_cast
+    rw [sub_mul, div_mul_eq_mul_div]
+    rw [show ((3 * (D.maxDeg : ℝ) ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ) * (2 * l * D.M ^ 2)) / D.M =
+      2 * l * D.M * (3 * (D.maxDeg : ℝ) ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ) by field_simp]
+    have : 2 * (l : ℝ) * D.M * (3 * (D.maxDeg : ℝ) ^ 2 + 8 * D.maxDeg + 4 * l + 8 * j) ≤
+        2 * l * D.M * (3 * (D.maxDeg : ℝ) ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ) := by gcongr
+    linarith
+  · simp only [Y]
+    rw [le_div_iff₀ (by positivity)]
+    have h1 := real_le_toNat (((D.M2 : ℤ) - ((l - 1 : ℕ) : ℤ) * D.maxDeg ^ 2) * D.M - 4 * j * D.M -
+      8 * j * D.maxDeg * D.M - 6 * D.maxDeg * D.M2 - 2 * ((l - 1 : ℕ) : ℤ) * D.M2 - 4 * j * D.M2 -
+      2 * D.maxDeg ^ 2 * D.M2)
+    unfold bloL
+    refine le_trans ?_ h1
+    push_cast
+    have hl1 : ((l - 1 : ℕ) : ℝ) ≤ D.capL := by
+      have : l - 1 ≤ D.capL := by omega
+      exact_mod_cast this
+    rw [sub_mul, div_mul_cancel₀ _ (by positivity)]
+    have e1 : ((l - 1 : ℕ) : ℝ) * D.maxDeg ^ 2 * D.M ≤ D.capL * D.maxDeg ^ 2 * D.M := by gcongr
+    have e2 : 2 * ((l - 1 : ℕ) : ℝ) * D.M2 ≤ 2 * D.capL * D.M2 := by gcongr
+    have e3 : 4 * (j : ℝ) * D.M ≤ 4 * D.capJ * D.M := by gcongr
+    have e4 : 8 * (j : ℝ) * D.maxDeg * D.M ≤ 8 * D.capJ * D.maxDeg * D.M := by gcongr
+    have e5 : 4 * (j : ℝ) * D.M2 ≤ 4 * D.capJ * D.M2 := by gcongr
+    nlinarith
+
+/-- `Π (1 − ℓ) ≥ e^{−2ℓk}` for `0 ≤ ℓ ≤ 1/2`. -/
+theorem prod_ge_exp {k : ℕ} {f : ℕ → ℝ} {ℓ : ℝ} (h0 : 0 ≤ ℓ) (h1 : ℓ ≤ 1 / 2) (hf : ∀ i < k, 1 - ℓ ≤ f i) :
+    Real.exp (-(2 * ℓ * k)) ≤ ∏ i ∈ Finset.range k, f i := by
+  have he : Real.exp (-(2 * ℓ * k)) = ∏ _i ∈ Finset.range k, Real.exp (-(2 * ℓ)) := by
+    rw [Finset.prod_const, Finset.card_range, ← Real.exp_nat_mul]
+    congr 1; ring
+  rw [he]
+  exact Finset.prod_le_prod₀ (fun _ _ => (Real.exp_pos _).le) fun i hi =>
+    (exp_neg_two_mul_le_one_sub h0 h1).trans (hf i (Finset.mem_range.1 hi))
+
+theorem pairings_pos (hgr : D.graphs.Nonempty) : 0 < D.pairings.card := by
+  classical
+  have h := card_fbStratum_zero (D := D)
+  have hpos : 0 < (D.fbStratum 0).card := by
+    rw [h]; exact Nat.mul_pos (Finset.card_pos.2 hgr) (Finset.prod_pos fun j _ => Nat.factorial_pos _)
+  exact lt_of_lt_of_le hpos (Finset.card_le_card fun π hπ => (mem_fbStratum.1 hπ).1)
+
+/-- **FB's success probability**, before the numerics. -/
+theorem fb_succ_struct (hgr : D.graphs.Nonempty) (hM : 100 ≤ D.M) (hM2 : 0 < D.M2)
+    (hδ : 6 * (2 * D.maxDeg * (2 * (2 / (D.M : ℝ)) ^ 1) +
+      ((2 * (3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2)) : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)) ≤ 1 / 20)
+    (hℓ : ((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2 ≤ 1 / 2) :
+    7 / 10 * Real.exp (-(2 * ((D.M2 : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 1) +
+      (((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)))) *
+      Real.exp (-(2 * (((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2) * D.capJ)) ≤
+      (D.cFB : ℝ) * D.graphs.card := by
+  have hN := pairings_pos hgr
+  have hinit := fb_init_ge hM hN hδ
+  have hsucc := fb_success_ge (D := D)
+  have hℓ0 : 0 ≤ ((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2 := by positivity
+  have hprod := prod_ge_exp (k := D.capJ) (f := fun i => D.rhoD (i + 1)) hℓ0 hℓ fun i hi =>
+    rhoD_ge (by omega) hM2 (by omega) (by omega)
+  rw [fb_success_eq]
+  refine le_trans ?_ hsucc
+  exact mul_le_mul hinit hprod (Real.exp_pos _).le (by positivity)
+
+/-- **FB′'s success probability**, before the numerics. -/
+theorem fbp_succ_struct (hgr : D.graphs.Nonempty) (hM : 100 ≤ D.M) (hM2 : 0 < D.M2)
+    (hδ : 6 * (4 * D.maxDeg ^ 3 * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      ((2 * (3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2)) : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)) ≤ 1 / 20)
+    (hℓD : ((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2 ≤ 1 / 2)
+    (hℓL : ((3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ : ℕ) : ℝ) / D.M +
+      ((D.capL : ℝ) * D.maxDeg ^ 2 * D.M + 4 * D.capJ * D.M + 8 * D.capJ * D.maxDeg * D.M +
+        6 * D.maxDeg * D.M2 + 2 * D.capL * D.M2 + 4 * D.capJ * D.M2 + 2 * D.maxDeg ^ 2 * D.M2) /
+        ((D.M2 : ℝ) * D.M) ≤ 1 / 2) :
+    2 / 5 * Real.exp (-(2 * (((D.M * D.maxDeg ^ 3 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      (((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)))) *
+      Real.exp (-(2 * (((3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ : ℕ) : ℝ) / D.M +
+      ((D.capL : ℝ) * D.maxDeg ^ 2 * D.M + 4 * D.capJ * D.M + 8 * D.capJ * D.maxDeg * D.M +
+        6 * D.maxDeg * D.M2 + 2 * D.capL * D.M2 + 4 * D.capJ * D.M2 + 2 * D.maxDeg ^ 2 * D.M2) /
+        ((D.M2 : ℝ) * D.M)) * D.capL)) *
+      Real.exp (-(2 * (((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2) * D.capJ)) ≤
+      (D.cFBp : ℝ) * D.graphs.card := by
+  have hN := pairings_pos hgr
+  have hinit := fbp_init_ge hM hN hδ
+  set ℓL := ((3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * D.capL + 8 * D.capJ : ℕ) : ℝ) / D.M +
+      ((D.capL : ℝ) * D.maxDeg ^ 2 * D.M + 4 * D.capJ * D.M + 8 * D.capJ * D.maxDeg * D.M +
+        6 * D.maxDeg * D.M2 + 2 * D.capL * D.M2 + 4 * D.capJ * D.M2 + 2 * D.maxDeg ^ 2 * D.M2) /
+        ((D.M2 : ℝ) * D.M) with hℓLdef
+  have hℓL0 : 0 ≤ ℓL := by rw [hℓLdef]; positivity
+  have hr0 : (0 : ℝ) ≤ 1 - ℓL := by linarith
+  have hsucc := fbp_success_ge (D := D) (1 - ℓL) hr0 fun i j hi hiL hj => rhoL_ge (by omega) hM2 hi hiL hj
+  have hℓ0 : 0 ≤ ((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+      4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2 := by positivity
+  have hprod := prod_ge_exp (k := D.capJ) (f := fun i => D.rhoD (i + 1)) hℓ0 hℓD fun i hi =>
+    rhoD_ge (by omega) hM2 (by omega) (by omega)
+  have hpowL : Real.exp (-(2 * ℓL * D.capL)) ≤ (1 - ℓL) ^ D.capL := by
+    have := prod_ge_exp (k := D.capL) (f := fun _ => 1 - ℓL) hℓL0 hℓL fun _ _ => le_rfl
+    rwa [Finset.prod_const, Finset.card_range] at this
+  rw [fbp_success_eq]
+  refine le_trans ?_ hsucc
+  have e : -(2 * ℓL * D.capL) = -(2 * ℓL * (D.capL : ℝ)) := rfl
+  calc 2 / 5 * Real.exp (-(2 * (((D.M * D.maxDeg ^ 3 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 2) +
+        (((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)))) * Real.exp (-(2 * ℓL * D.capL)) *
+        Real.exp (-(2 * (((16 * D.maxDeg ^ 2 + 8 * D.capJ : ℕ) : ℝ) / D.M + ((D.sumSq : ℝ) + 3 * D.M * D.maxDeg ^ 4 +
+        4 * D.M * D.maxDeg ^ 3 + 24 * D.capJ * D.maxDeg * D.M2) / (D.M2 : ℝ) ^ 2) * D.capJ))
+      ≤ (∑ j ∈ Finset.range (D.capJ + 1), ∑ l ∈ Finset.range (D.capL + 1),
+          ((D.fbpStratum l j).card : ℝ) / D.pairings.card) * (1 - ℓL) ^ D.capL *
+          ∏ i ∈ Finset.range D.capJ, D.rhoD (i + 1) := by
+        gcongr
+    _ ≤ _ := le_rfl
+
 /-- **Lemma FB-SUCC′ (a)** (milestone M3). For fixed `K₁ ≥ 1`, `0 < κ ≤ 1` and `C_D`, there are `C_FB` and `m₀` such
 that, for a graphical degree sequence on `m ≥ m₀` vertices with average degree `D̄ ≥ 1`, `Δ ≤ K₁D̄`, `M₂ ≥ κMD̄` and `D̄ ≤ C_D √m`, FB succeeds with
 probability at least `e^{−C_FB D̄}`. -/
