@@ -96,4 +96,5 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
 PC-c′ verification ledger: [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
 - Exactness is repaired and constructive (design D1 with an assume-and-verify check).
 - Efficiency is blocked at √n by the starved-chain obstruction (§109).
-- The next step on this route is Tri-slicing (route 1‴), which is open.
+- The next step on this route is Tri-slicing (route 1‴), which is open. Its class-by-class audit is in
+  [`notes/route1ppp_audit.md`](notes/route1ppp_audit.md).
