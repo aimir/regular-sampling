@@ -915,6 +915,22 @@ poly_Θ(n) = f(Θ)·n^{O(1)}.
 - (E3) and (E4): Lemma FB-SUCC′ (III.3) gives C_FB in closed form, and Γ = 3 for m ≥ m_HO.
 - So Θ₀ is explicit. Taking Θ := Θ₀ gives one fully specified algorithm, exact for every n.
 
+*Exactness chain with the explicit constants substituted (second check pass, iteration 141).*
+- *(E1).* IM1 at v and at each formula child, with c_p = 17 and p = 3. K_m is well defined since 17(m₁)^{−3} < 1.
+  - BASE and FALLBACK children have U = N.
+  - HAND-OFF children have U ≤ 3N, by FB-SUCC′(b) at level m − 1 ≥ m_HO. Its hypotheses hold there: Δ ≤ 2KD ≤ K₁D and
+    M₂ ≥ M((ε/2)D − 1) ≥ κMD.
+  - EIM at B/4 covers every instance with Λ ≥ Bm^{σ−1}.
+- *(E2).* w(S) = U(c_S)/(q(S)U(v)).
+  - The ratio K_{m−1}/K_m = (1 + m^{−2})^{−1}(1 − c_p(m − 1)^{−p})/(1 + c_pm^{−p}) cancels the IM1 error factors exactly.
+  - So w(S) ≤ (1 + m^{−2})^{−1}N(c_S)/(0.95q_β̃(S)N(y)) ≤ e^{K₃}(1 + 2m^{−3})/0.95 ≤ 2e^{K₃} = B*. This uses TILT with SWAP at
+    level m − 1 ≥ m_SW.
+- *(E3).* As in (E1), via FB-SUCC′(b).
+- *(E4).* w(S)/P_succ ≤ B*·e^{C_FB D″} ≤ B*e^{C′_FB D} = B̃, by FB-SUCC′(a) with D″ ≤ 4KD′ < C_D√(m − 1). Its conditions
+  (a₁C_D/√m ≤ ½, ε^{FB} ≤ 1/40, K₁²D″² ≥ log m + 2) hold for ln m ≥ 505. That is now in the script.
+All four close with the explicit constants. The "(1 + o(1))" of V.3 (iii) is not even needed, because the K_m ratio
+absorbs it.
+
 *Running-time cutoffs (V.1 (4) and (7)).* These are explicit inequalities in (ε, K, B, C, L, C_*, η's, δ's) and the
 literature constants above. The ingredients not written out earlier are:
 - *c₃ (IV.2 (i)).* MV with T = 1 from the regular base point (spread 0, so w̲ ≥ λ_res e^{−4}/4 and Ξ ≤ 96e^{16}), with

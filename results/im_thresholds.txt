@@ -78,8 +78,11 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   V1(7) D>=D>=2/eta1                 ln m >= 1282.01
   V1(7) D>=8/etaZ                    ln m >= 1046.35
   V1(7) m>=2560C'FB/(dZ etaZ^2)      ln m >= 903.643
+  FB-SUCC'(a) a1 C_D/sqrt(m) <= 1/2  ln m >= 504.748
+  FB-SUCC'(a) eps^FB <= 1/40         ln m >= 461.488
   FB-SUCC'(b) hand-off m_HO          ln m >= 83.3812
   V1(7) D>=12cK/eps                  ln m >= 40.6014
+  FB-SUCC'(a) K1^2 D''^2 >= log m + 2 ln m >= 1
 
 [FULL's m_1, all explicit conditions]  ln m_1 <= 2.3176e+09   (log10 m_1 <= 1.00652e+09)
   c_p = 17 (Theorem EIM, with l0+ = 2ceil((1+p)/sigma)+2 = 66, r0+ = 64)

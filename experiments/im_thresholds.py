@@ -428,6 +428,13 @@ def full_cutoffs(lK3, B, sig, epsF, K, lnEEP_part):
         epsFBp = 9 * (0.53 * K1 ** 3 * D + 4 * K1 ** 4 * D ** 2) / m ** 2
         return epsFBp <= 1 / 40 and ld <= 0.5 and lL_ <= 0.5 and 0.46 * X + Phi <= 0.31
     thr['FB-SUCC\'(b) hand-off m_HO'] = least_L(handoff, L_max=300)
+    # FB-SUCC'(a) at FB-fallback children: D'' in [eps D'/4, 4K D'], D'' < C_D sqrt(m), C_D = 4K C_*.
+    lCD_ = math.log(4 * K) + lCst
+    thr['FB-SUCC\'(a) a1 C_D/sqrt(m) <= 1/2'] = 2 * (math.log(2 * a1) + lCD_)
+    thr['FB-SUCC\'(a) K1^2 D\'\'^2 >= log m + 2'] = least_L(
+        lambda L: 2 * (math.log(K1) + math.log(eps / 4) + lD(L)) >= math.log(L + 2))
+    # eps^FB <= 1/40 with D'' <= C_D sqrt(m): 9(1.02K1 + 4K1^4 C_D^2)/m <= 1/40
+    thr['FB-SUCC\'(a) eps^FB <= 1/40'] = math.log(360) + lae(math.log(1.02 * K1), math.log(4 * K1 ** 4) + 2 * lCD_)
     out['thresholds'] = thr
     return out
 

@@ -1142,3 +1142,10 @@ of Lemma RD is unchanged.
 - *Iteration 139 (continued):* FULL's own cutoffs (V.1 (7), IV.6, JOINT-λ, FB-SUCC′(b)) evaluated by `full_cutoffs`. The largest is ln m ≥ 3.22·10⁶ (JOINT-λ's D₀, linear in K₃). Overall ln m₁ ≤ 2.3173·10⁹, still set by the shifted-box GB-T5.
 - *Iteration 139 (continued):* Corrections 6 (τ_J must bound n·|off-diagonal entries| of T_J^{−1}: 663e^{66C}) and 7 (a_RD re-derived as 1500e^{3C}uτ_J²). Only the shifted-box thresholds move.
 - *Iteration 140:* Correction 8 (Appendix B's wrap τ_B: with a wrap, w's J-coordinates match x′'s only up to O(ζρ); closed by ρ₀^{GP} := ρ₀/2, condition (WR) and a factor 1.03). Constant-level.
+- *Iteration 141:* second check pass, part 3.
+  - Lemma MT matches [IM]'s l:Mtrans, reading min(κ_d, 1) for κ_d; here κ_d = πe^{−3C} < 1.
+  - The large-|J| case of l:Mtrans is used only in RD, where Correction 6's block inverse makes it explicit.
+  - Lemma FC holds: λ ≤ ½ in the sparse branch by n_SP, so |c_ℓ(λ̃)| ≤ 25λ_jk ≤ 50e^{3C}Λ; the box has t₁ = ⅓ and t₂ = 4/3.
+  - FULL's exactness chain (E1)–(E4) re-traced with the explicit constants (full_proof.md V.5′). FB-SUCC′(a)'s conditions
+    are added to the script (ln m ≥ 505).
+  - Remaining: a line-by-line re-check of the six Appendix B lemmas (Z0–Z6, R1–R3).
