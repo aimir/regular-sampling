@@ -1,0 +1,334 @@
+/-
+  Lemma FB-INIT (full_proof.md III.2): the local lemma ([LS] Theorem 1, `Prob/LocalLemma.lean`) applied to the
+  canonical events of the uniform pairing ([LS] Theorem 3, `Graph/Canonical.lean`), with weights `x_G = 2 Pr(A_G)`.
+-/
+import RegularSampling.Graph.Success
+import RegularSampling.Graph.Canonical
+
+namespace RegularSampling
+
+/-- Weierstrass' product inequality: `Π (1 − x_i) ≥ 1 − Σ x_i` for `x_i ∈ [0, 1]`. -/
+theorem one_sub_sum_le_prod {ι : Type*} (s : Finset ι) (x : ι → ℝ) (h0 : ∀ i ∈ s, 0 ≤ x i)
+    (h1 : ∀ i ∈ s, x i ≤ 1) : 1 - ∑ i ∈ s, x i ≤ ∏ i ∈ s, (1 - x i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.prod_insert ha]
+    have ih' := ih (fun i hi => h0 i (Finset.mem_insert_of_mem hi)) (fun i hi => h1 i (Finset.mem_insert_of_mem hi))
+    have hp0 : 0 ≤ ∏ i ∈ s, (1 - x i) := Finset.prod_nonneg fun i hi => by
+      linarith [h1 i (Finset.mem_insert_of_mem hi)]
+    have hp1 : ∏ i ∈ s, (1 - x i) ≤ 1 := Finset.prod_le_one₀ (fun i hi => by
+      linarith [h1 i (Finset.mem_insert_of_mem hi)]) fun i hi => by linarith [h0 i (Finset.mem_insert_of_mem hi)]
+    have ha0 := h0 a (Finset.mem_insert_self a s)
+    have ha1 := h1 a (Finset.mem_insert_self a s)
+    have hs0 : 0 ≤ ∑ i ∈ s, x i := Finset.sum_nonneg fun i hi => h0 i (Finset.mem_insert_of_mem hi)
+    nlinarith
+
+/-- `e^{−2x} ≤ 1 − x` for `0 ≤ x ≤ 1/2`. -/
+theorem exp_neg_two_mul_le_one_sub {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ 1 / 2) : Real.exp (-(2 * x)) ≤ 1 - x := by
+  have he := Real.add_one_le_exp (2 * x)
+  have hpos : 0 < Real.exp (2 * x) := Real.exp_pos _
+  rw [Real.exp_neg, inv_eq_one_div, div_le_iff₀ hpos]
+  nlinarith
+
+/-- `Π (1 − x_i) ≥ e^{−2 Σ x_i}` for `x_i ∈ [0, 1/2]`. -/
+theorem exp_le_prod_one_sub {ι : Type*} (s : Finset ι) (x : ι → ℝ) (h0 : ∀ i ∈ s, 0 ≤ x i)
+    (h1 : ∀ i ∈ s, x i ≤ 1 / 2) : Real.exp (-(2 * ∑ i ∈ s, x i)) ≤ ∏ i ∈ s, (1 - x i) := by
+  rw [Finset.mul_sum, ← Finset.sum_neg_distrib, Real.exp_sum]
+  exact Finset.prod_le_prod₀ (fun i _ => (Real.exp_pos _).le) fun i hi => exp_neg_two_mul_le_one_sub (h0 i hi) (h1 i hi)
+
+namespace DegSeq
+
+variable {n : ℕ} {D : DegSeq n}
+
+/-- The weight `x_G = 2 Pr(A_G) = 2 / Π_{i < |G|} (M − 2i − 1)` of a canonical event. -/
+noncomputable def xw (D : DegSeq n) (G : List (Fin D.M × Fin D.M)) : ℝ :=
+  2 / ∏ i ∈ Finset.range G.length, ((D.M - (2 * i + 1) : ℕ) : ℝ)
+
+theorem xw_nonneg (G : List (Fin D.M × Fin D.M)) : 0 ≤ D.xw G := by
+  unfold xw; positivity
+
+/-- `|A_G| = (x_G / 2) N`. -/
+theorem card_canon_eq_xw {G : List (Fin D.M × Fin D.M)} (hG : (pairPoints G).Nodup) :
+    ((D.canon G).card : ℝ) ≤ D.xw G / 2 * D.pairings.card := by
+  have h := card_canon_mul G hG
+  have h' : ((D.canon G).card : ℝ) * ∏ i ∈ Finset.range G.length, ((D.M - (2 * i + 1) : ℕ) : ℝ) =
+      D.pairings.card := by exact_mod_cast h
+  unfold xw
+  rcases eq_or_lt_of_le (show (0 : ℝ) ≤ ∏ i ∈ Finset.range G.length, ((D.M - (2 * i + 1) : ℕ) : ℝ) by
+    positivity) with hp | hp
+  · rw [← hp, mul_zero] at h'
+    have hle : ((D.canon G).card : ℝ) ≤ D.pairings.card := by exact_mod_cast Finset.card_le_card (canon_subset G)
+    rw [← h'] at hle ⊢
+    rw [mul_zero]
+    exact hle
+  · rw [← h']
+    field_simp
+    rfl
+
+open Classical in
+/-- **The local lemma for canonical events of the pairing.** If every event's conflict sum is at most `1/2` and
+every weight is at most `1/2`, then (a) `|avoid I| ≥ e^{−2 Σ x} N`, and (b) for every canonical event `A_G`,
+`|A_G ∩ avoid I| (1 − Σ_{conflicting} x) N ≤ |A_G| |avoid I|`. -/
+theorem canon_lll (I : Finset (List (Fin D.M × Fin D.M))) (hnd : ∀ G ∈ I, (pairPoints G).Nodup)
+    (hx : ∀ G ∈ I, D.xw G ≤ 1 / 2)
+    (hconf : ∀ G ∈ I, ∑ H ∈ I.filter (fun H => ¬ Compat G H), D.xw H ≤ 1 / 2) :
+    Real.exp (-(2 * ∑ G ∈ I, D.xw G)) * D.pairings.card ≤
+        (LLL.avoid D.pairings (fun G => D.canon G) I).card ∧
+      ∀ B : List (Fin D.M × Fin D.M), (pairPoints B).Nodup →
+        ((D.canon B ∩ LLL.avoid D.pairings (fun G => D.canon G) I).card : ℝ) *
+            (1 - ∑ H ∈ I.filter (fun H => ¬ Compat B H), D.xw H) * D.pairings.card ≤
+          (D.canon B).card * (LLL.avoid D.pairings (fun G => D.canon G) I).card := by
+  classical
+  have hinter : ∀ G, D.pairings ∩ D.canon G = D.canon G := fun G =>
+    Finset.inter_eq_right.2 (canon_subset G)
+  have hyp : LLL.Hyp D.pairings (fun G => D.canon G) I (fun G H => ¬ Compat G H) D.xw := by
+    refine ⟨fun G _ => xw_nonneg G, fun G hG => (hx G hG).trans (by norm_num), ?_, ?_⟩
+    · intro G hG S hS hSc
+      have := canon_lop (D := D) (fun H => H) G (hnd G hG) S (fun H hH => by simpa using hSc H hH)
+      rw [hinter]
+      exact_mod_cast this
+    · intro G hG
+      rw [hinter]
+      have hprod : (1 : ℝ) / 2 ≤ ∏ H ∈ I.filter (fun H => ¬ Compat G H), (1 - D.xw H) := by
+        have := one_sub_sum_le_prod (I.filter (fun H => ¬ Compat G H)) D.xw (fun H _ => xw_nonneg H)
+          (fun H hH => (hx H (Finset.mem_filter.1 hH).1).trans (by norm_num))
+        linarith [hconf G hG]
+      have hc := card_canon_eq_xw (D := D) (hnd G hG)
+      have hx0 := xw_nonneg (D := D) G
+      calc ((D.canon G).card : ℝ) ≤ D.xw G / 2 * D.pairings.card := hc
+        _ = D.xw G * (1 / 2) * D.pairings.card := by ring
+        _ ≤ D.xw G * (∏ H ∈ I.filter (fun H => ¬ Compat G H), (1 - D.xw H)) * D.pairings.card := by gcongr
+  refine ⟨?_, fun B hB => ?_⟩
+  · have h1 := LLL.card_avoid_ge hyp (S := I) subset_rfl
+    have h2 := exp_le_prod_one_sub I D.xw (fun G _ => xw_nonneg G) hx
+    calc Real.exp (-(2 * ∑ G ∈ I, D.xw G)) * D.pairings.card ≤ (∏ i ∈ I, (1 - D.xw i)) * D.pairings.card := by
+          gcongr
+      _ ≤ _ := h1
+  · have h := LLL.card_inter_avoid_le hyp (D.canon B) (fun H => ¬ Compat B H) (fun S _ hS => by
+      have := canon_lop (D := D) (fun H => H) B hB S (fun H hH => by simpa using hS H hH)
+      rw [hinter]
+      exact_mod_cast this)
+    rw [hinter] at h
+    have hprod := one_sub_sum_le_prod (I.filter (fun H => ¬ Compat B H)) D.xw (fun H _ => xw_nonneg H)
+      (fun H hH => (hx H (Finset.mem_filter.1 hH).1).trans (by norm_num))
+    calc ((D.canon B ∩ LLL.avoid D.pairings (fun G => D.canon G) I).card : ℝ) *
+          (1 - ∑ H ∈ I.filter (fun H => ¬ Compat B H), D.xw H) * D.pairings.card
+        ≤ ((D.canon B ∩ LLL.avoid D.pairings (fun G => D.canon G) I).card : ℝ) *
+          (∏ H ∈ I.filter (fun H => ¬ Compat B H), (1 - D.xw H)) * D.pairings.card := by gcongr
+      _ ≤ _ := h
+
+/-! ### Conflicts share a point -/
+
+theorem _root_.RegularSampling.sum_biUnion_le' {α β : Type*} [DecidableEq β] (s : Finset α) (t : α → Finset β)
+    (f : β → ℝ) (hf : ∀ b, 0 ≤ f b) : ∑ b ∈ s.biUnion t, f b ≤ ∑ a ∈ s, ∑ b ∈ t a, f b := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.biUnion_insert, Finset.sum_insert ha]
+    have hu := Finset.sum_union_inter (s₁ := t a) (s₂ := s.biUnion t) (f := f)
+    have hi : 0 ≤ ∑ b ∈ t a ∩ s.biUnion t, f b := Finset.sum_nonneg fun b _ => hf b
+    linarith
+
+theorem exists_shared_point_of_not_compat {m : ℕ} {G H : List (Fin m × Fin m)} (h : ¬ Compat G H) :
+    ∃ p ∈ pairPoints G, p ∈ pairPoints H := by
+  by_contra hno
+  apply h
+  intro ab hab cd hcd
+  have h1 : ab.1 ∈ pairPoints G := mem_pairPoints.2 ⟨ab, hab, Or.inl rfl⟩
+  have h2 : ab.2 ∈ pairPoints G := mem_pairPoints.2 ⟨ab, hab, Or.inr rfl⟩
+  have k1 : cd.1 ∈ pairPoints H := mem_pairPoints.2 ⟨cd, hcd, Or.inl rfl⟩
+  have k2 : cd.2 ∈ pairPoints H := mem_pairPoints.2 ⟨cd, hcd, Or.inr rfl⟩
+  exact ⟨fun e => absurd ⟨ab.1, h1, e ▸ k1⟩ hno, fun e => absurd ⟨ab.1, h1, e ▸ k2⟩ hno,
+    fun e => absurd ⟨ab.2, h2, e ▸ k1⟩ hno, fun e => absurd ⟨ab.2, h2, e ▸ k2⟩ hno⟩
+
+open Classical in
+/-- The conflict sum of `G` is at most the sum, over the points of `G`, of the weights of the events through it. -/
+theorem conflict_sum_le (I : Finset (List (Fin D.M × Fin D.M))) (G : List (Fin D.M × Fin D.M)) :
+    ∑ H ∈ I.filter (fun H => ¬ Compat G H), D.xw H ≤
+      ∑ p ∈ (pairPoints G).toFinset, ∑ H ∈ I.filter (fun H => p ∈ pairPoints H), D.xw H := by
+  classical
+  refine le_trans (Finset.sum_le_sum_of_subset_of_nonneg (f := D.xw) (t := (pairPoints G).toFinset.biUnion
+    fun p => I.filter fun H => p ∈ pairPoints H) ?_ fun H _ _ => xw_nonneg H) ?_
+  · intro H hH
+    rw [Finset.mem_filter] at hH
+    obtain ⟨p, hp, hpH⟩ := exists_shared_point_of_not_compat hH.2
+    exact Finset.mem_biUnion.2 ⟨p, List.mem_toFinset.2 hp, Finset.mem_filter.2 ⟨hH.1, hpH⟩⟩
+  · exact sum_biUnion_le' _ _ _ fun H => xw_nonneg H
+
+/-! ### The weights of short events -/
+
+theorem xw_eq_of_length {G : List (Fin D.M × Fin D.M)} {k : ℕ} (h : G.length = k) :
+    D.xw G = 2 / ∏ i ∈ Finset.range k, ((D.M - (2 * i + 1) : ℕ) : ℝ) := by
+  unfold xw; rw [h]
+
+theorem half_le_sub {M : ℕ} {c : ℕ} (hM : 2 * c ≤ M) : (M : ℝ) / 2 ≤ ((M - c : ℕ) : ℝ) := by
+  rw [Nat.cast_sub (by omega)]
+  have : (2 * c : ℝ) ≤ M := by exact_mod_cast hM
+  linarith
+
+/-- For `M ≥ 10`, an event with `k ≤ 3` pairs has weight at most `2 (2/M)^k`. -/
+theorem xw_le (hM : 10 ≤ D.M) {G : List (Fin D.M × Fin D.M)} (hk : G.length ≤ 3) :
+    D.xw G ≤ 2 * (2 / D.M) ^ G.length := by
+  unfold xw
+  have hMpos : (0 : ℝ) < D.M := by exact_mod_cast (show 0 < D.M by omega)
+  have hprod : ((D.M : ℝ) / 2) ^ G.length ≤ ∏ i ∈ Finset.range G.length, ((D.M - (2 * i + 1) : ℕ) : ℝ) := by
+    rw [← Finset.card_range G.length, ← Finset.prod_const, Finset.card_range]
+    exact Finset.prod_le_prod₀ (fun _ _ => by positivity) fun i hi => half_le_sub (by
+      rw [Finset.mem_range] at hi; omega)
+  have hpos : (0 : ℝ) < ((D.M : ℝ) / 2) ^ G.length := by positivity
+  rw [div_le_iff₀ (lt_of_lt_of_le hpos hprod)]
+  calc (2 : ℝ) = 2 * (2 / D.M) ^ G.length * ((D.M : ℝ) / 2) ^ G.length := by
+        rw [mul_assoc, ← mul_pow]; field_simp; simp
+    _ ≤ _ := by gcongr
+
+/-! ### The event families -/
+
+section Families
+
+variable (D)
+
+open Classical in
+/-- Ordered triples of distinct points at a common vertex. -/
+noncomputable def T3 : Finset (Fin D.M × Fin D.M × Fin D.M) :=
+  Finset.univ.filter fun t => D.owner t.2.1 = D.owner t.1 ∧ D.owner t.2.2 = D.owner t.1 ∧ t.1 ≠ t.2.1 ∧
+    t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2
+
+/-- The three pairs of a triple edge. -/
+def tripleList (P Q : Fin D.M × Fin D.M × Fin D.M) : List (Fin D.M × Fin D.M) :=
+  [(P.1, Q.1), (P.2.1, Q.2.1), (P.2.2, Q.2.2)]
+
+open Classical in
+/-- Triple edges: three pairs joining two distinct vertices. -/
+noncomputable def tripleEv : Finset (List (Fin D.M × Fin D.M)) :=
+  ((D.T3 ×ˢ D.T3).filter fun PQ => D.owner PQ.1.1 ≠ D.owner PQ.2.1).image fun PQ => D.tripleList PQ.1 PQ.2
+
+open Classical in
+/-- Loop pairs. -/
+noncomputable def loopEv : Finset (List (Fin D.M × Fin D.M)) := D.ptPairs.image fun ab => [ab]
+
+open Classical in
+/-- Ordered quadruples of distinct points at a common vertex. -/
+noncomputable def D4 : Finset D.DSlot :=
+  Finset.univ.filter fun t => D.owner t.2.1 = D.owner t.1 ∧ D.owner t.2.2.1 = D.owner t.1 ∧
+    D.owner t.2.2.2 = D.owner t.1 ∧ [t.1, t.2.1, t.2.2.1, t.2.2.2].Nodup
+
+open Classical in
+/-- Double loops: two loop pairs at the same vertex. -/
+noncomputable def dloopEv : Finset (List (Fin D.M × Fin D.M)) :=
+  D.D4.image fun t => [(t.1, t.2.1), (t.2.2.1, t.2.2.2)]
+
+end Families
+
+theorem mem_T3 {t : Fin D.M × Fin D.M × Fin D.M} : t ∈ D.T3 ↔ D.owner t.2.1 = D.owner t.1 ∧
+    D.owner t.2.2 = D.owner t.1 ∧ t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 := by
+  classical
+  simp [T3]
+
+theorem mem_D4 {t : D.DSlot} : t ∈ D.D4 ↔ D.owner t.2.1 = D.owner t.1 ∧ D.owner t.2.2.1 = D.owner t.1 ∧
+    D.owner t.2.2.2 = D.owner t.1 ∧ [t.1, t.2.1, t.2.2.1, t.2.2.2].Nodup := by
+  classical
+  simp [D4]
+
+/-- `|T3| ≤ M Δ²`. -/
+theorem card_T3_le : (D.T3).card ≤ D.M * D.maxDeg ^ 2 := by
+  classical
+  have := card_le_chain (D.T3) (fun t => (t.1, t.2.1, t.2.2, ())) (fun a _ b _ h => by
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2.1 h.2.2.1))
+    Finset.univ (fun a => D.pointsAt (D.owner a)) (fun a _ => D.pointsAt (D.owner a))
+    (fun _ _ _ => Finset.univ) (kE := 1) (fun _ => D.card_pointsAt_le _) (fun _ _ => D.card_pointsAt_le _)
+    (fun _ _ _ => by simp) (fun t ht => by
+      rw [mem_T3] at ht
+      simp only [Finset.mem_univ, mem_pointsAt, and_true, true_and]
+      exact ⟨ht.1, ht.2.1⟩)
+  rw [Finset.card_univ, Fintype.card_fin] at this
+  calc _ ≤ _ := this
+    _ = D.M * D.maxDeg ^ 2 := by ring
+
+/-- `|D4| ≤ M Δ³`. -/
+theorem card_D4_le : (D.D4).card ≤ D.M * D.maxDeg ^ 3 := by
+  classical
+  have := card_le_chain (D.D4) (fun t => t) (fun a _ b _ h => h)
+    Finset.univ (fun a => D.pointsAt (D.owner a)) (fun a _ => D.pointsAt (D.owner a))
+    (fun a _ _ => D.pointsAt (D.owner a)) (fun _ => D.card_pointsAt_le _) (fun _ _ => D.card_pointsAt_le _)
+    (fun _ _ _ => D.card_pointsAt_le _) (fun t ht => by
+      rw [mem_D4] at ht
+      simp only [Finset.mem_univ, mem_pointsAt, true_and]
+      exact ⟨ht.1, ht.2.1, ht.2.2.1⟩)
+  rw [Finset.card_univ, Fintype.card_fin] at this
+  calc _ ≤ _ := this
+    _ = D.M * D.maxDeg ^ 3 := by ring
+
+open Classical in
+/-- At most `2Δ` loop pairs through a point. -/
+theorem card_ptPairs_through_le (p : Fin D.M) :
+    (D.ptPairs.filter fun ab => ab.1 = p ∨ ab.2 = p).card ≤ 2 * D.maxDeg := by
+  classical
+  have h1 : (D.ptPairs.filter fun ab => ab.1 = p).card ≤ D.maxDeg := by
+    refine (Finset.card_le_card_of_injOn (fun ab => ab.2) (t := D.pointsAt (D.owner p)) (fun ab hab => ?_)
+      (fun a ha b hb h => ?_)).trans (D.card_pointsAt_le _)
+    · simp only [Finset.coe_filter, ptPairs, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hab
+      rw [Finset.mem_coe, mem_pointsAt, ← hab.2, hab.1.1]
+    · simp only [Finset.coe_filter, ptPairs, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at ha hb
+      exact Prod.ext (ha.2.trans hb.2.symm) h
+  have h2 : (D.ptPairs.filter fun ab => ab.2 = p).card ≤ D.maxDeg := by
+    refine (Finset.card_le_card_of_injOn (fun ab => ab.1) (t := D.pointsAt (D.owner p)) (fun ab hab => ?_)
+      (fun a ha b hb h => ?_)).trans (D.card_pointsAt_le _)
+    · simp only [Finset.coe_filter, ptPairs, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hab
+      rw [Finset.mem_coe, mem_pointsAt, ← hab.2, hab.1.1]
+    · simp only [Finset.coe_filter, ptPairs, Finset.mem_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at ha hb
+      exact Prod.ext h (ha.2.trans hb.2.symm)
+  rw [Finset.filter_or]
+  exact (Finset.card_union_le _ _).trans (by omega)
+
+open Classical in
+/-- At most `3Δ²` point triples through a point. -/
+theorem card_T3_through_le (p : Fin D.M) :
+    (D.T3.filter fun t => t.1 = p ∨ t.2.1 = p ∨ t.2.2 = p).card ≤ 3 * D.maxDeg ^ 2 := by
+  classical
+  have hsq : ∀ (f : Fin D.M × Fin D.M × Fin D.M → Fin D.M × Fin D.M) (P : Fin D.M × Fin D.M × Fin D.M → Prop)
+      [DecidablePred P], Set.InjOn f (D.T3.filter P : Set _) →
+      (∀ t ∈ D.T3, P t → (f t).1 ∈ D.pointsAt (D.owner p) ∧ (f t).2 ∈ D.pointsAt (D.owner p)) →
+      (D.T3.filter P).card ≤ D.maxDeg ^ 2 := by
+    intro f P _ hf hmem
+    have := Finset.card_le_card_of_injOn f (t := D.pointsAt (D.owner p) ×ˢ D.pointsAt (D.owner p))
+      (fun t ht => by
+        rw [Finset.coe_filter, Set.mem_setOf_eq] at ht
+        obtain ⟨h1, h2⟩ := hmem t ht.1 ht.2
+        exact Finset.mem_coe.2 (Finset.mem_product.2 ⟨h1, h2⟩)) hf
+    rw [Finset.card_product] at this
+    calc _ ≤ _ := this
+      _ ≤ D.maxDeg * D.maxDeg := Nat.mul_le_mul (D.card_pointsAt_le _) (D.card_pointsAt_le _)
+      _ = D.maxDeg ^ 2 := by ring
+  have a1 := hsq (fun t => (t.2.1, t.2.2)) (fun t => t.1 = p) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext (ha.2.trans hb.2.symm) (Prod.ext h.1 h.2)) (fun t ht hP => by
+      rw [mem_T3] at ht
+      simp only [mem_pointsAt, ← hP]
+      exact ⟨ht.1, ht.2.1⟩)
+  have a2 := hsq (fun t => (t.1, t.2.2)) (fun t => t.2.1 = p) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext (ha.2.trans hb.2.symm) h.2)) (fun t ht hP => by
+      rw [mem_T3] at ht
+      simp only [mem_pointsAt, ← hP, ht.1]
+      exact ⟨trivial, ht.2.1⟩)
+  have a3 := hsq (fun t => (t.1, t.2.1)) (fun t => t.2.2 = p) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2 (ha.2.trans hb.2.symm))) (fun t ht hP => by
+      rw [mem_T3] at ht
+      simp only [mem_pointsAt, ← hP, ht.2.1]
+      exact ⟨trivial, ht.1⟩)
+  rw [Finset.filter_or, Finset.filter_or]
+  refine (Finset.card_union_le _ _).trans ?_
+  have := Finset.card_union_le (D.T3.filter fun t => t.2.1 = p) (D.T3.filter fun t => t.2.2 = p)
+  omega
+
+end DegSeq
+
+end RegularSampling
