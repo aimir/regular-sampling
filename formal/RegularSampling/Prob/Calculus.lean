@@ -181,6 +181,32 @@ theorem le_iterLim_of_sub (V : σ → α → ℝ≥0∞) (M : ℝ≥0∞) (hMtop
   have : V s b ≤ ⨅ N, (iterLim D s b + M * runAux D N s) := le_iInf h
   rwa [← ENNReal.add_iInf, ← ENNReal.mul_iInf (fun h => absurd h hMtop), hterm, mul_zero, add_zero] at this
 
+/-! #### Ranked iterations -/
+
+theorem stepOp_congr {V W : σ → α → ℝ≥0∞} (s : σ) (b : α)
+    (h : ∀ s', D s (.inl s') ≠ 0 → V s' b = W s' b) : stepOp D V s b = stepOp D W s b := by
+  unfold stepOp
+  refine tsum_congr fun x => ?_
+  cases x with
+  | inl s' =>
+    by_cases hD : D s (.inl s') = 0
+    · simp [hD]
+    · simp [h s' hD]
+  | inr a => rfl
+
+/-- **Ranked iterations**: if every step to a new state decreases a rank, the limit law is the unique solution of
+the fixpoint equation. -/
+theorem iterLim_eq_of_ranked (rank : σ → ℕ) (hrank : ∀ s s', D s (.inl s') ≠ 0 → rank s' < rank s)
+    (V : σ → α → ℝ≥0∞) (hV : ∀ s b, V s b = stepOp D V s b) (s : σ) (b : α) : iterLim D s b = V s b := by
+  suffices h : ∀ n s, rank s < n → iterLim D s b = V s b from h _ s (Nat.lt_succ_self _)
+  intro n
+  induction n with
+  | zero => intro s hs; omega
+  | succ n ih =>
+    intro s hs
+    rw [iterLim_fix, hV]
+    exact stepOp_congr D s b fun s' hD => ih s' (by have := hrank s s' hD; omega)
+
 /-! #### Almost-sure termination -/
 
 theorem runAux_le_one (hD : ∀ s, ∑' x, D s x ≤ 1) : ∀ N s, runAux D N s ≤ 1
@@ -232,6 +258,72 @@ noncomputable def costOp (K : σ → ℝ≥0∞) (Φ : σ → ℝ≥0∞) (s : �
 theorem iterCostAux_succ (K : σ → ℝ≥0∞) (N : ℕ) (s : σ) :
     iterCostAux D K (N + 1) s = costOp D K (iterCostAux D K N) s := rfl
 
+/-- The expected cost of an iteration. -/
+noncomputable def iterCostLim (K : σ → ℝ≥0∞) (s : σ) : ℝ≥0∞ := ⨆ N, iterCostAux D K N s
+
+theorem iterCostAux_mono_succ (K : σ → ℝ≥0∞) : ∀ N s, iterCostAux D K N s ≤ iterCostAux D K (N + 1) s
+  | 0, s => by rw [iterCostAux]; exact zero_le
+  | N + 1, s => by
+    rw [iterCostAux_succ, iterCostAux_succ]
+    unfold costOp
+    gcongr with x
+    cases x with
+    | inl s' => exact iterCostAux_mono_succ K N s'
+    | inr a => exact le_rfl
+
+theorem iterCostAux_monotone (K : σ → ℝ≥0∞) (s : σ) : Monotone (fun N => iterCostAux D K N s) :=
+  monotone_nat_of_le_succ fun N => iterCostAux_mono_succ D K N s
+
+/-- Fixpoint equation for costs. -/
+theorem iterCostLim_fix (K : σ → ℝ≥0∞) (s : σ) : iterCostLim D K s = costOp D K (iterCostLim D K) s := by
+  apply le_antisymm
+  · refine iSup_le fun N => ?_
+    cases N with
+    | zero => rw [iterCostAux]; exact zero_le
+    | succ N =>
+      rw [iterCostAux_succ]
+      unfold costOp
+      gcongr with x
+      cases x with
+      | inl s' => exact le_iSup (fun N => iterCostAux D K N s') N
+      | inr a => exact le_rfl
+  · unfold costOp iterCostLim
+    have : ∀ x : σ ⊕ α, D s x * Sum.elim (fun s' => ⨆ N, iterCostAux D K N s') (fun _ => 0) x =
+        ⨆ N, D s x * Sum.elim (fun s' => iterCostAux D K N s') (fun _ => 0) x := by
+      intro x
+      cases x with
+      | inl s' => exact ENNReal.mul_iSup _ _
+      | inr a => simp
+    simp_rw [this]
+    rw [tsum_iSup_of_monotone, ENNReal.add_iSup]
+    · refine iSup_le fun N => ?_
+      exact le_iSup_of_le (f := fun N => iterCostAux D K N s) (N + 1) le_rfl
+    · intro x N M hNM
+      cases x with
+      | inl s' => exact mul_le_mul_right (iterCostAux_monotone D K s' hNM) _
+      | inr a => exact le_rfl
+
+/-- **Ranked iterations, costs**: the expected cost is the unique solution of the cost fixpoint equation. -/
+theorem iterCostLim_eq_of_ranked (K : σ → ℝ≥0∞) (rank : σ → ℕ)
+    (hrank : ∀ s s', D s (.inl s') ≠ 0 → rank s' < rank s)
+    (Φ : σ → ℝ≥0∞) (hΦ : ∀ s, Φ s = costOp D K Φ s) (s : σ) : iterCostLim D K s = Φ s := by
+  suffices h : ∀ n s, rank s < n → iterCostLim D K s = Φ s from h _ s (Nat.lt_succ_self _)
+  intro n
+  induction n with
+  | zero => intro s hs; omega
+  | succ n ih =>
+    intro s hs
+    rw [iterCostLim_fix, hΦ]
+    unfold costOp
+    congr 1
+    refine tsum_congr fun x => ?_
+    cases x with
+    | inl s' =>
+      by_cases hD : D s (.inl s') = 0
+      · simp [hD]
+      · simp [ih s' (by have := hrank s s' hD; omega)]
+    | inr a => rfl
+
 /-- **Cost bound by a potential function** (Park induction for costs). -/
 theorem iterCost_le_of_super (K Φ : σ → ℝ≥0∞) (hΦ : ∀ s, costOp D K Φ s ≤ Φ s) (s : σ) :
     ⨆ N, iterCostAux D K N s ≤ Φ s := by
@@ -251,6 +343,49 @@ theorem iterCost_le_of_super (K Φ : σ → ℝ≥0∞) (hΦ : ∀ s, costOp D K
   exact iSup_le fun N => this N s
 
 end Iter
+
+theorem tsum_unit (f : Unit → ℝ≥0∞) : ∑' u, f u = f () := by
+  rw [tsum_eq_single ()]; intro u hu; exact absurd (Subsingleton.elim u ()) hu
+
+/-! ### Total probability -/
+
+theorem iterDistAux_mass_le_one {σ α : Type} (D : σ → σ ⊕ α → ℝ≥0∞) (hD : ∀ s, ∑' x, D s x ≤ 1) :
+    ∀ N s, ∑' b, iterDistAux D N s b ≤ 1
+  | 0, s => by simp [iterDistAux]
+  | N + 1, s => by
+    classical
+    simp only [iterDistAux]
+    rw [tsum_comm]
+    refine le_trans (tsum_le_tsum fun x => ?_) (hD s)
+    rw [ENNReal.tsum_mul_left]
+    refine mul_le_of_le_one_right' ?_
+    cases x with
+    | inl s' => exact iterDistAux_mass_le_one D hD N s'
+    | inr a =>
+      simp only [Sum.elim_inr]
+      rw [tsum_eq_single a (fun i hi => by simp [Ne.symm hi])]; simp
+
+/-- Every program is a sub-probability distribution. -/
+theorem mass_le_one : ∀ {α : Type} (p : Rand α), p.mass ≤ 1
+  | _, .pure a => by
+    have := tsum_dist_pure_mul a (fun _ => (1 : ℝ≥0∞))
+    simp only [mul_one] at this
+    simp [mass, this]
+  | _, .coin => by simp [mass, dist_coin, tsum_fintype]
+  | _, .work c s => by simp [mass, dist_work]
+  | _, .bind p k => by
+    simp only [mass, dist_bind]
+    rw [tsum_comm]
+    refine le_trans (tsum_le_tsum fun a => ?_) (mass_le_one p)
+    rw [ENNReal.tsum_mul_left]
+    exact mul_le_of_le_one_right' (mass_le_one (k a))
+  | _, .iter s f => by
+    simp only [mass, dist_iter]
+    rw [tsum_iSup_of_monotone _ fun b => iterDistAux_monotone _ s b]
+    exact iSup_le fun N => iterDistAux_mass_le_one _ (fun s => mass_le_one (f s)) N s
+
+theorem dist_le_one {α : Type} (p : Rand α) (a : α) : p.dist a ≤ 1 :=
+  le_trans (le_tsum (fun b => p.dist b) a) (mass_le_one p)
 
 /-! ### Loops -/
 
@@ -288,9 +423,6 @@ theorem loopBody_dist (p : Rand (Option α)) (x : Unit ⊕ α) :
 
 theorem loopBody_cost (e : ℕ) (p : Rand (Option α)) : (loopBody p).cost e = p.cost e := by
   rw [loopBody, cost_bind]; simp [cost_pure]
-
-theorem tsum_unit (f : Unit → ℝ≥0∞) : ∑' u, f u = f () := by
-  rw [tsum_eq_single ()]; intro u hu; exact absurd (Subsingleton.elim u ()) hu
 
 /-- The one-iteration law of `loop p`. -/
 noncomputable def loopD (p : Rand (Option α)) : Unit → Unit ⊕ α → ℝ≥0∞ :=

@@ -250,7 +250,9 @@ theorem bernoulli_dist (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (b : Bool) :
       rw [show ((Finset.range (2 ^ (Nat.log2 q.den + 1))).filter fun u =>
           (if u < q.den then some (decide (u < q.num.toNat)) else none) = some true) =
           (Finset.range (2 ^ (Nat.log2 q.den + 1))).filter fun u => u < q.num.toNat by
-        ext u; simp only [Finset.mem_filter, Finset.mem_range]; split_ifs with h <;> simp <;> omega,
+        ext u; simp only [Finset.mem_filter, Finset.mem_range]; split_ifs with h
+        · simp
+        · simp; omega,
         card_range_filter_lt _ _ (hnd.trans hcN)]
       simp only [ite_true]
       rw [rat_eq_toNat_div q h0, ofReal_natdiv _ _ hd]
@@ -291,22 +293,270 @@ theorem map_dist_injective {α β : Type} [DecidableEq β] (f : α → β) (hf :
 theorem map_cost {α β : Type} (e : ℕ) (f : α → β) (p : Rand α) : (map f p).cost e = p.cost e :=
   cost_map e f p
 
+/-- The one-step law of `bernoulliPow`. -/
+noncomputable def powD (q : ℚ) : ℕ → ℕ ⊕ Bool → ℝ≥0∞ := fun r x =>
+  ((fun r : ℕ => (if r = 0 then .pure (.inr true) else
+    .bind (bernoulli q) fun b => .pure (if b then .inl (r - 1) else .inr false) : Rand (ℕ ⊕ Bool))) r).dist x
+
+theorem powD_zero (q : ℚ) (x : ℕ ⊕ Bool) : powD q 0 x = if x = .inr true then 1 else 0 := by
+  classical
+  simp only [powD, ↓reduceIte, dist_pure]; split_ifs <;> simp_all [eq_comm]
+
+theorem powD_succ (q : ℚ) (r : ℕ) (x : ℕ ⊕ Bool) :
+    powD q (r + 1) x = Sum.elim (fun s' => if s' = r then (bernoulli q).dist true else 0)
+      (fun a => if a = false then (bernoulli q).dist false else 0) x := by
+  classical
+  simp only [powD, Nat.add_one_ne_zero, ↓reduceIte, dist_bind, tsum_bool, Bool.false_eq_true, Nat.add_sub_cancel]
+  cases x with
+  | inl s' => by_cases h : s' = r <;> simp [dist_pure, h, eq_comm]
+  | inr a => cases a <;> simp [dist_pure]
+
+/-- The bit `β_k = ⌊x 2^{k+1}⌋ − 2⌊x 2^k⌋ ∈ {0, 1}`, and the remainder recursion. -/
+theorem floor_two_mul (y : ℝ) : ⌊2 * y⌋ = 2 * ⌊y⌋ ∨ ⌊2 * y⌋ = 2 * ⌊y⌋ + 1 := by
+  have h1 : (2 * ⌊y⌋ : ℤ) ≤ ⌊2 * y⌋ := Int.le_floor.2 (by push_cast; linarith [Int.floor_le y])
+  have h2 : ⌊2 * y⌋ < 2 * ⌊y⌋ + 2 := Int.floor_lt.2 (by push_cast; linarith [Int.lt_floor_add_one y])
+  omega
+
+/-- The one-step law of `realCoin` (for `0 < x < 1`). -/
+noncomputable def coinD (x : ℝ) (c : ℕ) : ℕ → ℕ ⊕ Bool → ℝ≥0∞ := fun k z =>
+  ((Rand.bind (.work c (c + k)) fun _ => .bind .coin fun b =>
+    let xb : Bool := decide (⌊x * 2 ^ (k + 1)⌋ % 2 = 1)
+    .pure (if b = xb then .inl (k + 1) else .inr (!b && xb)) : Rand (ℕ ⊕ Bool))).dist z
+
+/-- The bit of `x` at position `k + 1`. -/
+noncomputable def xbit (x : ℝ) (k : ℕ) : Bool := decide (⌊x * 2 ^ (k + 1)⌋ % 2 = 1)
+
+theorem coinD_eq (x : ℝ) (c k : ℕ) (z : ℕ ⊕ Bool) :
+    coinD x c k z = Sum.elim (fun s => if s = k + 1 then 2⁻¹ else 0) (fun a => if a = xbit x k then 2⁻¹ else 0) z := by
+  classical
+  simp only [coinD, dist_bind, tsum_bool, dist_coin, dist_work, tsum_unit, one_mul]
+  rw [← xbit]
+  cases z with
+  | inl s =>
+    cases h : xbit x k <;> by_cases hs : s = k + 1 <;> simp [dist_pure, hs, eq_comm]
+  | inr a =>
+    cases h : xbit x k <;> cases a <;> simp [dist_pure]
+
+/-- The remainder `r_k = fract(x 2^k)`. -/
+noncomputable def rem (x : ℝ) (k : ℕ) : ℝ := Int.fract (x * 2 ^ k)
+
+theorem rem_succ (x : ℝ) (k : ℕ) : rem x (k + 1) = 2 * rem x k - (if xbit x k then 1 else 0) := by
+  unfold rem xbit
+  simp only [Int.fract]
+  have hy : x * 2 ^ (k + 1) = 2 * (x * 2 ^ k) := by ring
+  rw [hy]
+  rcases floor_two_mul (x * 2 ^ k) with h | h <;> rw [h]
+  · have : ¬ (2 * ⌊x * 2 ^ k⌋) % 2 = 1 := by omega
+    simp only [this, decide_false, Bool.false_eq_true, ↓reduceIte]; push_cast; ring
+  · have : (2 * ⌊x * 2 ^ k⌋ + 1) % 2 = 1 := by omega
+    simp only [this, decide_true, ↓reduceIte]; push_cast; ring
+
+theorem summable_succ_pow_half (e : ℕ) : Summable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ e * (1 / 2 : ℝ) ^ n) := by
+  have h := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) e (r := 1 / 2) (by norm_num)
+  have h1 := (summable_nat_add_iff 1).2 h
+  have h2 := h1.mul_left 2
+  refine h2.congr fun n => ?_
+  push_cast; ring
+
+theorem tsum_half_pow_ne_top (e : ℕ) :
+    ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e) ≠ ⊤ := by
+  have heq : ∀ j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e) =
+      ENNReal.ofReal (((j + 1 : ℕ) : ℝ) ^ e * (1 / 2 : ℝ) ^ j) := by
+    intro j
+    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity), ENNReal.ofReal_pow (by norm_num),
+      ENNReal.ofReal_natCast, one_div, ENNReal.ofReal_inv_of_pos (by norm_num), mul_comm]
+    simp
+  simp_rw [heq]
+  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) (summable_succ_pow_half e)]
+  exact ENNReal.ofReal_ne_top
+
 /-! ### Skeleton leaves (milestone M2) -/
 
 theorem bernoulliPow_dist (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (i : ℕ) :
     (bernoulliPow q i).dist true = ENNReal.ofReal ((q : ℝ) ^ i) ∧ (bernoulliPow q i).mass = 1 := by
-  sorry
+  classical
+  have hq0 : (0 : ℝ) ≤ q := by exact_mod_cast h0
+  have hq1 : (q : ℝ) ≤ 1 := by exact_mod_cast h1
+  let V : ℕ → Bool → ℝ≥0∞ := fun r b => if b then ENNReal.ofReal ((q : ℝ) ^ r) else ENNReal.ofReal (1 - (q : ℝ) ^ r)
+  have hV : ∀ r b, V r b = stepOp (powD q) V r b := by
+    intro r b
+    unfold stepOp
+    rw [tsum_sum_type]
+    cases r with
+    | zero =>
+      simp only [powD_zero, reduceCtorEq, ↓reduceIte, zero_mul, tsum_zero, Sum.elim_inl,
+        Sum.inr.injEq, Sum.elim_inr, zero_add]
+      rw [tsum_eq_single true (fun a ha => by simp [ha])]
+      cases b <;> simp [V]
+    | succ r =>
+      simp only [powD_succ, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul]
+      rw [tsum_eq_single r (fun s hs => by simp [hs]), tsum_eq_single false (fun a ha => by simp [ha])]
+      simp only [↓reduceIte]
+      rw [bernoulli_dist q h0 h1, bernoulli_dist q h0 h1]
+      simp only [ite_true, Bool.false_eq_true, ite_false]
+      have hp : 0 ≤ (q : ℝ) ^ r := pow_nonneg hq0 r
+      have hp1 : (q : ℝ) ^ r ≤ 1 := pow_le_one₀ hq0 hq1
+      cases b
+      · simp only [V, Bool.false_eq_true, ↓reduceIte, mul_one]
+        rw [← ENNReal.ofReal_mul hq0, ← ENNReal.ofReal_add (mul_nonneg hq0 (by linarith)) (by linarith)]
+        congr 1; ring
+      · simp only [V, ↓reduceIte, Bool.false_eq_true, mul_zero, add_zero]
+        rw [← ENNReal.ofReal_mul hq0, pow_succ, mul_comm]
+  have hrank : ∀ s s', powD q s (.inl s') ≠ 0 → s' < s := by
+    intro s s' h
+    cases s with
+    | zero => simp [powD_zero] at h
+    | succ r =>
+      rw [powD_succ] at h; simp only [Sum.elim_inl] at h
+      split_ifs at h with hs
+      · omega
+      · exact absurd rfl h
+  have key : ∀ b, (bernoulliPow q i).dist b = V i b := by
+    intro b
+    rw [bernoulliPow, dist_iter]
+    exact iterLim_eq_of_ranked (powD q) id hrank V hV i b
+  refine ⟨key true, ?_⟩
+  rw [mass, tsum_bool, key, key]
+  simp only [V, Bool.false_eq_true, ↓reduceIte]
+  rw [← ENNReal.ofReal_add (by linarith [pow_le_one₀ (n := i) hq0 hq1]) (pow_nonneg hq0 i)]
+  simp
 
 theorem bernoulliPow_cost (e : ℕ) (q : ℚ) (i : ℕ) :
     (bernoulliPow q i).cost e ≤ i * 4 * ((bitSize q + 1) ^ (e + 1) : ℕ) := by
-  sorry
+  classical
+  set B : ℝ≥0∞ := ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) with hB
+  let K : ℕ → ℝ≥0∞ := fun r => ((fun r : ℕ => (if r = 0 then .pure (.inr true) else
+    .bind (bernoulli q) fun b => .pure (if b then .inl (r - 1) else .inr false) : Rand (ℕ ⊕ Bool))) r).cost e
+  have hK : ∀ r, K r ≤ if r = 0 then 0 else B := by
+    intro r
+    split_ifs with hr
+    · simp [K, hr, cost_pure]
+    · simp only [K, hr, ↓reduceIte, cost_bind, cost_pure, mul_zero, tsum_zero, add_zero]
+      exact (bernoulli_cost e q).trans (by rw [hB]; push_cast; exact le_rfl)
+  have h := iterCost_le_of_super (powD q) K (fun r => (r : ℝ≥0∞) * B) (fun r => ?_) i
+  · rw [bernoulliPow, cost_iter]
+    refine h.trans (le_of_eq ?_)
+    rw [hB]; push_cast; ring
+  · unfold costOp
+    rw [tsum_sum_type]
+    cases r with
+    | zero => simpa [powD_zero] using hK 0
+    | succ r =>
+      simp only [powD_succ, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, mul_zero, tsum_zero, add_zero]
+      rw [tsum_eq_single r (fun s hs => by simp [hs])]
+      simp only [↓reduceIte]
+      calc K (r + 1) + (bernoulli q).dist true * ((r : ℝ≥0∞) * B) ≤ B + 1 * ((r : ℝ≥0∞) * B) := by
+            gcongr
+            · simpa using hK (r + 1)
+            · exact dist_le_one _ _
+        _ = ((r + 1 : ℕ) : ℝ≥0∞) * B := by push_cast; ring
 
 theorem realCoin_dist (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (c : ℕ) :
     (realCoin x c).dist true = ENNReal.ofReal x ∧ (realCoin x c).dist false = ENNReal.ofReal (1 - x) := by
-  sorry
+  classical
+  unfold realCoin
+  split_ifs with hx0 hx1
+  · have : x = 0 := le_antisymm hx0 h0
+    subst this; simp [dist_pure]
+  · have : x = 1 := le_antisymm h1 hx1
+    subst this; simp [dist_pure]
+  · push Not at hx0 hx1
+    let V : ℕ → Bool → ℝ≥0∞ := fun k b => if b then ENNReal.ofReal (rem x k) else ENNReal.ofReal (1 - rem x k)
+    have hV : ∀ k b, V k b = stepOp (coinD x c) V k b := by
+      intro k b
+      unfold stepOp
+      rw [tsum_sum_type]
+      simp only [coinD_eq, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul]
+      rw [tsum_eq_single (k + 1) (fun s hs => by simp [hs]), tsum_eq_single (xbit x k) (fun a ha => by simp [ha])]
+      simp only [↓reduceIte]
+      have hr0 : 0 ≤ rem x k := Int.fract_nonneg _
+      have hr1 : rem x k < 1 := Int.fract_lt_one _
+      have hs0 : 0 ≤ rem x (k + 1) := Int.fract_nonneg _
+      have hs1 : rem x (k + 1) < 1 := Int.fract_lt_one _
+      have hrs := rem_succ x k
+      have h2 : (2 : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 / 2) := by
+        rw [one_div, ENNReal.ofReal_inv_of_pos (by norm_num)]; simp
+      rw [h2]
+      cases b <;> cases hb : xbit x k <;> simp only [V, hb, Bool.false_eq_true, ↓reduceIte, mul_one, mul_zero,
+        add_zero, Bool.true_eq_false] at hrs ⊢
+      · rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by nlinarith) (by norm_num)]
+        congr 1; rw [hrs]; ring
+      · rw [← ENNReal.ofReal_mul (by norm_num)]; congr 1; rw [hrs]; ring
+      · rw [← ENNReal.ofReal_mul (by norm_num)]; congr 1; rw [hrs]; ring
+      · rw [← ENNReal.ofReal_mul (by norm_num), ← ENNReal.ofReal_add (by nlinarith) (by norm_num)]
+        congr 1; rw [hrs]; ring
+    have hVle : ∀ k b, V k b ≤ 1 := by
+      intro k b
+      have hr0 : 0 ≤ rem x k := Int.fract_nonneg _
+      have hr1 : rem x k < 1 := Int.fract_lt_one _
+      cases b <;> simp only [V, Bool.false_eq_true, ↓reduceIte] <;> exact ENNReal.ofReal_le_one.2 (by linarith)
+    have hrun : ∀ k, runAux (coinD x c) 1 k ≤ 2⁻¹ := by
+      intro k
+      simp only [runAux]
+      rw [tsum_sum_type]
+      simp only [coinD_eq, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, mul_zero, tsum_zero, add_zero]
+      rw [tsum_eq_single (k + 1) (fun s hs => by simp [hs])]; simp
+    have hterm : ⨅ N, runAux (coinD x c) N 0 = 0 :=
+      iInf_runAux_eq_zero (coinD x c) 1 2⁻¹ (by norm_num) hrun 0
+    have key : ∀ b, iterLim (coinD x c) 0 b = V 0 b := fun b =>
+      le_antisymm (iterLim_le_of_super _ V (fun k b => (hV k b).ge) 0 b)
+        (le_iterLim_of_sub _ V 1 ENNReal.one_ne_top hVle (fun k b => (hV k b).le) 0 hterm b)
+    have hfr : rem x 0 = x := by
+      simp only [rem, pow_zero, mul_one]; exact Int.fract_eq_self.2 ⟨h0, hx1⟩
+    refine ⟨?_, ?_⟩
+    · rw [dist_iter]; exact (key true).trans (by simp [V, hfr])
+    · rw [dist_iter]; exact (key false).trans (by simp [V, hfr])
 
 theorem realCoin_cost (e : ℕ) : ∃ K : ℕ, ∀ (x : ℝ) (c : ℕ), (realCoin x c).cost e ≤ (K * (c + 1) ^ (e + 1) : ℕ) := by
-  sorry
+  classical
+  obtain ⟨K, hK⟩ := ENNReal.exists_nat_gt (tsum_half_pow_ne_top e)
+  refine ⟨K, fun x c => ?_⟩
+  unfold realCoin
+  split_ifs with hx0 hx1
+  · rw [cost_pure]; exact zero_le
+  · rw [cost_pure]; exact zero_le
+  · rw [cost_iter]
+    set A : ℝ≥0∞ := (((c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) with hA
+    let Φ : ℕ → ℝ≥0∞ := fun k => A * ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((k + j + 1 : ℕ) : ℝ≥0∞) ^ e)
+    let body : ℕ → Rand (ℕ ⊕ Bool) := fun k => Rand.bind (.work c (c + k)) fun _ => .bind .coin fun b =>
+        let xb : Bool := decide (⌊x * 2 ^ (k + 1)⌋ % 2 = 1)
+        .pure (if b = xb then .inl (k + 1) else .inr (!b && xb))
+    have hKc : ∀ k, (body k).cost e ≤ A * (((k + 1 : ℕ) : ℝ≥0∞) ^ e) := by
+      intro k
+      simp only [body]
+      rw [cost_bind_work, cost_bind, cost_coin]
+      simp only [cost_pure, mul_zero, tsum_zero, add_zero]
+      have : c * (c + k + 1) ^ e + 1 ≤ (c + 1) ^ (e + 1) * (k + 1) ^ e := by
+        have h1 : c + k + 1 ≤ (c + 1) * (k + 1) := by nlinarith
+        have h2 : (c + k + 1) ^ e ≤ (c + 1) ^ e * (k + 1) ^ e := by
+          rw [← mul_pow]; exact Nat.pow_le_pow_left h1 e
+        have h3 : 1 ≤ (c + 1) ^ e * (k + 1) ^ e := Nat.one_le_iff_ne_zero.2 (by positivity)
+        calc c * (c + k + 1) ^ e + 1 ≤ c * ((c + 1) ^ e * (k + 1) ^ e) + (c + 1) ^ e * (k + 1) ^ e := by
+              gcongr
+          _ = (c + 1) ^ (e + 1) * (k + 1) ^ e := by ring
+      rw [hA]
+      exact_mod_cast this
+    have hΦ : ∀ k, costOp (coinD x c) (fun k => (body k).cost e) Φ k ≤ Φ k := by
+      intro k
+      unfold costOp
+      rw [tsum_sum_type]
+      simp only [coinD_eq, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, mul_zero, tsum_zero, add_zero]
+      rw [tsum_eq_single (k + 1) (fun s hs => by simp [hs])]
+      simp only [↓reduceIte]
+      refine (add_le_add (hKc k) le_rfl).trans (le_of_eq ?_)
+      simp only [Φ]
+      conv_rhs => rw [tsum_eq_zero_add' (f := fun j : ℕ => (2⁻¹ : ℝ≥0∞) ^ j * (((k + j + 1 : ℕ) : ℝ≥0∞) ^ e))
+        CompleteLattice.summable]
+      simp only [pow_zero, one_mul, add_zero]
+      rw [mul_add, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
+      congr 1
+      refine tsum_congr fun j => ?_
+      rw [show k + 1 + j + 1 = k + (j + 1) + 1 by ring, pow_succ]
+      ring
+    refine (iterCost_le_of_super (coinD x c) (fun k => (body k).cost e) Φ hΦ 0).trans ?_
+    simp only [Φ, zero_add]
+    calc A * ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e) ≤ A * K := by gcongr
+      _ = ((K * (c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) := by rw [hA]; push_cast; ring
 
 theorem condBernoulli_dist {α : Type} [DecidableEq α] (l : List α) (hl : l.Nodup) (x : α → ℝ) (hx : ∀ a, 0 < x a)
     (k : ℕ) (hk : k ≤ l.length) (c : ℕ) (S : Finset α) :
