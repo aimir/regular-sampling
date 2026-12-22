@@ -4,7 +4,7 @@ Draft for review. The Lean version is `formal/RegularSampling/Statement.lean`. I
 b4c4db6e, pinned in `lakefile.toml`) and Mathlib v4.38.0-rc2: `cd formal && lake build`, after `lake exe cache get`.
 The only `sorry` is the proof. Sanity checks of the definitions are in `formal/RegularSampling/Sanity.lean`:
 - `IsRegAdj` counts 1, 3, 3, 1, 0 labelled d-regular graphs on 4 vertices for d = 0, …, 4;
-- a machine that halts after one step has `expectedSteps` = 1;
+- a machine that halts after one step, from a state of length 1, has `expectedCost` = c(1) for every step cost c;
 - that machine outputs its fixed output with `outputProb` = 1.
 
 ## Informal statement
@@ -40,8 +40,11 @@ without it, a machine that never outputs a regular graph would satisfy "equal pr
    - The transition map `step` must be computable by a single multi-tape Turing machine over the alphabet `Bool`,
      with finitely many states, in polynomial time and polynomial space in the length of its input. This is CSLib's
      `Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength`, with bit strings encoded as themselves.
-   - The state stays below q(n) bits, and the expected number of steps is at most r(n).
-   - Together these give expected Turing-machine time at most r(n)·T(q(n) + 1), which is polynomial.
+   - The expected running time is at most r(n). It is E[Σ over steps taken of (T(ℓ + 1) + 1)], where ℓ is the
+     state's length before the step and T is the Turing machine's time bound (`expectedCost`). This is the expected
+     time of the Turing machine that alternates reading a coin and applying `step`.
+   - There is no worst-case bound on the state length (revised; see below). The state may grow on unlikely coin
+     sequences, as long as the expected running time stays polynomial.
    - The input is unary, and d < n under the hypothesis, so the time is polynomial in n, as in the original goal.
    - There is no separate initialisation map: the initial state is `false :: input`.
 6. **Uniformity of the algorithm.** There is one machine for all n and d. Neither the machine nor the polynomials may
@@ -50,6 +53,19 @@ without it, a machine that never outputs a regular graph would satisfy "equal pr
    the halting flag.
 8. **Expected, not worst-case.** The bound is on expected running time. Worst-case time is unbounded, as for any exact
    sampler with these probabilities.
+
+**Revision: why the worst-case state bound was dropped.** An earlier version also required the state to stay below
+q(n) bits on every coin sequence, and bounded only the expected number of steps. The proof cannot meet that:
+- SAR-FULL needs a linear Bernoulli factory (Huber's), which turns a coin of bias p into one of bias Cp.
+- A factory that uses the p-coin as a black box with bounded memory is a finite Markov chain whose transition
+  probabilities are polynomials in p. Its output probability is then a single rational function g(p) on (0, 1).
+- If g(p) = Cp on an interval, then g ≡ Cp on all of (0, 1), which exceeds 1 for p > 1/C. So no such factory exists.
+  This is the finite-automaton case of Mossel and Peres, "New coins from old: computing with unknown bias"
+  ([arXiv:math/0304143](https://arxiv.org/abs/math/0304143)).
+- Huber's factory indeed keeps counters and rationals whose size grows with the number of its phases. That number is
+  unbounded, but geometrically distributed.
+The expected-running-time form is the standard notion of expected polynomial time for Las Vegas algorithms. It still
+charges every step its true Turing-machine time, so large states are paid for.
 
 **What the statement deliberately does not say.**
 - It does not require the constants to be explicit. Lean proofs are constructive in practice, so the proof will

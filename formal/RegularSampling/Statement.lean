@@ -10,8 +10,11 @@
     one fresh fair coin (it may ignore it). The initial state is `false :: input`.
   * The transition map must be computable in polynomial time and space by a multi-tape Turing machine over the
     alphabet `Bool` (CSLib's `Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength`).
-  * The state length must stay below a polynomial q(n), and the expected number of transitions below a polynomial r(n).
-    Together these bound the expected number of Turing-machine steps by a polynomial in n.
+  * The expected running time must stay below a polynomial r(n). It is the expected sum, over the transitions taken,
+    of the Turing-machine time bound T(ℓ + 1) + 1 for a transition from a state of length ℓ (the input of `step` is
+    the coin followed by the state, so it has length ℓ + 1, and the extra 1 pays for reading the coin). There is no
+    worst-case bound on the state length: the state may grow on unlikely coin sequences, as long as the expected
+    running time stays polynomial.
   * The input is (n, d) in unary, so "polynomial time" means polynomial in n.
   * Probabilities are defined by counting coin strings, with no measure theory: an event decided within the first t
     steps has probability #{good r ∈ {0,1}^t} / 2^t.
@@ -70,10 +73,10 @@ noncomputable def CoinMachine.outputProb (M : CoinMachine) (x : Bits) (n : ℕ)
     (A : Fin n → Fin n → Bool) : ℝ≥0∞ :=
   ⨆ t, M.probBy x t (fun s => outAdj n s = A)
 
-open Classical in
-/-- Expected number of steps, E[T] = Σ_t P(T > t), where T is the halting time. -/
-noncomputable def CoinMachine.expectedSteps (M : CoinMachine) (x : Bits) : ℝ≥0∞ :=
-  ∑' t, ((Finset.univ.filter (fun r : Fin t → Bool => halted (M.after x r) = false)).card : ℝ≥0∞) / 2 ^ t
+/-- Expected running time E[Σ_{t < τ} c(|s_t|)], where τ is the halting time, `s_t` the state before step `t`, and
+`c ℓ` the cost of one step from a state of length `ℓ`. It is computed as Σ_t E[c(|s_t|); τ > t]. -/
+noncomputable def CoinMachine.expectedCost (M : CoinMachine) (x : Bits) (c : ℕ → ℕ) : ℝ≥0∞ :=
+  ∑' t, (∑ r : Fin t → Bool, if halted (M.after x r) then 0 else (c (M.after x r).length : ℝ≥0∞)) / 2 ^ t
 
 /-- Unary encoding of the input `(n, d)`. -/
 def inputCode (n d : ℕ) : Bits :=
@@ -90,23 +93,22 @@ open Classical in
 noncomputable def regAdj (n d : ℕ) : Finset (Fin n → Fin n → Bool) :=
   Finset.univ.filter (IsRegAdj n d)
 
-/-- **The main statement** (proved as `exists_exact_poly_time_regular_sampler` in `RegularSampling/Main.lean`). There is one fair-coin machine `M` whose transition map is computable by a
-multi-tape Turing machine in polynomial time and space, together with polynomials `q` and `r`, such that for all `n`
-and `d` for which a d-regular graph on `n` vertices exists:
-1. the state never exceeds `q(n)` bits;
-2. the expected number of steps is at most `r(n)`;
-3. any two labelled d-regular graphs on `n` vertices are output with the same probability;
-4. `M` outputs a d-regular graph with probability 1.
-3 and 4 together say that the output is exactly uniform over labelled d-regular graphs (see
-`Sanity.uniform_of_main`). 4 is needed: without it, a machine that never outputs a regular graph would satisfy 3,
+/-- **The main statement** (proved as `exists_exact_poly_time_regular_sampler` in `RegularSampling/Main.lean`). There
+is one fair-coin machine `M` whose transition map is computable by a multi-tape Turing machine within polynomial time
+and space bounds `T` and `S`, and a polynomial `r`, such that for all `n` and `d` for which a d-regular graph on `n`
+vertices exists:
+1. the expected running time (with a step from a state of length `ℓ` costing `T(ℓ + 1) + 1`) is at most `r(n)`;
+2. any two labelled d-regular graphs on `n` vertices are output with the same probability;
+3. `M` outputs a d-regular graph with probability 1.
+2 and 3 together say that the output is exactly uniform over labelled d-regular graphs (see
+`Sanity.uniform_of_main`). 3 is needed: without it, a machine that never outputs a regular graph would satisfy 2,
 with every probability 0. -/
 def MainStatement : Prop :=
-    ∃ M : CoinMachine,
-      (∃ T S : Polynomial ℕ, Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
-        (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ)) ∧
-      ∃ q r : Polynomial ℕ, ∀ n d : ℕ, (regAdj n d).Nonempty →
-        (∀ (ω : ℕ → Bool) (t : ℕ), (M.run (inputCode n d) ω t).length ≤ q.eval n) ∧
-        M.expectedSteps (inputCode n d) ≤ ((r.eval n : ℕ) : ℝ≥0∞) ∧
+    ∃ M : CoinMachine, ∃ T S : Polynomial ℕ,
+      Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
+        (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ) ∧
+      ∃ r : Polynomial ℕ, ∀ n d : ℕ, (regAdj n d).Nonempty →
+        M.expectedCost (inputCode n d) (fun ℓ => T.eval (ℓ + 1) + 1) ≤ ((r.eval n : ℕ) : ℝ≥0∞) ∧
         (∀ A ∈ regAdj n d, ∀ B ∈ regAdj n d,
           M.outputProb (inputCode n d) n A = M.outputProb (inputCode n d) n B) ∧
         ∑ A ∈ regAdj n d, M.outputProb (inputCode n d) n A = 1

@@ -31,7 +31,7 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 - A1: a free monad `Rand` with a fair-coin primitive. Its denotation is an ℝ≥0∞-valued subdistribution, together with
   an expected-cost functional.
 - A2: compilation of `Rand` programs, with an explicit state encoding, to `CoinMachine`s. The theorem says that the
-  counting semantics of the statement (`outputProb`, `expectedSteps`) equals the denotation, with costs preserved up
+  counting semantics of the statement (`outputProb`, `expectedCost`) equals the denotation, with costs preserved up
   to a polynomial factor.
 - A3: exact Bernoulli(a/b) and Geometric(a/b) from fair coins, each with O(1) expected rounds.
 - A4: Huber's linear Bernoulli factory: exactness and expected coins ≤ 9.5C/ε (arXiv:1308.1562, a martingale

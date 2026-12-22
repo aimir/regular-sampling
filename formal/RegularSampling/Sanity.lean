@@ -18,16 +18,17 @@ def countReg4 (d : ℕ) : ℕ := (Finset.univ.filter (IsRegAdj 4 d)).card
 #guard_msgs in
 #eval [0, 1, 2, 3, 4].map countReg4
 
-/-- The machine that halts after one step and outputs the empty graph on 0 vertices. Its halting time is 1, so its
-expected number of steps is 1. This checks the tail-sum definition of `expectedSteps` on the simplest case. -/
+/-- The machine that halts after one step and outputs the empty graph on 0 vertices. It takes exactly one step, from
+the initial state `[false]` of length 1, so its expected running time is `c 1`. This checks the definition of
+`expectedCost` on the simplest case. -/
 def haltNow : CoinMachine := ⟨fun _ => [true]⟩
 
 theorem haltNow_run (ω : ℕ → Bool) : ∀ t, haltNow.run [] ω (t + 1) = [true]
   | 0 => by simp [CoinMachine.run, haltNow, halted]
   | t + 1 => by rw [CoinMachine.run, haltNow_run ω t]; simp [halted]
 
-example : haltNow.expectedSteps [] = 1 := by
-  rw [CoinMachine.expectedSteps, tsum_eq_single 0]
+example (c : ℕ → ℕ) : haltNow.expectedCost [] c = c 1 := by
+  rw [CoinMachine.expectedCost, tsum_eq_single 0]
   · simp [CoinMachine.after, CoinMachine.run, halted]
   · intro t ht
     obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht
@@ -50,7 +51,7 @@ example (A : Fin 0 → Fin 0 → Bool) : haltNow.outputProb [] 0 A = 1 := by
       Fintype.card_fin, pow_one, Nat.cast_ofNat]
     exact (ENNReal.div_self (by norm_num) (by norm_num)).ge
 
-/-- Clauses 3 and 4 of the main theorem (equal probabilities, total probability 1) give exact uniformity: every d-regular graph has probability
+/-- Clauses 2 and 3 of the main theorem (equal probabilities, total probability 1) give exact uniformity: every d-regular graph has probability
 `1 / #(d-regular graphs)`. This is the form of the earlier draft. -/
 theorem uniform_of_main {α : Type*} (s : Finset α) (f : α → ℝ≥0∞)
     (heq : ∀ A ∈ s, ∀ B ∈ s, f A = f B) (hsum : ∑ A ∈ s, f A = 1) :
