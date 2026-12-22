@@ -269,6 +269,55 @@ K_r ≤ Bell(64)·352^{32}·(32·352)!!·S^{5632} are astronomically large but e
 - Status: both previously "cited, to check" items are read and explicit. I have not re-derived them line by line; their
   structure is elementary.
 
+## Step 3a (iteration 132): `applydaughter` with explicit constants
+
+*Setting* ([IM] §3, Assumptions 3.1).
+- The integrand is exp(−½Λnθᵀ Ãθ + R̃(θ)), with R̃(θ) = Σ_jα_jθ_j + Σ_{j≤k}γ_jk(θ_j + θ_k)² + Σ_{ℓ≥3}Σ_{jk∈G}c^{(ℓ)}_{jk}(θ_j + θ_k)^ℓ.
+- φ := T^{−1}θ with TᵀÃT = I. 𝒞 is a cuboid in φ-coordinates with U_n(t₁ρ) ⊆ 𝒞 ⊆ U_n(t₂ρ), where ρ := Λ^{−1/2}n^{−1/2+ε}.
+- X̂ is the Gaussian with density ∝ e^{−½Λn|x|²}, truncated to 𝒞, and g(φ) := R̃(Tφ).
+- Explicit inputs:
+  - b := max(‖T‖₁, ‖T‖_∞). By [mother, Lem. 4.9] and step 1 (r ≤ 2e^{12C}, γ ≥ μ_min/d_max ≥ ½e^{−12C},
+    d_min ≥ ½e^{−6C}), b ≤ (r + γ^{1/2})/(γ^{1/2}d_min^{1/2}) ≤ 6e^{21C}.
+  - |c^{(ℓ)}| ≤ 8e^{6C}Λ (E3), so each row sum of (c^{(ℓ)}_{jk})_k is ≤ 8e^{6C}Λn.
+  - ‖α‖_∞ ≤ a_lin (in `inbox`: α = iδ with ‖δ‖_∞ ≤ 1, so a_lin = 1).
+  - |γ_jj| ≤ γ_max·n, |γ_jk| ≤ γ_max (j ≠ k). In `inbox`, γ ≡ 0.
+
+**Lemma AD (explicit `applydaughter`).** Fix p > 0, σ ∈ (0, 1), ε ∈ (0, σ/16], and s := ⌊4(p + 1)/σ⌋. Put
+x := 2bt₂ρ and q := (8bt₂/√B)·n^{−σ/2+ε}, and
+  E := 2bt₂B^{−1/2}a_lin + 3584e^{6C}(bt₂)³B^{−1/2} + 8e^{6C}B·(8bt₂/√B)³ (in the case γ ≡ 0).
+Suppose n ≥ n_AD, where n_AD is the least n with:
+- (i) n^{σ/2−ε} ≥ 16bt₂/√B, which gives x ≤ ½ and q ≤ 1/16;
+- (ii) n^{σ/2−4ε} ≥ 100, which gives α := n^{−σ/2+4ε} ≤ 1/100;
+- (iii) n^ε ≥ 150·2^s·E;
+- (iv) n^{(s+1)σ/4 − (p+1)} ≥ 4·100^{s+1}. The exponent is > 0 because s + 1 > 4(p + 1)/σ.
+
+Then |E e^{g(X̂)}/exp(Σ_{r=1}^sκ_r(g(X̂))/r!) − 1| ≤ n^{−p}.
+
+*Proof.*
+1. *Δ̂_t via `Deltabound`.* Each interval of 𝒞 has length ≤ z := 2t₂ρ. On T(𝒞) ⊆ U_n(bt₂ρ), [IM]'s bounds (diff1) and
+   (diff2) apply. (diff2)'s factor 2^{ℓ−1} comes from the 2^{t−1} choices of (u₂, …, u_t) ∈ {u₁, k}^{t−1} together with
+   |θ_{u₁} + θ_k| ≤ 2bt₂ρ.
+   - Use Σ_{ℓ≥t}(ℓ)_tx^ℓ = t!x^t/(1 − x)^{t+1} ≤ t!x^t2^{t+1} for x ≤ ½, and Σ_{ℓ≥3}(ℓ)_tx^ℓ < 28x³ for t ∈ {1, 2}.
+   - Use Λ ≥ Bn^{σ−1}, with the exponent 1 − t/2 < 0 for t ≥ 3.
+   - Results:
+     - Δ̂₁ ≤ 2bt₂B^{−1/2}a_lin·n^{−σ/2+ε} + 1792e^{6C}(bt₂)³B^{−1/2}n^{−σ/2+3ε};
+     - Δ̂₂ ≤ 3584e^{6C}(bt₂)³B^{−1/2}n^{−σ/2+3ε};
+     - Δ̂_t ≤ 8e^{6C}·t·B·(8bt₂/√B)^t·n^{−(t/2−1)σ+tε} = 8e^{6C}·tB·q^t·n^σ for t ≥ 3.
+   - Hence Δ̂_t ≤ E·t·n^{−σ/2+3ε}·q^{max(t−3,0)} for every t ≥ 1.
+2. *Condition (alphaneed).* For u ≤ s and α ≤ 1/100, use C(t − 1, u − 1) ≤ 2^{t−1}, t ≤ 2^t and e^{3αt/2} ≤ e^{3t/200}:
+   Σ_{t≥u}C(t − 1, u − 1)e^{3αt/2}2^uΔ̂_t ≤ 2^uE·n^{−σ/2+3ε}·[Σ_{t≤3}3·2^{t−1}e^{9/200} + Σ_{t≥4}4^te^{3t/200}q^{t−3}]
+   ≤ 150·2^u·E·n^{−σ/2+3ε},
+   since q ≤ 1/16. By (iii) this is ≤ n^{−σ/2+4ε} = α.
+3. *Conclusion of `daughterthm`.* |K| ≤ e^{(100α)^{s+1}} − 1 ≤ 2(100α)^{s+1}. Then
+   |(1 + K)^n − 1| ≤ e^{2n(100α)^{s+1}} − 1 ≤ 4n·100^{s+1}n^{−(s+1)(σ/2−4ε)}.
+   With ε ≤ σ/16, (s + 1)(σ/2 − 4ε) ≥ (s + 1)σ/4, so (iv) makes this ≤ n^{−p}. ∎
+
+*Remarks.*
+- With γ ≠ 0 (used in §4.3 of [IM]), E gains the term (from (diff2) at ℓ = 2) 2·(n·γ_max + nγ_max)·x²/(1!)… ≤ 16(bt₂)²γ_maxΛ^{−1}n^{2ε}, which is
+  O(n^{−σ/2+2ε}) under γ_max ≤ e^{O(C)}Λn^{−σ/2}. The same proof applies with that term added to E (to be written when
+  §4.3 is done).
+- In FULL's application, every quantity in n_AD is an explicit function of (p, σ, ε, B, C).
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -278,3 +327,5 @@ K_r ≤ Bell(64)·352^{32}·(32·352)!!·S^{5632} are astronomically large but e
   Lem. 4.1], `genbox`, `inbox`).
 - *Iteration 131 (continued):* read [mother] Lemmas 4.1 and 4.9 in source: complete, explicit proofs. Step 3 (Section 3) has all
   its external inputs explicit.
+- *Iteration 132:* step 3a done: Lemma AD (explicit `applydaughter`), with b ≤ 6e^{21C}, uniform combinatorial constant
+  150·2^u, and explicit n_AD from four conditions. Next: `truncatedsum` (via [mother, Lem. 4.1]), `better`, `genbox`, `inbox`.
