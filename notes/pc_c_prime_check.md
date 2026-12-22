@@ -149,3 +149,36 @@ from Lemma BR. Multi-part moves (triple-, quadruple- and quintuple-part) and cre
 
 **Status of PC-c′ after this item:** exactness verified, and constructive. The efficiency proof has a specification
 gap in the parameter computation across slices. PC-c′ stays unclaimed until 11′ is resolved.
+
+### Item 11′, refined (iteration 115, continued)
+
+1. *Leaving ι out of L is fatal.*
+   - Then every arrival at y is accepted with probability L/W ≈ 1 − ι_y/W_y.
+   - Mass passes through each level about once, so the summed loss ≈ E[#multi-part moves per run] ≥ E[t₀] ≈ d³/(6n).
+   - That gives success ≈ e^{−d³/(6n)}, which is useless past n^{1/3}. So ι must be in L.
+2. *Bounded ratios suffice; r ≤ 1 is not needed.*
+   - Lemma UW (both sides) charges a class with weight ratio r only |r − 1|·(variation of its count)/min B.
+   - For multi-part classes that is ≈ |r − 1|·4d/n² per step, so O(d³/n²) in total if |r − 1| = O(1).
+   - So the requirement is R⁻¹ ≤ r ≤ R for a constant R, with ι included. "r ≤ 1" was sufficient but not necessary.
+3. *The same issue affects created coincidences (C-anchors) and lateral moves.*
+   - A lateral anchor into level s arrives with its source's main weight c_{s−1}. By (PS),
+     c_{s−1}/c_s ≈ B/UB_m ≈ μ/s, which is < 1 above level μ.
+   - So "C-anchors counted in L at weight c ≤ actual weight" (pc_c_full.md Lemma II) is not justified above μ. There
+     (V2) holds only if L uses the actual (smaller) weights.
+   - §29 and §55(c) bound r_ℓ ≤ 2 + 2μ/ℓ from above. The *lower* side was not addressed.
+4. *A design that keeps exactness constructive in every case (proposed).*
+   - Fix the rates first: by BR per slice, with multi-part rates set by any explicit rule, Σρ = 1.
+   - Then compute h by WA-iter: h_{t+1} = m + ℓ(h_t), where ℓ(h)(σ) := Σ_classes (actual weight h(σ(x))ρ_τ/UB_τ from
+     each source stratum) × (explicit lower bound on the class count). This is monotone in h.
+   - Every finite iterate is exact (items 1–2) whatever the rates, so exactness never depends on the analysis.
+   - *What must then be proved (efficiency):* at the WA-iter limit h*, the per-anchor weights of all classes into a
+     target lie within bounded ratios. And for main and jump anchors (whose counts vary most) they are equal up to
+     1 + O(small), so that Lemma UW's variation costs sum to O(1).
+   - The old argument obtained equality from BR's h. With h* from WA-iter, that equality has to be re-established,
+     e.g. by showing h* ≈ BR's h at relative error O(d/n) per level.
+5. *Verdict.*
+   - **PC-c′'s efficiency proof has a real gap**: the cross-slice and lateral weight bookkeeping is under-specified,
+     and its natural completions either lose e^{−Θ(d³/n)} or need a new consistency lemma (point 4).
+   - **Exactness is not affected and is constructive.**
+   - PC-c′ is not claimed. Next step for this route: prove the consistency lemma of point 4, or find a design in which
+     all cross-slice and lateral flows have computable weights fixed before their targets are solved.
