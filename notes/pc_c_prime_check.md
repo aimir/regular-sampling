@@ -452,3 +452,22 @@ within constant factors of the ideal.
 
 **Status of 11′.** (i) is proved, (iii) has a specified mechanism that keeps exactness constructive, and (ii) is an
 estimate still to be formalised.
+
+## (★) under design D1 (iteration 119) — V
+
+With U′_m := UB_m − N₁,lo and U′_J := UB_J − N₂,lo:
+- *The lower side of (★).* σ′_s/σ′_{s−1} = B_lo(s − 1)/(U′_m(s)(1 + κ′_{s−1})). This is ≥ the old value up to the κ-factor,
+  since U′_m ≤ UB_m.
+- *The upper side.* N₁,lo is a lower bound on a per-target count whose stratum average is ≈ (8d/n)UB_m(ℓ): lateral anchors
+  come from the same level, and the aggregate count is |S_ℓ|·UB_m·P(one coincidence). Hence N₁,lo ≤ (8d/n)(1 + o(1))UB_m,
+  so U′_m ≥ UB_m(1 − 8d/n(1 + o(1))). Likewise U′_J ≥ UB_J(1 − O(d/n)).
+- So R′_s ≤ R_s(1 + O(d/n)) ≤ (128/27)(d/n)(1 + o(1)), while σ′_s/σ′_{s−1} ≥ (15/16)²·6(d − 2)²/(nd)(1 − o(1)).
+(★) holds for 39 ≤ d ≤ n^{3/5} and n large, exactly as in item 11. Rate nonnegativity can in any case be checked when the
+rates are computed. ✓
+
+*Remark.* The assume-and-verify device of item 11′(iii) applies to every circular weight dependency in the design:
+- k ≥ 2 classes at their true weights;
+- multi-part weights relative to target slices;
+- R1's cross-q weights.
+Assume explicit lower-bound weights, compute all parameters, then check the finitely many assumptions. Exactness is
+therefore constructive and checkable in every case. Only efficiency needs the asymptotic lemmas.
