@@ -355,3 +355,45 @@ bounded by the same per-level terms. ✓
   so mean − min ≤ 4(H − μ)/(nd²) ≤ 1/(6d) per step, and ≤ 1/12 over E[L₀] steps.
 - *Coincidences.* Those created by loop switchings change j, t and w but not the phase-L stratum.
 - *Total.* O(1/n) + 1/12 + o(1). This is robust: even a constant-factor error in any per-step bound leaves it O(1). ✓
+
+## Item 11′: resolution plan (iteration 118)
+
+*Principle.* Write W(y) = Σ_κ w_κN_κ(y) over anchor classes κ (source stratum × type × coincidence count). Then the
+b-loss is Σ_κ w_κ(E N_κ − min N_κ)/Σ_κ w_κE N_κ, up to the equal-weight part.
+- Weights need to be *equal* only between classes whose variations cancel in B: main and jump, whose 4-cycle
+  dependence cancels. BR provides that.
+- Every other class κ costs ≈ (w_κ/c)·(E − min)N_κ/B. If that class carries little mass over the run, it costs at
+  most its mass share.
+- For triple- and quadruple-part classes, (E − min)/B ≈ d/n² per step (§43, §54), so a weight ratio r costs ≈ r·d/n²
+  per step and ≈ r·d³/n² in total. At d = n^{3/5−δ} that is r·n^{−1/5−3δ}.
+- So under-weighting (r ≤ 1) is free, and **any r ≤ n^{1/5}** is affordable in the bulk.
+
+*Design (repaired PC-c, m = 4, slices (t, w, q)).*
+1. *Order.* Process slices in decreasing lexicographic order (w, t). Triple-part moves (t → t − 1) and quadruple-part
+   moves (w → w − 1, j + 1) go to lex-lower slices, so a slice's multi-part inflow ι is known when it is processed.
+2. *Balance.* In each slice, run BR (design D1) with masses m + ι_s − w_T(s)UB_T(s), and include ι in L. Then Σρ = 1 and
+   (V2) hold by construction.
+3. *Weights.* Take w_T(s) := min(c_t(s − 2), the maximal feasible value). Here c_t(·) is the source slice's own BR weight
+   at the target level, a proxy for the target's weight.
+
+*What must be proved (efficiency).*
+- (i) *Slice comparability.* BR's c-profiles in slices that differ by one triple or quadruple agree within 1 + o(1) at
+  every bulk level. Heuristic: the structural inputs differ by relatively O(1/(nd²)) per level (e.g. F changes by 6 per
+  triple), and the σ-recursion compounds this over ≤ μ levels to O(μ/(nd²)) = O(1/n). Adding ι to the target only
+  raises its c (BR's flows increase with the masses), which only lowers r.
+  So r ≤ 1 + o(1) wherever w_T = c_t(s − 2).
+- (ii) *Starved states.* Where feasibility forces a smaller w_T, r < 1 and the cost is free. Where only multi-part moves
+  remain (j ≈ 0, t ≥ 1), ρ_T = 1 is forced and r may be large, but the mass reaching such states is
+  ≈ P(a triple survives until the doubles run out) = O(t₀/μ) = O(d/n). The mass-share bound then costs O(d/n).
+- (iii) *Created coincidences* that raise t or w (C-anchors across slices) go *up* in lexicographic order, against the
+  processing order. Their weights are unknown when the target is processed, so *omit them from L*. They are
+  coincidence anchors (k ≥ 1) into another slice, with flow share ≈ (rate of creating a triple from a double) ≈
+  8·(2j/(nd))·(d/n)… per step. Their omission costs their mass share: ≈ Σ_steps 16jd/n² ≈ 16μ²d/n² ≈ d⁵/n², which is
+  **O(1) only up to n^{2/5}**. So this class must be kept in L at a lower bound on its true weight.
+  - Its sources are in lex-lower slices processed later, so a monotone iteration (WA-iter over slices) is needed: start
+    from L without these anchors, then recompute. Every iterate is exact; the efficiency of the limit needs (i)-type
+    comparability.
+
+*Verdict for 11′.* The resolution looks feasible: an order, a weight rule, slice comparability (i), a starved-mass bound
+(ii), and a WA-iter pass for the upward coincidence classes (iii). Each piece is a lemma of the existing kind. Status
+remains **G** until (i)–(iii) are written and checked.
