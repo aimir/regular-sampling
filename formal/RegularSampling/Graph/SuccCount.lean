@@ -206,7 +206,7 @@ theorem card_dPartner_le (p : Fin D.M) : (dPartner π p).card ≤ 1 := by
   · simp
 
 /-- A bad event on the further points of a d-slot: `4j · k_C · k_E`. -/
-theorem card_dslots_bad (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (f : D.DSlot → D.DSlot)
+theorem card_dslots_bad (hπ : π ∈ D.pairings) (f : D.DSlot → D.DSlot)
     (hf1 : ∀ z, (f z).1 = z.1) (hf2 : ∀ z, (f z).2.1 = z.2.1) (hf : Set.InjOn f (D.dslots π : Set D.DSlot))
     (C : Fin D.M → Fin D.M → Finset (Fin D.M)) (E : Fin D.M → Fin D.M → Fin D.M → Finset (Fin D.M))
     {kC kE : ℕ} (hC : ∀ a b, (C a b).card ≤ kC) (hE : ∀ a b c, (E a b c).card ≤ kE)
@@ -337,33 +337,33 @@ theorem fbF (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mul
         rw [Finset.sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right _ (D.card_pointsAt_le _)
   have b1 : B1.card ≤ 4 * D.doubles π * (2 * D.maxDeg) * D.M := by
     rw [hB1]
-    refine card_dslots_bad hπ hl (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
+    refine card_dslots_bad hπ (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
       (fun a _ => D.pointsAt (D.owner a) ∪ D.pointsAt (D.owner (π a))) (fun _ _ _ => Finset.univ)
       (fun _ _ => card_pointsAt_union_le _ _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     simpa [mem_pointsAt] using hP
   have b2 : B2.card ≤ 4 * D.doubles π * (2 * D.maxDeg) * D.M := by
     rw [hB2]
-    refine card_dslots_bad hπ hl (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
+    refine card_dslots_bad hπ (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
       (fun a _ => (Finset.univ.filter fun x => D.owner (π x) = D.owner a) ∪
         (Finset.univ.filter fun x => D.owner (π x) = D.owner (π a))) (fun _ _ _ => Finset.univ)
       (fun _ _ => card_partners_union_le hπ _ _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     simpa using hP
   have b3 : B3.card ≤ 4 * D.doubles π * (2 * D.maxDeg) * D.M := by
     rw [hB3]
-    refine card_dslots_bad hπ hl (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
+    refine card_dslots_bad hπ (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
       (fun a _ => D.pointsAt (D.owner a) ∪ D.pointsAt (D.owner (π a))) (fun _ _ _ => Finset.univ)
       (fun _ _ => card_pointsAt_union_le _ _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     simpa [mem_pointsAt] using hP
   have b4 : B4.card ≤ 4 * D.doubles π * (2 * D.maxDeg) * D.M := by
     rw [hB4]
-    refine card_dslots_bad hπ hl (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
+    refine card_dslots_bad hπ (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
       (fun a _ => (Finset.univ.filter fun x => D.owner (π x) = D.owner a) ∪
         (Finset.univ.filter fun x => D.owner (π x) = D.owner (π a))) (fun _ _ _ => Finset.univ)
       (fun _ _ => card_partners_union_le hπ _ _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     simpa using hP
   have b5 : B5.card ≤ 4 * D.doubles π * D.M * (4 * D.maxDeg) := by
     rw [hB5]
-    refine card_dslots_bad hπ hl (fun z => z) (fun _ => rfl) (fun _ => rfl) hid (fun _ _ => Finset.univ)
+    refine card_dslots_bad hπ (fun z => z) (fun _ => rfl) (fun _ => rfl) hid (fun _ _ => Finset.univ)
       (fun _ _ c => (D.pointsAt (D.owner c) ∪ D.pointsAt (D.owner (π c))) ∪
         ((Finset.univ.filter fun x => D.owner (π x) = D.owner c) ∪
           (Finset.univ.filter fun x => D.owner (π x) = D.owner (π c))))
@@ -377,19 +377,19 @@ theorem fbF (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mul
     tauto
   have b6 : B6.card ≤ 4 * D.doubles π * (4 * D.doubles π) * D.M := by
     rw [hB6]
-    refine card_dslots_bad hπ hl (fun z => z) (fun _ => rfl) (fun _ => rfl) hid (fun _ _ => D.dblPoints π)
+    refine card_dslots_bad hπ (fun z => z) (fun _ => rfl) (fun _ => rfl) hid (fun _ _ => D.dblPoints π)
       (fun _ _ _ => Finset.univ) (fun _ _ => (card_dblPoints hπ).le) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     simp only [dblPoints, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
     exact ⟨owner_ne_partner hπ hl _, hP⟩
   have b7 : B7.card ≤ 4 * D.doubles π * (4 * D.doubles π) * D.M := by
     rw [hB7]
-    refine card_dslots_bad hπ hl (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap (fun _ _ => D.dblPoints π)
+    refine card_dslots_bad hπ (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap (fun _ _ => D.dblPoints π)
       (fun _ _ _ => Finset.univ) (fun _ _ => (card_dblPoints hπ).le) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     simp only [dblPoints, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
     exact ⟨owner_ne_partner hπ hl _, hP⟩
   have b8 : B8.card ≤ 4 * D.doubles π * (D.maxDeg * D.maxDeg) * D.M := by
     rw [hB8]
-    refine card_dslots_bad hπ hl (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
+    refine card_dslots_bad hπ (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
       (fun a _ => (D.pointsAt (D.owner a)).biUnion fun q => D.pointsAt (D.owner (π q))) (fun _ _ _ => Finset.univ)
       (fun a _ => hnb _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
@@ -398,7 +398,7 @@ theorem fbF (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mul
     exact ⟨q, hq.1, hq.2.symm⟩
   have b9 : B9.card ≤ 4 * D.doubles π * (D.maxDeg * D.maxDeg) * D.M := by
     rw [hB9]
-    refine card_dslots_bad hπ hl (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
+    refine card_dslots_bad hπ (fun z => z) (fun _ => rfl) (fun _ => rfl) hid
       (fun a _ => (D.pointsAt (D.owner (π a))).biUnion fun q => Finset.univ.filter fun x => D.owner (π x) = D.owner (π q))
       (fun _ _ _ => Finset.univ) (fun a _ => hnb' _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
@@ -407,7 +407,7 @@ theorem fbF (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mul
     exact ⟨q, hq.1, hq.2.symm⟩
   have b10 : B10.card ≤ 4 * D.doubles π * (D.maxDeg * D.maxDeg) * D.M := by
     rw [hB10]
-    refine card_dslots_bad hπ hl (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
+    refine card_dslots_bad hπ (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
       (fun a _ => (D.pointsAt (D.owner a)).biUnion fun q => D.pointsAt (D.owner (π q))) (fun _ _ _ => Finset.univ)
       (fun a _ => hnb _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
@@ -416,7 +416,7 @@ theorem fbF (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mul
     exact ⟨q, hq.1, hq.2.symm⟩
   have b11 : B11.card ≤ 4 * D.doubles π * (D.maxDeg * D.maxDeg) * D.M := by
     rw [hB11]
-    refine card_dslots_bad hπ hl (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
+    refine card_dslots_bad hπ (fun z : D.DSlot => (z.1, z.2.1, z.2.2.2, z.2.2.1)) (fun _ => rfl) (fun _ => rfl) hswap
       (fun a _ => (D.pointsAt (D.owner (π a))).biUnion fun q => Finset.univ.filter fun x => D.owner (π x) = D.owner (π q))
       (fun _ _ _ => Finset.univ) (fun a _ => hnb' _) (fun _ _ _ => by simp) _ fun z _ hP => ?_
     obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
@@ -438,6 +438,201 @@ theorem fbF (hπ : π ∈ D.pairings) (hl : D.loops π = 0) (hm : ∀ a b, D.mul
       nlinarith
 
 end FBF
+
+/-! ### Lemma FB-L, forward: valid l-slots -/
+
+section FLF
+
+variable {π : D.Pairing}
+
+/-- A bad event on the further points of an l-slot: `2ℓ · k_B · k_C`. -/
+theorem card_lslots_bad (hπ : π ∈ D.pairings) (B : Fin D.M → Finset (Fin D.M))
+    (C : Fin D.M → Fin D.M → Finset (Fin D.M)) {kB kC : ℕ} (hB : ∀ a, (B a).card ≤ kB)
+    (hC : ∀ a b, (C a b).card ≤ kC) (P : D.LSlot → Prop) [DecidablePred P]
+    (hS : ∀ z ∈ D.lslots π, P z → z.2.1 ∈ B z.1 ∧ z.2.2 ∈ C z.1 z.2.1) :
+    ((D.lslots π).filter P).card ≤ 2 * D.loops π * kB * kC := by
+  classical
+  have := card_le_chain ((D.lslots π).filter P) (fun z => (z.1, z.2.1, z.2.2, ()))
+    (fun a _ b _ h => by
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2.1 h.2.2.1))
+    (D.loopPts π) B C (fun _ _ _ => Finset.univ) (kE := 1) hB hC (fun _ _ _ => by simp) (fun z hz => by
+      rw [Finset.mem_filter] at hz
+      obtain ⟨h1, h2⟩ := hS z hz.1 hz.2
+      have hz' := hz.1
+      simp only [lslots, Finset.mem_filter, Finset.mem_univ, true_and] at hz'
+      simp only [loopPts, Finset.mem_filter, Finset.mem_univ, true_and, and_true]
+      exact ⟨hz', h1, h2⟩)
+  rw [card_loopPts hπ] at this
+  simpa using this
+
+/-- An l-slot whose further points avoid the bad events is valid. -/
+theorem lvalid_of (hoff : ∀ u w, u ≠ w → D.mult π u w ≤ 2) {z : D.LSlot}
+    (n1 : ¬(D.owner z.2.1 = D.owner z.1 ∨ D.owner (π z.2.1) = D.owner z.1))
+    (n2 : ¬(D.owner z.2.2 = D.owner z.1 ∨ D.owner (π z.2.2) = D.owner z.1))
+    (n3 : ¬(D.owner z.2.2 = D.owner z.2.1 ∨ D.owner z.2.2 = D.owner (π z.2.1) ∨ D.owner (π z.2.2) = D.owner z.2.1 ∨ D.owner (π z.2.2) = D.owner (π z.2.1)))
+    (n4 : ¬(D.owner z.2.1 = D.owner (π z.2.1)))
+    (n5 : ¬(D.owner z.2.1 ≠ D.owner (π z.2.1) ∧ D.mult π (D.owner z.2.1) (D.owner (π z.2.1)) = 2))
+    (n6 : ¬(D.owner z.2.2 = D.owner (π z.2.2)))
+    (n7 : ¬(D.owner z.2.2 ≠ D.owner (π z.2.2) ∧ D.mult π (D.owner z.2.2) (D.owner (π z.2.2)) = 2))
+    (n8 : ¬(D.mult π (D.owner z.1) (D.owner z.2.1) ≠ 0))
+    (n9 : ¬(D.mult π (D.owner z.1) (D.owner z.2.2) ≠ 0))
+    (n10 : ¬(D.mult π (D.owner (π z.2.1)) (D.owner (π z.2.2)) ≠ 0))
+    : D.lvalid π z := by
+  obtain ⟨p1, p3, p5⟩ := z
+  simp only [not_or, ne_eq, not_not, not_and] at n1 n2 n3 n4 n5 n6 n7 n8 n9 n10
+  have m3 := mult_pos_self π p3
+  have m5 := mult_pos_self π p5
+  have k3 := hoff _ _ n4
+  have k5 := hoff _ _ n6
+  have e3 := n5 n4
+  have e5 := n7 n6
+  simp only [lvalid]
+  refine ⟨?_, by omega, by omega, n8, n9, n10⟩
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true,
+    not_false_eq_true]
+  exact ⟨⟨fun h => n1.1 h.symm, fun h => n1.2 h.symm, fun h => n2.1 h.symm, fun h => n2.2 h.symm⟩,
+    ⟨n4, fun h => n3.1 h.symm, fun h => n3.2.2.1 h.symm⟩, ⟨fun h => n3.2.1 h.symm, fun h => n3.2.2.2 h.symm⟩, n6⟩
+
+set_option maxHeartbeats 1000000 in
+open Classical in
+/-- **Lemma FB-L, forward**: at a pairing of FB′'s state space with `ℓ` loops and `j` doubles, at most
+`2ℓM(3Δ² + 8Δ + 4ℓ + 8j)` of the `2ℓM²` l-slots are invalid. -/
+theorem flF (hπ : π ∈ D.pairings) (hoff : ∀ u w, u ≠ w → D.mult π u w ≤ 2) :
+    2 * D.loops π * D.M ^ 2 ≤ ((D.lslots π).filter (D.lvalid π)).card +
+      2 * D.loops π * D.M * (3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * D.loops π + 8 * D.doubles π) := by
+  classical
+  obtain ⟨B1, hB1⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.1 = D.owner z.1 ∨ D.owner (π z.2.1) = D.owner z.1 := ⟨_, rfl⟩
+  obtain ⟨B2, hB2⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.2 = D.owner z.1 ∨ D.owner (π z.2.2) = D.owner z.1 := ⟨_, rfl⟩
+  obtain ⟨B3, hB3⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.2 = D.owner z.2.1 ∨ D.owner z.2.2 = D.owner (π z.2.1) ∨ D.owner (π z.2.2) = D.owner z.2.1 ∨ D.owner (π z.2.2) = D.owner (π z.2.1) := ⟨_, rfl⟩
+  obtain ⟨B4, hB4⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.1 = D.owner (π z.2.1) := ⟨_, rfl⟩
+  obtain ⟨B5, hB5⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.1 ≠ D.owner (π z.2.1) ∧ D.mult π (D.owner z.2.1) (D.owner (π z.2.1)) = 2 := ⟨_, rfl⟩
+  obtain ⟨B6, hB6⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.2 = D.owner (π z.2.2) := ⟨_, rfl⟩
+  obtain ⟨B7, hB7⟩ : ∃ B, B = (D.lslots π).filter fun z => D.owner z.2.2 ≠ D.owner (π z.2.2) ∧ D.mult π (D.owner z.2.2) (D.owner (π z.2.2)) = 2 := ⟨_, rfl⟩
+  obtain ⟨B8, hB8⟩ : ∃ B, B = (D.lslots π).filter fun z => D.mult π (D.owner z.1) (D.owner z.2.1) ≠ 0 := ⟨_, rfl⟩
+  obtain ⟨B9, hB9⟩ : ∃ B, B = (D.lslots π).filter fun z => D.mult π (D.owner z.1) (D.owner z.2.2) ≠ 0 := ⟨_, rfl⟩
+  obtain ⟨B10, hB10⟩ : ∃ B, B = (D.lslots π).filter fun z => D.mult π (D.owner (π z.2.1)) (D.owner (π z.2.2)) ≠ 0 := ⟨_, rfl⟩
+  obtain ⟨G, hG⟩ : ∃ G, G = (D.lslots π).filter (D.lvalid π) := ⟨_, rfl⟩
+  rw [← hG]
+  have hcov : D.lslots π ⊆ ((((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) ∪ B10) := by
+    intro z hz
+    subst hG hB1 hB2 hB3 hB4 hB5 hB6 hB7 hB8 hB9 hB10
+    simp only [Finset.mem_union, Finset.mem_filter, hz, true_and]
+    by_contra hc
+    simp only [not_or] at hc
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hg, n1⟩, n2⟩, n3⟩, n4⟩, n5⟩, n6⟩, n7⟩, n8⟩, n9⟩, n10⟩ := hc
+    exact hg (lvalid_of hoff (by simpa using n1) (by simpa using n2) (by simpa using n3) n4 n5 n6 n7
+      (by simpa using n8) (by simpa using n9) (by simpa using n10))
+  have hcard := Finset.card_le_card hcov
+  have u1 := Finset.card_union_le G B1
+  have u2 := Finset.card_union_le (G ∪ B1) B2
+  have u3 := Finset.card_union_le ((G ∪ B1) ∪ B2) B3
+  have u4 := Finset.card_union_le (((G ∪ B1) ∪ B2) ∪ B3) B4
+  have u5 := Finset.card_union_le ((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) B5
+  have u6 := Finset.card_union_le (((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) B6
+  have u7 := Finset.card_union_le ((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) B7
+  have u8 := Finset.card_union_le (((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) B8
+  have u9 := Finset.card_union_le ((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) B9
+  have u10 := Finset.card_union_le (((((((((G ∪ B1) ∪ B2) ∪ B3) ∪ B4) ∪ B5) ∪ B6) ∪ B7) ∪ B8) ∪ B9) B10
+  have hpu : ∀ a : Fin D.M, (D.pointsAt (D.owner a) ∪ Finset.univ.filter fun x => D.owner (π x) = D.owner a).card ≤
+      2 * D.maxDeg := fun a => by
+    refine (Finset.card_union_le _ _).trans ?_
+    have := D.card_pointsAt_le (D.owner a)
+    have := card_partners_le hπ (D.owner a)
+    omega
+  have hnb : ∀ a : Fin n, ((D.pointsAt a).biUnion fun q => D.pointsAt (D.owner (π q))).card ≤
+      D.maxDeg * D.maxDeg := fun a => (card_pointsAt_biUnion_le _ _).trans (Nat.mul_le_mul_right _ (D.card_pointsAt_le _))
+  have hnb' : ∀ a, ((D.pointsAt a).biUnion fun q => Finset.univ.filter fun x => D.owner (π x) = D.owner (π q)).card
+      ≤ D.maxDeg * D.maxDeg := fun a => by
+    refine Finset.card_biUnion_le.trans ?_
+    calc _ ≤ ∑ _q ∈ D.pointsAt a, D.maxDeg := Finset.sum_le_sum fun q _ => card_partners_le hπ _
+      _ ≤ D.maxDeg * D.maxDeg := by
+        rw [Finset.sum_const, smul_eq_mul]; exact Nat.mul_le_mul_right _ (D.card_pointsAt_le _)
+  have b1 : B1.card ≤ 2 * D.loops π * (2 * D.maxDeg) * D.M := by
+    rw [hB1]
+    refine card_lslots_bad hπ (fun a => D.pointsAt (D.owner a) ∪ Finset.univ.filter fun x => D.owner (π x) = D.owner a)
+      (fun _ _ => Finset.univ) hpu (fun _ _ => by simp) _ fun z _ hP => ?_
+    simpa [mem_pointsAt] using hP
+  have b2 : B2.card ≤ 2 * D.loops π * D.M * (2 * D.maxDeg) := by
+    rw [hB2]
+    refine card_lslots_bad hπ (fun _ => Finset.univ)
+      (fun a _ => D.pointsAt (D.owner a) ∪ Finset.univ.filter fun x => D.owner (π x) = D.owner a)
+      (fun _ => by simp) (fun a _ => hpu a) _ fun z _ hP => ?_
+    simpa [mem_pointsAt] using hP
+  have b3 : B3.card ≤ 2 * D.loops π * D.M * (4 * D.maxDeg) := by
+    rw [hB3]
+    refine card_lslots_bad hπ (fun _ => Finset.univ)
+      (fun _ b => (D.pointsAt (D.owner b) ∪ Finset.univ.filter fun x => D.owner (π x) = D.owner b) ∪
+        (D.pointsAt (D.owner (π b)) ∪ Finset.univ.filter fun x => D.owner (π x) = D.owner (π b)))
+      (fun _ => by simp) (fun _ b => by
+        refine (Finset.card_union_le _ _).trans ?_
+        have := hpu b
+        have h2 : (D.pointsAt (D.owner (π b)) ∪ Finset.univ.filter fun x => D.owner (π x) = D.owner (π b)).card ≤
+            2 * D.maxDeg := by
+          refine (Finset.card_union_le _ _).trans ?_
+          have := D.card_pointsAt_le (D.owner (π b))
+          have := card_partners_le hπ (D.owner (π b))
+          omega
+        omega) _ fun z _ hP => ?_
+    refine ⟨Finset.mem_univ _, ?_⟩
+    simp only [Finset.mem_union, mem_pointsAt, Finset.mem_filter, Finset.mem_univ, true_and]
+    tauto
+  have b4 : B4.card ≤ 2 * D.loops π * (2 * D.loops π) * D.M := by
+    rw [hB4]
+    refine card_lslots_bad hπ (fun _ => D.loopPts π) (fun _ _ => Finset.univ) (fun _ => (card_loopPts hπ).le)
+      (fun _ _ => by simp) _ fun z _ hP => ?_
+    simpa [loopPts] using hP
+  have b5 : B5.card ≤ 2 * D.loops π * (4 * D.doubles π) * D.M := by
+    rw [hB5]
+    refine card_lslots_bad hπ (fun _ => D.dblPoints π) (fun _ _ => Finset.univ) (fun _ => (card_dblPoints hπ).le)
+      (fun _ _ => by simp) _ fun z _ hP => ?_
+    simpa [dblPoints] using hP
+  have b6 : B6.card ≤ 2 * D.loops π * D.M * (2 * D.loops π) := by
+    rw [hB6]
+    refine card_lslots_bad hπ (fun _ => Finset.univ) (fun _ _ => D.loopPts π) (fun _ => by simp)
+      (fun _ _ => (card_loopPts hπ).le) _ fun z _ hP => ?_
+    simpa [loopPts] using hP
+  have b7 : B7.card ≤ 2 * D.loops π * D.M * (4 * D.doubles π) := by
+    rw [hB7]
+    refine card_lslots_bad hπ (fun _ => Finset.univ) (fun _ _ => D.dblPoints π) (fun _ => by simp)
+      (fun _ _ => (card_dblPoints hπ).le) _ fun z _ hP => ?_
+    simpa [dblPoints] using hP
+  have b8 : B8.card ≤ 2 * D.loops π * (D.maxDeg * D.maxDeg) * D.M := by
+    rw [hB8]
+    refine card_lslots_bad hπ (fun a => (D.pointsAt (D.owner a)).biUnion fun q => D.pointsAt (D.owner (π q)))
+      (fun _ _ => Finset.univ) (fun a => hnb _) (fun _ _ => by simp) _ fun z _ hP => ?_
+    obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    simp only [Finset.mem_biUnion, mem_pointsAt, Finset.mem_univ, and_true]
+    exact ⟨q, hq.1, hq.2.symm⟩
+  have b9 : B9.card ≤ 2 * D.loops π * D.M * (D.maxDeg * D.maxDeg) := by
+    rw [hB9]
+    refine card_lslots_bad hπ (fun _ => Finset.univ)
+      (fun a _ => (D.pointsAt (D.owner a)).biUnion fun q => D.pointsAt (D.owner (π q)))
+      (fun _ => by simp) (fun a _ => hnb _) _ fun z _ hP => ?_
+    obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    simp only [Finset.mem_biUnion, mem_pointsAt, Finset.mem_univ, true_and]
+    exact ⟨q, hq.1, hq.2.symm⟩
+  have b10 : B10.card ≤ 2 * D.loops π * D.M * (D.maxDeg * D.maxDeg) := by
+    rw [hB10]
+    refine card_lslots_bad hπ (fun _ => Finset.univ)
+      (fun _ b => (D.pointsAt (D.owner (π b))).biUnion fun q => Finset.univ.filter fun x => D.owner (π x) = D.owner (π q))
+      (fun _ => by simp) (fun _ _ => hnb' _) _ fun z _ hP => ?_
+    obtain ⟨q, hq⟩ := Finset.card_pos.1 (Nat.pos_of_ne_zero hP)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hq
+    simp only [Finset.mem_biUnion, mem_pointsAt, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨q, hq.1, hq.2.symm⟩
+  have hls := card_lslots hπ
+  have : 2 * D.loops π * D.M * (3 * D.maxDeg ^ 2 + 8 * D.maxDeg + 4 * D.loops π + 8 * D.doubles π) =
+      2 * D.loops π * (2 * D.maxDeg) * D.M + 2 * D.loops π * D.M * (2 * D.maxDeg) +
+      2 * D.loops π * D.M * (4 * D.maxDeg) + 2 * D.loops π * (2 * D.loops π) * D.M +
+      2 * D.loops π * (4 * D.doubles π) * D.M + 2 * D.loops π * D.M * (2 * D.loops π) +
+      2 * D.loops π * D.M * (4 * D.doubles π) + 2 * D.loops π * (D.maxDeg * D.maxDeg) * D.M +
+      2 * D.loops π * D.M * (D.maxDeg * D.maxDeg) + 2 * D.loops π * D.M * (D.maxDeg * D.maxDeg) := by ring
+  omega
+
+end FLF
 
 end DegSeq
 
