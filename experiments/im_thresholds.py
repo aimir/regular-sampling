@@ -283,7 +283,7 @@ def sparse_extra(k):
     lcs = LN2 - lkd + math.log(2 / 3) + lae(0.0, lko)           # (2/k_d)(2 + 2k_o)/3
     lcw = LN2 + lKp + lko + lae(0.0, LN2 + lK - lkd)            # 2K'k_o(1 + 2K/k_d)
     lzeta_star = min(lkd - LN2 - lko, -math.log(12) - lko - lca,
-                     lkd - math.log(18) - lKd - lko - lae(lca, LN2), -LN2 - lcw,
+                     lkd - math.log(18) - lKd - lko - lae(lca, LN2 + lKp), -LN2 - lcw,  # Z2: c_a + 2K' (Correction 9)
                      -math.log(12) - lKd - lKp - lcw, -math.log(6) - lko - lcs)
     lrho_star = min(-math.log(4) - lKp, math.log(3 / 20) - lKp, -math.log(16) - lKp - lae(0.0, lKp), lkd - LN2)
     lzmt = min(k.lumin - k.lu - LN2, lkd - LN2 - lko)

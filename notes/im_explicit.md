@@ -587,7 +587,7 @@ uses the exact proportionality between J₀ and E e^{R(TX̂)}: |I| ≤ 16e^{−m
 |---|---|---|
 | Z0 | Lemma MT (`l:Mtrans`) | ζ ≤ κ_d/(2κ_o) |
 | Z1 | l:oneU(b): m_jjρ_J^− ≤ ρ/4, and need ρ/4 + κ_oc_aζρ < ρ/3 | ζ < 1/(12κ_oc_a) |
-| Z2 | l:oneU(c): m_jjρ/(6max m) − κ_o(c_a + 2)ζρ > m_jjρ/(9max m) | ζ < κ_d/(18K_dκ_o(c_a + 2)) |
+| Z2 | l:oneU(c): m_jjρ/(6max m) − κ_o(c_a + 2K′)ζρ > m_jjρ/(9max m) *(corrected, Correction 9)* | ζ < κ_d/(18K_dκ_o(c_a + 2K′)) |
 | Z3 | l:inter P2: ρ\|J − K\|/(2ζn) ≥ max\|w_j\| | ζ ≤ 1/(2c_w) |
 | Z4 | l:inter P3: ρ\|J − K\|/(12ζK_dn) > K′c_wρ\|J − K\|/n | ζ < 1/(12K_dK′c_w) |
 | Z5 | l:manyU(c): intervals I_{k,j} between [−ρ/3, ρ/3] and [−4ρ/3, 4ρ/3], since ρ_J^+ ∈ [ρ/2, ρ] | ζ ≤ 1/(6κ_oc_a) (implied by Z1) |
@@ -1097,6 +1097,13 @@ of Lemma RD is unchanged.
 - *Why this is a gap and not an error in [IM]'s theorem.* `MishaMagic` itself is correct as stated. The gap is in
   checking its hypothesis (ii) ⇒ IB's assumptions (b) in the application, and the margin closes it.
 
+### Correction 9: condition Z2 (l:oneU(c))
+
+In l:oneU(c), a wrapped index (k_j ≠ 0) has |t_j| ≥ ½ − K′ρ, because the tile moves t by at most ‖M^{−1}‖_∞ρ_J^+ ≤ K′ρ. So
+|t_j + k_j| = 1 − |t_j| ≤ |t_j| + 2K′ρ, and Σ_{[n]}|t_j + k_j| ≤ (c_a + 2K′)ζnρ, not (c_a + 2)ζnρ. Z2 becomes
+ζ < κ_d/(18K_dκ_o(c_a + 2K′)). Z1 and c_a were re-derived from the proof (S-property bound Σ_J|a_j| ≤ ⅔ζnρ and
+‖a‖₁ ≤ (1 + ζ)nρ/3) and are unchanged. Constant-level.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -1148,4 +1155,4 @@ of Lemma RD is unchanged.
   - Lemma FC holds: λ ≤ ½ in the sparse branch by n_SP, so |c_ℓ(λ̃)| ≤ 25λ_jk ≤ 50e^{3C}Λ; the box has t₁ = ⅓ and t₂ = 4/3.
   - FULL's exactness chain (E1)–(E4) re-traced with the explicit constants (full_proof.md V.5′). FB-SUCC′(a)'s conditions
     are added to the script (ln m ≥ 505).
-  - Remaining: a line-by-line re-check of the six Appendix B lemmas (Z0–Z6, R1–R3).
+  - Remaining: a line-by-line re-check of the six Appendix B lemmas (Z0–Z6, R1–R3).- *Iteration 141 (continued):* l:oneU re-checked line by line. Z1 and c_a confirmed; Correction 9 (Z2 needs c_a + 2K′).
