@@ -6809,3 +6809,9 @@ are now evaluated. The largest of these is ln m ≈ 3.2·10⁶. Overall ln m₁ 
 * Iteration 142 (status): FULL is complete, constructive and written out. Self-checks: four passes of the exactness chain and two of the explicit constants; the last found only constant-level corrections. It has not been independently verified.
 * Iteration 143: end-to-end SAR-FULL toy (experiments/full_toy.py). The real BASE, FB-fallback/LEAF-COIN, HAND-OFF/FB′/CPROB and formula-node SAR-BF components run as one sampler, with an oracle factory and K_m and B̃ calibrated so that (E1)–(E4) hold. The output passes the harness report at (2,)⁷ and (3,3,2,2,2,2). 82 tests pass.
 * Iteration 144: [H]'s linear Bernoulli factory implemented (huber_factory.py, from arXiv:1308.1562 §2.2). The end-to-end SAR-FULL toy now runs with no oracle and passes the harness, including with FULL's slack m^{−2}. 84 tests pass.
+* Iteration 145: Part IV (running time) re-checked, the one part the fourth exactness pass (§112) skipped.
+  - KFOLD-λ: the extreme events force the stated deviations, with N_j − X_j ≤ co-degree in the co-degree case. The
+    Chernoff bounds with h₁ = ½·min(h(θ_lo + 1/8), h(7θ_hi/8)) hold for 0.98D ≤ E X_j ≤ 1.01D.
+  - ORDER: C(m̂ + k + 2, k) ≤ (2em̂/k)^k, and the stage sum is ≤ 2e^{−h₁D}/(h₁λ). This reproduces exp(−k(h₁D − log(12em̂C_s/(kh₁λ)))).
+  - No corrections. Every part of FULL has now had at least one line-by-line self-check after its final rewrite; the
+    exactness chain has had four and the explicit constants two.
