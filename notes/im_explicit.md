@@ -1163,3 +1163,9 @@ In l:oneU(c), a wrapped index (k_j ≠ 0) has |t_j| ≥ ½ − K′ρ, because t
     columns).
   - Hence c_w = 2K′κ_o(1 + 2K/κ_d), and Z3 (ζ ≤ 1/(2c_w)) is confirmed.
   - Remaining for the second pass: l:inter P3 (Z4, R3), l:manyU (R2, Z5) and S-lemma (b)–(d).
+- *Iteration 141 (continued):* l:inter P3 re-checked.
+  - The exact requirement is κ′_o(c_w + 2)ζ < 1/(12K_d), from |(M^{−1}w)_j| ≤ κ′_o‖w‖₁/n with ‖w‖₁ ≤ (c_w + 2)ρ|J − K|.
+    Z4 is now stated as ζ < 1/(12K_d·max(K′c_w, κ′_o(c_w + 2))). The old form implied it at these constant sizes.
+  - R3 confirmed: ‖z‖_∞ ≥ (½ − 4K′ρ)/K′ > 4ρ/3.
+  - The step |x_j| < 4ρ/3 for j ∉ J ∩ K is implied by Z1.
+  - Remaining for the second pass: l:manyU (R2, Z5) and S-lemma (b)–(d).
