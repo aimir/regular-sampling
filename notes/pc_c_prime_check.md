@@ -388,8 +388,9 @@ b-loss is Σ_κ w_κ(E N_κ − min N_κ)/Σ_κ w_κE N_κ, up to the equal-weig
 - (iii) *Created coincidences* that raise t or w (C-anchors across slices) go *up* in lexicographic order, against the
   processing order. Their weights are unknown when the target is processed, so *omit them from L*. They are
   coincidence anchors (k ≥ 1) into another slice, with flow share ≈ (rate of creating a triple from a double) ≈
-  8·(2j/(nd))·(d/n)… per step. Their omission costs their mass share: ≈ Σ_steps 16jd/n² ≈ 16μ²d/n² ≈ d⁵/n², which is
-  **O(1) only up to n^{2/5}**. So this class must be kept in L at a lower bound on its true weight.
+  4·(2j/n)/n = 8j/n² per step: a new edge at u₁ lands on one of u₁'s ≈ 2j/n doubles with probability ≈ k_{u₁}/n.
+  Their omission costs their mass share, ≈ Σ_{j≤μ} 8j/n² ≈ 4μ²/n² = d⁴/(4n²), which is **O(1) only up to √n**. (An
+  earlier line here said d⁵/n²; corrected.) So this class must be kept in L at a lower bound on its true weight.
   - Its sources are in lex-lower slices processed later, so a monotone iteration (WA-iter over slices) is needed: start
     from L without these anchors, then recompute. Every iterate is exact; the efficiency of the limit needs (i)-type
     comparability.
