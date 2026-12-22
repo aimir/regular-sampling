@@ -93,8 +93,9 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
 - *Caveats:* the constants exist by Isaev–McKay's O(·) bounds but are not explicit. Not independently verified, and not
   claimed. Constructiveness is analysed in `notes/exact_sampling.md` §108.
 
-**Priority (iteration 127):** Theorem FULL is the main object. The work is an adversarial re-check and making it
-constructive (route FULL-C, exact_sampling.md §111). PC-c‴ is paused with its exactness settled.
+**Priority (iteration 130):** Theorem FULL is the main object. The current work makes the Isaev–McKay constants
+explicit, which makes FULL constructive ([`notes/im_explicit.md`](notes/im_explicit.md)). The audit found no ineffective
+steps. FULL-C (§111, §113) is an alternative. PC-c‴ is paused.
 
 PC-c′ verification ledger: [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
 - Exactness is repaired and constructive. Since iteration 124 it uses design G: rates come first, then h by

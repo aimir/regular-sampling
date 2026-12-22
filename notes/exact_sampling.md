@@ -6164,6 +6164,32 @@ with U₂ := ∞ where the MLE does not exist.
 - A harness test: SAR with U = min(M*, K·U_PF), with K_m computed numerically, exactly uniform at small n. This is not yet
   done. Until it passes, nothing about this construction is claimed.
 
+## 114. Working out the constants of [IM] (user request, iteration 130)
+
+The user asked to make Isaev–McKay's constants explicit. That is the direct way to remove FULL's unknown threshold
+Θ₀ (§108).
+
+**Effectiveness audit of [IM] (arXiv:2508.18731 v1, TeX source, all 3918 lines).** Every O(·), Ω(·), "sufficiently
+small/large", "there is a constant" and o(1) was traced.
+- **No ineffective step.** There is no compactness argument, no rate-free limit, and no non-quantitative contradiction
+  argument.
+- The hidden constants are finite expressions in:
+  - explicit matrix bounds (their Theorem A.1, stated with formulas);
+  - the tameness constant (e^{3C}, e^{6C}, 8e^{6C});
+  - combinatorial counts at bounded cumulant order;
+  - elementary inequalities.
+- The imported `daughterthm` (α ≤ 1/100, |K| ≤ e^{(100α)^{s+1}} − 1) and `Deltabound` are explicit.
+- So §108's "obstruction" is a matter of length, not of principle. The constants can be worked out.
+
+**Scope.** Hosts K_m, K_m − e and K_m − e − e′ (Theorem 1.4 is Theorem 1.2 with p = 1 on G − uv), C-tame β, Λ ≥ Bm^{σ−1},
+and ‖δ‖ small.
+- With p = 1 (enough for FULL: K_m then grows polynomially) and σ = 1/8, the cumulant orders are ℓ₀ = 32, r₀ = 30,
+  r₁ = 64 and ℓ₁ = 1408.
+- With σ = 1/4, which hands off to FB′ earlier, they are ℓ₀ = 16, r₀ = 14 and r₁ = 32.
+
+The plan, the dependency map and the ledger are in notes/im_explicit.md. FULL-C (§111, §113) remains as an independent
+alternative route to constructiveness.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6705,3 +6731,4 @@ with U₂ := ∞ where the MLE does not exist.
 * Iteration 127 (after the user asked why PC-c‴ rather than FULL): priority moved to FULL. §111 proves Lemma BETA-FACT (fixed-β factorisation of the exposure tree, exact check), reduces (E1)/(E2) at formula nodes to explicit one-row inequalities, and states the precise remaining gap: explicit one-sided bounds N ≤ C·formula at fallback children. Plan FULL-C: one-row Edgeworth with margin, a supersolution domination induction, and a boundary ladder. PC-c‴ paused.
 * Iteration 128: fourth (adversarial) check pass of FULL's exactness chain (§112). Found and fixed one proof gap in QINV (a dropped t = 0 term; corrected constant, no downstream effect, numerics updated). Made explicit the LEAF-COIN coin in SAR-BF's acceptance stage. No other errors. Parts III–IV (running time only) not re-checked in this pass.
 * Iteration 129: FULL-C probe (§113). Product-form bound U_PF = M*·Π_jP(PB_j = y_j): its one-step defect is 1 + O(1/m) on random and tame sequences (exact at m ≤ 14, importance sampling to m = 80; ≈ 1 + 0.8/m² for regular), but O(1) near the degree-polytope boundary. Lemma MIN-SUPER (proved) lets U = min(M*, penalised K·U_PF) absorb the boundary without fallback or hand-off. Exactness then reduces to explicit one-step and envelope inequalities (P3, P4), with [IM] needed only for the running time. Route 2's existing obstruction (O2, §6, §15) recorded in the accounting.
+* Iteration 130 (user: "work out the constants"): effectiveness audit of Isaev–McKay complete. No ineffective step, and both imported theorems are explicit, so FULL's unknown threshold can be made explicit by (long) bookkeeping. Dependency map and order of work in notes/im_explicit.md (§114).
