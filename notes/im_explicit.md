@@ -1156,3 +1156,10 @@ In l:oneU(c), a wrapped index (k_j ≠ 0) has |t_j| ≥ ½ − K′ρ, because t
   - FULL's exactness chain (E1)–(E4) re-traced with the explicit constants (full_proof.md V.5′). FB-SUCC′(a)'s conditions
     are added to the script (ln m ≥ 505).
   - Remaining: a line-by-line re-check of the six Appendix B lemmas (Z0–Z6, R1–R3).- *Iteration 141 (continued):* l:oneU re-checked line by line. Z1 and c_a confirmed; Correction 9 (Z2 needs c_a + 2K′).
+- *Iteration 141 (continued):* l:inter's proof (P1, P2) re-checked line by line.
+  - |t_j| ≤ 2K′ρ on J − K, from x − ξ − y ∈ U(2ρ).
+  - ‖u‖₁ ≤ 2K′ρK|J − K|, using column sums ≤ K.
+  - The principal-submatrix solve ‖s‖₁ ≤ (2/κ_d)‖u‖₁ is Lemma MT applied to Mᵀ (M_property is symmetric in rows and
+    columns).
+  - Hence c_w = 2K′κ_o(1 + 2K/κ_d), and Z3 (ζ ≤ 1/(2c_w)) is confirmed.
+  - Remaining for the second pass: l:inter P3 (Z4, R3), l:manyU (R2, Z5) and S-lemma (b)–(d).
