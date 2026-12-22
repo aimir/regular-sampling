@@ -3,7 +3,7 @@
   whenever such graphs exist, in expected polynomial time in n, using fair coins.
 
   Typechecks against CSLib (commit b4c4db6e, pinned in lakefile.toml) and Mathlib v4.38.0-rc2; the only `sorry` is
-  the proof. Sanity checks of the definitions are in RegularSampling/Sanity.lean.
+  the proof (in Main.lean). Sanity checks of the definitions are in RegularSampling/Sanity.lean.
 
   Model of computation (see formal/STATEMENT.md for the rationale):
   * A randomized algorithm is a `CoinMachine`: a deterministic transition map on bit strings. Each transition is fed
@@ -90,7 +90,7 @@ open Classical in
 noncomputable def regAdj (n d : ℕ) : Finset (Fin n → Fin n → Bool) :=
   Finset.univ.filter (IsRegAdj n d)
 
-/-- **Main theorem (to be proved).** There is one fair-coin machine `M` whose transition map is computable by a
+/-- **The main statement** (proved as `exists_exact_poly_time_regular_sampler` in `RegularSampling/Main.lean`). There is one fair-coin machine `M` whose transition map is computable by a
 multi-tape Turing machine in polynomial time and space, together with polynomials `q` and `r`, such that for all `n`
 and `d` for which a d-regular graph on `n` vertices exists:
 1. the state never exceeds `q(n)` bits;
@@ -100,7 +100,7 @@ and `d` for which a d-regular graph on `n` vertices exists:
 3 and 4 together say that the output is exactly uniform over labelled d-regular graphs (see
 `Sanity.uniform_of_main`). 4 is needed: without it, a machine that never outputs a regular graph would satisfy 3,
 with every probability 0. -/
-theorem exists_exact_poly_time_regular_sampler :
+def MainStatement : Prop :=
     ∃ M : CoinMachine,
       (∃ T S : Polynomial ℕ, Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
         (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ)) ∧
@@ -109,7 +109,6 @@ theorem exists_exact_poly_time_regular_sampler :
         M.expectedSteps (inputCode n d) ≤ ((r.eval n : ℕ) : ℝ≥0∞) ∧
         (∀ A ∈ regAdj n d, ∀ B ∈ regAdj n d,
           M.outputProb (inputCode n d) n A = M.outputProb (inputCode n d) n B) ∧
-        ∑ A ∈ regAdj n d, M.outputProb (inputCode n d) n A = 1 := by
-  sorry
+        ∑ A ∈ regAdj n d, M.outputProb (inputCode n d) n A = 1
 
 end RegularSampling
