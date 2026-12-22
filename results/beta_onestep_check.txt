@@ -1,0 +1,1 @@
+(a) N = M_beta * P_beta(deg), (b) M_child = M * P(row), (c) one-step recursion: exact on 5 cases (m = 4..6, random rational beta); counts N = [1, 6, 1, 2, 13]

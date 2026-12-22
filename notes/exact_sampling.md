@@ -6000,6 +6000,68 @@ w_κ(h) = h(σ′)ρ_τ(σ′)/UB_τ(σ′).
 Σρ = 0.9. Four lower bounds (per class, per type with min weight, a single global min, split-merge) are each run for
 1, 3 and 30 Gauss–Seidel sweeps of WA-max. The exact law comes from a sparse solve. Results: results/design_g_exact.txt.
 
+## 111. Re-assessment: FULL is the main object; a route to making it constructive (iteration 127)
+
+**Why the priority changes.** Theorem FULL already covers every d. Its two weaknesses are:
+- it has had no independent verification;
+- it is of existence form (§108): exactness rests on (E1) superadditivity and (E2) the envelope, certified only
+  through [IM]'s non-explicit constants.
+
+A constructive PC-c‴ would be a partial result, so FULL now takes priority:
+- (A) a fresh adversarial check of FULL;
+- (B) removing the unknown threshold Θ₀ (route **FULL-C**).
+
+PC-c‴ (pc_c3_proof.md) is paused with its exactness settled (design G) and Part III started (B-SPLIT).
+
+**Lemma BETA-FACT (proved; exact check experiments/beta_onestep_check.py).** Fix any β on a residual set R and let
+p_jk := e^{β_j+β_k}/(1 + e^{β_j+β_k}).
+- (a) N(y) = M_β(y)·P_β(deg = y), where M_β(y) := Π_{j<k}(1 + e^{β_j+β_k})·e^{−Σ_jβ_jy_j} and P_β is the β-model (independent
+  edges with probabilities p_jk).
+  - *Proof.* Every graph G on R has P_β(G) = e^{Σβ_j deg_j(G)}/Π_{j<k}(1 + e^{β_j+β_k}) = 1/M_β(deg G). Sum over the N(y)
+    graphs with deg = y.
+- (b) Exposing v with neighbour set S, |S| = y_v, gives M_β^{R∖v}(y − 1_S) = M_β(y)·P_β(row_v = S).
+  - *Proof.* The ratio is e^{β_vy_v+Σ_{j∈S}β_j}/Π_{k≠v}(1 + e^{β_v+β_k}) = Π_{j∈S}p_vj·Π_{k∉S}(1 − p_vk), using |S| = y_v.
+- (c) Consequently P_β(deg = y) = Σ_{|S|=y_v}P_β(row_v = S)·P_β^{R∖v}(deg = y − 1_S), which is the exposure recursion for N
+  written in the β-model. ∎
+
+**Consequence: superadditivity becomes a one-step inequality.**
+- Let v be a node with β_v := β*(y) and U(v) = M*(y)G(y), with G an explicit approximation of P_{β*}(deg = y) (as in
+  F_p). For each child, M*(c) ≤ M_{β_v}(c) = M*(y)P_{β_v}(row_v = S). Hence
+  Σ_SU(c_S) ≤ M*(y)·E_{S∼P_{β_v}(row_v)}[ 1_{|S|=y_v}·(M*(c_S)/M_{β_v}(c_S))·G(c_S) ].
+- So (E1) at v follows from the explicit inequality
+  E_{S∼P_{β_v}(row_v)}[1_{|S|=y_v}·e^{−Δ_S}·G(c_S)] ≤ G(y)/(1 + m^{−2}), where Δ_S := ln(M_{β_v}(c_S)/M*(c_S)) ≥ 0.
+- This concerns explicit functions and **one row** of independent Bernoulli variables. No m-dimensional enumeration
+  is involved.
+  - The ingredients are the change of β* between parent and child (Lemmas LIP, MV, QINV: explicit), the ratio of
+    Gaussian prefactors |Q_w|^{−1/2}, and the cumulant corrections (Lemma CUM: explicit).
+  - What is needed beyond them is an explicit one-row Edgeworth expansion with remainder O((Λm)^{−1−c}). Sums of
+    independent Bernoullis have classical explicit-constant local limit and Edgeworth bounds.
+- (E2) with the proposal q(S) := P_{β_v}(row_v = S | |S| = y_v) becomes
+  w(S) = P_{β_v}(|row_v| = y_v)·e^{−Δ_S}·G(c_S)/G(y) ≤ B̃.
+  This is an explicit inequality between explicit functions, and likely the easier half.
+
+**The remaining gap (precise).** At a formula node, the children also include FALLBACK and HAND-OFF children, with
+U = N or U = 1/c. FULL bounds them through [IM] (N ≤ (1 + ε)F_p for every tame sequence). FULL-C needs instead an
+explicit one-sided bound N(c) ≤ C_F·M*(c)G(c) for those children. The generic explicit bounds lose exponentially:
+- ENT-SA, N ≤ M*, loses the CLT factor (Λm)^{m/2};
+- a bipartite-conditioning bound gives P_β(deg = y) ≤ (C/√(Λm))^{m/2}, which loses (Λm)^{m/4};
+- the Fourier bound with |φ| ≤ e^{−Λ(1−cos)} loses e^{Θ(1/Λ)}, which is too much at the sparse end (Λ ≈ m^{−7/8}).
+
+*Plan for the gap.*
+- (i) Prove the one-step inequality (a supersolution with margin) on a tame region 𝒯 that contains every formula node
+  and every fallback child.
+- (ii) Induction from BASE upward then gives N ≤ (formula)·K on 𝒯 explicitly. A supersolution dominates the exact
+  solution once the base and the boundary are dominated.
+- (iii) Near the fallback boundary, where the one-step probability of a fallback child is not ≤ m^{−2}, use a ladder of
+  "pre-fallback" levels. Rung i carries U = C^i·formula, and the probability of moving up a rung must shrink by a
+  factor > 2C per rung.
+  - The rung probabilities need explicit edge-probability bounds under the *uniform* measure with given degrees. These
+    come from switchings, which give explicit constants, in place of [IM] Thm 1.4.
+
+**Status.** BETA-FACT is proved. FULL-C is a plan with three explicit lemmas to prove: the one-row expansion of the
+formula with margin, the domination induction on 𝒯, and the boundary ladder. If they hold, Theorem FULL becomes
+constructive for every d. Not started beyond this reduction.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6538,3 +6600,4 @@ w_κ(h) = h(σ′)ρ_τ(σ′)/UB_τ(σ′).
 * Iteration 124: found that assume-and-verify (pc_c3_proof.md I.5 v1; ledger 11′(iii)) is lossy past √n: an under-assumed weight costs (1 − ŵ/w)·share, so the e^{−1/n} cross-slice discount costs d²/(2n) and the upward class at e^{−2} costs ≈ d⁴/n². Also R1's self-model L can violate (V2). Fix: design G (§110). Rates come first, from the per-slice self-model. Then h comes from Lemma WA-max, which proves exactness for ANY rates and ANY valid lower bound ℓ, with no monotonicity, fixed point or verification needed. The asymptotic content moves entirely to efficiency (G1–G4). Exact check: experiments/design_g_exact.py.
 * Iteration 125: pc_c3_proof.md Part IV.3 (G2) written. ℓ's main group is now a **monotone** split-merge LP, G = min of two linear forms; it is concave and positively homogeneous, so Stage 2 is the ordinary monotone iteration. New lemmas: SSW (share-weighted sandwich: ℓ responds to each source group in proportion to its share; Jensen/Hoeffding), FP (fixed-point recursion F = ln[(1−θ) + θDe^Φ] with F = ln(h*/h^self)), LD (level differences are local: |ln D| + (1−θ)|Φ + ln D| + share-weighted spreads, with jump and lateral shares O(d/n)), and SD (q/Tri shift differences via a maximum principle with supersolution 2Σδ̄). Corollary: main/jump mismatch |1 − r_J| = O(d² log n/n²); the global drift of F (≈ d⁴ log n/n²) is not a loss. The naive min/max sandwich would have accumulated level differences to ≈ d⁴/n². Box of virtual strata with uniform m for shift-covariance. Constants for SD's δ̄ are still to be fixed (they need G1 and Part III).
 * Iteration 126: Lemma B-SPLIT (pc_c3_proof.md III.2) proved: B = Φ₀(j, t, w, q, Tri) + 2Q4 + R exactly, with 0 ≤ Q4 ≤ (md − 1)F and |R| ≤ R̄ explicit. Checked exactly against B-range″ on 84 multigraphs (experiments/b_split_check.py, test_lemma_B_split). design_g_exact.txt now includes n = 7: exactly uniform for every lower bound and sweep count. 78 tests pass.
+* Iteration 127 (after the user asked why PC-c‴ rather than FULL): priority moved to FULL. §111 proves Lemma BETA-FACT (fixed-β factorisation of the exposure tree, exact check), reduces (E1)/(E2) at formula nodes to explicit one-row inequalities, and states the precise remaining gap: explicit one-sided bounds N ≤ C·formula at fallback children. Plan FULL-C: one-row Edgeworth with margin, a supersolution domination induction, and a boundary ladder. PC-c‴ paused.

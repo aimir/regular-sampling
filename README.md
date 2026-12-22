@@ -17,7 +17,7 @@ Repository: `aimir/regular-sampling` (private).
 
 ```
 python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-../.venv/bin/python -m pytest -q tests          # 78 tests, ~40–95 s
+../.venv/bin/python -m pytest -q tests          # 79 tests, ~40–95 s
 ```
 
 ## Layout
@@ -92,6 +92,9 @@ and the review findings are in `notes/exact_sampling.md` §104–§107.
   component passes the exact or Monte Carlo harness tests.
 - *Caveats:* the constants exist by Isaev–McKay's O(·) bounds but are not explicit. Not independently verified, and not
   claimed. Constructiveness is analysed in `notes/exact_sampling.md` §108.
+
+**Priority (iteration 127):** Theorem FULL is the main object. The work is an adversarial re-check and making it
+constructive (route FULL-C, exact_sampling.md §111). PC-c‴ is paused with its exactness settled.
 
 PC-c′ verification ledger: [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
 - Exactness is repaired and constructive. Since iteration 124 it uses design G: rates come first, then h by

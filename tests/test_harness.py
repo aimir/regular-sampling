@@ -835,6 +835,13 @@ def test_lemma_B_split():
     assert cnt == 16 and wr <= 1.0 and wq <= 1.0
 
 
+def test_lemma_beta_fact():
+    """Lemma BETA-FACT (exact_sampling.md §111): N = M_beta P_beta(deg), M_child = M P(row), one-step recursion."""
+    mod = _load_experiment("beta_onestep_check")
+    Ns = mod.run(seed=2, sizes=(4, 5, 5))
+    assert len(Ns) == 3 and all(N >= 1 for N in Ns)
+
+
 def test_lemma_COMB_success_bound():
     """Lemma COMB (notes/exact_sampling.md §50): exact success >= P(A)(1-eps)^T on n = 6, d = 2."""
     mod = _load_experiment("comb_check")
