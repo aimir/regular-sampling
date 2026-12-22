@@ -443,9 +443,12 @@ which is ≤ exp(−e^{−6C}n log²n/14)|J₀| once n ≥ n_C2 (explicit, of th
        where a₀′ ≤ 2·3e^{6C} bounds the diagonal of A_m^{−1} (QINV′ at n − m ≥ n/2).
      - So |A_m|^{−1/2} ≤ e^{c₃m}|A|^{−1/2} with c₃ := ½(ln(2e^{6C}) + 6e^{12C}).
   4. *Collecting.*
-     - I₁I₂ ≤ (2πe^{2c₃}·exp(−c₂η²n^{2ε}))^{m/2}·exp(−½c₂bn^{1−σ} + 6η̄B^{−1}n^{1−σ} + K_Jn^{1−σ})·(J₀ normalisation).
+     - Relative to |J₀| (Lemma J0's lower bound), I₂ leaves a factor (Λn/(2π))^{m/2}·e^{c₃m}. So
+       I₁I₂/|J₀| ≤ 2·(2πΛn·e^{2c₃}·exp(−c₂η²n^{2ε}))^{m/2}·exp(−½c₂bn^{1−σ} + 6η̄B^{−1}n^{1−σ} + K_Jn^{1−σ}).
+       *(Corrected in the same iteration: the factor Λn had been dropped. [IM] has the same factor, as
+       (2πe^{O(1)}Λn·e^{−2b′n^{2ε}})^{m/2}.)*
      - Choose b(η) := (2/c₂)(6η̄B^{−1} + K_J + 1). The n^{1−σ} terms then total −n^{1−σ}.
-     - The per-coordinate factor is ≤ e^{−c₂η²n^{2ε}/4} once n^{2ε} ≥ (4/(c₂η²))·ln(2πe^{2c₃}).
+     - The per-coordinate factor is ≤ e^{−c₂η²n^{2ε}/4} once n^{2ε} ≥ (4/(c₂η²))·ln(2πn·e^{2c₃}).
      - Sum over M₂ with Σ_mC(n, m)e^{−mc₂η²n^{2ε}/4} ≤ (1 + e^{−c₂η²n^{2ε}/4})^n − 1 ≤ 2ne^{−c₂η²n^{2ε}/4}.
        This is ≤ 2e^{−n^{2ε}}·(stated form) for n large, with explicit n_C3 (the constant c₂η²/4 replaces 1 in the
        exponent). ∎
