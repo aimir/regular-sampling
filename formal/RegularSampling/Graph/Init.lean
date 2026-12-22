@@ -987,6 +987,203 @@ theorem fb_init_ge (hM : 100 ≤ D.M) (hN : 0 < D.pairings.card)
   rw [← Finset.sum_div, le_div_iff₀ hNr]
   nlinarith
 
+open Classical in
+/-- **Lemma FB-INIT for FB′** (III.2): with `δ′` the weight of the bad events through a point, if `6δ′ ≤ 1/20` and
+`M ≥ 100`, then FB′'s initial event (at most one loop per vertex, non-loop multiplicity ≤ 2, at most `L₀` loops and
+`J` doubles) has probability at least `0.4 · e^{−2W′}`, where `W′` bounds the total weight of the double loops and
+triple edges. -/
+theorem fbp_init_ge (hM : 100 ≤ D.M) (hN : 0 < D.pairings.card)
+    (hδ : 6 * (4 * D.maxDeg ^ 3 * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      ((2 * (3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2)) : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)) ≤ 1 / 20) :
+    2 / 5 * Real.exp (-(2 * (((D.M * D.maxDeg ^ 3 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      (((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)))) ≤
+      ∑ j ∈ Finset.range (D.capJ + 1), ∑ l ∈ Finset.range (D.capL + 1),
+        ((D.fbpStratum l j).card : ℝ) / D.pairings.card := by
+  classical
+  obtain ⟨δ, hδdef⟩ : ∃ δ : ℝ, δ = 4 * D.maxDeg ^ 3 * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      ((2 * (3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2)) : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3) := ⟨_, rfl⟩
+  rw [← hδdef] at hδ
+  have hM10 : 10 ≤ D.M := by omega
+  have hM' : (100 : ℝ) ≤ D.M := by exact_mod_cast hM
+  have hδ0 : 0 ≤ δ := by rw [hδdef]; positivity
+  have hNr : (0 : ℝ) < D.pairings.card := by exact_mod_cast hN
+  obtain ⟨I, hI⟩ : ∃ I, I = D.dloopEv ∪ D.tripleEv := ⟨_, rfl⟩
+  have hspec : ∀ G ∈ I, (pairPoints G).Nodup ∧ 1 ≤ G.length ∧ G.length ≤ 3 := by
+    intro G hG
+    rw [hI] at hG
+    rcases Finset.mem_union.1 hG with h | h
+    · exact ⟨(dloopEv_spec h).1, by rw [(dloopEv_spec h).2]; norm_num⟩
+    · exact ⟨(tripleEv_spec h).1, by rw [(tripleEv_spec h).2]; norm_num⟩
+  have hth : ∀ p, ∑ H ∈ I.filter (fun H => p ∈ pairPoints H), D.xw H ≤ δ := fun p => by
+    rw [hI, hδdef]
+    exact (sum_filter_union_le _ _ _).trans (add_le_add (sum_dloopEv_through hM10 p) (sum_tripleEv_through hM10 p))
+  have hx : ∀ G ∈ I, D.xw G ≤ 1 / 2 := fun G hG =>
+    (xw_le hM10 (hspec G hG).2.2).trans (pow_two_div_le hM10 (hspec G hG).2.1)
+  have hconf : ∀ G ∈ I, ∑ H ∈ I.filter (fun H => ¬ Compat G H), D.xw H ≤ 1 / 2 := by
+    intro G hG
+    refine (conflict_le_of_through hδ0 hth G).trans ?_
+    have : ((2 * G.length : ℕ) : ℝ) ≤ 6 := by exact_mod_cast (show 2 * G.length ≤ 6 by have := (hspec G hG).2.2; omega)
+    nlinarith
+  obtain ⟨hA, hB⟩ := canon_lll I (fun G hG => (hspec G hG).1) hx hconf
+  obtain ⟨av, hav⟩ : ∃ av, av = LLL.avoid D.pairings (fun G => D.canon G) I := ⟨_, rfl⟩
+  rw [← hav] at hA hB
+  have hW : ∑ G ∈ I, D.xw G ≤ ((D.M * D.maxDeg ^ 3 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      (((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3) := by
+    rw [hI]
+    exact (sum_union_le _ _).trans (add_le_add (sum_dloopEv_le hM10) (sum_tripleEv_le hM10))
+  have hav_ge : Real.exp (-(2 * (((D.M * D.maxDeg ^ 3 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 2) +
+      (((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) : ℝ) * (2 * (2 / (D.M : ℝ)) ^ 3)))) * D.pairings.card ≤ av.card := by
+    refine le_trans ?_ hA
+    gcongr
+  have havs : ∀ π ∈ av, D.fbpSystem.stratum π = some (D.loops π, D.doubles π) ∧ π ∈ D.pairings := by
+    intro π hπ
+    rw [hav] at hπ
+    exact ⟨fbp_stratum_iff.2 ⟨fbp_of_avoid (hI ▸ hπ), rfl, rfl⟩, pairings_of_avoid hπ⟩
+  have hpos : (0 : ℝ) < ((D.M : ℝ) - 1) * ((D.M : ℝ) - 3) := by nlinarith
+  have hpos1 : (0 : ℝ) < (D.M : ℝ) - 1 := by linarith
+  have hav0 : (0 : ℝ) ≤ av.card := by positivity
+  -- a canonical event of `k ≤ 2` pairs given the avoidance
+  have hcond : ∀ B : List (Fin D.M × Fin D.M), (pairPoints B).Nodup → B.length ≤ 2 →
+      ((D.canon B ∩ av).card : ℝ) ≤ D.xw B / 2 * av.card * (20 / 19) := by
+    intro B hnd hlen
+    have hb := hB B hnd
+    have hc : ∑ H ∈ I.filter (fun H => ¬ Compat B H), D.xw H ≤ 1 / 20 := by
+      refine (conflict_le_of_through hδ0 hth _).trans ?_
+      have : ((2 * B.length : ℕ) : ℝ) ≤ 4 := by exact_mod_cast (show 2 * B.length ≤ 4 by omega)
+      nlinarith
+    have hcB := card_canon_eq_xw (D := D) hnd
+    have hx0 := xw_nonneg (D := D) B
+    have h1 : ((D.canon B ∩ av).card : ℝ) * (19 / 20) * D.pairings.card ≤
+        (D.xw B / 2 * av.card) * D.pairings.card := by
+      calc ((D.canon B ∩ av).card : ℝ) * (19 / 20) * D.pairings.card
+          ≤ ((D.canon B ∩ av).card : ℝ) * (1 - ∑ H ∈ I.filter (fun H => ¬ Compat B H), D.xw H) *
+            D.pairings.card := by gcongr; linarith
+        _ ≤ (D.canon B).card * av.card := hb
+        _ ≤ (D.xw B / 2 * D.pairings.card) * av.card := by gcongr
+        _ = _ := by ring
+    have h2 := le_of_mul_le_mul_right h1 hNr
+    linarith
+  -- Markov for the doubles
+  have hbadD : ((av.filter fun π => D.capJ < D.doubles π).card : ℝ) ≤ 3 / 10 * av.card := by
+    have hsum : ((∑ π ∈ av, 4 * D.doubles π : ℕ) : ℝ) ≤
+        D.dtuples.card * (1 / (((D.M : ℝ) - 1) * ((D.M : ℝ) - 3)) * av.card * (20 / 19)) := by
+      have e1 : ∑ π ∈ av, 4 * D.doubles π =
+          ∑ π ∈ av, (D.dtuples.filter fun t => π ∈ D.canon (D.dList t)).card :=
+        Finset.sum_congr rfl fun π hπ => by
+          obtain ⟨hst, hp⟩ := havs π hπ
+          rw [card_double_events hp (fbp_stratum_iff.1 hst).1.2]
+      rw [e1, sum_card_events_eq]
+      push_cast
+      calc (∑ t ∈ D.dtuples, ((D.canon (D.dList t) ∩ av).card : ℝ))
+          ≤ ∑ _t ∈ D.dtuples, 1 / (((D.M : ℝ) - 1) * ((D.M : ℝ) - 3)) * av.card * (20 / 19) :=
+            Finset.sum_le_sum fun t ht => by
+              obtain ⟨hnd, hlen⟩ := dList_nodup ht
+              have := hcond _ hnd hlen.le
+              rwa [xw_two_eq hM10 hlen] at this
+        _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+    have hcj := capJ_mul (D := D) (by omega)
+    have hdt : D.dtuples.card ≤ D.M2 ^ 2 := by have := card_dtuples (D := D); omega
+    have hmk' : ((av.filter fun π => D.capJ < D.doubles π).card : ℝ) * (4 * (D.capJ + 1)) ≤
+        ((∑ π ∈ av, 4 * D.doubles π : ℕ) : ℝ) := by
+      have := card_filter_lt_mul_le av D.doubles D.capJ
+      have : (av.filter fun π => D.capJ < D.doubles π).card * (4 * (D.capJ + 1)) ≤ ∑ π ∈ av, 4 * D.doubles π := by
+        rw [← Finset.mul_sum]; nlinarith
+      exact_mod_cast this
+    have hdt' : (D.dtuples.card : ℝ) ≤ (D.capJ + 1) * (D.M : ℝ) ^ 2 := by
+      have : D.dtuples.card ≤ (D.capJ + 1) * D.M ^ 2 := hdt.trans hcj
+      exact_mod_cast this
+    have key : (D.dtuples.card : ℝ) * (1 / (((D.M : ℝ) - 1) * ((D.M : ℝ) - 3)) * av.card * (20 / 19)) ≤
+        3 / 10 * av.card * (4 * (D.capJ + 1)) := by
+      rw [show (D.dtuples.card : ℝ) * (1 / (((D.M : ℝ) - 1) * ((D.M : ℝ) - 3)) * av.card * (20 / 19)) =
+        (D.dtuples.card : ℝ) * av.card * 20 / (19 * (((D.M : ℝ) - 1) * ((D.M : ℝ) - 3))) by field_simp]
+      rw [div_le_iff₀ (by positivity)]
+      have hM2 : (D.M : ℝ) ^ 2 * 200 ≤ 228 * (((D.M : ℝ) - 1) * ((D.M : ℝ) - 3)) := by nlinarith
+      have h1 := mul_le_mul_of_nonneg_right hdt' hav0
+      have h2 := mul_le_mul_of_nonneg_left hM2 (show (0 : ℝ) ≤ (D.capJ + 1) * av.card by positivity)
+      linarith
+    have := hmk'.trans (hsum.trans key)
+    exact le_of_mul_le_mul_right this (by positivity)
+  -- Markov for the loops
+  have hbadL : ((av.filter fun π => D.capL < D.loops π).card : ℝ) ≤ 3 / 10 * av.card := by
+    have hsum : ((∑ π ∈ av, 2 * D.loops π : ℕ) : ℝ) ≤ D.ptPairs.card * (1 / ((D.M : ℝ) - 1) * av.card * (20 / 19)) := by
+      have e1 : ∑ π ∈ av, 2 * D.loops π = ∑ π ∈ av, (D.ptPairs.filter fun ab => π ∈ D.canon [ab]).card :=
+        Finset.sum_congr rfl fun π hπ => by rw [card_loop_events (havs π hπ).2]
+      rw [e1, sum_card_events_eq (L := fun ab => [ab])]
+      push_cast
+      calc (∑ ab ∈ D.ptPairs, ((D.canon [ab] ∩ av).card : ℝ))
+          ≤ ∑ _ab ∈ D.ptPairs, 1 / ((D.M : ℝ) - 1) * av.card * (20 / 19) :=
+            Finset.sum_le_sum fun ab hab => by
+              have hnd : (pairPoints [ab]).Nodup := by
+                simp only [ptPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hab
+                simp [pairPoints, hab.2]
+              have := hcond _ hnd (by simp)
+              rwa [xw_one_eq hM10 (by simp)] at this
+        _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
+    have hcl := capL_mul (D := D) (by omega)
+    have hmk' : ((av.filter fun π => D.capL < D.loops π).card : ℝ) * (2 * (D.capL + 1)) ≤
+        ((∑ π ∈ av, 2 * D.loops π : ℕ) : ℝ) := by
+      have := card_filter_lt_mul_le av D.loops D.capL
+      have : (av.filter fun π => D.capL < D.loops π).card * (2 * (D.capL + 1)) ≤ ∑ π ∈ av, 2 * D.loops π := by
+        rw [← Finset.mul_sum]; nlinarith
+      exact_mod_cast this
+    have hpp : (D.ptPairs.card : ℝ) * 2 ≤ (D.capL + 1) * ((D.M : ℝ) - 1) := by
+      have h' : (D.M2 : ℝ) * 2 ≤ D.capL * ((D.M : ℝ) - 1) := by
+        have : 2 * D.M2 ≤ D.capL * (D.M - 1) := hcl
+        have h'' : ((2 * D.M2 : ℕ) : ℝ) ≤ ((D.capL * (D.M - 1) : ℕ) : ℝ) := by exact_mod_cast this
+        push_cast [Nat.cast_sub (show 1 ≤ D.M by omega)] at h''
+        linarith
+      rw [card_ptPairs]
+      nlinarith
+    have key : (D.ptPairs.card : ℝ) * (1 / ((D.M : ℝ) - 1) * av.card * (20 / 19)) ≤
+        3 / 10 * av.card * (2 * (D.capL + 1)) := by
+      rw [show (D.ptPairs.card : ℝ) * (1 / ((D.M : ℝ) - 1) * av.card * (20 / 19)) =
+        (D.ptPairs.card : ℝ) * av.card * 20 / (19 * ((D.M : ℝ) - 1)) by field_simp]
+      rw [div_le_iff₀ (by positivity)]
+      have h1 := mul_le_mul_of_nonneg_right hpp hav0
+      nlinarith
+    have := hmk'.trans (hsum.trans key)
+    exact le_of_mul_le_mul_right this (by positivity)
+  -- the initial event
+  have hinit : (av.card : ℝ) - (av.filter fun π => D.capJ < D.doubles π).card -
+      (av.filter fun π => D.capL < D.loops π).card ≤
+      ∑ j ∈ Finset.range (D.capJ + 1), ∑ l ∈ Finset.range (D.capL + 1), ((D.fbpStratum l j).card : ℝ) := by
+    have hsub : av.filter (fun π => ¬ D.capJ < D.doubles π ∧ ¬ D.capL < D.loops π) ⊆
+        ((Finset.range (D.capJ + 1)) ×ˢ (Finset.range (D.capL + 1))).biUnion fun jl => D.fbpStratum jl.2 jl.1 := by
+      intro π hπ
+      rw [Finset.mem_filter] at hπ
+      obtain ⟨hst, hp⟩ := havs π hπ.1
+      refine Finset.mem_biUnion.2 ⟨(D.doubles π, D.loops π), Finset.mem_product.2
+        ⟨Finset.mem_range.2 (by omega), Finset.mem_range.2 (by omega)⟩, ?_⟩
+      simp only [fbpStratum, Finset.mem_filter]
+      exact ⟨hp, hst⟩
+    have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+    rw [Finset.sum_product] at h1
+    have h1' : ((av.filter fun π => ¬ D.capJ < D.doubles π ∧ ¬ D.capL < D.loops π).card : ℝ) ≤
+        ∑ j ∈ Finset.range (D.capJ + 1), ∑ l ∈ Finset.range (D.capL + 1), ((D.fbpStratum l j).card : ℝ) := by
+      exact_mod_cast h1
+    have hu : av ⊆ (av.filter fun π => ¬ D.capJ < D.doubles π ∧ ¬ D.capL < D.loops π) ∪
+        ((av.filter fun π => D.capJ < D.doubles π) ∪ (av.filter fun π => D.capL < D.loops π)) := by
+      intro π hπ
+      simp only [Finset.mem_union, Finset.mem_filter]
+      by_cases h1 : D.capJ < D.doubles π
+      · exact Or.inr (Or.inl ⟨hπ, h1⟩)
+      by_cases h2 : D.capL < D.loops π
+      · exact Or.inr (Or.inr ⟨hπ, h2⟩)
+      exact Or.inl ⟨hπ, h1, h2⟩
+    have hc1 := Finset.card_le_card hu
+    have hc2 := Finset.card_union_le (av.filter fun π => ¬ D.capJ < D.doubles π ∧ ¬ D.capL < D.loops π)
+      ((av.filter fun π => D.capJ < D.doubles π) ∪ (av.filter fun π => D.capL < D.loops π))
+    have hc3 := Finset.card_union_le (av.filter fun π => D.capJ < D.doubles π) (av.filter fun π => D.capL < D.loops π)
+    have hc : av.card ≤ (av.filter fun π => ¬ D.capJ < D.doubles π ∧ ¬ D.capL < D.loops π).card +
+        ((av.filter fun π => D.capJ < D.doubles π).card + (av.filter fun π => D.capL < D.loops π).card) := by omega
+    have hc' : (av.card : ℝ) ≤ (av.filter fun π => ¬ D.capJ < D.doubles π ∧ ¬ D.capL < D.loops π).card +
+        ((av.filter fun π => D.capJ < D.doubles π).card + (av.filter fun π => D.capL < D.loops π).card) := by
+      exact_mod_cast hc
+    linarith
+  simp_rw [← Finset.sum_div]
+  rw [le_div_iff₀ hNr]
+  nlinarith
+
 end DegSeq
 
 end RegularSampling
