@@ -245,6 +245,30 @@ truncation ℓ̂ ≤ ℓ₁ = ⌊22/σ²⌋ = 352 in `truncatedsum`, and ℓ̂ �
 K_r ≤ Bell(64)·352^{32}·(32·352)!!·S^{5632} are astronomically large but explicit. Only n₀ depends on them, through
 "K_r·n^{−(power)} ≤ target".
 
+## Sources from [mother] (iteration 131): read and explicit
+
+[mother] = M. Isaev and B. D. McKay, *Complex martingales and asymptotic enumeration*, Random Structures Algorithms
+52 (2018). I read the TeX source of [arXiv:1604.08305](https://arxiv.org/abs/1604.08305) (final version, 2017).
+
+- **[mother, Lem. 4.1] (`truncated`).**
+  - *Setting.* X has density π^{−n/2}|A|^{1/2}e^{−xᵀAx}. Let f satisfy |f(x)| ≤ e^{(b/n)xᵀAx}. Let p := P(X ∉ Ω), with
+    p ≤ 3/4 and n ≥ b + b².
+  - *Claim.* |E(f(X) | X ∈ Ω) − E f(X)| ≤ 15e^{b/2}p^{1−b/n}. The variance analogue is 112e^b·p^{1−2b/n}, for
+    n ≥ 2b + 4b².
+  - *Proof:* complete and explicit. It uses the Laurent–Massart χ² tail F_n(n + 2√(un) + 2u) ≤ e^{−u}.
+  - *Use in IM `truncatedsum`.* The functions are monomials of bounded degree in the Gaussian coordinates; after scaling
+    they satisfy the growth condition with explicit b. Also p ≤ 2n·exp(−t₁²n^{2ε}/2) for the cuboid ⊇ U_n(t₁ρ).
+    Explicit.
+- **[mother, Lem. 4.9] (`diagonal`) = IM Theorem A.1.**
+  - Explicit bounds on ‖A_D^{−1}‖_∞, ‖A_D^{−1} − D^{−1}‖_max and on T with TᵀA_DT = I (‖T‖_{1,∞}, ‖T^{−1}‖_{1,∞}, ‖T − D^{−1/2}‖_max,
+    ‖T^{−1} − D^{1/2}‖_max), in terms of r, γ, d_min, d_max and n_⊥.
+  - The proof is complete: a Neumann-type bound for (t²D + A_D)^{−1} and the integral formula
+    (B + P)^{−1/2} = (2/π)∫₀^∞(t²I + B + P)^{−1}dt.
+  - IM's Theorem A.1 is the case n_⊥ = 0 with γ ≥ μ_min/d_max. The formulas agree: for example (r + γ)/(γd_min) becomes
+    (rd_max + μ_min)/(μ_mind_min).
+- Status: both previously "cited, to check" items are read and explicit. I have not re-derived them line by line; their
+  structure is elementary.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -252,3 +276,5 @@ K_r ≤ Bell(64)·352^{32}·(32·352)!!·S^{5632} are astronomically large but e
 - *Iteration 131:* step 2 done: QINV′ (K_m minus ≤ 2 edges; numeric max ratio 0.90), COV (S = 24e^{30C}), EC and ECD with
   explicit K_r(ℓ̂, S) = Bell(2r)·ℓ̂^r·(rℓ̂ − 1)!!·max(1, S)^{rℓ̂/2}. Next: step 3, Section 3 (`applydaughter`, `truncatedsum` with [mother,
   Lem. 4.1], `genbox`, `inbox`).
+- *Iteration 131 (continued):* read [mother] Lemmas 4.1 and 4.9 in source: complete, explicit proofs. Step 3 (Section 3) has all
+  its external inputs explicit.
