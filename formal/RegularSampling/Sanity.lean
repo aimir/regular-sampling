@@ -18,22 +18,37 @@ def countReg4 (d : ℕ) : ℕ := (Finset.univ.filter (IsRegAdj 4 d)).card
 #guard_msgs in
 #eval [0, 1, 2, 3, 4].map countReg4
 
-/-- The machine that halts at once and outputs the empty graph on 0 vertices. Its halting time is 0, so its expected
-number of steps is 0. This checks the tail-sum definition of `expectedSteps` on the simplest case. -/
-def haltNow : CoinMachine := ⟨fun _ => [true], fun s => s⟩
+/-- The machine that halts after one step and outputs the empty graph on 0 vertices. Its halting time is 1, so its
+expected number of steps is 1. This checks the tail-sum definition of `expectedSteps` on the simplest case. -/
+def haltNow : CoinMachine := ⟨fun _ => [true]⟩
 
-theorem haltNow_run (ω : ℕ → Bool) : ∀ t, haltNow.run [] ω t = [true]
-  | 0 => rfl
-  | t + 1 => by simp [CoinMachine.run, haltNow_run ω t, halted]
+theorem haltNow_run (ω : ℕ → Bool) : ∀ t, haltNow.run [] ω (t + 1) = [true]
+  | 0 => by simp [CoinMachine.run, haltNow, halted]
+  | t + 1 => by rw [CoinMachine.run, haltNow_run ω t]; simp [halted]
 
-example : haltNow.expectedSteps [] = 0 := by
-  simp [CoinMachine.expectedSteps, CoinMachine.after, haltNow_run, halted]
+example : haltNow.expectedSteps [] = 1 := by
+  rw [CoinMachine.expectedSteps, tsum_eq_single 0]
+  · simp [CoinMachine.after, CoinMachine.run, halted]
+  · intro t ht
+    obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero ht
+    simp [CoinMachine.after, haltNow_run, halted]
 
 /-- `haltNow` outputs the (unique) graph on 0 vertices with probability exactly 1: a check of `outputProb`. -/
 example (A : Fin 0 → Fin 0 → Bool) : haltNow.outputProb [] 0 A = 1 := by
   have hA : ∀ s, outAdj 0 s = A := fun s => funext fun i => i.elim0
-  simp only [CoinMachine.outputProb, CoinMachine.probBy, CoinMachine.after, haltNow_run, halted, hA]
-  simp [ENNReal.div_self]
+  apply le_antisymm
+  · refine iSup_le fun t => ?_
+    simp only [CoinMachine.probBy, hA, and_true]
+    refine ENNReal.div_le_of_le_mul ?_
+    have h := Finset.card_filter_le (Finset.univ : Finset (Fin t → Bool))
+      (fun r => halted (haltNow.after [] r) = true)
+    simp only [Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at h
+    simpa using (Nat.cast_le (α := ℝ≥0∞)).2 h
+  · refine le_iSup_of_le 1 ?_
+    simp only [CoinMachine.probBy, CoinMachine.after, haltNow_run, halted, hA]
+    simp only [List.headD, and_true, Finset.filter_true, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
+      Fintype.card_fin, pow_one, Nat.cast_ofNat]
+    exact (ENNReal.div_self (by norm_num) (by norm_num)).ge
 
 /-- Clauses 3 and 4 of the main theorem (equal probabilities, total probability 1) give exact uniformity: every d-regular graph has probability
 `1 / #(d-regular graphs)`. This is the form of the earlier draft. -/

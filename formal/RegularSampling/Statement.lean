@@ -1,15 +1,15 @@
 /-
   Main statement to be formalised: an exactly uniform sampler for labelled d-regular graphs on n vertices,
-  for every 1 ≤ d ≤ n - 1 with nd even, in expected polynomial time in n, using fair coins.
+  whenever such graphs exist, in expected polynomial time in n, using fair coins.
 
-  Typechecks against Mathlib v4.37.1 (Lean 4.37.1); the only `sorry` is the proof. Sanity checks of the
-  definitions are in RegularSampling/Sanity.lean.
+  Typechecks against CSLib (commit b4c4db6e, pinned in lakefile.toml) and Mathlib v4.38.0-rc2; the only `sorry` is
+  the proof. Sanity checks of the definitions are in RegularSampling/Sanity.lean.
 
   Model of computation (see formal/STATEMENT.md for the rationale):
-  * A randomized algorithm is a `CoinMachine`: a deterministic initial-state map and a deterministic transition map,
-    both on bit strings. Each transition is fed one fresh fair coin (it may ignore it).
-  * Both maps must be polynomial-time computable in Mathlib's sense (`Turing.TM2ComputableInPolyTime`, multi-stack
-    Turing machines).
+  * A randomized algorithm is a `CoinMachine`: a deterministic transition map on bit strings. Each transition is fed
+    one fresh fair coin (it may ignore it). The initial state is `false :: input`.
+  * The transition map must be computable in polynomial time and space by a multi-tape Turing machine over the
+    alphabet `Bool` (CSLib's `Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength`).
   * The state length must stay below a polynomial q(n), and the expected number of transitions below a polynomial r(n).
     Together these bound the expected number of Turing-machine steps by a polynomial in n.
   * The input is (n, d) in unary, so "polynomial time" means polynomial in n.
@@ -17,6 +17,7 @@
     steps has probability #{good r ∈ {0,1}^t} / 2^t.
 -/
 import Mathlib
+import Cslib.Computability.Machines.Turing.MultiTape.Deterministic
 
 namespace RegularSampling
 
@@ -26,13 +27,12 @@ open scoped ENNReal
 abbrev Bits := List Bool
 
 /-- Bit strings are encoded by themselves, over the alphabet `Bool`. -/
-def encBits : Bits → List Bool := id
+def encBits : Bits ↪ List Bool := Function.Embedding.refl _
 
-/-- A Las Vegas algorithm driven by fair coins. `init` maps the input to the initial state. `step` maps
+/-- A Las Vegas algorithm driven by fair coins. The initial state on input `x` is `false :: x`. `step` maps
 `coin :: state` to the next state. The first bit of a state is the halting flag. Once it is set, the state is
 frozen, and the output is read off the state. -/
 structure CoinMachine where
-  init : Bits → Bits
   step : Bits → Bits
 
 /-- The halting flag of a state. -/
@@ -40,7 +40,7 @@ def halted (s : Bits) : Bool := s.headD false
 
 /-- The state after `t` steps on input `x` with coin sequence `ω`. A halted state is never changed. -/
 def CoinMachine.run (M : CoinMachine) (x : Bits) (ω : ℕ → Bool) : ℕ → Bits
-  | 0 => M.init x
+  | 0 => false :: x
   | t + 1 =>
     let s := CoinMachine.run M x ω t
     if halted s then s else M.step (ω t :: s)
@@ -90,8 +90,9 @@ open Classical in
 noncomputable def regAdj (n d : ℕ) : Finset (Fin n → Fin n → Bool) :=
   Finset.univ.filter (IsRegAdj n d)
 
-/-- **Main theorem (to be proved).** There is one fair-coin machine `M` with polynomial-time `init` and `step`,
-together with polynomials `q` and `r`, such that for all `n` and `d` for which a d-regular graph on `n` vertices exists:
+/-- **Main theorem (to be proved).** There is one fair-coin machine `M` whose transition map is computable by a
+multi-tape Turing machine in polynomial time and space, together with polynomials `q` and `r`, such that for all `n`
+and `d` for which a d-regular graph on `n` vertices exists:
 1. the state never exceeds `q(n)` bits;
 2. the expected number of steps is at most `r(n)`;
 3. any two labelled d-regular graphs on `n` vertices are output with the same probability;
@@ -101,8 +102,8 @@ together with polynomials `q` and `r`, such that for all `n` and `d` for which a
 with every probability 0. -/
 theorem exists_exact_poly_time_regular_sampler :
     ∃ M : CoinMachine,
-      Nonempty (Turing.TM2ComputableInPolyTime encBits encBits M.init) ∧
-      Nonempty (Turing.TM2ComputableInPolyTime encBits encBits M.step) ∧
+      (∃ T S : Polynomial ℕ, Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
+        (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ)) ∧
       ∃ q r : Polynomial ℕ, ∀ n d : ℕ, (regAdj n d).Nonempty →
         (∀ (ω : ℕ → Bool) (t : ℕ), (M.run (inputCode n d) ω t).length ≤ q.eval n) ∧
         M.expectedSteps (inputCode n d) ≤ ((r.eval n : ℕ) : ℝ≥0∞) ∧

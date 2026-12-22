@@ -1,10 +1,10 @@
 # What we propose to formalise
 
-Draft for review. The Lean version is `formal/RegularSampling/Statement.lean`. It typechecks against Mathlib v4.37.1:
-`cd formal && lake build` (after `lake exe cache get`). The only `sorry` is the proof. Sanity checks of the
-definitions are in `formal/RegularSampling/Sanity.lean`:
+Draft for review. The Lean version is `formal/RegularSampling/Statement.lean`. It typechecks against CSLib (commit
+b4c4db6e, pinned in `lakefile.toml`) and Mathlib v4.38.0-rc2: `cd formal && lake build`, after `lake exe cache get`.
+The only `sorry` is the proof. Sanity checks of the definitions are in `formal/RegularSampling/Sanity.lean`:
 - `IsRegAdj` counts 1, 3, 3, 1, 0 labelled d-regular graphs on 4 vertices for d = 0, …, 4;
-- a machine that halts at once has `expectedSteps` = 0;
+- a machine that halts after one step has `expectedSteps` = 1;
 - that machine outputs its fixed output with `outputProb` = 1.
 
 ## Informal statement
@@ -37,11 +37,13 @@ without it, a machine that never outputs a regular graph would satisfy "equal pr
    unboundedly many coins. This is necessary, because the exact probability 1/R(n, d) is not a dyadic rational in
    general.
 5. **Time model.**
-   - `init` and `step` must each be computable in polynomial time by a single multi-stack Turing machine, using
-     Mathlib's `Turing.TM2ComputableInPolyTime` (multi-stack Turing machines, bit strings encoded as themselves).
+   - The transition map `step` must be computable by a single multi-tape Turing machine over the alphabet `Bool`,
+     with finitely many states, in polynomial time and polynomial space in the length of its input. This is CSLib's
+     `Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength`, with bit strings encoded as themselves.
    - The state stays below q(n) bits, and the expected number of steps is at most r(n).
-   - Together these give expected Turing-machine time at most r(n)·p(q(n) + 1), which is polynomial.
+   - Together these give expected Turing-machine time at most r(n)·T(q(n) + 1), which is polynomial.
    - The input is unary, and d < n under the hypothesis, so the time is polynomial in n, as in the original goal.
+   - There is no separate initialisation map: the initial state is `false :: input`.
 6. **Uniformity of the algorithm.** There is one machine for all n and d. Neither the machine nor the polynomials may
    depend on n or d.
 7. **Output convention.** On halting, bits 1, …, n² of the state hold the adjacency matrix in row-major order. Bit 0 is

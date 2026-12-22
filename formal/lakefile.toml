@@ -1,10 +1,19 @@
 name = "RegularSampling"
 defaultTargets = ["RegularSampling"]
 
+# Mathlib is required by git URL first, so that CSLib's own `scope = "leanprover-community"` requirement resolves to it
+# without a Reservoir lookup. The revision is the one CSLib pins.
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "v4.37.1"
+rev = "v4.38.0-rc2"
+
+[[require]]
+name = "cslib"
+git = "https://github.com/leanprover/cslib"
+rev = "b4c4db6e49352b4aafc625fd2a1e793002aca4dd"
 
 [[lean_lib]]
 name = "RegularSampling"
+# Plain (non-module) files importing Mathlib and CSLib, which use the module system.
+allowNonModules = true
