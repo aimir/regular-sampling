@@ -546,7 +546,7 @@ and μ̂, μ̂_ℓ are [IM]'s μ, μ_ℓ with their O(·) replaced by:
 S₁ ≤ min(ρn^{1−σ−ε}, m) and the GP bound. ∎
 
 **Corollary IB (explicit `Ibound`).** |I(φ₁, …, φ_m)| ≤ 2exp(−m(c_In^{2ε} − 2K_CDn^ε))·|A|^{1/2}|J₀|·W_n, where
-c_I := (e^{−6C}/(8π²))·(ρ₀/(uρ))². Here W_n := (|J₀|'s upper bound)/(|J₀|'s lower bound) is the two-sided factor of Lemma J0. For
+c_I := (e^{−6C}/(4π²))·(ρ₀/(uρ))². Here W_n := (|J₀|'s upper bound)/(|J₀|'s lower bound) is the two-sided factor of Lemma J0. For
 n ≥ n_IB (n^ε ≥ 4K_CD/c_I, S₁/n ≤ ρ₀/(4u²), and W_n absorbed as in CUT3), this is ≤ 2e^{−mc_In^{2ε}/2}|A|^{1/2}|J₀|.
 
 *Proof.*
