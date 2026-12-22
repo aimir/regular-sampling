@@ -8,7 +8,9 @@ the history, failed attempts and numerical checks are recorded.
 which found three substantive gaps and rewrote II.4, IV and V accordingly. Second pass (iteration 112, §105): constant-level fixes in IV–V,
 one undercounting term in FB-L's backward bound (fixed; counting proofs now written out in III.1), per-edge b̲ in CPROB.
 Third pass over Parts I–II (iteration 113): no new errors. Cited statements checked against the sources: [IM] (§105), [H] and
-[LS] (§107). The range d ≤ n^{1/4} is covered by FB′ (§106), so PC-b is not used.** Not independently verified; not claimed.
+[LS] (§107). The range d ≤ n^{1/4} is covered by FB′ (§106), so PC-b is not used. Fourth (adversarial) pass over the exactness
+chain (iteration 128, §112): one proof gap in QINV step 4 (a dropped t = 0 term), fixed with a larger constant and no
+downstream effect.** Not independently verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -220,11 +222,11 @@ K_m with Λ := λ_res(1 − λ_res) ≥ Bm^{σ−1}:
 ### II.2 Lemma QINV (inverse of a weighted signless Laplacian)
 
 Let Q = D + W be the weighted signless Laplacian of K_m (m ≥ 3), with weights w_jk ∈ [w_min, w_max]. Put α := w_min/w_max,
-α′ := (m − 2)α/(m − 1) and a := 1/(2α(m − 1)) + 2/(αα′(m − 1)). Then:
+α′ := (m − 2)α/(m − 1) and a := 3/(2α(m − 1)) + 2/(αα′(m − 1)). Then:
 - |(Q^{−1})_jk| ≤ a/((m − 1)w_min) for j ≠ k;
 - 0 < (Q^{−1})_jj ≤ (1 + a)/((m − 1)w_min);
-- hence ‖Q^{−1}‖_{∞→∞} = ‖Q^{−1}‖_{1→1} ≤ Ξ/((m − 1)w_min), with Ξ := 1 + ma ≤ 1 + 1/α + 3/α² for m ≥ 6
-  (for 3 ≤ m < 6 use 1 + 1/α + 6/α²; §104).
+- hence ‖Q^{−1}‖_{∞→∞} = ‖Q^{−1}‖_{1→1} ≤ Ξ/((m − 1)w_min), with Ξ := 1 + ma ≤ 1 + 2/α + 3/α² for m ≥ 6
+  (for 3 ≤ m < 6 use 1 + 3/α + 6/α²; §104, corrected in §112).
 
 *Proof.*
 1. Q = D(I + P) with P := D^{−1}W row-stochastic and reversible, with stationary π_k = D_k/ΣD ≤ 1/(α(m − 1)) and
@@ -233,7 +235,9 @@ Let Q = D + W be the weighted signless Laplacian of K_m (m ≥ 3), with weights 
    Σ_l|P^t(j, l) − π_l| ≤ 2(1 − α′)^t and, for t ≥ 1, |P^t(j, k) − π_k| ≤ 2P_max(1 − α′)^{t−1}.
 3. (I + P)^{−1} = Π/2 + Σ_{t≥0}(−1)^t(P^t − Π), with Π := 1πᵀ. Indeed (I + P)Π/2 = Π, and the alternating series telescopes
    under I + P to I − Π.
-4. Hence |[(I + P)^{−1}]_jk| ≤ π_k/2 + 2P_max/α′ for j ≠ k, and ≤ 1 + π_k/2 + 2P_max/α′ for j = k.
+4. Hence |[(I + P)^{−1}]_jk| ≤ 3π_k/2 + 2P_max/α′ for j ≠ k, and ≤ 1 + π_k/2 + 2P_max/α′ for j = k. (The t = 0 term of
+   the series contributes |δ_jk − π_k|, which is π_k for j ≠ k and ≤ 1 for j = k. §112 corrected an earlier version that
+   dropped the π_k for j ≠ k.)
 5. Multiply by D^{−1} ≤ 1/((m − 1)w_min). Q^{−1} is symmetric, so its ∞→∞ and 1→1 norms coincide. ∎
 (Checked: experiments/qinv_check.py.)
 
@@ -297,8 +301,8 @@ vertex) and y is not tame. The co-degree condition r̄_j ≥ ε′ excludes this
 3. *Mean value.* Apply MV (II.3) with base point β̂ (target y, Δ := y − F(β̂), T := 1).
    - On I := [2b − 2C₁ − 2, 2b + 2C₁ + 2], w is unimodal, so its minimum is at an endpoint. At the lower end λ ≥ ρe^{−2C₁−2}
      and 1 − λ ≥ 1 − ρ; at the upper end λ ≥ ρ and 1 − λ ≥ (1 − ρ)e^{−2C₁−2}. Hence w̲ ≥ ρ(1 − ρ)e^{−2C₁−2} ≥ λe^{−2C₁−2}/4.
-   - w̄ ≤ λ(2b + 2C₁ + 2) ≤ (5/4)λe^{2C₁+2}. So α ≥ e^{−4C₁−4}/5 and Ξ ≤ 5/α² ≤ 125e^{8C₁+8}.
-   - ρ_∞ ≤ ζD·Ξ/((m − 2)w̲) ≤ 625ζe^{10C₁+10} < 1.
+   - w̄ ≤ λ(2b + 2C₁ + 2) ≤ (5/4)λe^{2C₁+2}. So α ≥ e^{−4C₁−4}/5 and Ξ ≤ 1 + 2/α + 3/α² ≤ 6/α² ≤ 150e^{8C₁+8}.
+   - ρ_∞ ≤ ζD·Ξ/((m − 2)w̲) ≤ 600·(5/4)ζe^{10C₁+10} = 750ζe^{10C₁+10} < 1, since ζ·2^{10}e^{10C₁+10} < 1.
    So β*(y) exists with ‖β*(y) − β̂‖_∞ < 1, and its spread is ≤ 2C₁ + 2. ∎
 (The one-sided version was checked numerically in experiments/tame_check.py in the dense case; this two-sided version
 is proved directly and not re-run.)
@@ -715,6 +719,9 @@ Classify a node with residual degrees y on m residual vertices, writing D := λ(
 - formula or HAND-OFF child: compute w(S) (F_p, or c via CPROB) and compare lazily;
 - BASE-fallback child: compute N(child) by BASE;
 - FB-fallback child: LEAF-COIN (b), i.e. one FB run AND a coin of probability 1/(c_S·q(S)·U(v)·B̃).
+The acceptance stage of I.5 (after the factory returns heads) needs, for the proposed S, a coin of probability
+w(S)/B̃. This is the same coin as the base coin's second half: for FB-fallback children it is again one fresh FB run AND
+the coin above, so N(child) is never computed. (Made explicit in §112.)
 No node is implicit.
 
 ### V.3 Exactness

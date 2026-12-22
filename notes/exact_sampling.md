@@ -6062,6 +6062,41 @@ explicit one-sided bound N(c) ≤ C_F·M*(c)G(c) for those children. The generic
 formula with margin, the domination induction on 𝒯, and the boundary ladder. If they hold, Theorem FULL becomes
 constructive for every d. Not started beyond this reduction.
 
+## 112. Fourth check pass of Theorem FULL: the exactness chain, adversarially (iteration 128)
+
+*Scope.* Every step that exactness depends on was re-derived line by line without consulting the earlier derivations:
+- Part I: SAR, HANDOFF, SAR-BF, CPROB, LEAF-COIN, BASE;
+- Part II: QINV, MV, TAME-λ, SWAP, TILT;
+- Part V: V.2 and V.3 (i)–(iii), the K_m telescoping, Huber's domain condition, and the proposal support.
+
+**Findings.**
+1. **QINV, step 4: a proof gap (fixed).**
+   - The series (I + P)^{−1} = Π/2 + Σ_{t≥0}(−1)^t(P^t − Π) has a t = 0 term P⁰ − Π = I − Π, which contributes π_k off
+     the diagonal. The earlier bound π_k/2 + 2P_max/α′ dropped it.
+   - Corrected: 3π_k/2 + 2P_max/α′. Hence a := 3/(2α(m − 1)) + 2/(αα′(m − 1)) and Ξ ≤ 1 + 2/α + 3/α² for m ≥ 6.
+   - *Effect.* In TAME-λ, Ξ ≤ 6/α² ≤ 150e^{8C₁+8} and ρ_∞ ≤ 750ζe^{10C₁+10}. The hypothesis ζ·2^{10}e^{10C₁+10} < 1 still
+     gives ρ_∞ < 1, so nothing downstream changes. MV's scale bounds are O_C(·) and are unaffected.
+   - *Numerics.* The old bound happens to hold on random instances (max ratio 0.20), but its proof was incomplete.
+     The corrected bound holds with ratio ≤ 0.15 (experiments/qinv_check.py updated; 3000 extra random instances, mixed
+     weights).
+2. **SAR-BF acceptance stage at FB-fallback children: made explicit.** After the factory's heads, the child is drawn by
+   proposing S ~ q and accepting with probability w(S)/B̃. For an FB-fallback child, w(S) involves N(child), which is
+   never computed. The required coin is LEAF-COIN (b) again: a fresh FB run AND the computable coin. This was implicit;
+   full_proof.md V.2 now says it.
+3. **Re-derived with no error found:**
+   - TAME-λ: every numeric constant (0.41, 0.92, [2/3, 5/2], 0.775, 1.5, the residual 2η + 2δ + 2δe^{2C₁} ≤ ζ, and w̲, w̄, α);
+   - MV: the continuation argument, and the exposure-step increments ‖r‖_∞ ≤ 1, ‖r‖₁ ≤ 2y₁;
+   - SWAP (i) and (ii), including the O(1) absolute errors being O(1/m) relative;
+   - TILT: the swap chain, and LR ≤ e^{K₃} from E_q[LR] = 1;
+   - (IM2′)'s δ: zero except at a and v, where it is 1 − λ(β_a + β_v);
+   - V.3 (ii): the K_m telescoping gives ρ ≤ 1/(1 + m^{−2}) ≤ 1 − m^{−2}/2, which is Huber's domain with ε = δ;
+   - V.3 (iii): w ≤ e^{K₃}/(0.95(1 − 2m^{−3})) ≤ B*, and the LEAF-COIN envelope.
+4. **Unchanged caveat.** (E1) and (E2) still rest on [IM]'s non-explicit constants (§108). This pass checks the
+   derivation *given* [IM]; it is not an independent verification, and FULL-C (§111) is the route to removing the
+   dependence.
+
+*Not re-checked in this pass* (they affect only running time): Part III's counting bounds and Part IV's rare-event lemmas.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6601,3 +6636,4 @@ constructive for every d. Not started beyond this reduction.
 * Iteration 125: pc_c3_proof.md Part IV.3 (G2) written. ℓ's main group is now a **monotone** split-merge LP, G = min of two linear forms; it is concave and positively homogeneous, so Stage 2 is the ordinary monotone iteration. New lemmas: SSW (share-weighted sandwich: ℓ responds to each source group in proportion to its share; Jensen/Hoeffding), FP (fixed-point recursion F = ln[(1−θ) + θDe^Φ] with F = ln(h*/h^self)), LD (level differences are local: |ln D| + (1−θ)|Φ + ln D| + share-weighted spreads, with jump and lateral shares O(d/n)), and SD (q/Tri shift differences via a maximum principle with supersolution 2Σδ̄). Corollary: main/jump mismatch |1 − r_J| = O(d² log n/n²); the global drift of F (≈ d⁴ log n/n²) is not a loss. The naive min/max sandwich would have accumulated level differences to ≈ d⁴/n². Box of virtual strata with uniform m for shift-covariance. Constants for SD's δ̄ are still to be fixed (they need G1 and Part III).
 * Iteration 126: Lemma B-SPLIT (pc_c3_proof.md III.2) proved: B = Φ₀(j, t, w, q, Tri) + 2Q4 + R exactly, with 0 ≤ Q4 ≤ (md − 1)F and |R| ≤ R̄ explicit. Checked exactly against B-range″ on 84 multigraphs (experiments/b_split_check.py, test_lemma_B_split). design_g_exact.txt now includes n = 7: exactly uniform for every lower bound and sweep count. 78 tests pass.
 * Iteration 127 (after the user asked why PC-c‴ rather than FULL): priority moved to FULL. §111 proves Lemma BETA-FACT (fixed-β factorisation of the exposure tree, exact check), reduces (E1)/(E2) at formula nodes to explicit one-row inequalities, and states the precise remaining gap: explicit one-sided bounds N ≤ C·formula at fallback children. Plan FULL-C: one-row Edgeworth with margin, a supersolution domination induction, and a boundary ladder. PC-c‴ paused.
+* Iteration 128: fourth (adversarial) check pass of FULL's exactness chain (§112). Found and fixed one proof gap in QINV (a dropped t = 0 term; corrected constant, no downstream effect, numerics updated). Made explicit the LEAF-COIN coin in SAR-BF's acceptance stage. No other errors. Parts III–IV (running time only) not re-checked in this pass.
