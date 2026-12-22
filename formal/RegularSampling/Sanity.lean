@@ -35,15 +35,15 @@ example (A : Fin 0 → Fin 0 → Bool) : haltNow.outputProb [] 0 A = 1 := by
   simp only [CoinMachine.outputProb, CoinMachine.probBy, CoinMachine.after, haltNow_run, halted, hA]
   simp [ENNReal.div_self]
 
-/-- Clauses 3 and 4 of the main theorem give exact uniformity: every d-regular graph has probability
+/-- Clauses 3 and 4 of the main theorem (equal probabilities, total probability 1) give exact uniformity: every d-regular graph has probability
 `1 / #(d-regular graphs)`. This is the form of the earlier draft. -/
 theorem uniform_of_main {α : Type*} (s : Finset α) (f : α → ℝ≥0∞)
-    (heq : ∀ A ∈ s, ∀ B ∈ s, f A = f B) (hsum : s.Nonempty → ∑ A ∈ s, f A = 1) :
+    (heq : ∀ A ∈ s, ∀ B ∈ s, f A = f B) (hsum : ∑ A ∈ s, f A = 1) :
     ∀ A ∈ s, f A = (s.card : ℝ≥0∞)⁻¹ := by
   intro A hA
   have hconst : ∑ B ∈ s, f B = ∑ _B ∈ s, f A := Finset.sum_congr rfl fun B hB => heq B hB A hA
   have h1 : (s.card : ℝ≥0∞) * f A = 1 := by
-    rw [← hsum ⟨A, hA⟩, hconst, Finset.sum_const, nsmul_eq_mul]
+    rw [← hsum, hconst, Finset.sum_const, nsmul_eq_mul]
   exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm] at h1)
 
 end RegularSampling

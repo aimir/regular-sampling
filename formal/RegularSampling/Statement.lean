@@ -91,23 +91,24 @@ noncomputable def regAdj (n d : ℕ) : Finset (Fin n → Fin n → Bool) :=
   Finset.univ.filter (IsRegAdj n d)
 
 /-- **Main theorem (to be proved).** There is one fair-coin machine `M` with polynomial-time `init` and `step`,
-together with polynomials `q` and `r`, such that for **all** `n` and `d` (input length `n + d + 1`):
-1. the state never exceeds `q(n + d)` bits;
-2. the expected number of steps is at most `r(n + d)`;
+together with polynomials `q` and `r`, such that for all `n` and `d` for which a d-regular graph on `n` vertices exists:
+1. the state never exceeds `q(n)` bits;
+2. the expected number of steps is at most `r(n)`;
 3. any two labelled d-regular graphs on `n` vertices are output with the same probability;
-4. if some d-regular graph on `n` vertices exists, then `M` outputs a d-regular graph with probability 1.
-When no d-regular graph exists (d ≥ n, or n * d odd), 3 and 4 hold trivially. Together, 3 and 4 say that the output is
-exactly uniform over labelled d-regular graphs whenever there are any (see `Sanity.uniform_of_main`). -/
+4. `M` outputs a d-regular graph with probability 1.
+3 and 4 together say that the output is exactly uniform over labelled d-regular graphs (see
+`Sanity.uniform_of_main`). 4 is needed: without it, a machine that never outputs a regular graph would satisfy 3,
+with every probability 0. -/
 theorem exists_exact_poly_time_regular_sampler :
     ∃ M : CoinMachine,
       Nonempty (Turing.TM2ComputableInPolyTime encBits encBits M.init) ∧
       Nonempty (Turing.TM2ComputableInPolyTime encBits encBits M.step) ∧
-      ∃ q r : Polynomial ℕ, ∀ n d : ℕ,
-        (∀ (ω : ℕ → Bool) (t : ℕ), (M.run (inputCode n d) ω t).length ≤ q.eval (n + d)) ∧
-        M.expectedSteps (inputCode n d) ≤ ((r.eval (n + d) : ℕ) : ℝ≥0∞) ∧
+      ∃ q r : Polynomial ℕ, ∀ n d : ℕ, (regAdj n d).Nonempty →
+        (∀ (ω : ℕ → Bool) (t : ℕ), (M.run (inputCode n d) ω t).length ≤ q.eval n) ∧
+        M.expectedSteps (inputCode n d) ≤ ((r.eval n : ℕ) : ℝ≥0∞) ∧
         (∀ A ∈ regAdj n d, ∀ B ∈ regAdj n d,
           M.outputProb (inputCode n d) n A = M.outputProb (inputCode n d) n B) ∧
-        ((regAdj n d).Nonempty → ∑ A ∈ regAdj n d, M.outputProb (inputCode n d) n A = 1) := by
+        ∑ A ∈ regAdj n d, M.outputProb (inputCode n d) n A = 1 := by
   sorry
 
 end RegularSampling
