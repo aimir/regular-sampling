@@ -541,6 +541,226 @@ theorem sum_dloopEv_le (hM : 10 ≤ D.M) :
   have : D.dloopEv.card ≤ D.M * D.maxDeg ^ 3 := Finset.card_image_le.trans card_D4_le
   exact_mod_cast this
 
+/-! ### Avoiding the bad events -/
+
+theorem not_mem_canon_of_avoid {I : Finset (List (Fin D.M × Fin D.M))} {π : D.Pairing}
+    (hπ : π ∈ LLL.avoid D.pairings (fun G => D.canon G) I) {G : List (Fin D.M × Fin D.M)} (hG : G ∈ I) :
+    π ∉ D.canon G := by
+  classical
+  simp only [LLL.avoid, Finset.mem_filter] at hπ
+  exact hπ.2 G hG
+
+theorem pairings_of_avoid {I : Finset (List (Fin D.M × Fin D.M))} {π : D.Pairing}
+    (hπ : π ∈ LLL.avoid D.pairings (fun G => D.canon G) I) : π ∈ D.pairings := LLL.avoid_subset I hπ
+
+/-- Avoiding the triple edges bounds every non-loop multiplicity by `2`. -/
+theorem mult_le_two_of_avoid {I : Finset (List (Fin D.M × Fin D.M))} (hI : D.tripleEv ⊆ I) {π : D.Pairing}
+    (hπ : π ∈ LLL.avoid D.pairings (fun G => D.canon G) I) {u w : Fin n} (huw : u ≠ w) : D.mult π u w ≤ 2 := by
+  classical
+  have hp := pairings_of_avoid hπ
+  have hinj : ∀ x y, π x = π y → x = y := fun x y h => by
+    rw [← (mem_pairings.1 hp x).1, h, (mem_pairings.1 hp y).1]
+  by_contra hc
+  push Not at hc
+  have hc2 : 2 < (Finset.univ.filter fun p => D.owner p = u ∧ D.owner (π p) = w).card := hc
+  obtain ⟨a, b, c, ha, hb, hc', hab, hac, hbc⟩ := Finset.two_lt_card_iff.1 hc2
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha hb hc'
+  have hP : (a, b, c) ∈ D.T3 := mem_T3.2 ⟨hb.1.trans ha.1.symm, hc'.1.trans ha.1.symm, hab, hac, hbc⟩
+  have hQ : (π a, π b, π c) ∈ D.T3 := mem_T3.2 ⟨hb.2.trans ha.2.symm, hc'.2.trans ha.2.symm,
+    fun h => hab (hinj _ _ h), fun h => hac (hinj _ _ h), fun h => hbc (hinj _ _ h)⟩
+  have hG : D.tripleList (a, b, c) (π a, π b, π c) ∈ D.tripleEv := by
+    simp only [tripleEv, Finset.mem_image, Finset.mem_filter, Finset.mem_product]
+    exact ⟨((a, b, c), (π a, π b, π c)), ⟨⟨hP, hQ⟩, by simp only; rw [ha.1, ha.2]; exact huw⟩, rfl⟩
+  apply not_mem_canon_of_avoid hπ (hI hG)
+  rw [mem_canon]
+  refine ⟨hp, fun ab hab' => ?_⟩
+  simp only [tripleList, List.mem_cons, List.not_mem_nil, or_false] at hab'
+  rcases hab' with rfl | rfl | rfl <;> rfl
+
+/-- **FB's initial event**: avoiding loops and triple edges means no loops and multiplicity ≤ 2. -/
+theorem fb_of_avoid {π : D.Pairing} (hπ : π ∈ LLL.avoid D.pairings (fun G => D.canon G) (D.loopEv ∪ D.tripleEv)) :
+    D.loops π = 0 ∧ ∀ u w, D.mult π u w ≤ 2 := by
+  classical
+  have hp := pairings_of_avoid hπ
+  have hl : D.loops π = 0 := by
+    have h := card_loopPts hp
+    have : D.loopPts π = ∅ := by
+      rw [Finset.eq_empty_iff_forall_notMem]
+      intro p hpl
+      simp only [loopPts, Finset.mem_filter, Finset.mem_univ, true_and] at hpl
+      have hab : (p, π p) ∈ D.ptPairs := by
+        simp only [ptPairs, Finset.mem_filter, Finset.mem_univ, true_and]
+        exact ⟨hpl, (mem_pairings.1 hp p).2.symm⟩
+      apply not_mem_canon_of_avoid hπ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hab))
+      rw [mem_canon]
+      exact ⟨hp, fun ab hab' => by simp only [List.mem_singleton] at hab'; rw [hab']⟩
+    rw [this, Finset.card_empty] at h
+    omega
+  refine ⟨hl, fun u w => ?_⟩
+  by_cases huw : u = w
+  · rw [huw, mult_self_eq_zero hp hl]; omega
+  · exact mult_le_two_of_avoid Finset.subset_union_right hπ huw
+
+/-- **FB′'s initial event**: avoiding double loops and triple edges means at most one loop per vertex and non-loop
+multiplicity ≤ 2. -/
+theorem fbp_of_avoid {π : D.Pairing}
+    (hπ : π ∈ LLL.avoid D.pairings (fun G => D.canon G) (D.dloopEv ∪ D.tripleEv)) :
+    (∀ u, D.mult π u u ≤ 2) ∧ ∀ u w, u ≠ w → D.mult π u w ≤ 2 := by
+  classical
+  have hp := pairings_of_avoid hπ
+  have hinv := fun x => (mem_pairings.1 hp x).1
+  have hfix := fun x => (mem_pairings.1 hp x).2
+  refine ⟨fun u => ?_, fun u w huw => mult_le_two_of_avoid Finset.subset_union_right hπ huw⟩
+  by_contra hc
+  push Not at hc
+  set S := Finset.univ.filter fun p => D.owner p = u ∧ D.owner (π p) = u with hS
+  have hSc : 2 < S.card := hc
+  obtain ⟨a, ha⟩ : S.Nonempty := Finset.card_pos.1 (by omega)
+  have hSa : ∀ x ∈ S, π x ∈ S := fun x hx => by
+    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    rw [hinv]; exact ⟨hx.2, hx.1⟩
+  obtain ⟨c, hc', hca⟩ : ∃ c ∈ S, c ≠ a ∧ c ≠ π a := by
+    by_contra hno
+    push Not at hno
+    have : S ⊆ {a, π a} := fun x hx => by
+      by_cases h : x = a
+      · simp [h]
+      · simp [hno x hx h]
+    have := (Finset.card_le_card this).trans Finset.card_le_two
+    omega
+  have hca' : π c ≠ a := fun h => hca.2 (by rw [← h, hinv])
+  have hca'' : π c ≠ π a := fun h => hca.1 (by rw [← hinv c, h, hinv])
+  simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at ha hc'
+  have ht : (a, π a, c, π c) ∈ D.D4 := by
+    rw [mem_D4]
+    refine ⟨ha.2.trans ha.1.symm, hc'.1.trans ha.1.symm, hc'.2.trans ha.1.symm, ?_⟩
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true,
+      not_false_eq_true]
+    exact ⟨⟨(hfix a).symm, hca.1.symm, hca'.symm⟩, ⟨hca.2.symm, hca''.symm⟩, (hfix c).symm⟩
+  apply not_mem_canon_of_avoid hπ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ ht))
+  rw [mem_canon]
+  refine ⟨hp, fun ab hab' => ?_⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hab'
+  rcases hab' with rfl | rfl <;> rfl
+
+/-! ### Counting doubles and loops by canonical events -/
+
+/-- The two pairs of a double `(p₁, p₃, p₂, p₄)`: `p₁p₂` and `p₃p₄`. -/
+def dList (t : D.DSlot) : List (Fin D.M × Fin D.M) := [(t.1, t.2.2.1), (t.2.1, t.2.2.2)]
+
+theorem dList_nodup {t : D.DSlot} (ht : t ∈ D.dtuples) : (pairPoints (D.dList t)).Nodup ∧ (D.dList t).length = 2 := by
+  rw [mem_dtuples] at ht
+  obtain ⟨h13, hne13, h24, hne24, huv⟩ := ht
+  refine ⟨?_, rfl⟩
+  have : pairPoints (D.dList t) = [t.1, t.2.2.1, t.2.1, t.2.2.2] := by simp [dList, pairPoints]
+  rw [this]
+  have hne : ∀ x y : Fin D.M, D.owner x = D.owner t.1 → D.owner y = D.owner t.2.2.1 → x ≠ y := fun x y hx hy h =>
+    huv (by rw [← hx, ← hy, h])
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true,
+    not_false_eq_true]
+  exact ⟨⟨hne _ _ rfl rfl, hne13, hne _ _ rfl h24.symm⟩, ⟨fun h => hne _ _ h13.symm rfl h.symm,
+    fun h => hne24 h⟩, hne _ _ h13.symm h24.symm⟩
+
+open Classical in
+/-- **`4 j` doubled events contain a pairing with `j` doubles** (non-loop multiplicity ≤ 2). -/
+theorem card_double_events {π : D.Pairing} (hπ : π ∈ D.pairings) (hoff : ∀ u w, u ≠ w → D.mult π u w ≤ 2) :
+    (D.dtuples.filter fun t => π ∈ D.canon (D.dList t)).card = 4 * D.doubles π := by
+  classical
+  have hinv := fun x => (mem_pairings.1 hπ x).1
+  set Pset := (Finset.univ : Finset (Fin D.M × Fin D.M)).filter fun ab => ab.1 ≠ ab.2 ∧
+    D.owner ab.1 = D.owner ab.2 ∧ D.owner (π ab.1) = D.owner (π ab.2) ∧ D.owner ab.1 ≠ D.owner (π ab.1)
+  have h1 : (D.dtuples.filter fun t => π ∈ D.canon (D.dList t)).card = Pset.card := by
+    refine Finset.card_bij (fun t _ => (t.1, t.2.1)) (fun t ht => ?_) (fun a ha b hb h => ?_) (fun ab hab => ?_)
+    · rw [Finset.mem_filter, mem_dtuples, mem_canon] at ht
+      obtain ⟨⟨h13, hne13, h24, -, huv⟩, -, hc⟩ := ht
+      have e1 := hc (t.1, t.2.2.1) (by simp [dList])
+      have e3 := hc (t.2.1, t.2.2.2) (by simp [dList])
+      simp only [Pset, Finset.mem_filter, Finset.mem_univ, true_and]
+      simp only at e1 e3
+      rw [e1, e3]
+      exact ⟨hne13, h13, h24, huv⟩
+    · rw [Finset.mem_filter, mem_canon] at ha hb
+      have a1 := ha.2.2 (a.1, a.2.2.1) (by simp [dList])
+      have a3 := ha.2.2 (a.2.1, a.2.2.2) (by simp [dList])
+      have b1 := hb.2.2 (b.1, b.2.2.1) (by simp [dList])
+      have b3 := hb.2.2 (b.2.1, b.2.2.2) (by simp [dList])
+      simp only [Prod.mk.injEq] at h
+      simp only at a1 a3 b1 b3
+      exact Prod.ext h.1 (Prod.ext h.2 (Prod.ext (by rw [← a1, ← b1, h.1]) (by rw [← a3, ← b3, h.2])))
+    · simp only [Pset, Finset.mem_filter, Finset.mem_univ, true_and] at hab
+      refine ⟨(ab.1, ab.2, π ab.1, π ab.2), ?_, rfl⟩
+      rw [Finset.mem_filter, mem_dtuples, mem_canon]
+      refine ⟨⟨hab.2.1, hab.1, hab.2.2.1, fun h => hab.1 (by simp only at h; rw [← hinv ab.1, h, hinv]),
+        hab.2.2.2⟩, hπ, ?_⟩
+      intro cd hcd
+      simp only [dList, List.mem_cons, List.not_mem_nil, or_false] at hcd
+      rcases hcd with rfl | rfl <;> rfl
+  rw [h1, ← card_double_points hπ]
+  -- `|Pset| = |{a : a in a double}|`: each such `a` has exactly one partner `b`
+  rw [Finset.card_filter, Fintype.sum_prod_type, Finset.card_filter]
+  dsimp only
+  refine Finset.sum_congr rfl fun a _ => ?_
+  by_cases hq : D.owner a ≠ D.owner (π a) ∧ D.mult π (D.owner a) (D.owner (π a)) = 2
+  · rw [if_pos hq]
+    have e : (∑ b, if a ≠ b ∧ D.owner a = D.owner b ∧ D.owner (π a) = D.owner (π b) ∧
+        D.owner a ≠ D.owner (π a) then 1 else 0) =
+        ∑ b, if a ≠ b ∧ D.owner a = D.owner b ∧ D.owner (π a) = D.owner (π b) then 1 else 0 :=
+      Finset.sum_congr rfl fun b _ => by
+        by_cases hb : a ≠ b ∧ D.owner a = D.owner b ∧ D.owner (π a) = D.owner (π b)
+        · rw [if_pos ⟨hb.1, hb.2.1, hb.2.2, hq.1⟩, if_pos hb]
+        · rw [if_neg (fun h => hb ⟨h.1, h.2.1, h.2.2.1⟩), if_neg hb]
+    rw [e, ← Finset.card_filter, card_partner_in_double π a hq.2]
+  · rw [if_neg hq]
+    refine Finset.sum_eq_zero fun b _ => if_neg fun h => hq ⟨h.2.2.2, ?_⟩
+    have h2 := two_le_mult π h.1 h.2.1 h.2.2.1
+    have := hoff _ _ h.2.2.2
+    omega
+
+open Classical in
+/-- **`2ℓ` loop events contain a pairing with `ℓ` loops.** -/
+theorem card_loop_events {π : D.Pairing} (hπ : π ∈ D.pairings) :
+    (D.ptPairs.filter fun ab => π ∈ D.canon [ab]).card = 2 * D.loops π := by
+  classical
+  rw [← card_loopPts hπ]
+  refine Finset.card_bij (fun ab _ => ab.1) (fun ab hab => ?_) (fun a ha b hb h => ?_) (fun p hp => ?_)
+  · rw [Finset.mem_filter, mem_canon] at hab
+    have e := hab.2.2 ab (by simp)
+    simp only [ptPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hab
+    simp only [loopPts, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [e]; exact hab.1.1
+  · rw [Finset.mem_filter, mem_canon] at ha hb
+    have ea := ha.2.2 a (by simp)
+    have eb := hb.2.2 b (by simp)
+    exact Prod.ext h (by rw [← ea, ← eb, h])
+  · simp only [loopPts, Finset.mem_filter, Finset.mem_univ, true_and] at hp
+    refine ⟨(p, π p), ?_, rfl⟩
+    rw [Finset.mem_filter, mem_canon]
+    refine ⟨?_, hπ, fun ab hab => ?_⟩
+    · simp only [ptPairs, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact ⟨hp, (mem_pairings.1 hπ p).2.symm⟩
+    · simp only [List.mem_singleton] at hab; rw [hab]
+
+/-- Double counting of (pairing, event) incidences. -/
+theorem sum_card_events_eq {α : Type*} (A : Finset D.Pairing) (T : Finset α) (L : α → List (Fin D.M × Fin D.M)) :
+    ∑ π ∈ A, (T.filter fun t => π ∈ D.canon (L t)).card = ∑ t ∈ T, (D.canon (L t) ∩ A).card := by
+  classical
+  simp_rw [Finset.card_filter]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [← Finset.card_filter]
+  congr 1
+  ext π
+  simp [Finset.mem_filter, Finset.mem_inter, and_comm]
+
+/-- **Markov's inequality**, counting form. -/
+theorem card_filter_lt_mul_le {α : Type*} (A : Finset α) (f : α → ℕ) (J : ℕ) :
+    (A.filter fun a => J < f a).card * (J + 1) ≤ ∑ a ∈ A, f a := by
+  classical
+  calc (A.filter fun a => J < f a).card * (J + 1) = ∑ _a ∈ A.filter (fun a => J < f a), (J + 1) := by
+        rw [Finset.sum_const, smul_eq_mul]
+    _ ≤ ∑ a ∈ A.filter (fun a => J < f a), f a := Finset.sum_le_sum fun a ha => (Finset.mem_filter.1 ha).2
+    _ ≤ ∑ a ∈ A, f a := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ => Nat.zero_le _
+
 end DegSeq
 
 end RegularSampling
