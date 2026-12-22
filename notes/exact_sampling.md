@@ -6097,6 +6097,73 @@ constructive for every d. Not started beyond this reduction.
 
 *Not re-checked in this pass* (they affect only running time): Part III's counting bounds and Part IV's rare-event lemmas.
 
+## 113. FULL-C: the product-form bound, its one-step defect, and Lemma MIN-SUPER (iteration 129)
+
+**Route status (accounting).**
+- Route 2 (CFTP) is blocked at its first step. The natural Curveball bounding chain provably never coalesces (O2, §6),
+  and no informative bounding chain for fixed degrees is known.
+- Its exact-sampling relatives reduce to the counting obstruction (§15):
+  - partial rejection sampling degenerates to rejection from G(n, p);
+  - the randomness recycler needs the same completion counts as route H.
+- Route 3 is recorded blocked in §21.
+
+**The product-form bound.** For a residual sequence y on m vertices with MLE β = β*(y), define
+  U_PF(y) := M*(y)·Π_jP(PB_j = y_j),  PB_j := Σ_{k≠j}Ber(p_jk),
+the point probabilities of each vertex's degree in the fitted β-model. By Lemma BETA-FACT, N(y) = M*(y)·P_β(deg = y), so
+U_PF replaces the joint law by the product of the marginals. One exact identity drives the analysis: for the parent's β
+restricted to R ∖ v, E_{s∼Ber(p_vj)}[P(PB_j^{R∖v} = y_j − s)] = P(PB_j = y_j).
+
+**Measurements** (experiments/product_form_defect.py, results/product_form_defect.txt). Def(y) := Σ_SU_PF(child_S)/U_PF(y).
+For the true count, the same ratio is exactly 1.
+- *Exact enumeration, m = 10–14, random sequences* (regular, binomial, heterogeneous, extreme exposed vertex):
+  Def ∈ [0.80, 1.054] and (Def − 1)·m ≤ 0.54. N/U_PF ∈ [1.31, 1.78], and ≈ 1.77 for regular sequences, close to
+  √2·e^{1/4} ≈ 1.82.
+- *Importance sampling, m = 20, 40, 80* (unbiased, validated against exact at m = 12):
+  - regular sequences: (Def − 1)·m ≈ 0.048, 0.020, 0.010, i.e. Def − 1 ≈ 0.8/m²;
+  - other kinds: |(Def − 1)·m| ≲ 0.4.
+- *Adversarial hill-climbing, exact, m = 8–12.*
+  - Over all interior sequences, Def reaches 1.97 at m = 10 (y = [7,6,3,2,2,2,1,1,1,1]). Near the boundary of the
+    degree polytope (almost Erdős–Gallai-tight, very heterogeneous), the defect is **O(1)**, so U_PF·Π(1 + C/m) is
+    **not** superadditive globally. Boundary sequences (equality in Erdős–Gallai) have no MLE at all.
+  - Restricted to tame sequences (MLE spread ≤ 2): max (Def − 1)·m = 0.76, 0.47, 0.23 at m = 8, 10, 12, decreasing.
+  - At spread ≤ 4 the maximum is 4.8/m. It comes from very sparse sequences (average degree ≈ 2), where a local-CLT
+    product form is crude.
+
+**Lemma MIN-SUPER (proved).** Let U₁ be superadditive at every node with U₁(leaf) = 1. Let U₂ ∈ (0, ∞] satisfy
+Σ_cU₂(c) ≤ U₂(y) at every node y with U₂(y) ≤ U₁(y), and U₂(leaf) ≥ 1. Then U := min(U₁, U₂) satisfies the conditions of
+Lemma SAR.
+- *Proof.*
+  - If U₂(y) ≤ U₁(y), then Σ_cU(c) ≤ Σ_cU₂(c) ≤ U₂(y) = U(y).
+  - Otherwise Σ_cU(c) ≤ Σ_cU₁(c) ≤ U₁(y) = U(y).
+  - Leaves: U = min(1, U₂(leaf)) = 1. Positivity: U₁ > 0 wherever N > 0. ∎
+
+**Construction (FULL-C, revised).**
+  U := min(M*, U₂),  U₂ := Γ·K_m·U_PF·e^{Π(y)},
+where M* is ENT-SA (§74: explicitly superadditive everywhere, exponentially loose) and Π ≥ 0 is a boundary penalty,
+with U₂ := ∞ where the MLE does not exist.
+- *Exactness* needs only:
+  - (P3) the one-step inequality for U₂ on {U₂ ≤ M*}, i.e. a Def-bound ≤ K_m/K_{m−1} for the penalised product form;
+  - (P4) explicit envelope bounds for SAR-BF. On the M* branch w(S) ≤ P_β(|row_v| = y_v) ≤ 1 exactly. On the U₂ branch,
+    swap-Lipschitz bounds of the explicit formula via MV, which is explicit.
+  Neither uses [IM].
+- *Efficiency* needs only U(root)/N(root) ≤ poly(n). SAR outputs each graph with probability 1/U(root), so acceptance
+  is N(root)/U(root): looseness at atypical nodes costs nothing. With K_n = Π_k(1 + C/k) = n^{O(C)} and N/U_PF = Θ(1)
+  at regular sequences (McKay–Wormald / [IM]), the ratio is n^{O(C)}. [IM] enters here **only in the running-time
+  bound**, which is allowed.
+- *No fallback, no hand-off, no BASE.* The near-boundary region is absorbed by the M* branch. The penalty Π must reach
+  log(M*/(ΓK_mU_PF)) ≈ (m/2)·log(Λm) before the defect becomes large, and must grow slowly enough (a drift condition)
+  that U₂'s one-step inequality holds in the transition zone.
+- If the sparse regime has a worse constant, C_m may depend on the level. Any bound with Σ_mC_m/m = O(log n) keeps
+  K_n polynomial.
+
+**What remains (precise).**
+- (P3a) An explicit bound Def(y) ≤ 1 + C/m for the product form on tame sequences, at every density. The numerics
+  suggest C ≲ 1 in the dense regime, and Def − 1 = O(1/m²) for regular sequences.
+- (P3b) A penalty Π with an explicit drift inequality on the transition zone.
+- (P4) Explicit envelope constants.
+- A harness test: SAR with U = min(M*, K·U_PF), with K_m computed numerically, exactly uniform at small n. This is not yet
+  done. Until it passes, nothing about this construction is claimed.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6637,3 +6704,4 @@ constructive for every d. Not started beyond this reduction.
 * Iteration 126: Lemma B-SPLIT (pc_c3_proof.md III.2) proved: B = Φ₀(j, t, w, q, Tri) + 2Q4 + R exactly, with 0 ≤ Q4 ≤ (md − 1)F and |R| ≤ R̄ explicit. Checked exactly against B-range″ on 84 multigraphs (experiments/b_split_check.py, test_lemma_B_split). design_g_exact.txt now includes n = 7: exactly uniform for every lower bound and sweep count. 78 tests pass.
 * Iteration 127 (after the user asked why PC-c‴ rather than FULL): priority moved to FULL. §111 proves Lemma BETA-FACT (fixed-β factorisation of the exposure tree, exact check), reduces (E1)/(E2) at formula nodes to explicit one-row inequalities, and states the precise remaining gap: explicit one-sided bounds N ≤ C·formula at fallback children. Plan FULL-C: one-row Edgeworth with margin, a supersolution domination induction, and a boundary ladder. PC-c‴ paused.
 * Iteration 128: fourth (adversarial) check pass of FULL's exactness chain (§112). Found and fixed one proof gap in QINV (a dropped t = 0 term; corrected constant, no downstream effect, numerics updated). Made explicit the LEAF-COIN coin in SAR-BF's acceptance stage. No other errors. Parts III–IV (running time only) not re-checked in this pass.
+* Iteration 129: FULL-C probe (§113). Product-form bound U_PF = M*·Π_jP(PB_j = y_j): its one-step defect is 1 + O(1/m) on random and tame sequences (exact at m ≤ 14, importance sampling to m = 80; ≈ 1 + 0.8/m² for regular), but O(1) near the degree-polytope boundary. Lemma MIN-SUPER (proved) lets U = min(M*, penalised K·U_PF) absorb the boundary without fallback or hand-off. Exactness then reduces to explicit one-step and envelope inequalities (P3, P4), with [IM] needed only for the running time. Route 2's existing obstruction (O2, §6, §15) recorded in the accounting.

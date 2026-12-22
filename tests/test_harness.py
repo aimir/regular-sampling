@@ -842,6 +842,25 @@ def test_lemma_beta_fact():
     assert len(Ns) == 3 and all(N >= 1 for N in Ns)
 
 
+def test_product_form_averaging_identity_and_defect():
+    """FULL-C (exact_sampling.md §113): E_s[P(PB_j^{child} = y_j - s)] = P(PB_j = y_j) for s ~ Ber(p_vj), and the
+    product-form one-step defect is close to 1 on small regular and random sequences (exact enumeration)."""
+    import numpy as np, random
+    mod = _load_experiment("product_form_defect")
+    y = [3, 3, 2, 2, 2, 2, 1, 1]
+    b, p = mod.beta_star(y)
+    for j in range(1, len(y)):
+        probs = np.delete(p[j], [j, 0])
+        lhs = p[0, j] * mod.pb_point(probs, y[j] - 1) + (1 - p[0, j]) * mod.pb_point(probs, y[j])
+        assert abs(lhs - mod.pb_point(np.delete(p[j], j), y[j])) < 1e-12
+    D_reg = mod.defect([3] * 8, 0)
+    assert 1.0 < D_reg < 1.05
+    rng = random.Random(4)
+    y = mod.random_graph_degrees(9, 0.4, rng)
+    if mod.reduce_seq(y) is not None and len(mod.reduce_seq(y)) == 9:
+        assert 0.8 < mod.defect(y, 0) < 1.2
+
+
 def test_lemma_COMB_success_bound():
     """Lemma COMB (notes/exact_sampling.md §50): exact success >= P(A)(1-eps)^T on n = 6, d = 2."""
     mod = _load_experiment("comb_check")

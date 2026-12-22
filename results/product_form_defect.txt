@@ -1,0 +1,14 @@
+one-step defect Def(y) = sum_S U(child_S)/U(y) of the product-form MLE bound (exact enumeration)
+ m  kind      count  min Def  max Def  max (Def-1)*m  N/U range (m<=12)   max var/binom-var
+10  binomial     12  0.9916   1.0539      0.539      [1.522, 1.674]      1.44
+10  extreme      12  0.9143   1.0117      0.117      [1.442, 1.685]      1.59
+10  regular       6  1.0143   1.0181      0.181      [1.755, 1.765]      0.00
+10  spread        8  1.0156   1.0239      0.239      [1.563, 1.656]      1.13
+12  binomial     22  0.9780   1.0339      0.407      [1.581, 1.729]      1.10
+12  extreme      20  0.8009   1.0152      0.182      [1.313, 1.692]      2.20
+12  regular       6  1.0080   1.0097      0.116      [1.772, 1.776]      0.00
+12  spread        4  0.9981   1.0159      0.191      [1.657, 1.675]      0.99
+14  binomial     20  0.9923   1.0148      0.207      -                   1.97
+14  extreme      22  0.8680   1.0066      0.092      -                   2.63
+14  regular       6  1.0052   1.0069      0.097      -                   0.00
+14  spread       14  0.9365   1.0209      0.293      -                   1.91
