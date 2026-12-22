@@ -1127,3 +1127,17 @@ def test_fbprime_root_uniform():
     out = [mod.sample_until_success(d0, rng) for _ in range(1500)]
     for r in full_report(np.array(out), states, len(d0)):
         assert r.pvalue > 1e-3, str(r)
+
+
+def test_im_thresholds_all_finite():
+    """Step 6 of notes/im_explicit.md: every explicit threshold (T1-T14, both branches, EEP, SWAP) is finite for
+    FULL's parameters; the double factorial and Bell helpers are exact on small cases."""
+    import math
+    mod = _load_experiment("im_thresholds")
+    assert [mod.bell(k) for k in range(7)] == [1, 1, 2, 5, 15, 52, 203]
+    assert abs(math.exp(mod.ln_dfact(6)) - 15) < 1e-9 and abs(math.exp(mod.ln_dfact(5)) - 8) < 1e-9
+    C = 24.0218
+    res = mod.eim_thresholds(3, 1 / 8, 1 / 128, 0.25, C)
+    assert all(math.isfinite(v) for v in res.values())
+    eep, _, _ = mod.eep_thresholds(1 / 8, 1 / 128, 0.5, C)
+    assert all(math.isfinite(v) for v in eep.values())

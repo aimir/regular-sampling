@@ -944,6 +944,53 @@ Here:
 - c_I = (e^{−6C}/(4π²))(ρ₀/(uρ))² (from E1(a) with |z_j + z_k|_{2π} ≥ ρ₀/(2u), ≥ n/2 cross edges per j, and Λnρ² = n^{2ε}).
 EEP and step 6c add the thresholds listed there.
 
+## Step 6e (iteration 138): Correction 4 (CUT2's cut-off) and the evaluated thresholds
+
+### Correction 4: CUT2 with cut-off ½n^{1−ε/2} instead of Λ^{−1}log²n
+
+- *The problem.* With [IM]'s cut-off Λ^{−1}log²n, CUT2's bound is e^{−e^{−6C}n log²n/7}. Comparing it with the lower
+  bound of |J₀|, which carries e^{O(n)}·e^{3Cn}, needs log n ≳ 7e^{6C}. That threshold is doubly exponential in C:
+  about 10^{63} for C ≈ 24. It is finite, so this is not an error. But it is avoidable, and it dominated everything
+  else.
+- *Fix.* Apply CUT1 and CUT2 with η/2, as [IM]'s `goodplaces` proof does, and take the CUT2 cut-off g := ½n^{1−ε/2}.
+  - Outside CUT1 ∪ CUT2 there are ≤ ½n^{1−ε/2} middle coordinates, and one of U₁, U₂ has < g coordinates. So the other
+    has ≥ n − n^{1−ε/2}, which is exactly CUT3's setting.
+  - Coordinates near π that remain are in M(θ, ηρ). They are handled by CUT3 if Σθ_j² ≥ bn^{−σ}Λ^{−1}, and by the tiles
+    otherwise, unchanged.
+  - The F* lemma is unchanged, since one of U₁, U₂ has more than n/2 coordinates.
+- *New bound (CUT2′).* |U₁||U₂| ≥ (n/3)g = n^{2−ε/2}/6, so
+  ∫_{ℬ″}|F_β| ≤ 2(2π)^n·exp(−½e^{−6C}Λ(n^{2−ε/2}/6 − 2)).
+  Relative to |J₀| this is ≤ ε_C2 := exp(−e^{−6C}Bn^{1+σ−ε/2}/26) once
+  e^{−6C}Bn^{σ−ε/2}/23 ≥ ½ln(πe^{6C}n) + K_Jn^{−σ} + (ln 4 + 2)/n.
+  The threshold is now polynomial in e^C and K_J.
+
+### Evaluated thresholds (experiments/im_thresholds.py, results/im_thresholds.txt)
+
+*Parameters.* FULL's p = 3, σ = ⅛, ε = σ/16, B = 1. C = 2C₁ + 2 = 24.02, from TAME-λ with band (ε_F, K) = (⅛, 2).
+EIM is evaluated at B/4 (the worst case used), EEP at B/2.
+
+| Quantity | Value |
+|---|---|
+| ln n_EIM (max of T1–T14, both branches) | ≤ 2.32·10⁹. Dominated by GB-T5 for shifted boxes: K_r(ℓ₁, S_*) at r ≤ s = 128, ℓ₁ = 2816 |
+| ln n_EEP | ≤ 5.8·10⁸ |
+| ln c_Δ, ln c′ | 4.019·10⁵ |
+| ln c₂, ln c₁, ln K₃ | 266.2, 4.021·10⁵, 4.022·10⁵ |
+| B* = 2e^{K₃} | K₃ = e^{402180} |
+| ln m₁ ([IM]-dependent part) | ≤ 2.32·10⁹, i.e. m₁ ≤ 10^{1.005·10⁹} |
+| c_p | 17, with (ℓ₀⁺, r₀⁺) = (66, 64) |
+
+These are crude and astronomically large. They come mainly from Lemma EC's factor max(1, S)^{rℓ̂/2} with S ≈ e^{30C}–e^{66C}.
+For constructiveness only finiteness and explicitness matter. They are constants, so they do not affect expected
+polynomial time in n.
+
+*What the script certifies and what it does not.*
+- It evaluates the inequalities listed in step 6d (with Correction 4) on a fine grid L = ln n ∈ [1, 10¹⁸], and reports
+  the last failure.
+- Each inequality is eventually monotone in L: a positive power or exponential against logarithms. So the reported
+  values are upper bounds on the thresholds.
+- It does not re-check the derivations of the inequalities; those are in steps 1–6d.
+- test_im_thresholds_all_finite checks that every threshold is finite.
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -981,3 +1028,7 @@ EEP and step 6c add the thresholds listed there.
   - ℓ₀ → ℓ₀⁺ = ℓ₀ + 2 (zero exponent margin when (1 + p)/σ ∈ ℤ, which made "c_p* = 17" false for [IM]'s ℓ₀);
   - IB's factor W_n dropped (J₀ is exactly proportional to E e^{R(TX̂)});
   - GP's constant is 9.
+- *Iteration 138:* step 6e.
+  - Correction 4: CUT2's cut-off becomes ½n^{1−ε/2}; [IM]'s Λ^{−1}log²n gave a threshold doubly exponential in C.
+  - experiments/im_thresholds.py evaluates every threshold: ln m₁ ≤ 2.32·10⁹ for FULL's parameters; c_p = 17; K₃ = e^{4.02·10⁵}.
+  - test_im_thresholds_all_finite added.
