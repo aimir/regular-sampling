@@ -22,8 +22,8 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
 |---|---|---|---|---|
 | 1–2 | Exactness: Theorem I (WA-cyc, WA-iter, WA-pt) | pc_c_full.md I.3–I.4, §18–§19 | exactness | **V** (iteration 115) |
 | 2′ | Lemma II: the concrete L satisfies (V2) | pc_c_full.md II.3, §61 (balance with N_C) | exactness | **G** (iteration 116: anchors with k ≥ 2 coincidences counted at c_{j−1}) |
-| 3 | INIT′ / INIT₅: P(𝒜) ≥ ½ | §47, §56, §69(3) | success | — |
-| 4–7 | Phase L: F-loop, B-loop, N-LJ, LP | §37, §38, §48, §53 | success | — |
+| 3 | INIT′ / INIT₅: P(𝒜) ≥ ½ | §47, §56, §69(3) | success | **V** (iteration 118; m = 4 version) |
+| 4–7 | Phase L: F-loop, B-loop, N-LJ, LP | §37, §38, §48, §53 | success | **V** (iteration 118; robust to constants) |
 | 8 | F-multi, F-main, F-jump (forward counts, freeness) | §27, §32, §34, §52 | success | — |
 | 9 | B-range″ (inverse count, variation) | §51, §57(a) | success | — |
 | 10 | NC* with R1 (C-anchors) | §55, §60–§66, §68 | success | **G** (iteration 116: anchors with ≥ 2 created coincidences) |
@@ -34,7 +34,7 @@ Numbering follows pc_c_theorem.md's checklist, plus the R1 items.
 | 13 | SV′ drift | §35, §58.3 | running time | **V\*** (iteration 114; needs d ≤ n/408, not n/64) |
 | 14 | COMB / COMB′ (lumping, Jensen, visits per level) | §50, §56 | success | **V\*** (iteration 114) |
 | — | Cap-boundary anchors | §59 | success | — |
-| — | Chebyshev / second moment for Λ₀ | pc_c_full.md IV | success | — |
+| — | Chebyshev / second moment for Λ₀ | pc_c_full.md IV | success | **V\*** (iteration 118: replaced by Markov) |
 
 ## Item 14: COMB and COMB′ (iteration 114) — V\*
 
@@ -333,3 +333,25 @@ summed, i.e. O(d³/n²) once the 1/ℓ is summed. That is fine up to n^{2/3}, co
   obstruction to the current design at n^{3/5}, not a proof that n^{2/3} is impossible.
 - These are leading-order estimates. The repaired-PC-c lemmas (N₂'s E − min bound, (★) with U′, item 11′, and the
   unchecked items) are the next work, each with exact enumeration checks.
+
+## Items 3, 4–7 and the Λ₀ tail (iteration 118)
+
+*Item 3 (INIT, cap m = 4).* 𝒜 = {ℓ_u ≤ 2 ∀u, M_{uv} ≤ 4, Λ ≤ H := ⌊nd/24⌋}. First moments:
+- triple loops: n·C(d, 6)·15/(M − 6)³ ≤ (1 + o(1))d³/(48n²);
+- 5-fold edges: C(n, 2)C(d, 5)²·5!/(M − 10)⁵ ≤ (1 + o(1))d⁵/(240n³);
+- E[j₀] ≤ C(n, 2)C(d, 2)²·2/((M − 1)(M − 3)) ≤ (1 + o(1))d²/4, E[t₀] ≈ d³/(12n) and E[w₀] ≈ d⁴/(48n²). So
+  E[Λ₀] ≤ (1 + o(1))d²/4, and Markov gives P(Λ₀ > nd/24) ≤ 6d/n(1 + o(1)).
+So P(𝒜ᶜ) = o(1) for d ≤ n^{3/5−δ}. No concentration (Lemma INIT (4)) and no per-vertex cap is needed. ✓
+
+*The Λ₀ tail (Theorem IV's "Chebyshev").* Restrict to runs with Λ₀ ≤ Cμ. Then success ≥ P(𝒜, Λ₀ ≤ Cμ)·exp(−E[Σκ | ·]) by
+the conditional form of COMB′'s Jensen step. Markov gives P(Λ₀ > Cμ) ≤ 1/C, and the level sums run to Cμ instead of
+μ + 10√μ, which changes only constants. Up-moves above Cμ have probability O(d/n) per step, and their losses are
+bounded by the same per-level terms. ✓
+
+*Items 4–7 (loop phase).* L strictly decreases (Lemma III.1), so there is ≤ 1 visit per level, and E[L₀] ≈ (d − 1)/2.
+- *Per-step losses.* B-loop's within-stratum variation is relatively O(1/(nd)). The N-LJ under-weighting and F-loop's
+  freeness are O(1/(nd)) as well (exact formulas, machine-checked: b_loop_check.py, nlj_check.py, f_loop_check.py).
+- *The j-term (§57(b)).* Phase-L strata (L, D₂) do not fix j. B_loop's relative slope in j is 4/(nd²), and j ∈ [0, H],
+  so mean − min ≤ 4(H − μ)/(nd²) ≤ 1/(6d) per step, and ≤ 1/12 over E[L₀] steps.
+- *Coincidences.* Those created by loop switchings change j, t and w but not the phase-L stratum.
+- *Total.* O(1/n) + 1/12 + o(1). This is robust: even a constant-factor error in any per-step bound leaves it O(1). ✓
