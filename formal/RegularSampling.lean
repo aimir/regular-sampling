@@ -14,6 +14,7 @@ import RegularSampling.Graph.Exposure
 import RegularSampling.Graph.Switchings
 import RegularSampling.Graph.Pairing
 import RegularSampling.Graph.Inverse
+import RegularSampling.Graph.Canonical
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
