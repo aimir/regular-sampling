@@ -66,6 +66,40 @@ def matrix_check(trials=200, seed=1):
     return worst
 
 
+def qinv_prime_check(trials=300, seed=2):
+    """QINV' (notes/im_explicit.md step 2): for G = K_m minus <= 2 edges, weights in [w_min, w_max], alpha = w_min/w_max,
+    alpha'' = (m-6) alpha/(m-1):
+      |(Q^{-1})_jk| <= (3 pi_max/2 + 2 P_max/alpha'') / D_min  (j != k),
+      (Q^{-1})_jj   <= (1 + pi_max/2 + 2 P_max/alpha'') / D_min,
+    with pi_max <= (m-1)/(alpha m (m-3)), P_max <= 1/(alpha (m-3)), D_min >= (m-3) w_min.
+    Also the covariance bounds for Y_jk = (Lambda m)^{1/2}(Y_j + Y_k): |Cov| <= 4 a0 (intersecting), <= 4 a1/m (disjoint),
+    where A^{-1} = Lambda m Q^{-1}, a0 := max_j (A^{-1})_jj and a1/m := max_{j!=k} |(A^{-1})_jk| (bounds from QINV')."""
+    rng = random.Random(seed)
+    worst = 0.0
+    for _ in range(trials):
+        m = rng.randint(10, 60)
+        wmin = rng.uniform(0.01, 1.0); wmax = wmin * rng.uniform(1, 20)
+        W = np.array([[rng.uniform(wmin, wmax) for _ in range(m)] for _ in range(m)])
+        W = np.triu(W, 1); W = W + W.T
+        for _ in range(rng.randint(0, 2)):
+            a, b = rng.sample(range(m), 2); W[a, b] = W[b, a] = 0
+        off = W[W > 0]
+        al = off.min() / off.max()
+        al2 = (m - 6) * al / (m - 1)
+        Q = np.diag(W.sum(1)) + W
+        Qi = np.linalg.inv(Q)
+        Dmin = (m - 3) * off.min()
+        pimax = (m - 1) / (al * m * (m - 3)); Pmax = 1 / (al * (m - 3))
+        b_off = (1.5 * pimax + 2 * Pmax / al2) / Dmin
+        b_diag = (1 + 0.5 * pimax + 2 * Pmax / al2) / Dmin
+        offmask = ~np.eye(m, dtype=bool)
+        r1 = np.abs(Qi[offmask]).max() / b_off
+        r2 = np.diag(Qi).max() / b_diag
+        assert r1 <= 1 + 1e-9 and r2 <= 1 + 1e-9, (r1, r2)
+        worst = max(worst, r1, r2)
+    return worst
+
+
 if __name__ == "__main__":
     wa, wb = boring_check()
     print(f"boring (a) with constant 2/pi^2 >= 1/5: max ratio = {wa:.6f} (<= 1); (b): max ratio = {wb:.6f} (<= 1)")
@@ -73,3 +107,5 @@ if __name__ == "__main__":
     print(f"ckbound: max |c_l|/(8 lam(1-lam)) over l <= 39 = {wc:.4f} (<= 1); min of 8l(1-l)+ln(1-(e-1)l) on [0,1/2] = {g:.4f} (>= 0)")
     wm = matrix_check()
     print(f"matrix bounds for K_m minus <= 2 edges: all held on 200 instances; max (lower bound on mu_min)/mu_min = {wm:.3f}")
+    wq = qinv_prime_check()
+    print(f"QINV' for K_m minus <= 2 edges: all held on 300 instances; max ratio to bound = {wq:.4f}")

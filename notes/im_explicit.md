@@ -160,7 +160,95 @@ re-proves a version of (a).
 - E3 for ℓ ≤ 39 on 199 values of λ: ratio ≤ 0.0625. The concavity function's minimum on [0, ½] is 0 (at λ = 0);
 - E4 on 200 random tame instances of K_m minus ≤ 2 edges: all bounds hold.
 
+## Step 2 (iteration 131): explicit cumulant bounds
+
+**Lemma QINV′ (inverse of a weighted signless Laplacian of K_m minus ≤ 2 edges).** Let G be K_m minus a set of at most
+two edges, with m ≥ 7, and let Q = D + W be its weighted signless Laplacian with weights in [w_min, w_max] on E(G).
+Put α := w_min/w_max and α″ := (m − 6)α/(m − 1). Then:
+- |(Q^{−1})_jk| ≤ (3π_max/2 + 2P_max/α″)/D_min for j ≠ k;
+- 0 < (Q^{−1})_jj ≤ (1 + π_max/2 + 2P_max/α″)/D_min;
+
+where D_min ≥ (m − 3)w_min, π_max ≤ (m − 1)/(αm(m − 3)) and P_max ≤ 1/(α(m − 3)).
+
+*Proof.* This is QINV's proof (full_proof.md II.2, corrected in §112) with three changes.
+1. Degrees lie in [(m − 3)w_min, (m − 1)w_max].
+2. P := D^{−1}W has P_jk ≥ α/(m − 1) on edges.
+3. Any two vertices j ≠ j′ have at least m − 6 common neighbours outside {j, j′}. So Dobrushin's coefficient is
+   ≤ 1 − α″.
+
+Steps 3–5 of QINV are then unchanged: the series for (I + P)^{−1}, including its t = 0 term, and Q^{−1} = (I + P)^{−1}D^{−1}. ∎
+(Checked: experiments/im_step1_check.py::qinv_prime_check, 300 random instances, max ratio 0.90.)
+
+**Corollary COV (covariance constants).**
+- *Setting.* Let A = Q_w/(Λm) with w_jk = λ_jk(1 − λ_jk) (step 1, E4). Let Y have covariance (ΛmA)^{−1} = Q_w^{−1}, and put
+  Y_jk := (Λm)^{1/2}(Y_j + Y_k). Then Cov(Y_jk, Y_uv) = (A^{−1})_ju + (A^{−1})_jv + (A^{−1})_ku + (A^{−1})_kv.
+- *Inputs.* By E2, w ∈ [e^{−6C}Λ, e^{6C}Λ], so α ≥ e^{−12C}. Since A^{−1} = ΛmQ_w^{−1}, QINV′ gives, for
+  m ≥ m₀^{(COV)} := max(24, ⌈4e^{24C}⌉, m₀^{(2)}):
+  - a₀ := max_j(A^{−1})_jj ≤ (8/7)e^{6C}(1 + 4e^{24C}/m) ≤ 3e^{6C};
+  - max_{j≠k}|(A^{−1})_jk| ≤ a₁/m with a₁ := 6e^{30C}.
+  - *Arithmetic for m ≥ 24:* (m − 1)/((m − 3)(m − 6)) ≤ 23/378 ≤ 1.46/m, so 2P_max/α″ ≤ 3e^{24C}/m. Also
+    π_max ≤ 1.1e^{12C}/m and m/(m − 3) ≤ 8/7.
+- *Conclusion.* |Cov(Y_jk, Y_uv)| ≤ S when {j, k} ∩ {u, v} ≠ ∅, and ≤ S/m otherwise, with **S := 24e^{30C}** (≥ 4a₀ and
+  ≥ 4a₁).
+
+**Lemma EC (explicit `maxcumcor`).**
+- *Setting.* Let {Y_jk}_{1≤j≤k≤n} be jointly Gaussian with mean 0, |Cov(Y_jk, Y_uv)| ≤ S when the index pairs meet, and
+  ≤ S/n otherwise. Let
+  Y := Σ_jc^{(1)}_{jj}Y_jj + Σ_{j≤k}c^{(2)}_{jk}Y_jk² + Σ_{ℓ=3}^{ℓ̂}Σ_{j<k}c^{(ℓ)}_{jk}Y_jk^ℓ,
+  with |c^{(1)}_{jj}| ≤ nC₁, |c^{(2)}_{jj}| ≤ nC₂, |c^{(2)}_{jk}| ≤ C₂ (j < k), and |c^{(ℓ)}_{jk}| ≤ C_ℓ (ℓ ≥ 3).
+- *Claim.* For every r ≥ 1,
+  |κ_r(Y)| ≤ n^{r+1}·K_r(ℓ̂, S)·max_{ℓ⃗}Π_{i=1}^rC_{ℓ_i}, where K_r(ℓ̂, S) := Bell(2r)·ℓ̂^r·(rℓ̂ − 1)!!·max(1, S)^{rℓ̂/2}.
+  The max is over ℓ⃗ ∈ [ℓ̂]^r with Σℓ_i even.
+*Proof.*
+1. *Expansion.* By multilinearity, κ_r(Y) is a sum, over ℓ⃗ ∈ [ℓ̂]^r and over index pairs (j_i, k_i), of
+   Π_ic^{(ℓ_i)}_{j_ik_i}·κ(Y^{ℓ_1}_{j_1k_1}, …, Y^{ℓ_r}_{j_rk_r}).
+2. *Grouping by pattern.* Group the index choices by the set partition of the 2r slots (j_1, k_1, …, j_r, k_r) into
+   classes of equal value. There are ≤ Bell(2r) patterns.
+3. *The pattern graph.* For a pattern, let K be the graph on the classes with one edge j_ik_i per i (a loop if
+   j_i = k_i). Let it have v vertices, t loops and c components. Each component with e non-loop edges has ≤ e + 1
+   vertices, so v ≤ (r − t) + c. The pattern is realised by ≤ n^v index choices.
+4. *Coefficients.* Loops occur only for ℓ ∈ {1, 2}, where the coefficient bound carries a factor n. So
+   |Π_ic^{(ℓ_i)}| ≤ n^t·Π_iC_{ℓ_i}.
+5. *The cumulant (Theorem `cums`).* κ(Y^{ℓ_1}_{j_1k_1}, …) is a sum over the pairings of L := Σℓ_i points whose block graph
+   is connected. There are ≤ (L − 1)!! of them, and κ = 0 if L is odd.
+   - In such a pairing, at least c − 1 pairs join different components of K. Their index pairs are disjoint, so each
+     contributes a covariance ≤ S/n.
+   - Hence each term is ≤ max(1, S)^{L/2}·n^{−(c−1)}.
+   - Wick's formula holds for any jointly Gaussian family, degenerate or not.
+6. *Collecting.* Each pattern contributes ≤ n^{r−t+c}·n^t·n^{−(c−1)}·(L − 1)!!·max(1, S)^{L/2}·ΠC_{ℓ_i}. Use L ≤ rℓ̂ and sum
+   over ≤ Bell(2r) patterns and ≤ ℓ̂^r vectors ℓ⃗. ∎
+
+**Lemma ECD (explicit `cumdiff`).**
+- *Setting.* Let Ỹ be built like Y from a second Gaussian family {Ỹ_jk} with the same covariance bounds, and coefficients
+  c̃ with the same bounds.
+- *Hypotheses (as in [IM]).*
+  - (1/n!)Σ_{g∈S_n}|σ_{g(j)g(k),g(u)g(v)} − σ̃_{g(j)g(k),g(u)g(v)}| ≤ μ (meeting pairs), or ≤ μ/n (disjoint pairs).
+  - Σ_j|c^{(1)}_{jj} − c̃^{(1)}_{jj}| ≤ μ₁n²C₁, Σ_j|c^{(2)}_{jj} − c̃^{(2)}_{jj}| ≤ μ₂n²C₂, and
+    Σ_{j<k}|c^{(ℓ)}_{jk} − c̃^{(ℓ)}_{jk}| ≤ μ_ℓn²C_ℓ.
+- *Claim.*
+  |κ_r(Y) − κ_r(Ỹ)| ≤ n^{r+1}·K_r(ℓ̂, S)·max_{ℓ⃗}[Π_iC_{ℓ_i}·((rℓ̂/2)·μ + 4Σ_{i=1}^rμ_{ℓ_i})],
+  where μ is understood relative to the normalisation max(1, S) (replace μ by μ/max(1, S) if S > 1).
+*Proof.*
+1. *Telescoping.* Telescope first in the ≤ L/2 ≤ rℓ̂/2 covariance factors (passing through Ŷ, which has Y's
+   coefficients and Ỹ's variables), then in the r coefficient factors, exactly as in [IM].
+2. *Symmetrisation.* Every bound used in Lemma EC depends on the index choice only through its pattern. Summing over
+   all index choices is invariant under relabelling by g ∈ S_n, so a single difference factor may be replaced by its
+   average over S_n.
+3. *Covariance factor.* Its average is ≤ μ times the covariance bound.
+4. *Coefficient factors.* An off-diagonal coefficient factor averages to
+   (2/(n(n − 1)))Σ_{u<v}|Δc_uv| ≤ 2μ_ℓn²C_ℓ/(n(n − 1)) ≤ 4μ_ℓC_ℓ, for n ≥ 2. A diagonal one averages to
+   (1/n)Σ|Δc_jj| ≤ μ_ℓ·nC_ℓ, which matches its bound nC_ℓ. ∎
+- The optional μ′₁ variant of [IM] carries over with the same factor 4.
+
+*Size of K_r at FULL's parameters.* With p = 1 and σ = 1/4 (ℓ₀ = 16, r₁ = 32), cumulants are needed up to r ≤ r₁ with
+truncation ℓ̂ ≤ ℓ₁ = ⌊22/σ²⌋ = 352 in `truncatedsum`, and ℓ̂ ≤ ℓ₀ after `genbox`. The constants
+K_r ≤ Bell(64)·352^{32}·(32·352)!!·S^{5632} are astronomically large but explicit. Only n₀ depends on them, through
+"K_r·n^{−(power)} ≤ target".
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
   (its cited proof is still to check). Next: step 2, the explicit cumulant counting (`maxcumcor`, `cumdiff`).
+- *Iteration 131:* step 2 done: QINV′ (K_m minus ≤ 2 edges; numeric max ratio 0.90), COV (S = 24e^{30C}), EC and ECD with
+  explicit K_r(ℓ̂, S) = Bell(2r)·ℓ̂^r·(rℓ̂ − 1)!!·max(1, S)^{rℓ̂/2}. Next: step 3, Section 3 (`applydaughter`, `truncatedsum` with [mother,
+  Lem. 4.1], `genbox`, `inbox`).
