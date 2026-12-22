@@ -828,6 +828,13 @@ def test_design_g_wa_max_exact_any_rates_any_lower_bound():
         assert e < 1e-9 and spread < 1e-9 and tot > 0.3
 
 
+def test_lemma_B_split():
+    """Lemma B-SPLIT (pc_c3_proof.md III.2): B = Phi0(stratum) + 2 Q4 + R exactly, 0 <= Q4 <= (md-1)F, |R| <= Rbar."""
+    mod = _load_experiment("b_split_check")
+    cnt, wr, wq = mod.run(seed=3, cases=((8, 4), (10, 5), (12, 6), (8, 6)), reps=4)
+    assert cnt == 16 and wr <= 1.0 and wq <= 1.0
+
+
 def test_lemma_COMB_success_bound():
     """Lemma COMB (notes/exact_sampling.md §50): exact success >= P(A)(1-eps)^T on n = 6, d = 2."""
     mod = _load_experiment("comb_check")

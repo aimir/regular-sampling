@@ -17,7 +17,7 @@ Repository: `aimir/regular-sampling` (private).
 
 ```
 python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-../.venv/bin/python -m pytest -q tests          # 77 tests, ~95 s
+../.venv/bin/python -m pytest -q tests          # 78 tests, ~40–95 s
 ```
 
 ## Layout

@@ -1,0 +1,2 @@
+seed 11: B = Phi0 + 2 Q4 + R exactly on 36 multigraphs (multiplicities <= 4); max |R|/Rbar = 0.017; max Q4/((md-1)F) = 0.389
+seed 5: B = Phi0 + 2 Q4 + R exactly on 48 multigraphs (multiplicities <= 4); max |R|/Rbar = 0.037; max Q4/((md-1)F) = 0.414

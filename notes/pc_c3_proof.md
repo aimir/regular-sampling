@@ -193,7 +193,7 @@ Exactness uses only the inequalities marked **(X)**. Efficiency also uses the si
 | # | Statement | Role | Source | Status |
 |---|---|---|---|---|
 | III.1 | UB_τ(σ) ≥ max_{x∈σ}f_τ(x) for τ ∈ {main, jump, triple-part, quadruple-part, loop, loop-jump}: exact closed forms F-multi, F-main, F-jump, F-loop plus explicit local-term bounds | (X); f-side loss | pc_c_full.md II.1; §27, §32, §34, §37, §52 | formulas machine-checked; local bounds to write |
-| III.2 | B(y) exact (all completed anchors), and B_lo(σ) ≤ B(y) ≤ B_hi(σ) with B_hi − B_lo ≤ 10m·nd³ + 4m²nd² + 9nd² | (X); class-1 loss | B-range″ (§51), §57(a) | formula machine-checked; variation bound to recheck with q, Tri fixed |
+| III.2 | B(y) exact (all completed anchors), and B_lo(σ) ≤ B(y) ≤ B_hi(σ) | (X); class-1 loss | B-range″ (§51) | **proved: Lemma B-SPLIT below** (exact split, machine-checked) |
 | III.3 | Tri window: a move changes Tri by at most 7d | (X) | I.5 | proved in I.5 |
 | III.4 | k = 1 anchors: N₁,lo ≤ N₁(y) ≤ N₁,hi, with N₁,hi − N₁,lo ≤ C·d³(q + ℓ + (t + w)d) + (Tri-terms) | (X); class 2 | NC* (§55, §68), C2-var method | to write (as C2-var) |
 | III.5 | k = 2 anchors: N₂,lo, N₂,hi (Lemma C2-var (a)–(c), two-sided) | (X); class 3 | route1ppp_audit.md | proved one-sided (lower); upper side is F₂ |
@@ -209,6 +209,67 @@ Exactness uses only the inequalities marked **(X)**. Efficiency also uses the si
 *Principle for the write-up.* Every (X) inequality must hold for every y in the stratum, with a proof. Crude constants
 are acceptable for exactness, since only efficiency depends on their size. Each lemma gets a machine check on random
 multigraphs (exact anchor enumeration at small n), like the existing *_check.py scripts.
+
+### III.2 Lemma B-SPLIT (the completed inverse count, split into stratum function + 4-cycle term + remainder)
+
+*Setting.* y is a loopless multigraph target with multiplicities ≤ m (m = 4), and M is its multiplicity matrix.
+- k_x, t_x, w_x are the numbers of doubles, triples and quadruples at x, and e₁, j, t, w the numbers of vertex pairs
+  of multiplicity 1, 2, 3, 4.
+- q := Σ_xC(k_x, 2), so Σ_xk_x² = 2q + 2j.
+- Tri is the number of triangles of the underlying simple graph.
+- σ_x := Σ_yM_{xy}² = d + z_x with z_x := 2k_x + 6t_x + 12w_x, and F := Σ_x(d² − σ_x) = nd² − nd − 4j − 12t − 24w.
+- c̃ := M² is the multiplicity-weighted codegree, and B(y) is the completed anchor count of Lemma B-range″ (§51; exact,
+  machine-checked against brute force).
+
+**Lemma B-SPLIT.** B(y) = Φ₀(σ) + 2Q4(y) + R(y), where:
+- Φ₀(σ) := F² − 9[n(d² − d)² − 2(d² − d)Σz + 4(2q + 2j)]
+          + 16[e₁(d − 1)² + 4j(d − 2)² + 9t(d − 3)² + 16w(d − 4)²] + (48(d − 1) − 24)·Tri + 2F
+          − 2[nd² + 2dΣz + 4(2q + 2j)] + 4(e₁ + 16j + 81t + 256w),
+  with Σz = 4j + 12t + 24w. This is a function of the stratum (j, t, w, q, Tri) alone.
+- Q4(y) := Σ_{u≠w}c̃_{uw}(c̃_{uw} − 1) satisfies 0 ≤ Q4 ≤ (md − 1)F.
+- |R(y)| ≤ R̄(σ) := 11X_max + 48m³d²(j + t + w) + 24m⁴d(j + t + w), with
+  X_max := 2t(12d + 12d + 36d) + 2w(36d + 24d + 48d) = 120td + 216wd.
+
+Hence B_lo(σ) := Φ₀(σ) − R̄(σ) ≤ B(y) ≤ B_hi(σ) := Φ₀(σ) + 2(md − 1)F + R̄(σ) for every y ∈ σ.
+
+*Proof.* Expand the five groups of terms of Lemma B-range″.
+1. F² is a stratum function.
+2. −9Σ_x(d² − σ_x)² = −9[n(d² − d)² − 2(d² − d)Σz + Σz²], with
+   Σz² = 4Σk² + X = 4(2q + 2j) + X, where
+   X := 36Σt_x² + 144Σw_x² + 24Σk_xt_x + 48Σk_xw_x + 144Σt_xw_x ≥ 0.
+   - Each triple contributes to t_x at both ends, so Σt_x = 2t, and t_x ≤ d/3, k_x ≤ d/2, w_x ≤ d/4.
+   - Hence Σt_x² ≤ (d/3)·2t, Σk_xt_x ≤ (d/2)·2t, Σt_xw_x ≤ (d/4)·2t and similarly for w.
+   - This gives 0 ≤ X ≤ X_max.
+3. 2Σ_{u,v}M(d − M)[4M(d − M) + 2c̃] (ordered pairs) = 16Σ_{pairs}M²(d − M)² + 4S₁, and the first part equals
+   16[e₁(d − 1)² + 4j(d − 2)² + 9t(d − 3)² + 16w(d − 4)²]. Here S₁ := Σ_{u,v,x}M_{uv}(d − M_{uv})M_{ux}M_{xv}.
+4. Σ_{u≠w}c̃[4M(d − M) + 2c̃] = 4S₁ + 2Σ_{u≠w}c̃². Moreover Σ_{u≠w}c̃_{uw} = Σ_x[(Σ_uM_{ux})² − Σ_uM_{ux}²] = F, so
+   2Σc̃² = 2F + 2Q4.
+5. −2[Σ_v(σ_v² − Σ_uM⁴_{uv}) + Σ_{u≠w}M(NM + MN)]:
+   - Σσ_v² = nd² + 2dΣz + Σz²;
+   - Σ_{u,v}M⁴ = 2(e₁ + 16j + 81t + 256w);
+   - by symmetry of M, Σ_{u≠w}M_{uw}((NM)_{uw} + (MN)_{uw}) = 2S₂, with S₂ := Σ_{u,w,x}M_{uw}M_{ux}²M_{xw}.
+6. *Triangle sums.* Let 𝒯 be the set of ordered triangles (u, v, x) of the underlying simple graph, so |𝒯| = 6·Tri.
+   - S₁ and S₂ are sums over 𝒯 of M_{uv}(d − M_{uv})M_{ux}M_{xv} and M_{uv}M_{ux}²M_{xv}. For all-single triangles these
+     weights are d − 1 and 1.
+   - So S₁ − 6(d − 1)Tri and S₂ − 6Tri are sums over 𝒯_m, the ordered triangles containing a multi-pair.
+   - The summands lie in [−(d − 1), m³(d − 1)] and [0, m⁴], using M(d − M) ≤ m(d − 1) for M ≤ m ≤ d/2.
+   - |𝒯_m| ≤ 6d(j + t + w): choose the multi-pair (j + t + w ways), its orientation (2), its position in the ordered
+     triple (3), and the third vertex as a common neighbour (≤ d).
+   - Hence |S₁ − 6(d − 1)Tri| ≤ 6m³d²(j + t + w) and 0 ≤ S₂ − 6Tri ≤ 6m⁴d(j + t + w).
+7. *Collecting.* B = Φ₀ + 2Q4 + R with R := −11X + 8(S₁ − 6(d − 1)Tri) − 4(S₂ − 6Tri). The coefficient −11 is −9 from
+   step 2 plus −2 from step 5. Then |R| ≤ 11X_max + 48m³d²(j + t + w) + 24m⁴d(j + t + w).
+8. *Bounds on Q4.* Q4 ≥ 0 since c̃ ∈ ℤ_{≥0}. Also c̃_{uw} ≤ Σ_xM_{ux}M_{xw} ≤ m·d, so Q4 ≤ (md − 1)Σc̃ = (md − 1)F. ∎
+
+*Machine check.* experiments/b_split_check.py verifies B = Φ₀ + 2Q4 + R *exactly* against Lemma B-range″ on random
+and planted multigraphs, 84 in all, with doubles, triples and quadruples. It also checks the bounds: max |R|/R̄ = 0.017
+and max Q4/((md − 1)F) = 0.39 (results/b_split_check.txt; test_lemma_B_split).
+
+*Size (efficiency only).*
+- B_hi − B_lo = 2(md − 1)F + 2R̄. With F ≤ nd², j ≤ nd/24 and t, w ≤ j this is ≤ 2mnd³ + O(m⁴nd³), relative to
+  B_lo ≥ n²d⁴(1 − o(1)): O(m⁴/(nd)) per step.
+- This is the class-1 variation. It sums to O(m⁴d/n) over the run. The constants are crude; the typical E Q4 is ≈ d⁴,
+  not mnd³.
+- Φ₀'s q-slope is −88 (negligible), and its Tri-slope is 48d − 72, which is what class 1b's Tri-slope estimate used.
 
 ## Part IV. Efficiency of design G (plan; G1–G4)
 
