@@ -25,10 +25,15 @@ def bernoulli (q : ℚ) : Rand Bool :=
   loop (.bind (.work 1 (bitSize q)) fun _ => .bind (bits (Nat.log2 q.den + 1)) fun u =>
     .pure (if u < q.den then some (decide (u < q.num.toNat)) else none))
 
-/-- Bernoulli(q^i): `i` independent Bernoulli(q) coins, stopping at the first tails. -/
-def bernoulliPow (q : ℚ) (i : ℕ) : Rand Bool :=
-  .iter i fun r => if r = 0 then .pure (.inr true) else
+/-- One round of `bernoulliPow` at counter `r`. -/
+def powBody (q : ℚ) (r : ℕ) : Rand (ℕ ⊕ Bool) :=
+  if r = 0 then .pure (.inr true) else
+    .bind (.work 1 (Nat.log2 r)) fun _ =>
     .bind (bernoulli q) fun b => .pure (if b then .inl (r - 1) else .inr false)
+
+/-- Bernoulli(q^i): `i` independent Bernoulli(q) coins, stopping at the first tails. Each round declares the size of
+its counter. -/
+def bernoulliPow (q : ℚ) (i : ℕ) : Rand Bool := .iter i (powBody q)
 
 /-- A uniform element of a finite set, by rejection on `⌊log₂ |s|⌋ + 1` bits. It never terminates if `s` is empty. -/
 noncomputable def uniform {α : Type} (s : Finset α) : Rand α :=
@@ -294,19 +299,18 @@ theorem map_cost {α β : Type} (e : ℕ) (f : α → β) (p : Rand α) : (map f
   cost_map e f p
 
 /-- The one-step law of `bernoulliPow`. -/
-noncomputable def powD (q : ℚ) : ℕ → ℕ ⊕ Bool → ℝ≥0∞ := fun r x =>
-  ((fun r : ℕ => (if r = 0 then .pure (.inr true) else
-    .bind (bernoulli q) fun b => .pure (if b then .inl (r - 1) else .inr false) : Rand (ℕ ⊕ Bool))) r).dist x
+noncomputable def powD (q : ℚ) : ℕ → ℕ ⊕ Bool → ℝ≥0∞ := fun r x => (powBody q r).dist x
 
 theorem powD_zero (q : ℚ) (x : ℕ ⊕ Bool) : powD q 0 x = if x = .inr true then 1 else 0 := by
   classical
-  simp only [powD, ↓reduceIte, dist_pure]; split_ifs <;> simp_all [eq_comm]
+  simp only [powD, powBody, ↓reduceIte, dist_pure]; split_ifs <;> simp_all [eq_comm]
 
 theorem powD_succ (q : ℚ) (r : ℕ) (x : ℕ ⊕ Bool) :
     powD q (r + 1) x = Sum.elim (fun s' => if s' = r then (bernoulli q).dist true else 0)
       (fun a => if a = false then (bernoulli q).dist false else 0) x := by
   classical
-  simp only [powD, Nat.add_one_ne_zero, ↓reduceIte, dist_bind, tsum_bool, Bool.false_eq_true, Nat.add_sub_cancel]
+  simp only [powD, powBody, Nat.add_one_ne_zero, ↓reduceIte, dist_bind, tsum_unit, dist_work, one_mul, tsum_bool,
+    Bool.false_eq_true, Nat.add_sub_cancel]
   cases x with
   | inl s' => by_cases h : s' = r <;> simp [dist_pure, h, eq_comm]
   | inr a => cases a <;> simp [dist_pure]
@@ -421,35 +425,84 @@ theorem bernoulliPow_dist (q : ℚ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (i : ℕ) :
   rw [← ENNReal.ofReal_add (by linarith [pow_le_one₀ (n := i) hq0 hq1]) (pow_nonneg hq0 i)]
   simp
 
+theorem log2_mono {r r' : ℕ} (h : r ≤ r') : Nat.log2 r ≤ Nat.log2 r' := by
+  rcases Nat.eq_zero_or_pos r with h0 | h0
+  · simp [h0, Nat.log2_zero]
+  · exact (Nat.le_log2 (by omega)).2 ((Nat.log2_self_le h0.ne').trans h)
+
+/-- Cost of one round of `bernoulliPow` at counter `r + 1`. -/
+theorem bernoulliPow_round_cost (e : ℕ) (q : ℚ) (r : ℕ) :
+    (powBody q (r + 1)).cost e ≤ ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) + ((Nat.log2 (r + 1) + 1) ^ e : ℕ) := by
+  simp only [powBody, Nat.add_one_ne_zero, ↓reduceIte]
+  rw [cost_bind_work, cost_bind]
+  simp only [cost_pure, mul_zero, tsum_zero, add_zero, one_mul]
+  rw [add_comm]
+  gcongr
+  · exact (bernoulli_cost e q).trans (by push_cast; exact le_rfl)
+
 theorem bernoulliPow_cost (e : ℕ) (q : ℚ) (i : ℕ) :
-    (bernoulliPow q i).cost e ≤ i * 4 * ((bitSize q + 1) ^ (e + 1) : ℕ) := by
+    (bernoulliPow q i).cost e ≤ i * (4 * (bitSize q + 1) ^ (e + 1) + (Nat.log2 i + 1) ^ e : ℕ) := by
   classical
   set B : ℝ≥0∞ := ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) with hB
-  let K : ℕ → ℝ≥0∞ := fun r => ((fun r : ℕ => (if r = 0 then .pure (.inr true) else
-    .bind (bernoulli q) fun b => .pure (if b then .inl (r - 1) else .inr false) : Rand (ℕ ⊕ Bool))) r).cost e
-  have hK : ∀ r, K r ≤ if r = 0 then 0 else B := by
-    intro r
-    split_ifs with hr
-    · simp [K, hr, cost_pure]
-    · simp only [K, hr, ↓reduceIte, cost_bind, cost_pure, mul_zero, tsum_zero, add_zero]
-      exact (bernoulli_cost e q).trans (by rw [hB]; push_cast; exact le_rfl)
-  have h := iterCost_le_of_super (powD q) K (fun r => (r : ℝ≥0∞) * B) (fun r => ?_) i
+  let L : ℕ → ℝ≥0∞ := fun r => ((Nat.log2 r + 1) ^ e : ℕ)
+  have hL : ∀ {r r'}, r ≤ r' → L r ≤ L r' := fun h => by
+    simp only [L]; exact_mod_cast Nat.pow_le_pow_left (by have := log2_mono h; omega) e
+  let K : ℕ → ℝ≥0∞ := fun r => (powBody q r).cost e
+  have h := iterCost_le_of_super (powD q) K (fun r => (r : ℝ≥0∞) * (B + L r)) (fun r => ?_) i
   · rw [bernoulliPow, cost_iter]
     refine h.trans (le_of_eq ?_)
-    rw [hB]; push_cast; ring
+    simp only [hB, L]; push_cast; ring
   · unfold costOp
     rw [tsum_sum_type]
     cases r with
-    | zero => simpa [powD_zero] using hK 0
+    | zero => simp [powD_zero, K, powBody, cost_pure]
     | succ r =>
       simp only [powD_succ, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, mul_zero, tsum_zero, add_zero]
       rw [tsum_eq_single r (fun s hs => by simp [hs])]
       simp only [↓reduceIte]
-      calc K (r + 1) + (bernoulli q).dist true * ((r : ℝ≥0∞) * B) ≤ B + 1 * ((r : ℝ≥0∞) * B) := by
+      calc K (r + 1) + (bernoulli q).dist true * ((r : ℝ≥0∞) * (B + L r))
+          ≤ (B + L (r + 1)) + 1 * ((r : ℝ≥0∞) * (B + L (r + 1))) := by
             gcongr
-            · simpa using hK (r + 1)
+            · exact bernoulliPow_round_cost e q r
             · exact dist_le_one _ _
-        _ = ((r + 1 : ℕ) : ℝ≥0∞) * B := by push_cast; ring
+            · exact hL (Nat.le_succ r)
+        _ = ((r + 1 : ℕ) : ℝ≥0∞) * (B + L (r + 1)) := by push_cast; ring
+
+/-- Sharper cost of `bernoulliPow` for `q < 1`: the number of rounds is at most `1 / (1 − q)` in expectation. -/
+theorem bernoulliPow_cost_geom (e : ℕ) (q : ℚ) (h0 : 0 ≤ q) (h1 : q < 1) (i : ℕ) :
+    (bernoulliPow q i).cost e ≤
+      (((4 * (bitSize q + 1) ^ (e + 1) + (Nat.log2 i + 1) ^ e : ℕ) : ℝ≥0∞)) * (1 - ENNReal.ofReal q)⁻¹ := by
+  classical
+  set B : ℝ≥0∞ := ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) with hB
+  set Q : ℝ≥0∞ := ENNReal.ofReal q with hQ
+  have hQ1 : Q < 1 := by rw [hQ, ENNReal.ofReal_lt_one]; exact_mod_cast h1
+  let L : ℕ → ℝ≥0∞ := fun r => ((Nat.log2 r + 1) ^ e : ℕ)
+  have hL : ∀ {r r'}, r ≤ r' → L r ≤ L r' := fun h => by
+    simp only [L]; exact_mod_cast Nat.pow_le_pow_left (by have := log2_mono h; omega) e
+  let K : ℕ → ℝ≥0∞ := fun r => (powBody q r).cost e
+  have h := iterCost_le_of_super (powD q) K (fun r => (B + L r) * (1 - Q)⁻¹) (fun r => ?_) i
+  · rw [bernoulliPow, cost_iter]
+    refine h.trans (le_of_eq ?_)
+    simp only [hB, L]; push_cast; ring
+  · unfold costOp
+    rw [tsum_sum_type]
+    cases r with
+    | zero => simp [powD_zero, K, powBody, cost_pure]
+    | succ r =>
+      simp only [powD_succ, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, mul_zero, tsum_zero, add_zero]
+      rw [tsum_eq_single r (fun s hs => by simp [hs])]
+      simp only [↓reduceIte]
+      rw [bernoulli_dist q h0 h1.le]; simp only [↓reduceIte]; rw [← hQ]
+      have hQt : Q ≠ ⊤ := ENNReal.ofReal_ne_top
+      have h1Q : (1 - Q) ≠ 0 := (tsub_pos_of_lt hQ1).ne'
+      calc K (r + 1) + Q * ((B + L r) * (1 - Q)⁻¹) ≤ (B + L (r + 1)) + Q * ((B + L (r + 1)) * (1 - Q)⁻¹) := by
+            gcongr
+            · exact bernoulliPow_round_cost e q r
+            · exact hL (Nat.le_succ r)
+        _ = (B + L (r + 1)) * ((1 - Q) * (1 - Q)⁻¹) + (B + L (r + 1)) * (Q * (1 - Q)⁻¹) := by
+            rw [ENNReal.mul_inv_cancel h1Q (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self), mul_one]; ring
+        _ = (B + L (r + 1)) * (((1 - Q) + Q) * (1 - Q)⁻¹) := by ring
+        _ = (B + L (r + 1)) * (1 - Q)⁻¹ := by rw [tsub_add_cancel_of_le hQ1.le, one_mul]
 
 theorem realCoin_dist (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (c : ℕ) :
     (realCoin x c).dist true = ENNReal.ofReal x ∧ (realCoin x c).dist false = ENNReal.ofReal (1 - x) := by

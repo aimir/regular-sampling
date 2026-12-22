@@ -264,6 +264,123 @@ theorem iterLim_mass_of_ranked_on (good : σ → Prop) (rank : σ → ℕ)
       simp only [Sum.elim_inr]
       rw [tsum_eq_single a (fun b hb => by simp [Ne.symm hb])]; simp
 
+/-! #### Payoffs on an invariant set of states -/
+
+/-- The one-step operator for the expected payoff `h` of the result. -/
+noncomputable def stepPay (h : α → ℝ≥0∞) (V : σ → ℝ≥0∞) (s : σ) : ℝ≥0∞ := ∑' x, D s x * Sum.elim V h x
+
+theorem iterDistAux_payoff_succ (h : α → ℝ≥0∞) (N : ℕ) (s : σ) :
+    ∑' b, iterDistAux D (N + 1) s b * h b =
+      ∑' x, D s x * Sum.elim (fun s' => ∑' b, iterDistAux D N s' b * h b) h x := by
+  classical
+  simp only [iterDistAux]
+  simp_rw [← ENNReal.tsum_mul_right]
+  rw [tsum_comm]
+  refine tsum_congr fun x => ?_
+  simp_rw [mul_assoc]
+  rw [ENNReal.tsum_mul_left]
+  congr 1
+  cases x with
+  | inl s' => rfl
+  | inr a =>
+    simp only [Sum.elim_inr]
+    rw [tsum_eq_single a (fun b hb => by simp [Ne.symm hb])]; simp
+
+/-- Upper bound for payoffs by a superharmonic function on an invariant set. -/
+theorem payoff_le (good : σ → Prop) (hgood : ∀ s s', good s → D s (.inl s') ≠ 0 → good s')
+    (h : α → ℝ≥0∞) (V : σ → ℝ≥0∞) (hV : ∀ s, good s → stepPay D h V s ≤ V s) :
+    ∀ N s, good s → ∑' b, iterDistAux D N s b * h b ≤ V s := by
+  intro N
+  induction N with
+  | zero => intro s _; simp [iterDistAux]
+  | succ N ih =>
+    intro s hs
+    rw [iterDistAux_payoff_succ]
+    refine le_trans (tsum_le_tsum fun x => ?_) (hV s hs)
+    cases x with
+    | inl s' =>
+      by_cases hD : D s (.inl s') = 0
+      · simp [hD]
+      · exact mul_le_mul_right (ih s' (hgood s s' hs hD)) _
+    | inr a => exact le_rfl
+
+/-- Lower bound for payoffs by a bounded subharmonic function on an invariant set. -/
+theorem le_payoff_add (good : σ → Prop) (hgood : ∀ s s', good s → D s (.inl s') ≠ 0 → good s')
+    (h : α → ℝ≥0∞) (V : σ → ℝ≥0∞) (M : ℝ≥0∞) (hM : ∀ s, good s → V s ≤ M)
+    (hV : ∀ s, good s → V s ≤ stepPay D h V s) :
+    ∀ N s, good s → V s ≤ ∑' b, iterDistAux D N s b * h b + M * runAux D N s := by
+  intro N
+  induction N with
+  | zero => intro s hs; simp [iterDistAux, runAux, hM s hs]
+  | succ N ih =>
+    intro s hs
+    refine (hV s hs).trans ?_
+    rw [iterDistAux_payoff_succ, stepPay, runAux, ← ENNReal.tsum_mul_left, ← tsum_add]
+    refine tsum_le_tsum fun x => ?_
+    cases x with
+    | inl s' =>
+      by_cases hD : D s (.inl s') = 0
+      · simp [hD]
+      · simp only [Sum.elim_inl]
+        rw [mul_left_comm, ← mul_add]; exact mul_le_mul_right (ih s' (hgood s s' hs hD)) _
+    | inr a => simp
+
+theorem payoff_iSup (h : α → ℝ≥0∞) (s : σ) :
+    ∑' b, iterLim D s b * h b = ⨆ N, ∑' b, iterDistAux D N s b * h b := by
+  unfold iterLim
+  simp_rw [ENNReal.iSup_mul]
+  exact tsum_iSup_of_monotone (fun N b => iterDistAux D N s b * h b)
+    (fun b N M hNM => mul_le_mul_left (iterDistAux_monotone D s b hNM) _)
+
+/-- **Expected payoff**: a bounded harmonic function on an invariant set equals the expected payoff, from any state
+of the set from which the iteration terminates almost surely. -/
+theorem payoff_eq (good : σ → Prop) (hgood : ∀ s s', good s → D s (.inl s') ≠ 0 → good s')
+    (h : α → ℝ≥0∞) (V : σ → ℝ≥0∞) (M : ℝ≥0∞) (hMtop : M ≠ ⊤) (hM : ∀ s, good s → V s ≤ M)
+    (hV : ∀ s, good s → V s = stepPay D h V s) (s : σ) (hs : good s) (hterm : ⨅ N, runAux D N s = 0) :
+    ∑' b, iterLim D s b * h b = V s := by
+  rw [payoff_iSup]
+  apply le_antisymm
+  · exact iSup_le fun N => payoff_le D good hgood h V (fun s hs => (hV s hs).ge) N s hs
+  · have hlow : ∀ N, V s ≤ (⨆ N, ∑' b, iterDistAux D N s b * h b) + M * runAux D N s := fun N =>
+      (le_payoff_add D good hgood h V M hM (fun s hs => (hV s hs).le) N s hs).trans
+        (add_le_add (le_iSup (fun N => ∑' b, iterDistAux D N s b * h b) N) le_rfl)
+    have : V s ≤ ⨅ N, ((⨆ N, ∑' b, iterDistAux D N s b * h b) + M * runAux D N s) := le_iInf hlow
+    rwa [← ENNReal.add_iInf, ← ENNReal.mul_iInf (fun h => absurd h hMtop), hterm, mul_zero, add_zero] at this
+
+/-- Almost-sure termination on an invariant set, from a uniform bound on the continuation probability. -/
+theorem iInf_runAux_eq_zero_on (good : σ → Prop) (hgood : ∀ s s', good s → D s (.inl s') ≠ 0 → good s')
+    (L : ℕ) (q : ℝ≥0∞) (hq1 : q < 1) (hL : ∀ s, good s → runAux D L s ≤ q) (s : σ) (hs : good s) :
+    ⨅ N, runAux D N s = 0 := by
+  have hadd : ∀ a s, good s → runAux D (a + L) s ≤ runAux D a s * q := by
+    intro a
+    induction a with
+    | zero => intro s hs; simpa [runAux] using hL s hs
+    | succ a ih =>
+      intro s hs
+      rw [show a + 1 + L = (a + L) + 1 by omega, runAux, runAux, ← ENNReal.tsum_mul_right]
+      refine tsum_le_tsum fun x => ?_
+      cases x with
+      | inl s' =>
+        by_cases hD : D s (.inl s') = 0
+        · simp [hD]
+        · simpa [mul_assoc] using mul_le_mul_right (ih s' (hgood s s' hs hD)) (D s (.inl s'))
+      | inr a => simp
+  have hk : ∀ k s, good s → runAux D (k * L) s ≤ q ^ k := by
+    intro k
+    induction k with
+    | zero => intro s _; simp [runAux]
+    | succ k ih =>
+      intro s hs
+      rw [Nat.succ_mul]
+      refine (hadd (k * L) s hs).trans ?_
+      rw [pow_succ]; exact mul_le_mul_left (ih s hs) q
+  refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_) zero_le
+  have ht := ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one hq1
+  have h0 : (0 : ℝ≥0∞) < (ε : ℝ≥0∞) := by exact_mod_cast hε
+  obtain ⟨k, hkε⟩ := (ht.eventually (Iio_mem_nhds h0)).exists
+  rw [zero_add]
+  exact (iInf_le _ (k * L)).trans ((hk k s hs).trans (le_of_lt hkε))
+
 /-! #### Forward visit masses -/
 
 /-- The forward push of a mass `μ` on states through `k` continuing steps. -/
