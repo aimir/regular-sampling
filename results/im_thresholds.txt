@@ -1,11 +1,10 @@
 Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
 
 [EIM at p=3, B/4]  ln(threshold) for each inequality:
-  sparse/shift/GB-T5           ln n >= 2.3136e+09
+  sparse/shift/GB-T5           ln n >= 2.3173e+09
   sparse/inbox/GB-T5           ln n >= 1.06079e+09
-  sparse/IB                    ln n >= 4.64324e+08
+  sparse/IB                    ln n >= 4.64273e+08
   sparse/GP2                   ln n >= 1.99151e+08
-  sparse/shift/GB-T6           ln n >= 5.42526e+07
   sparse/inbox/GB-T6           ln n >= 2.48899e+07
   sparse/CUT1                  ln n >= 1.1717e+07
   sparse/GP1                   ln n >= 1.10661e+07
@@ -23,8 +22,8 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   dense/box-C3                 ln n >= 131270
   sparse/box-MM                ln n >= 131085
   sparse/MM-sum                ln n >= 130997
+  sparse/shift/TS(4)           ln n >= 73113.6
   dense/inbox/GB-T6            ln n >= 72898.7
-  sparse/shift/TS(4)           ln n >= 58935.6
   sparse/inbox/TS(4)           ln n >= 58902.6
   dense/GP1                    ln n >= 46846.1
   sparse/CUT3b                 ln n >= 29303.7
@@ -44,7 +43,7 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   sparse/MM-|J|                ln n >= 2229.63
   sparse/box-C1                ln n >= 2032.15
   dense/box-C1                 ln n >= 2032.15
-  sparse/shift/TS(5)           ln n >= 1505.25
+  sparse/shift/TS(5)           ln n >= 1505.44
   sparse/inbox/TS(5)           ln n >= 1360.85
   dense/inbox/AD(i)            ln n >= 1043.9
   dense/inbox/TS(5)            ln n >= 955.771
@@ -62,11 +61,11 @@ Parameters: p=3, sigma=0.125, eps=0.0078125, B=1.0, C=24.0218 (C_1=11.0109)
   dense/n^p>=34                ln n >= 1.17545
 
 [EEP at B/2] ln c_Delta = 401908, ln c_xi = 401909, ln c' = 401910
-  ln n_EEP <= 5.77939e+08 (max over 62 conditions)
+  ln n_EEP <= 5.79792e+08 (max over 61 conditions)
 
 [step 6c] ln c2 = 266.21, ln c1 = 402132, ln K3 = 402180
   ln B* = ln 2 + K3 = ln 2 + e^402180
-  ln m_SW <= 5.77939e+08
+  ln m_SW <= 5.79792e+08
 
-[IM-dependent part of FULL's m_1]  ln m_1 <= 2.3136e+09   (log10 m_1 <= 1.00478e+09)
+[IM-dependent part of FULL's m_1]  ln m_1 <= 2.3173e+09   (log10 m_1 <= 1.00639e+09)
   c_p = 17 (Theorem EIM, with l0+ = 2ceil((1+p)/sigma)+2 = 66, r0+ = 64)

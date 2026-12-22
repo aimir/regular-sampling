@@ -139,18 +139,26 @@ class Consts:
         return math.log(2) - self.lc2 + lae(math.log(6) + self.letabar - math.log(self.B),
                                             self.ln_KJ(sig), 0.0)
 
+    def ln_Cflat(self):
+        """ln C^flat = ln max(1, B^{-1/2} + a_RD/2, cc B^{-1/2}), cc = 50e^{3C} + 8e^{6C} (step 6f)."""
+        C, B = self.C, self.B
+        lcc = math.log(50 * math.exp(3 * C) + 8 * math.exp(6 * C))
+        return max(0.0, lae(-0.5 * math.log(B), self.laRD - LN2), lcc - 0.5 * math.log(B))
+
     def ln_KCDp(self):
-        """ln K_CD' (Lemma CD')."""
+        """ln K_CD'' (step 6f, Correction 5): |theta_CD| <= K_CD'' m."""
         C = self.C
         laRD = self.laRD
-        lCflat = max(lae(0.0, laRD - LN2), math.log(50 * math.exp(3 * C) + 8 * math.exp(6 * C)))
+        lcc = math.log(50 * math.exp(3 * C) + 8 * math.exp(6 * C))
+        lCflat = self.ln_Cflat()
         lmu0 = math.log(1540) + 66 * C
-        lnu = lae(math.log(8 * (self.l0 + 1)) + self.lu, math.log(4) + laRD, 2 * laRD)
+        lnup = lae(math.log(4) + laRD, LN2 + laRD + lcc, math.log(8 * (self.l0 + 1)) + self.lu + lcc)
+        lbrack_r = lae(lnup + math.log(PI) + self.lbp, 2 * laRD)
         terms = []
         for r in range(1, self.s + 1):
-            inner = lae(math.log(r * self.l0 / 2) + lmu0, math.log(r) + lnu)
+            inner = lae(math.log(r * self.l0 / 2) + lmu0, math.log(r) + lbrack_r)
             terms.append(ln_K(r, self.l0, self.lSstar) + r * lCflat + inner - math.lgamma(r + 1))
-        return lae(*terms) + lae(0.0, math.log(PI) + self.lbp)
+        return lae(*terms)
 
 
 def cond_list(k, sig, box):
@@ -168,9 +176,11 @@ def cond_list(k, sig, box):
     lcc = math.log(cc)
     lS = k.lS if box == 'inbox' else k.lSstar
     lbt = k.lb + math.log(t2)
-    alin = 2.0
+    # linear coefficient bound: |delta|_inf <= 2 in the box; for shifted boxes Lemma FC reads a_lin as
+    # abar*B^{1/2} with abar = 2B^{-1/2} + a_RD, i.e. a_lin = 2 + a_RD*B^{1/2}
+    lalin = LN2 if box == 'inbox' else lae(LN2, k.laRD + 0.5 * math.log(B))
     # E of Lemma AD (+ E_gamma for shifted boxes), with coefficient constant cc
-    lE = lae(math.log(2 * alin) + lbt - 0.5 * math.log(B),
+    lE = lae(LN2 + lalin + lbt - 0.5 * math.log(B),
              math.log(3584 / 8) + lcc + 3 * lbt - 0.5 * math.log(B),
              lcc + math.log(B) + 3 * (math.log(8) + lbt - 0.5 * math.log(B)),
              (math.log(96) + 2 * lbt + k.laRD) if box == 'shift' else None)
@@ -180,8 +190,11 @@ def cond_list(k, sig, box):
     out.append(('AD(iv)', lambda L: ((s + 1) * sig / 4 - (p + 1)) * L >= math.log(4) + (s + 1) * math.log(100)))
     # TS: R_max, Delta_{l1}
     L0 = lbt
+    # shifted boxes add the alpha term a_RD L0 n^{1-sig/2+eps} and the gamma term 8 a_RD L0^2 n^{1-sig/2+2eps}
+    lextra = (lae(k.laRD + L0, math.log(8) + k.laRD + 2 * L0) + 0.5 * max(0.0, math.log(B))
+              if box == 'shift' else None)
     def lRmax(L):
-        return lae(math.log(2) + L0, math.log(8) + lcc + 3 * L0) - 0.5 * math.log(B) + (1 - sig / 2 + 3 * eps) * L
+        return lae(lalin + L0, math.log(8) + lcc + 3 * L0, lextra) - 0.5 * math.log(B) + (1 - sig / 2 + 3 * eps) * L
     def lDelta(L, m):
         return (lcc + (m + 1) * (LN2 + L0) + 0.5 * (1 - m) * math.log(B)
                 + (1 + sig * (1 - m) / 2 + (m + 1) * eps) * L)
@@ -193,16 +206,19 @@ def cond_list(k, sig, box):
         lpout = math.log(2) + L - 0.5 * t1 ** 2 * math.exp(min(2 * eps * L, 700))
         if lpout > math.log(0.75):
             return False
-        lG = math.log(4 * l1 * 2) + 2 * L + lcc + l1 * (LN2 + k.lb)
+        lG = (math.log(4 * l1) + lalin + 2 * L + lcc + l1 * (LN2 + k.lb)
+              + (max(0.0, k.laRD + 2 * LN2) if box == 'shift' else 0.0))  # gamma/alpha coefficient sums
         lD = (math.log(30) + s * lG + 0.5 * s * l1 * (L - math.log(B)) + 0.5 * (LN2 + L)
               - 0.25 * t1 ** 2 * math.exp(min(2 * eps * L, 700)))
         return lpre + lD + s * lae(LN2 + max(lRmax(L), 0.0), 0.0) <= -p * L
     out.append(('TS(5)', ts5))
     lCsh = lcc + max(0.0, -math.log(B))
+    if box == 'shift':  # other factors bounded by C^flat n^{-1-sigma/2} (step 6f)
+        lCsh = max(lCsh, k.ln_Cflat())
     lT5 = lae(*[math.log(4 * r) - math.lgamma(r + 1) + ln_K(r, l1, lS) + r * lCsh for r in range(1, s + 1)]) \
         + (l0 / 2 + 1) * max(0.0, -math.log(B)) + math.log(4)
     out.append(('GB-T5', lambda L: sig * L >= lT5))
-    if r0 < s:
+    if r0 < s and box == 'inbox':  # Lemma FC keeps all r <= r_1 cumulants: no dropping for shifted boxes
         lT6 = lae(*[ln_K(r, l0, lS) + r * lCsh - math.lgamma(r + 1) for r in range(r0 + 1, s + 1)]) + math.log(4)
         out.append(('GB-T6', lambda L: sig * L >= lT6))
     out.append(('Lambda n>=1', lambda L: sig * L >= -math.log(B)))

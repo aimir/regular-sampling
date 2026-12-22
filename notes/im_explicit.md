@@ -890,6 +890,7 @@ Substituting:
 - So ‖T₂₂^{−1}‖_∞ ≤ u + u + (ζu)(2/u_min)u ≤ 3u, and ‖T_J^{−1}‖_{1,∞} ≤ 1 + 3u(b + 1).
 - Hence **τ_J := 1 + 3u(b + 1) ≤ 358e^{54C}** and a_RD = 100e^{3C}u³τ_J ≤ 1.76·10⁸·e^{156C}.
 
+*(Superseded by step 6f, Correction 5: the linear-coefficient bound below is wrong when Λn ≫ n^{2σ}; use K_CD″.)*
 **Lemma CD′ (explicit `cumdifference`, with ‖δ‖_∞ ≤ 2).** |θ_CD| ≤ K_CD′·m, where:
 - K_CD′ := K_CD(1 + πb′) (using S₁ ≤ πb′m);
 - K_CD := Σ_{r≤r₁}K_r(ℓ₀⁺, S_*)(C^♭)^r[(rℓ₀⁺/2)μ₀ + rν]/r!;
@@ -991,6 +992,48 @@ polynomial time in n.
 - It does not re-check the derivations of the inequalities; those are in steps 1–6d.
 - test_im_thresholds_all_finite checks that every threshold is finite.
 
+## Step 6f (iteration 139): second check pass — Correction 5 (Lemma CD′) and script fixes
+
+### Correction 5: the linear coefficient in Lemma CD′
+
+- *The error.* Step 6d bounded the linear coefficient by C₁ ≤ (1 + a_RD/2)n^{−1}(Λn)^{−1/2}, "since ΛS₁(Λn)^{−1/2} ≤ n^{−σ}".
+  That inequality only gives
+  nC₁ = ½(Λn)^{−1/2}·max_j|iδ_j + α_j| ≤ (Λn)^{−1/2} + (a_RD/2)ΛS₁(Λn)^{−1/2} ≤ (Λn)^{−1/2} + (a_RD/2)n^{−σ}.
+  This is not O((Λn)^{−1/2}) when Λn ≫ n^{2σ}.
+- *Correct uniform bound.* Every coefficient bound is ≤ C^♭n^{−1−σ/2}, with
+  **C^♭ := max(1, B^{−1/2} + a_RD/2, cc·B^{−1/2})** and cc := 50e^{3C} + 8e^{6C}.
+  - Linear: as above, with (Λn)^{−1/2} ≤ B^{−1/2}n^{−σ/2}.
+  - Quadratic: C₂ = ½a_RDS₁/n² ≤ ½a_RDρn^{−1−σ−ε} ≤ ½a_RDB^{−1/2}n^{−1−3σ/2}.
+  - ℓ ≥ 3: ccΛ(Λn)^{−ℓ/2} ≤ cc·n^{−1}(Λn)^{−1/2}.
+  This is [IM]'s C_ℓ = O(n^{−1−σ/2}).
+- *The terms of Lemma ECD, recomputed.* With ΠC over the factors that do not carry the difference:
+  - *Covariance:* n^{r+1}(C^♭n^{−1−σ/2})^r·(rℓ₀⁺/2)(m/n)μ₀ ≤ (C^♭)^r(rℓ₀⁺/2)μ₀m.
+  - *Linear difference with a second linear factor* (r ≥ 2). The pair contributes exactly
+    (nC₁)(μ₁n²C₁) = ¼(Λn)^{−1}(2 + a_RDΛS₁)·n·a_RDΛS₁ = ½a_RDS₁ + ¼a_RD²ΛS₁².
+    With the factor 4 and the other r − 2 factors this is ≤ (C^♭)^{r−2}(2a_RDS₁ + a_RD²ΛS₁²). This is [IM]'s O(n^εS₁) + O(ΛS₁²),
+    without the n^ε.
+  - *Linear difference with an odd ℓ ≥ 3 factor:* 4·½a_RDΛS₁(Λn)^{−1/2}n^{−1}·cc·n^{−1}(Λn)^{−1/2}·n^{r+1}(C^♭n^{−1})^{r−2}
+    ≤ 2a_RD·cc·(C^♭)^{r−2}S₁.
+  - For r = 1 the linear difference has mean 0.
+  - *Quadratic (μ₂ = 1):* ≤ 2a_RD(C^♭)^{r−1}S₁.
+  - *ℓ ≥ 3:* μ_ℓ ≤ 2(ℓ + 1)uS₁/n relative to C_ℓ = ccΛ(Λn)^{−ℓ/2}, giving ≤ 8(ℓ₀⁺ + 1)u·cc·(C^♭)^{r−1}S₁.
+- *Collecting,* with S₁ ≤ πb′m and ΛS₁² ≤ m (Corollary IB, proof step 3):
+  |θ_CD| ≤ K_CD″·m,
+  K_CD″ := Σ_{r≤r₁}(K_r(ℓ₀⁺, S_*)(C^♭)^r/r!)·[(rℓ₀⁺/2)μ₀ + r(ν′πb′ + a_RD²)],
+  ν′ := 4a_RD + 2a_RD·cc + 8(ℓ₀⁺ + 1)u·cc.
+  K_CD″ replaces K_CD′ in condition (IB). The form |θ_CD| = O(m) is unchanged.
+
+### Script fixes (experiments/im_thresholds.py) for shifted boxes
+
+For shifted boxes the script had used the in-box coefficient bounds. Corrected:
+- *Lemma AD.* The linear coefficient is a_lin = 2 + a_RD√B (Lemma FC's ā). This was already dominated by E_γ.
+- *R_max.* Adds the α term a_RDL₀n^{1−σ/2+ε} and the γ term 8a_RDL₀²n^{1−σ/2+2ε}.
+- *T4's growth constant.* Includes the γ and α coefficient sums.
+- *T5.* The other factors use C^♭.
+- *GB-T6 (dropping r₀⁺ < r ≤ s)* is applied only in the box: Lemma FC keeps all r ≤ r₁. Keeping it would be harmless.
+
+The maximum moves from 2.3136·10⁹ to 2.3173·10⁹ (the shifted-box T5). K_CD″ changes the IB threshold (below).
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -1032,3 +1075,4 @@ polynomial time in n.
   - Correction 4: CUT2's cut-off becomes ½n^{1−ε/2}; [IM]'s Λ^{−1}log²n gave a threshold doubly exponential in C.
   - experiments/im_thresholds.py evaluates every threshold: ln m₁ ≤ 2.32·10⁹ for FULL's parameters; c_p = 17; K₃ = e^{4.02·10⁵}.
   - test_im_thresholds_all_finite added.
+- *Iteration 139:* second check pass, part 1. Correction 5: Lemma CD′'s linear coefficient; K_CD″ replaces K_CD′, and the O(m) form is unchanged. The script's shifted-box coefficient bounds are fixed.
