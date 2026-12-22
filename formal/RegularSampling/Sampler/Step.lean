@@ -202,4 +202,49 @@ theorem sarbfStep_cost (e : ℕ) : ∃ K : ℕ, ∀ {ι : Type} (q : Rand ι) (c
         rw [one_mul]; exact mul_le_mul' (le_self_pow₀ hZ1 (by omega)) le_rfl
     _ = ((Kh + 1 : ℕ) : ℝ≥0∞) * Z ^ (Kh + 1) * X := by push_cast; ring
 
+/-- A SAR-BF step terminates almost surely. -/
+theorem sarbfStep_mass {ι : Type} (q : Rand ι) (coinFor : ι → Rand Bool) (Bt ε : ℚ)
+    (hqm : q.mass = 1) (hcm : ∀ i, (coinFor i).mass = 1) (hBt : 2 ≤ Bt) (hε0 : 0 < ε) (hε1 : ε < 1)
+    (hp : ENNReal.ofReal Bt * (Rand.bind q coinFor).dist true ≤ ENNReal.ofReal (1 - ε)) :
+    (sarbfStep q coinFor Bt ε).mass = 1 := by
+  classical
+  set base : Rand Bool := Rand.bind q coinFor with hbase
+  set p := base.dist true with hpdef
+  have hbmass : base.mass = 1 := by
+    rw [hbase]; exact (Rand.mass_bind q coinFor hcm).trans hqm
+  have hdist := Rand.huber_dist base p rfl hbmass Bt ε (by linarith) hε0 hε1 hp
+  set A : Rand (Option ι) := Rand.bind q fun i => Rand.bind (coinFor i) fun b => Rand.pure (if b then some i else none)
+    with hA
+  have hAm : A.mass = 1 := by
+    rw [hA, Rand.mass_bind _ _ (fun i => by rw [Rand.mass_bind _ _ (fun b => Rand.mass_pure _)]; exact hcm i)]
+    exact hqm
+  have hAnone : A.dist none + p = 1 := by
+    have hp' : p = ∑' i, q.dist i * (coinFor i).dist true := by rw [hpdef, hbase, Rand.dist_bind]
+    have hn : A.dist none = ∑' i, q.dist i * (coinFor i).dist false := by
+      rw [hA, Rand.dist_bind]
+      refine tsum_congr fun i => ?_
+      rw [Rand.dist_bind, Rand.tsum_bool]
+      simp [Rand.dist_pure]
+    rw [hp', hn, ← ENNReal.tsum_add]
+    simp_rw [← mul_add]
+    have : ∀ i, (coinFor i).dist false + (coinFor i).dist true = 1 := fun i => by
+      have := hcm i; rw [Rand.mass, Rand.tsum_bool] at this; exact this
+    simp_rw [this, mul_one]; exact hqm
+  have hε' : (0 : ℝ) < ε := by exact_mod_cast hε0
+  have hle : ENNReal.ofReal Bt * p ≤ 1 :=
+    hp.trans (ENNReal.ofReal_le_one.2 (by linarith))
+  rw [sarbfStep, Rand.mass_bind_eq, Rand.tsum_bool]
+  simp only [Bool.false_eq_true, ↓reduceIte, Rand.mass_pure, mul_one]
+  rw [Rand.mass_bind _ _ (fun _ => Rand.mass_pure _), hdist.1, hdist.2]
+  by_cases hp0 : p = 0
+  · simp [hp0]
+  · have hloop : (Rand.loop A).mass = 1 := by
+      refine Rand.mass_loop A hAm ?_
+      have : A.dist none = 1 - p := by
+        rw [← hAnone, ENNReal.add_sub_cancel_right (ne_top_of_le_ne_top ENNReal.one_ne_top (hAnone ▸ le_add_self))]
+      rw [this]
+      exact ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero hp0
+    rw [hloop, mul_one]
+    exact tsub_add_cancel_of_le hle
+
 end RegularSampling

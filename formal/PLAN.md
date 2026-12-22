@@ -101,7 +101,7 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 
 ## Next step
 
-M1 is frozen. M2 status: `Prob/` and `Sampler/` (groups A1, A3, A4, B1–B3) are sorry-free. Remaining for M2 is B4,
-`exact_of_conds`: the per-node conditions (E1)–(E4) give the SAR hypotheses for the concrete tree. It is proved from
-the exposure-tree leaves and `fbGraph_dist`/`fbpGraph_dist`, which stay leaves until M3. A2 (compiling `Rand` to coin
-machines) is part of `exists_machine` and moves to M5.
+M2 is done: `Prob/` and `Sampler/` (A1, A3, A4, B1–B3) are sorry-free, and B4 (`exact_of_conds`) is proved from the
+M3 leaves. A2 (compiling `Rand` to coin machines) is part of `exists_machine` and moves to M5. Next is M3: the
+exposure-tree leaves, the switching leaves (CPROB hypotheses via FB-B/FB-L, termination, FB-SUCC′) and the running
+time (Part IV).

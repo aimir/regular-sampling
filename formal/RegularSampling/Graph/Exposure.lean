@@ -74,6 +74,13 @@ noncomputable def completions (d : ℕ) (v : RegNode n) : Finset (Fin n → Fin 
 def fill (v : RegNode n) (H : Fin n → Fin n → Bool) : Fin n → Fin n → Bool :=
   fun i j => if i ∈ v.E ∨ j ∈ v.E then v.A i j else H i j
 
+theorem residual_nonempty_of_children (d : ℕ) (rule : RegNode n → Option (Fin n)) (v : RegNode n)
+    (h : (children d rule v).Nonempty) : v.residual.Nonempty := by
+  unfold children at h
+  split_ifs at h with hr
+  · exact hr
+  · simp at h
+
 theorem exposed_mem (rule : RegNode n → Option (Fin n)) (v : RegNode n) (h : v.residual.Nonempty) :
     exposed rule v h ∈ v.residual := by
   unfold exposed
@@ -115,9 +122,11 @@ theorem consistent_child (d : ℕ) (rule : RegNode n → Option (Fin n)) (v : Re
     ∀ c ∈ children d rule v, c.Consistent d := by
   sorry
 
-/-- **The exposure tree partitions the completions** (for any exposure rule). -/
+/-- **The exposure tree partitions the completions** (for any exposure rule): at a node with a residual vertex, every
+completion lies below exactly one child (the residual neighbourhood of the exposed vertex in that completion is a
+candidate neighbourhood). -/
 theorem completions_partition (d : ℕ) (rule : RegNode n → Option (Fin n)) (v : RegNode n)
-    (hne : (children d rule v).Nonempty) :
+    (hres : v.residual.Nonempty) :
     (∀ c₁ ∈ children d rule v, ∀ c₂ ∈ children d rule v, c₁ ≠ c₂ →
       Disjoint (completions d c₁) (completions d c₂)) ∧
     completions d v = (children d rule v).biUnion (completions d) := by
@@ -131,7 +140,8 @@ noncomputable def regTree (n d : ℕ) (rule : RegNode n → Option (Fin n)) : Ex
   leaves := RegNode.completions d
   rank v := n - v.E.card
   rank_lt := RegNode.children_rank d rule
-  leaves_partition v hne := RegNode.completions_partition d rule v hne
+  leaves_partition v hne :=
+    RegNode.completions_partition d rule v (RegNode.residual_nonempty_of_children d rule v hne)
 
 /-- **Skeleton leaf.** The completions of `v` are the graphs on the residual vertices with the residual degrees,
 filled in with the decided entries of `v`. -/

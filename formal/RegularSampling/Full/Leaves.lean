@@ -8,7 +8,7 @@
   The quantifiers are ordered so that they combine: `exists_machine` fixes `e`, then `exists_params` picks the
   parameters for that `e` (the cost of BASE grows like `8^{m(e+1)}`, so the fallback split `C_*` depends on `e`).
 -/
-import RegularSampling.Full.Algorithm
+import RegularSampling.Full.Exact
 import RegularSampling.Machine.Realize
 
 namespace RegularSampling
@@ -20,8 +20,8 @@ namespace FullParams
 /-- **Generic exactness of SAR-FULL (B4)**, from Lemmas SAR-BF, LEAF-COIN, HANDOFF, CPROB and BASE. -/
 theorem exact_of_conds (Θ : FullParams) (n d : ℕ)
     (h : ∀ v, Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → Θ.ExactConds n d v) :
-    SARHyp (Θ.tree n d) (Θ.programs n d) (Θ.U n d) (RegNode.root n) := by
-  sorry
+    SARHyp (Θ.tree n d) (Θ.programs n d) (Θ.U n d) (RegNode.root n) :=
+  Θ.exact_of_conds' n d h
 
 /-- **Parameters (V.1) for which SAR-FULL is exact and runs in expected polynomial time**, in the range
 `2d ≤ n − 1`. Exactness: [IM] Theorems 1.2 and 1.4 (`IM.count_formula`, `IM.edge_probability`) through TAME-λ,

@@ -984,6 +984,62 @@ theorem condBernoulli_cost (e : ℕ) : ∃ K : ℕ, ∀ {α : Type} [DecidableEq
     (condBernoulli l x k c).cost e ≤ (K * (l.length + 1) * (c + 1) ^ (e + 1) : ℕ) :=
   condBernoulli_cost_aux e
 
+/-! ### Total masses -/
+
+
+theorem mass_map {α β : Type} (f : α → β) (p : Rand α) : (map f p).mass = p.mass := by
+  rw [mass, mass]
+  simp_rw [dist_map]
+  rw [tsum_comm]
+  refine tsum_congr fun a => ?_
+  rw [ENNReal.tsum_mul_left]
+  have : ∑' b, (pure (f a) : Rand β).dist b = 1 := by
+    have := tsum_dist_pure_mul (f a) (fun _ => (1 : ℝ≥0∞)); simpa using this
+  rw [this, mul_one]
+
+theorem mass_bind_eq {α β : Type} (p : Rand α) (k : α → Rand β) :
+    (bind p k).mass = ∑' a, p.dist a * (k a).mass := by
+  rw [mass]
+  simp_rw [dist_bind]
+  rw [tsum_comm]
+  refine tsum_congr fun a => ?_
+  rw [ENNReal.tsum_mul_left, mass]
+
+theorem mass_bind {α β : Type} (p : Rand α) (k : α → Rand β) (hk : ∀ a, (k a).mass = 1) :
+    (bind p k).mass = p.mass := by
+  rw [mass, mass]
+  simp_rw [dist_bind]
+  rw [tsum_comm]
+  refine tsum_congr fun a => ?_
+  rw [ENNReal.tsum_mul_left]
+  have := hk a; rw [mass] at this; rw [this, mul_one]
+
+theorem mass_work (c s : ℕ) : (work c s).mass = 1 := by
+  rw [mass, tsum_unit, dist_work]
+
+theorem mass_pure {α : Type} (a : α) : (pure a : Rand α).mass = 1 := by
+  have := tsum_dist_pure_mul a (fun _ => (1 : ℝ≥0∞)); simpa [mass] using this
+
+theorem mass_loop {α : Type} (p : Rand (Option α)) (hp : p.mass = 1) (h : p.dist none < 1) : (loop p).mass = 1 := by
+  rw [mass]
+  simp_rw [dist_loop]
+  rw [ENNReal.tsum_mul_right]
+  have hsum : ∑' a, p.dist (some a) = 1 - p.dist none := by
+    have := hp; rw [mass, tsum_option] at this
+    exact ENNReal.eq_sub_of_add_eq (ne_top_of_le_ne_top ENNReal.one_ne_top (this ▸ le_self_add))
+      (by rw [add_comm]; exact this)
+  rw [hsum]
+  refine ENNReal.mul_inv_cancel ?_ (ENNReal.sub_ne_top ENNReal.one_ne_top)
+  simpa [tsub_eq_zero_iff_le] using h
+
+
+theorem uniform_mass {α : Type} [DecidableEq α] (s : Finset α) (hs : s.Nonempty) : (uniform s).mass = 1 := by
+  rw [mass]
+  simp_rw [uniform_dist s hs]
+  rw [tsum_eq_sum (s := s) (fun a ha => by simp [ha])]
+  rw [Finset.sum_ite_of_true (fun a ha => ha), Finset.sum_const, nsmul_eq_mul]
+  exact ENNReal.mul_inv_cancel (by simpa using hs.ne_empty) (by simp)
+
 end Rand
 
 end RegularSampling

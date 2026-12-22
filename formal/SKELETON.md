@@ -6,9 +6,11 @@ statement with `sorry`; the definitions it talks about are all complete (no `sor
 
 `lake build` passes. `#print axioms` on the main theorem gives the standard three plus `sorryAx`.
 
-**Status (M2).** `Prob/` and `Sampler/` are sorry-free: the `Rand` calculus, the basic samplers, the geometric draw,
-Huber's factory (exactness and cost), SAR, the SAR-BF step and CPROB. `#print axioms` on each of these gives only
-`propext`, `Classical.choice` and `Quot.sound`. 16 leaves remain (`lake build` reports 16 `declaration uses sorry`).
+**Status: M2 done.** `Prob/` and `Sampler/` are sorry-free: the `Rand` calculus, the basic samplers, the geometric
+draw, Huber's factory (exactness and cost), SAR, the SAR-BF step and CPROB. `#print axioms` on each of these gives
+only `propext`, `Classical.choice` and `Quot.sound`. B4 (`exact_of_conds`, in `Full/Exact.lean`) is proved from the
+exposure-tree and switching leaves. 17 leaves remain, all in M3–M5 (`lake build` reports 17 `declaration uses
+sorry`).
 
 ## How the main theorem is assembled (`Main.lean`)
 
@@ -69,13 +71,23 @@ implementation. BASE nodes then cost about `8^{m(e+1)}`, so the fallback split `
 | SAR-BF | `Sampler/Step.lean` | `sarbfStep_dist`, `sarbfStep_cost` | M2, **proved** |
 | CPROB | `Sampler/Switching.lean` | `SwitchSystem.run_dist` | M2, **proved** |
 | Exposure tree | `Graph/Exposure.lean` | `consistent_root`, `consistent_child`, `completions_partition`, `completions_eq_fill`, `complAdj_regAdj` | M3 |
-| Switchings | `Graph/Switchings.lean` | `fbGraph_dist`, `fbpGraph_dist` (CPROB with FB-B, FB-L and the `Π y_j!` count), `cFB_nonneg`, `cFBp_nonneg`, `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
+| Switchings | `Graph/Switchings.lean` | `fbGraph_dist`, `fbpGraph_dist` (CPROB with FB-B, FB-L and the `Π y_j!` count), `fbGraph_mass`, `fbpGraph_mass` (termination), `cFB_nonneg`, `cFBp_nonneg`, `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3 |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
-| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
+| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean` from the M3 leaves above), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
 `exists_params` is still coarse. In M3/M4 it is proved from the [IM] leaves, `fb_succ`, `fbp_succ`, and the β-model
 lemmas (TAME-λ, MV, SWAP, TILT) and Part IV lemmas (HYP, RD, KFOLD-λ, JOINT-λ, QUEUE, ORDER), which get their own
 statements when that work starts.
+
+## Leaf changes made during M2
+
+- `completions_partition` assumes the node has a residual vertex, not that it has children. This makes the leaf
+  stronger, and it is still true: in any completion, the exposed vertex's residual neighbourhood is a candidate
+  neighbourhood. B4 needs it to conclude that a node with a completion has children.
+- `fbGraph_mass` and `fbpGraph_mass` are new: the switching samplers terminate almost surely. `SARHyp` needs it at
+  FB-fallback and HAND-OFF nodes. They follow from the same hypotheses as `SwitchSystem.run_dist`, since a run is a
+  ranked iteration.
+- `huber_cost` and `sarbfStep_cost` have the polynomial form `K ((C/ε)(|C| + |ε|))^K (…)` (see below).
 
 ## Deviations from the paper, all deliberate
 

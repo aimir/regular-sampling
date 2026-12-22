@@ -234,6 +234,15 @@ theorem fbpGraph_dist (H : Fin n → Fin n → Bool) :
     D.fbpGraph.dist (some H) = if H ∈ D.graphs then ENNReal.ofReal D.cFBp else 0 := by
   sorry
 
+/-- **FB terminates** (milestone M3): its run is a ranked iteration (the rank of the stratum drops at every
+switching), so it ends almost surely. -/
+theorem fbGraph_mass : D.fbGraph.mass = 1 := by
+  sorry
+
+/-- **FB′ terminates** (milestone M3). -/
+theorem fbpGraph_mass : D.fbpGraph.mass = 1 := by
+  sorry
+
 theorem cFB_nonneg : 0 ≤ D.cFB := by
   sorry
 

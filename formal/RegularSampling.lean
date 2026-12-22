@@ -14,5 +14,6 @@ import RegularSampling.Graph.Switchings
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
 import RegularSampling.Full.Algorithm
+import RegularSampling.Full.Exact
 import RegularSampling.Full.Leaves
 import RegularSampling.Main
