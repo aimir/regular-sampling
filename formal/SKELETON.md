@@ -36,6 +36,8 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean` from the M3 leaves above), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
+`Sampler/PathCost.lean` (proved) reduces the cost half of `exists_params` to path costs: if `U ≤ A·N` at every visitable node, the weighted cost is at most `A·Σ_G pathCost(G)`, i.e. `A·N` times the expected path cost of a uniform graph (V.5).
+
 `exists_params` is still coarse. In M3/M4 it is proved from the [IM] leaves, `fb_succ`, `fbp_succ`, and the β-model
 lemmas (TAME-λ, MV, SWAP, TILT) and Part IV lemmas (HYP, RD, KFOLD-λ, JOINT-λ, QUEUE, ORDER), which get their own
 statements when that work starts.
