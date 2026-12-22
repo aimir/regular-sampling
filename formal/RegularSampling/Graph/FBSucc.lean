@@ -3,6 +3,7 @@
   (`Graph/Success.lean`) and Lemma FB-INIT (`Graph/Init.lean`).
 -/
 import RegularSampling.Graph.Init
+import RegularSampling.Graph.SuccNumerics
 
 namespace RegularSampling
 
@@ -164,7 +165,7 @@ theorem rhoL_ge (hM : 1 ≤ D.M) (hM2 : 0 < D.M2) {l j : ℕ} (hl : 1 ≤ l) (hl
 theorem prod_ge_exp {k : ℕ} {f : ℕ → ℝ} {ℓ : ℝ} (h0 : 0 ≤ ℓ) (h1 : ℓ ≤ 1 / 2) (hf : ∀ i < k, 1 - ℓ ≤ f i) :
     Real.exp (-(2 * ℓ * k)) ≤ ∏ i ∈ Finset.range k, f i := by
   have he : Real.exp (-(2 * ℓ * k)) = ∏ _i ∈ Finset.range k, Real.exp (-(2 * ℓ)) := by
-    rw [Finset.prod_const, Finset.card_range, ← Real.exp_nat_mul]
+    rw [Finset.prod_const, Finset.card_range, ← Real.exp_natCast_mul]
     congr 1; ring
   rw [he]
   exact Finset.prod_le_prod₀ (fun _ _ => (Real.exp_pos _).le) fun i hi =>
@@ -342,7 +343,81 @@ theorem fb_succ (K₁ κ C_D : ℝ) (hK : 1 ≤ K₁) (hκ0 : 0 < κ) (hκ1 : κ
     ∃ C_FB : ℝ, ∃ m₀ : ℕ, ∀ (n : ℕ) (D : DegSeq n), D.graphs.Nonempty → m₀ ≤ D.R.card → 1 ≤ D.avgDeg → (D.maxDeg : ℝ) ≤ K₁ * D.avgDeg →
       κ * D.M * D.avgDeg ≤ D.M2 → D.avgDeg ^ 2 ≤ C_D ^ 2 * D.R.card →
         Real.exp (-(C_FB * D.avgDeg)) ≤ D.cFB * D.graphs.card := by
-  sorry
+  obtain ⟨B, hBdef⟩ : ∃ B : ℝ, B = K₁ ^ 4 / κ ^ 2 := ⟨_, rfl⟩
+  have hB : B * κ ^ 2 = K₁ ^ 4 := by rw [hBdef]; field_simp
+  obtain ⟨hB0, -, -, -, hK24, -, -, hB1⟩ := SuccNum.B_facts hK hκ0 hκ1 hB
+  have hKB : K₁ ^ 2 ≤ B := by
+    have := (SuccNum.B_facts hK hκ0 hκ1 hB).2.1
+    have := (SuccNum.B_facts hK hκ0 hκ1 hB).2.2.1
+    linarith
+  obtain ⟨r, hr⟩ : ∃ r : ℝ, r = 20 * (48 * K₁ + 576 * K₁ ^ 4 * C_D ^ 2) + 40000 * B ^ 2 * (C_D ^ 2 + 1) :=
+    ⟨_, rfl⟩
+  refine ⟨1 + 2 * (4 * K₁ + 16 * K₁ ^ 4 * C_D ^ 2) + 2 * (100 * B ^ 2 * (C_D ^ 2 + 1)), ⌈r⌉₊ + 2 ^ 22, ?_⟩
+  intro n D hgr hm hx hΔ hκ hxC
+  -- the real parameters
+  have hmr : r + 2 ^ 22 ≤ (D.R.card : ℝ) := by
+    have h1 := Nat.le_ceil r
+    have h2 : ((⌈r⌉₊ + 2 ^ 22 : ℕ) : ℝ) ≤ D.R.card := by exact_mod_cast hm
+    push_cast at h2
+    linarith
+  have hmnat : 2 ^ 22 ≤ D.R.card := by omega
+  have hmpos : (0 : ℝ) < D.R.card := by positivity
+  have hm1 : 20 * (48 * K₁ + 576 * K₁ ^ 4 * C_D ^ 2) ≤ (D.R.card : ℝ) := by
+    have : 0 ≤ 40000 * B ^ 2 * (C_D ^ 2 + 1) := by positivity
+    linarith
+  have hm2 : 40000 * B ^ 2 * (C_D ^ 2 + 1) ≤ (D.R.card : ℝ) := by
+    have : 0 ≤ 20 * (48 * K₁ + 576 * K₁ ^ 4 * C_D ^ 2) := by
+      have : 0 ≤ K₁ ^ 4 * C_D ^ 2 := by positivity
+      linarith
+    linarith
+  have hMeq : (D.M : ℝ) = D.avgDeg * D.R.card := by
+    unfold avgDeg; rw [div_mul_cancel₀ _ hmpos.ne']
+  have hMr : (100 : ℝ) ≤ D.M := by
+    rw [hMeq]
+    have : (D.R.card : ℝ) ≤ D.avgDeg * D.R.card := le_mul_of_one_le_left hmpos.le hx
+    have : (100 : ℝ) ≤ D.R.card := by
+      have : ((2 ^ 22 : ℕ) : ℝ) ≤ D.R.card := by exact_mod_cast hmnat
+      push_cast at this
+      linarith
+    linarith
+  have hM100 : 100 ≤ D.M := by exact_mod_cast hMr
+  have hM2pos : 0 < D.M2 := by
+    have : (0 : ℝ) < κ * D.M * D.avgDeg := by
+      have : (0 : ℝ) < D.M := by linarith
+      have : 0 < D.avgDeg := by linarith
+      positivity
+    exact_mod_cast this.trans_le hκ
+  have hM2le : (D.M2 : ℝ) ≤ D.maxDeg * D.M := by exact_mod_cast M2_le (D := D)
+  have hS : (D.sumSq : ℝ) ≤ (D.maxDeg : ℝ) ^ 2 * D.M2 := by exact_mod_cast sumSq_le (D := D)
+  have hJ := capJ_le (D := D) (by omega)
+  have hlam := lam_pow_four_le hmnat
+  have hlam1 : (1 : ℝ) ≤ D.lam := by unfold lam; norm_cast; omega
+  have hΔ0 : (0 : ℝ) ≤ D.maxDeg := Nat.cast_nonneg _
+  have hℓ := SuccNum.ellD_le hK hκ0 hκ1 hB hmpos hx hMeq hΔ0 hΔ hκ hS hJ (by linarith)
+  have hJB : (D.capJ : ℝ) ≤ B * D.avgDeg ^ 2 + D.lam := by
+    have : (D.maxDeg : ℝ) ^ 2 ≤ K₁ ^ 2 * D.avgDeg ^ 2 := by
+      rw [← mul_pow]; exact pow_le_pow_left₀ hΔ0 hΔ 2
+    have : K₁ ^ 2 * D.avgDeg ^ 2 ≤ B * D.avgDeg ^ 2 := mul_le_mul_of_nonneg_right hKB (sq_nonneg _)
+    linarith
+  have hδ := SuccNum.fb_delta hmpos hx hMeq hΔ0 hΔ hxC hm1
+  have hhalf := hℓ.trans (SuccNum.fb_ell_half hB1 hmpos hlam1 hlam hxC hm2)
+  have hW := SuccNum.fb_W hmpos hx hMeq hΔ0 hΔ hM2le hxC
+  have hℓJ := SuccNum.fb_ellJ hB1 hmpos hx (Nat.cast_nonneg _) hJB hlam1 hlam hxC hℓ
+  refine le_trans ?_ (fb_succ_struct hgr hM100 hM2pos (by push_cast; exact hδ) (by push_cast; exact hhalf))
+  have e1 : Real.exp (-D.avgDeg) ≤ 7 / 10 := by
+    have h1 : Real.exp (-D.avgDeg) ≤ Real.exp (-1) := Real.exp_le_exp.2 (by linarith)
+    have h2 : 2 ≤ Real.exp 1 := by have := Real.add_one_le_exp 1; linarith
+    have h3 : Real.exp (-1) * Real.exp 1 = 1 := by rw [← Real.exp_add]; simp
+    have h4 := mul_le_mul_of_nonneg_left h2 (Real.exp_pos (-1)).le
+    linarith
+  have hsplit : Real.exp (-((1 + 2 * (4 * K₁ + 16 * K₁ ^ 4 * C_D ^ 2) + 2 * (100 * B ^ 2 * (C_D ^ 2 + 1))) *
+      D.avgDeg)) = Real.exp (-D.avgDeg) * Real.exp (-(2 * ((4 * K₁ + 16 * K₁ ^ 4 * C_D ^ 2) * D.avgDeg))) *
+      Real.exp (-(2 * (100 * B ^ 2 * (C_D ^ 2 + 1) * D.avgDeg))) := by
+    rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
+  rw [hsplit]
+  gcongr ?_ * Real.exp ?_ * Real.exp ?_
+  · push_cast; linarith
+  · push_cast; linarith
 
 /-- **Lemma FB-SUCC′ (b)** (milestone M3). For fixed `K₁ ≥ 1` and `0 < κ ≤ 1` there are `η > 0` and `m₀` such that,
 for a graphical degree sequence on `m ≥ m₀` vertices with `D̄ ≥ 1`, `Δ ≤ K₁D̄`, `M₂ ≥ κMD̄` and `D̄³ ≤ η m`, FB′ succeeds with probability at least
