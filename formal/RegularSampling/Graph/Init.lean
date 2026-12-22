@@ -329,6 +329,218 @@ theorem card_T3_through_le (p : Fin D.M) :
   have := Finset.card_union_le (D.T3.filter fun t => t.2.1 = p) (D.T3.filter fun t => t.2.2 = p)
   omega
 
+open Classical in
+/-- At most `4Δ³` point quadruples through a point. -/
+theorem card_D4_through_le (p : Fin D.M) :
+    (D.D4.filter fun t => p = t.1 ∨ p = t.2.1 ∨ p = t.2.2.1 ∨ p = t.2.2.2).card ≤ 4 * D.maxDeg ^ 3 := by
+  classical
+  have hcube : ∀ (f : D.DSlot → Fin D.M × Fin D.M × Fin D.M) (P : D.DSlot → Prop) [DecidablePred P],
+      Set.InjOn f (D.D4.filter P : Set _) →
+      (∀ t ∈ D.D4, P t → (f t).1 ∈ D.pointsAt (D.owner p) ∧ (f t).2.1 ∈ D.pointsAt (D.owner p) ∧
+        (f t).2.2 ∈ D.pointsAt (D.owner p)) →
+      (D.D4.filter P).card ≤ D.maxDeg ^ 3 := by
+    intro f P _ hf hmem
+    have := Finset.card_le_card_of_injOn f
+      (t := D.pointsAt (D.owner p) ×ˢ D.pointsAt (D.owner p) ×ˢ D.pointsAt (D.owner p))
+      (fun t ht => by
+        rw [Finset.coe_filter, Set.mem_setOf_eq] at ht
+        obtain ⟨h1, h2, h3⟩ := hmem t ht.1 ht.2
+        exact Finset.mem_coe.2 (Finset.mem_product.2 ⟨h1, Finset.mem_product.2 ⟨h2, h3⟩⟩)) hf
+    rw [Finset.card_product, Finset.card_product] at this
+    calc _ ≤ _ := this
+      _ ≤ D.maxDeg * (D.maxDeg * D.maxDeg) :=
+        Nat.mul_le_mul (D.card_pointsAt_le _) (Nat.mul_le_mul (D.card_pointsAt_le _) (D.card_pointsAt_le _))
+      _ = D.maxDeg ^ 3 := by ring
+  have hown : ∀ t ∈ D.D4, ∀ q, (q = t.1 ∨ q = t.2.1 ∨ q = t.2.2.1 ∨ q = t.2.2.2) → D.owner q = D.owner t.1 := by
+    intro t ht q hq
+    rw [mem_D4] at ht
+    rcases hq with rfl | rfl | rfl | rfl
+    · rfl
+    · exact ht.1
+    · exact ht.2.1
+    · exact ht.2.2.1
+  have hmem : ∀ t ∈ D.D4, ∀ q, (q = t.1 ∨ q = t.2.1 ∨ q = t.2.2.1 ∨ q = t.2.2.2) →
+      ∀ r, (r = t.1 ∨ r = t.2.1 ∨ r = t.2.2.1 ∨ r = t.2.2.2) → r ∈ D.pointsAt (D.owner q) := by
+    intro t ht q hq r hr
+    rw [mem_pointsAt, hown t ht q hq, hown t ht r hr]
+  have a1 := hcube (fun t => (t.2.1, t.2.2.1, t.2.2.2)) (fun t => p = t.1) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext (ha.2.symm.trans hb.2) (Prod.ext h.1 (Prod.ext h.2.1 h.2.2))) (fun t ht hP => by
+      exact ⟨hmem t ht p (Or.inl hP) _ (by tauto), hmem t ht p (Or.inl hP) _ (by tauto),
+        hmem t ht p (Or.inl hP) _ (by tauto)⟩)
+  have a2 := hcube (fun t => (t.1, t.2.2.1, t.2.2.2)) (fun t => p = t.2.1) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext (ha.2.symm.trans hb.2) (Prod.ext h.2.1 h.2.2))) (fun t ht hP => by
+      exact ⟨hmem t ht p (Or.inr (Or.inl hP)) _ (by tauto), hmem t ht p (Or.inr (Or.inl hP)) _ (by tauto),
+        hmem t ht p (Or.inr (Or.inl hP)) _ (by tauto)⟩)
+  have a3 := hcube (fun t => (t.1, t.2.1, t.2.2.2)) (fun t => p = t.2.2.1) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2.1 (Prod.ext (ha.2.symm.trans hb.2) h.2.2))) (fun t ht hP => by
+      exact ⟨hmem t ht p (Or.inr (Or.inr (Or.inl hP))) _ (by tauto),
+        hmem t ht p (Or.inr (Or.inr (Or.inl hP))) _ (by tauto), hmem t ht p (Or.inr (Or.inr (Or.inl hP))) _ (by tauto)⟩)
+  have a4 := hcube (fun t => (t.1, t.2.1, t.2.2.1)) (fun t => p = t.2.2.2) (fun a ha b hb h => by
+      rw [Finset.coe_filter, Set.mem_setOf_eq] at ha hb
+      simp only [Prod.mk.injEq] at h
+      exact Prod.ext h.1 (Prod.ext h.2.1 (Prod.ext h.2.2 (ha.2.symm.trans hb.2)))) (fun t ht hP => by
+      exact ⟨hmem t ht p (Or.inr (Or.inr (Or.inr hP))) _ (by tauto),
+        hmem t ht p (Or.inr (Or.inr (Or.inr hP))) _ (by tauto), hmem t ht p (Or.inr (Or.inr (Or.inr hP))) _ (by tauto)⟩)
+  rw [Finset.filter_or, Finset.filter_or, Finset.filter_or]
+  have u1 := Finset.card_union_le (D.D4.filter fun t => p = t.1)
+    ((D.D4.filter fun t => p = t.2.1) ∪ ((D.D4.filter fun t => p = t.2.2.1) ∪ (D.D4.filter fun t => p = t.2.2.2)))
+  have u2 := Finset.card_union_le (D.D4.filter fun t => p = t.2.1)
+    ((D.D4.filter fun t => p = t.2.2.1) ∪ (D.D4.filter fun t => p = t.2.2.2))
+  have u3 := Finset.card_union_le (D.D4.filter fun t => p = t.2.2.1) (D.D4.filter fun t => p = t.2.2.2)
+  omega
+
+/-! ### Properties of the event lists -/
+
+theorem loopEv_spec {G : List (Fin D.M × Fin D.M)} (hG : G ∈ D.loopEv) :
+    (pairPoints G).Nodup ∧ G.length = 1 := by
+  classical
+  simp only [loopEv, Finset.mem_image] at hG
+  obtain ⟨ab, hab, rfl⟩ := hG
+  simp only [ptPairs, Finset.mem_filter, Finset.mem_univ, true_and] at hab
+  simp [pairPoints, hab.2]
+
+theorem tripleEv_spec {G : List (Fin D.M × Fin D.M)} (hG : G ∈ D.tripleEv) :
+    (pairPoints G).Nodup ∧ G.length = 3 := by
+  classical
+  simp only [tripleEv, Finset.mem_image, Finset.mem_filter, Finset.mem_product] at hG
+  obtain ⟨⟨P, Q⟩, ⟨⟨hP, hQ⟩, hPQ⟩, rfl⟩ := hG
+  rw [mem_T3] at hP hQ
+  simp only at hP hQ hPQ
+  refine ⟨?_, rfl⟩
+  have hpts : pairPoints (D.tripleList P Q) = [P.1, Q.1, P.2.1, Q.2.1, P.2.2, Q.2.2] := by
+    simp [tripleList, pairPoints]
+  rw [hpts]
+  have hne : ∀ x y : Fin D.M, D.owner x = D.owner P.1 → D.owner y = D.owner Q.1 → x ≠ y := fun x y hx hy h =>
+    hPQ (by rw [← hx, ← hy, h])
+  simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true,
+    not_false_eq_true]
+  exact ⟨⟨hne _ _ rfl rfl, hP.2.2.1, hne _ _ rfl hQ.1, hP.2.2.2.1, hne _ _ rfl hQ.2.1⟩,
+    ⟨fun h => hne _ _ hP.1 rfl h.symm, hQ.2.2.1, fun h => hne _ _ hP.2.1 rfl h.symm, hQ.2.2.2.1⟩,
+    ⟨hne _ _ hP.1 hQ.1, hP.2.2.2.2, hne _ _ hP.1 hQ.2.1⟩, ⟨fun h => hne _ _ hP.2.1 hQ.1 h.symm, hQ.2.2.2.2⟩,
+    hne _ _ hP.2.1 hQ.2.1⟩
+
+theorem dloopEv_spec {G : List (Fin D.M × Fin D.M)} (hG : G ∈ D.dloopEv) :
+    (pairPoints G).Nodup ∧ G.length = 2 := by
+  classical
+  simp only [dloopEv, Finset.mem_image] at hG
+  obtain ⟨t, ht, rfl⟩ := hG
+  rw [mem_D4] at ht
+  refine ⟨?_, rfl⟩
+  have : pairPoints [(t.1, t.2.1), (t.2.2.1, t.2.2.2)] = [t.1, t.2.1, t.2.2.1, t.2.2.2] := by simp [pairPoints]
+  rw [this]
+  exact ht.2.2.2
+
+/-! ### Weight sums -/
+
+theorem sum_xw_le_card {S : Finset (List (Fin D.M × Fin D.M))} {c : ℝ} (h : ∀ H ∈ S, D.xw H ≤ c) :
+    ∑ H ∈ S, D.xw H ≤ S.card * c := by
+  calc ∑ H ∈ S, D.xw H ≤ ∑ _H ∈ S, c := Finset.sum_le_sum h
+    _ = S.card * c := by rw [Finset.sum_const, nsmul_eq_mul]
+
+theorem xw_of_length (hM : 10 ≤ D.M) {G : List (Fin D.M × Fin D.M)} {k : ℕ} (hk : G.length = k) (hk3 : k ≤ 3) :
+    D.xw G ≤ 2 * (2 / D.M) ^ k := hk ▸ xw_le hM (hk ▸ hk3)
+
+open Classical in
+theorem sum_loopEv_through (hM : 10 ≤ D.M) (p : Fin D.M) :
+    ∑ H ∈ D.loopEv.filter (fun H => p ∈ pairPoints H), D.xw H ≤ 2 * D.maxDeg * (2 * (2 / D.M) ^ 1) := by
+  classical
+  refine (sum_xw_le_card fun H hH => xw_of_length hM (loopEv_spec (Finset.mem_filter.1 hH).1).2 (by norm_num)).trans ?_
+  gcongr
+  have hc : (D.loopEv.filter fun H => p ∈ pairPoints H).card ≤ 2 * D.maxDeg := by
+    unfold loopEv
+    rw [Finset.filter_image]
+    refine Finset.card_image_le.trans (le_trans (Finset.card_le_card fun ab hab => ?_) (card_ptPairs_through_le p))
+    simp only [Finset.mem_filter, Function.comp, pairPoints, List.flatMap_cons, List.flatMap_nil, List.append_nil,
+      List.mem_cons, List.not_mem_nil, or_false] at hab ⊢
+    exact ⟨hab.1, hab.2.elim (fun h => Or.inl h.symm) fun h => Or.inr h.symm⟩
+  exact_mod_cast hc
+
+open Classical in
+theorem sum_tripleEv_through (hM : 10 ≤ D.M) (p : Fin D.M) :
+    ∑ H ∈ D.tripleEv.filter (fun H => p ∈ pairPoints H), D.xw H ≤
+      (2 * (3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2)) : ℕ) * (2 * (2 / D.M) ^ 3) := by
+  classical
+  refine (sum_xw_le_card fun H hH => xw_of_length hM (tripleEv_spec (Finset.mem_filter.1 hH).1).2 le_rfl).trans ?_
+  gcongr
+  have hc : (D.tripleEv.filter fun H => p ∈ pairPoints H).card ≤ 2 * (3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2)) := by
+    unfold tripleEv
+    rw [Finset.filter_image]
+    refine Finset.card_image_le.trans ?_
+    have hsub : ((D.T3 ×ˢ D.T3).filter (fun PQ => D.owner PQ.1.1 ≠ D.owner PQ.2.1)).filter
+        (fun PQ => p ∈ pairPoints (D.tripleList PQ.1 PQ.2)) ⊆
+        ((D.T3.filter fun t => t.1 = p ∨ t.2.1 = p ∨ t.2.2 = p) ×ˢ D.T3) ∪
+          (D.T3 ×ˢ (D.T3.filter fun t => t.1 = p ∨ t.2.1 = p ∨ t.2.2 = p)) := by
+      intro PQ hPQ
+      simp only [Finset.mem_filter, Finset.mem_product, Function.comp, tripleList, pairPoints, List.flatMap_cons,
+        List.flatMap_nil, List.cons_append, List.nil_append, List.append_nil, List.mem_cons, List.not_mem_nil,
+        or_false] at hPQ
+      simp only [Finset.mem_union, Finset.mem_product, Finset.mem_filter]
+      obtain ⟨⟨⟨hP, hQ⟩, -⟩, h⟩ := hPQ
+      rcases h with h | h | h | h | h | h
+      · exact Or.inl ⟨⟨hP, Or.inl h.symm⟩, hQ⟩
+      · exact Or.inr ⟨hP, hQ, Or.inl h.symm⟩
+      · exact Or.inl ⟨⟨hP, Or.inr (Or.inl h.symm)⟩, hQ⟩
+      · exact Or.inr ⟨hP, hQ, Or.inr (Or.inl h.symm)⟩
+      · exact Or.inl ⟨⟨hP, Or.inr (Or.inr h.symm)⟩, hQ⟩
+      · exact Or.inr ⟨hP, hQ, Or.inr (Or.inr h.symm)⟩
+    refine (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans ?_)
+    rw [Finset.card_product, Finset.card_product]
+    have h1 := card_T3_through_le (D := D) p
+    have h2 := card_T3_le (D := D)
+    have : (D.T3.filter fun t => t.1 = p ∨ t.2.1 = p ∨ t.2.2 = p).card * D.T3.card ≤
+        3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2) := Nat.mul_le_mul h1 h2
+    have : D.T3.card * (D.T3.filter fun t => t.1 = p ∨ t.2.1 = p ∨ t.2.2 = p).card ≤
+        3 * D.maxDeg ^ 2 * (D.M * D.maxDeg ^ 2) := by rw [mul_comm]; exact Nat.mul_le_mul h1 h2
+    omega
+  exact_mod_cast hc
+
+open Classical in
+theorem sum_dloopEv_through (hM : 10 ≤ D.M) (p : Fin D.M) :
+    ∑ H ∈ D.dloopEv.filter (fun H => p ∈ pairPoints H), D.xw H ≤ 4 * D.maxDeg ^ 3 * (2 * (2 / D.M) ^ 2) := by
+  classical
+  refine (sum_xw_le_card fun H hH => xw_of_length hM (dloopEv_spec (Finset.mem_filter.1 hH).1).2 (by norm_num)).trans ?_
+  gcongr
+  have hc : (D.dloopEv.filter fun H => p ∈ pairPoints H).card ≤ 4 * D.maxDeg ^ 3 := by
+    unfold dloopEv
+    rw [Finset.filter_image]
+    refine Finset.card_image_le.trans (le_trans (Finset.card_le_card fun t ht => ?_) (card_D4_through_le p))
+    simp only [Finset.mem_filter, Function.comp, pairPoints, List.flatMap_cons, List.flatMap_nil,
+      List.cons_append, List.nil_append, List.append_nil, List.mem_cons, List.not_mem_nil, or_false] at ht ⊢
+    exact ht
+  exact_mod_cast hc
+
+theorem sum_loopEv_le (hM : 10 ≤ D.M) : ∑ H ∈ D.loopEv, D.xw H ≤ D.M2 * (2 * (2 / D.M) ^ 1) := by
+  classical
+  refine (sum_xw_le_card fun H hH => xw_of_length hM (loopEv_spec hH).2 (by norm_num)).trans ?_
+  gcongr
+  have : D.loopEv.card ≤ D.M2 := Finset.card_image_le.trans (le_of_eq card_ptPairs)
+  exact_mod_cast this
+
+theorem sum_tripleEv_le (hM : 10 ≤ D.M) :
+    ∑ H ∈ D.tripleEv, D.xw H ≤ ((D.M * D.maxDeg ^ 2) ^ 2 : ℕ) * (2 * (2 / D.M) ^ 3) := by
+  classical
+  refine (sum_xw_le_card fun H hH => xw_of_length hM (tripleEv_spec hH).2 le_rfl).trans ?_
+  gcongr
+  have : D.tripleEv.card ≤ (D.M * D.maxDeg ^ 2) ^ 2 := by
+    refine Finset.card_image_le.trans ((Finset.card_filter_le _ _).trans ?_)
+    rw [Finset.card_product, sq]
+    exact Nat.mul_le_mul card_T3_le card_T3_le
+  exact_mod_cast this
+
+theorem sum_dloopEv_le (hM : 10 ≤ D.M) :
+    ∑ H ∈ D.dloopEv, D.xw H ≤ (D.M * D.maxDeg ^ 3 : ℕ) * (2 * (2 / D.M) ^ 2) := by
+  classical
+  refine (sum_xw_le_card fun H hH => xw_of_length hM (dloopEv_spec hH).2 (by norm_num)).trans ?_
+  gcongr
+  have : D.dloopEv.card ≤ D.M * D.maxDeg ^ 3 := Finset.card_image_le.trans card_D4_le
+  exact_mod_cast this
+
 end DegSeq
 
 end RegularSampling
