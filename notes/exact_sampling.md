@@ -5893,6 +5893,37 @@ explicit-constant version of [IM] Theorems 1.2 and 1.4, a substantial project ou
 - The next candidate for a constructive result well past √n is *PC-c′ (d ≤ n^{2/3−δ})*. It is switching-based with
   explicit constants, written but not verified (pc_c_full.md, §69).
 
+## 109. Route 1″ is blocked at √n as designed: the starved-chain obstruction (iteration 120)
+
+Details are in notes/pc_c_prime_check.md ("A general loss principle…").
+
+**The loss principle.** With L the sum of per-class minima, an over-weighted class costs its share of the inflow times
+its relative variation (E − min)/E. The min is taken over **all** states of the stratum.
+
+**The chain of facts.**
+1. The completed triple-part count has (E − min)/E ≈ 4/d, because clique-rich states have codegree ≈ d − 1.
+2. With equal (or under-) weights, triples are removed at rate ≈ 3t/μ relative to doubles. So ≈ e^{−3}t₀ ≈ d³/(240n)
+   of them survive to j = 0.
+3. There the chain (0, t) → (0, t − 1) has ρ_T = 1 forced. Its triple-part anchors are over-weighted (r ≈ μ/(3t)) and
+   dominate W, costing ≈ 4/d per step: ≈ d²/(60n) in total.
+4. Raising r earlier costs Θ(d²/n) instead.
+
+**Consequence.** PC-c, PC-c′ and the repaired variants of iterations 114–119 give polynomial time only for d = O(√n),
+no better than PC-b. Their claimed n^{3/5} and n^{2/3} horizons are withdrawn.
+
+**The natural fix (route 1‴).** Slice the strata also by Tri. That leaves relative variation ≈ 1/(nd), but needs an
+R1-type cross-slice slope analysis, since every move changes Tri by O(d). This is open.
+
+**Status of the routes after this.**
+- *Route 1 (switchings):*
+  - PC-b is proved: d ≤ C√n(log n)^{1/4}, constructive.
+  - Route 1″ is blocked at √n by this obstruction.
+  - Route 1‴ is open.
+- *Route 4′:* FULL is a complete existence proof for all d (given the cited statements). A constructive version is
+  blocked by the lack of explicit Isaev–McKay constants (§108).
+- *Route 3:* blocked (§21 area: non-explicit constants and overcount e^{Θ(√n)}).
+- *Route 2 (CFTP):* not pursued, and no obstruction recorded.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6420,3 +6451,4 @@ explicit-constant version of [IM] Theorems 1.2 and 1.4, a substantial project ou
 * Iteration 118 (continued): resolution plan for gap 11′. Only main and jump need equal weights; other classes cost (w/c)·variation, which is cheap (r up to n^{1/5} affordable for multi-part classes at n^{3/5}). Design: lexicographically decreasing slice order, BR with inflow ι, w_T := min(source's own c, feasible). To prove: slice comparability of BR profiles, a starved-mass bound, and a WA-iter pass for upward coincidence classes (omitting them would cost ≈ d⁴/(4n²), too much past √n).
 * Iteration 119: Lemma SC (slice comparability) proved. BR's c is a positive combination of products of per-level inputs, so adjacent slices' c-profiles agree within e^{1/2 + log 2}, and multi-part weight ratios are ≤ 4 in the bulk. Upward coincidence classes are handled by assume-and-verify: assumed lower-bound weights e^{−2}c, with a finite post-computation check, so exactness stays constructive and checkable. Starved-state mass O(d/n) is an estimate still to be formalised.
 * Iteration 119 (continued): (★) verified under design D1 (U′_m ≥ UB_m(1 − 8d/n), so the margin survives). The assume-and-verify device covers every circular weight dependency, so the exactness of repaired PC-c is constructive and checkable.
+* Iteration 120: obstruction found (§109). Route 1″ as designed loses e^{−Θ(d²/n)}: triples survive to the starved chain, where the forced over-weighted triple-part anchors cost ≈ 4/d per step, because clique-rich states push the per-stratum minimum down. PC-c and PC-c′ horizons withdrawn; route 1″ gives only O(√n). Fix: route 1‴ (Tri-slicing), open.

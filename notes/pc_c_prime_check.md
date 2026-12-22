@@ -246,7 +246,7 @@ two open gaps**. PC-c and PC-c′ remain unclaimed. PC-b remains the best claime
     which the cut argument of §28 must accommodate;
   - (b) the E − min lemma above, per k.
 
-**Overall status of PC-c′ (iteration 116).**
+**Overall status of PC-c′ (iteration 116; superseded by the iteration-120 obstruction below).**
 - Exactness lemmas (items 1–2): verified.
 - The concrete validity of L (item 2′) needs the true-weight correction. With it, exactness is constructive.
 - Efficiency: items 10 (k ≥ 2 classes) and 11′ (cross-slice and lower-side weights) are open.
@@ -471,3 +471,53 @@ rates are computed. ✓
 - R1's cross-q weights.
 Assume explicit lower-bound weights, compute all parameters, then check the finitely many assumptions. Exactness is
 therefore constructive and checkable in every case. Only efficiency needs the asymptotic lemmas.
+
+## A general loss principle, and a √n obstruction for route 1″ as designed (iteration 120)
+
+**Loss principle (exact form of Lemma UW).** Split the anchors into a target stratum σ into classes κ: source stratum ×
+type × coincidence count. All anchors of one class carry the same weight w_κ.
+- Merge classes whose variations cancel and whose weights are equal: main and jump, by BR, form B_eq.
+- An *under-weighted* class (w ≤ c) is merged into B_eq at weight c and (1 − r)cN subtracted. It costs
+  (1 − r)(max N − E N)/B.
+- An *over-weighted* class keeps its excess separately. It costs ≈ share_κ·(1 − 1/r)·relvar⁻_κ, where
+  share_κ = w_κE N_κ/E W and relvar⁻_κ := (E N_κ − min_σN_κ)/E N_κ.
+- These are just L := Σ (weight × per-class minimum) and E W = Σ (weight × mean), so the principle is exact.
+- The min is over **all** states of the stratum, including extreme ones.
+
+**The triple-part class.**
+- The completed triple-source count is N_T = Σ_{edges uv}[((d − 1)(d − 2))² − 4c_{uv}(d − 2)² + 2c_{uv}(c_{uv} − 1)] (§45),
+  with c_{uv} the codegree.
+- Typical states have c ≈ d²/n. Clique-rich states in the same stratum (e.g. disjoint K_{d+1}'s carrying the given
+  multi-edges) have c ≈ d − 1.
+- So **relvar⁻_T ≈ 4/d**. (The max side is benign, which is why §43 under-weights. But over-weighting pays the min side.)
+
+**Triples survive to the starved region.**
+- *Rates.* In slice t, ρ_T/ρ_m ≈ (w_T/c_{j−1})·UB_T/UB_m ≈ (c_j/c_{j−1})·(12t·A²)/(4j·A²) when w_T = c_j (r = 1), and
+  c_j/c_{j−1} ≈ j/μ below the bulk (from (PS)). So ρ_T/ρ_m ≈ 3t/μ, independent of j.
+- *Survival.* Along the descent of j from ≈ μ to 0 (≈ μ main moves), E[Δt] ≈ −3t/μ per main move, so ≈ e^{−3}t₀ triples
+  survive to j = 0, where t₀ ≈ d³/(12n).
+- *The starved chain.* At (0, t) only triple-part moves remain, so ρ_T = 1 is forced and w_T = h(0, t)/UB_T. Since
+  h(0, t) ≥ c^{(t)}_0·B and c^{(t)}_0 ≈ c^{(t−1)}_0 (Lemma SC), r ≥ B/UB_T ≈ μ/(3t) > 1: **over-weighted**.
+  - (Contrary to pc_c_full.md II.3's remark that the starved end region is under-weighted.)
+- *Its share.* At the target (0, t − 1), share_T ≈ w_TN_T/(w_TN_T + c₀B_eq) ≈ 1 once t ≲ t₀, since N_T/B_eq ≈ d/n and
+  r ≈ μ/(3t).
+- *Cost.* ≈ relvar⁻_T ≈ 4/d per step of the starved chain, over ≈ e^{−3}t₀ steps: **≈ d²/(60n)**.
+
+**No choice of weights avoids it.**
+- Raising r to remove triples earlier costs ≈ (1 − 1/r)·(4/d) per triple removed while over-weighted. That totals
+  Θ(t₀/d) = Θ(d²/n) once a constant fraction of triples is removed that way.
+- Keeping r ≤ 1 leaves ≈ e^{−3}t₀ survivors and the same Θ(d²/n).
+
+**Obstruction (recorded).** Route 1″ as designed — strata sliced by (j, t, w, q) and L a per-stratum minimum — has
+success probability e^{−Θ(d²/n)}. **So it gives polynomial time only for d = O(√n): no better than PC-b.** This
+supersedes the n^{3/5} and n^{2/3} horizons of PC-c, PC-c′ and the iteration-117 plan, all of which missed the
+over-weighted starved chain. Exactness (with design D1 and assume-and-verify) is unaffected.
+
+**The structural fix: route 1‴ (Tri-slicing), open.**
+- Add Tri (or Σ_{edges}c_{uv}) as a stratum coordinate. Then N_T = (nd/2)d⁴ − 12d²·Tri + 2Σc² + …, and with Tri fixed
+  the remaining variation comes from Σc². That variation is ≤ 6d·Tri ≈ d⁴, so relvar⁻_T ≈ 1/(nd), and the starved
+  chain costs O(t₀/(nd)) = O(d²/n²).
+- The price: main and jump moves change Tri by O(d), so weights must match across Tri-slices. This is an R1-type slope
+  analysis: c's Tri-slope comes from the cycle terms of B, of relative size O(d/(nd²)·…) per unit Tri.
+- Whether 1‴ reaches n^{3/5} is the open question for the switching route. It was already named "the next structural
+  step" in §69.
