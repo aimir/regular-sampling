@@ -558,17 +558,378 @@ theorem realCoin_cost (e : ℕ) : ∃ K : ℕ, ∀ (x : ℝ) (c : ℕ), (realCoi
     calc A * ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e) ≤ A * K := by gcongr
       _ = ((K * (c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) := by rw [hA]; push_cast; ring
 
+/-! ### The conditional-Bernoulli sampler -/
+
+theorem esymm_cons_succ (a : ℝ) (s : Multiset ℝ) (n : ℕ) :
+    (a ::ₘ s).esymm (n + 1) = s.esymm (n + 1) + a * s.esymm n := by
+  simp only [Multiset.esymm, Multiset.powersetCard_cons, Multiset.map_add, Multiset.sum_add, Multiset.map_map,
+    Function.comp_def, Multiset.prod_cons]
+  rw [Multiset.sum_map_mul_left]
+
+theorem esymm_nonneg (s : Multiset ℝ) (hs : ∀ y ∈ s, 0 ≤ y) (n : ℕ) : 0 ≤ s.esymm n := by
+  unfold Multiset.esymm
+  refine Multiset.sum_nonneg fun z hz => ?_
+  obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 hz
+  exact Multiset.prod_nonneg fun y hy => hs y (Multiset.mem_of_le (Multiset.mem_powersetCard.1 ht).1 hy)
+
+theorem esymm_pos (s : Multiset ℝ) (hs : ∀ y ∈ s, 0 < y) (n : ℕ) (hn : n ≤ Multiset.card s) : 0 < s.esymm n := by
+  unfold Multiset.esymm
+  have hne : Multiset.powersetCard n s ≠ 0 := by
+    intro h0
+    have := congrArg Multiset.card h0
+    rw [Multiset.card_powersetCard, Multiset.card_zero] at this
+    exact (Nat.choose_pos hn).ne' this
+  obtain ⟨t, ht⟩ := Multiset.exists_mem_of_ne_zero hne
+  have htpos : 0 < t.prod :=
+    Multiset.prod_pos fun y hy => hs y (Multiset.mem_of_le (Multiset.mem_powersetCard.1 ht).1 hy)
+  refine lt_of_lt_of_le htpos (Multiset.single_le_sum (fun z hz => ?_) _ (Multiset.mem_map_of_mem _ ht))
+  obtain ⟨t', ht', rfl⟩ := Multiset.mem_map.1 hz
+  exact (Multiset.prod_pos fun y hy => hs y (Multiset.mem_of_le (Multiset.mem_powersetCard.1 ht').1 hy)).le
+
+section CB
+variable {α : Type} [DecidableEq α] (x : α → ℝ) (c : ℕ)
+
+/-- The one-step law of `condBernoulli`. -/
+noncomputable def cbD : List α × ℕ × Finset α → (List α × ℕ × Finset α) ⊕ Finset α → ℝ≥0∞ := fun st y =>
+  ((fun st : List α × ℕ × Finset α => match st with
+    | ⟨l, k, S⟩ => match l with
+      | [] => (.pure (.inr S) : Rand ((List α × ℕ × Finset α) ⊕ Finset α))
+      | a :: rest =>
+        .bind (realCoin (x a * ((rest.map x : Multiset ℝ).esymm (k - 1)) / ((a :: rest).map x : Multiset ℝ).esymm k)
+          c) fun b =>
+          .pure (.inl (if b ∧ 0 < k then (rest, k - 1, insert a S) else (rest, k, S)))) st).dist y
+
+/-- The include probability of the head. -/
+noncomputable def incl (a : α) (rest : List α) (k : ℕ) : ℝ :=
+  x a * ((rest.map x : Multiset ℝ).esymm (k - 1)) / ((a :: rest).map x : Multiset ℝ).esymm k
+
+omit [DecidableEq α] in
+theorem incl_mem (hx : ∀ a, 0 < x a) (a : α) (rest : List α) (k : ℕ) (hk : 0 < k) :
+    0 ≤ incl x a rest k ∧ incl x a rest k ≤ 1 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
+  unfold incl
+  rw [show ((a :: rest).map x : Multiset ℝ) = x a ::ₘ (rest.map x : Multiset ℝ) by simp, esymm_cons_succ]
+  simp only [Nat.succ_sub_one]
+  have h0 : 0 ≤ (rest.map x : Multiset ℝ).esymm k := esymm_nonneg _ (by simp; exact fun a _ => (hx a).le) _
+  have h1 : 0 ≤ (rest.map x : Multiset ℝ).esymm (k + 1) := esymm_nonneg _ (by simp; exact fun a _ => (hx a).le) _
+  have hm : 0 ≤ x a * (rest.map x : Multiset ℝ).esymm k := mul_nonneg (hx a).le h0
+  refine ⟨div_nonneg hm (add_nonneg h1 hm), ?_⟩
+  rcases eq_or_lt_of_le (add_nonneg h1 hm) with h | h
+  · rw [← h, div_zero]; exact zero_le_one
+  · rw [div_le_one h]; linarith
+
+theorem realCoin_mass (z : ℝ) : (realCoin z c).dist true + (realCoin z c).dist false = 1 := by
+  classical
+  unfold realCoin
+  split_ifs with h0 h1
+  · simp [dist_pure]
+  · simp [dist_pure]
+  · push Not at h0 h1
+    have h := realCoin_dist z h0.le h1.le c
+    unfold realCoin at h
+    rw [if_neg (by linarith), if_neg (by linarith)] at h
+    rw [h.1, h.2, ← ENNReal.ofReal_add h0.le (by linarith)]; simp
+
+theorem cbD_nil (k : ℕ) (S : Finset α) (y : (List α × ℕ × Finset α) ⊕ Finset α) :
+    cbD x c ([], k, S) y = if y = .inr S then 1 else 0 := by
+  classical
+  simp only [cbD, dist_pure]; split_ifs <;> simp_all [eq_comm]
+
+theorem cbD_cons (a : α) (rest : List α) (k : ℕ) (S : Finset α) (y : (List α × ℕ × Finset α) ⊕ Finset α) :
+    cbD x c (a :: rest, k, S) y = ∑' b : Bool, (realCoin (incl x a rest k) c).dist b *
+      (if y = .inl (if b ∧ 0 < k then (rest, k - 1, insert a S) else (rest, k, S)) then 1 else 0) := by
+  classical
+  simp only [cbD, dist_bind, incl]
+  refine tsum_congr fun b => ?_
+  rw [dist_pure]; split_ifs <;> simp_all [eq_comm]
+
+end CB
+
+
+section CB2
+variable {α : Type} [DecidableEq α] (x : α → ℝ) (c : ℕ)
+
+/-- The law of `condBernoulli` from a state: the remaining `k` elements are chosen from `l`. -/
+noncomputable def cbV (st : List α × ℕ × Finset α) (T : Finset α) : ℝ≥0∞ :=
+  if st.2.2 ⊆ T ∧ T \ st.2.2 ⊆ st.1.toFinset ∧ (T \ st.2.2).card = st.2.1 then
+    ENNReal.ofReal ((∏ j ∈ T \ st.2.2, x j) / (st.1.map x : Multiset ℝ).esymm st.2.1)
+  else 0
+
+/-- Valid states. -/
+def cbGood (st : List α × ℕ × Finset α) : Prop :=
+  st.1.Nodup ∧ Disjoint st.2.2 st.1.toFinset ∧ st.2.1 ≤ st.1.length
+
+omit [DecidableEq α] in
+theorem esymm_map_pos (hx : ∀ a, 0 < x a) (l : List α) (k : ℕ) (hk : k ≤ l.length) :
+    0 < (l.map x : Multiset ℝ).esymm k :=
+  esymm_pos _ (by simp; exact fun a _ => hx a) k (by simpa using hk)
+
+theorem cb_harmonic (hx : ∀ a, 0 < x a) (T : Finset α) :
+    ∀ st, cbGood st → cbV x st T = stepOp (cbD x c) (cbV x) st T := by
+  classical
+  rintro ⟨l, k, S₀⟩ ⟨hnd, hdis, hk⟩
+  unfold stepOp
+  rw [tsum_sum_type]
+  cases l with
+  | nil =>
+    simp only [List.length_nil, Nat.le_zero] at hk
+    subst hk
+    simp only [cbD_nil, reduceCtorEq, ↓reduceIte, zero_mul, tsum_zero, zero_add, Sum.elim_inr, Sum.inr.injEq]
+    rw [tsum_eq_single S₀ (fun U hU => by simp [hU])]
+    simp only [↓reduceIte, one_mul, cbV, List.toFinset_nil, Finset.subset_empty, Finset.card_eq_zero]
+    by_cases hT : T = S₀
+    · subst hT; simp
+    · have : ¬ (S₀ ⊆ T ∧ T \ S₀ = ∅) := by
+        rintro ⟨h1, h2⟩; exact hT (Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.1 h2) h1)
+      simp only [Ne.symm hT, ↓reduceIte]
+      split_ifs with h
+      · exact absurd ⟨h.1, h.2.1⟩ this
+      · rfl
+  | cons a rest =>
+    simp only [cbD_cons, reduceCtorEq, ↓reduceIte, mul_zero, tsum_zero, add_zero, Sum.elim_inl,
+      mul_ite, mul_one, zero_mul]
+    simp only [List.nodup_cons] at hnd
+    simp only [List.toFinset_cons, Finset.disjoint_insert_right] at hdis
+    simp only [List.length_cons] at hk
+    set g : Bool → List α × ℕ × Finset α := fun b => if b = true ∧ 0 < k then (rest, k - 1, insert a S₀) else (rest, k, S₀)
+      with hg
+    have hswap : ∑' s, (∑' b : Bool, if Sum.inl s = (Sum.inl (g b) : (List α × ℕ × Finset α) ⊕ Finset α) then
+        (realCoin (incl x a rest k) c).dist b else 0) * cbV x s T =
+        ∑' b : Bool, (realCoin (incl x a rest k) c).dist b * cbV x (g b) T := by
+      simp_rw [← ENNReal.tsum_mul_right]
+      rw [ENNReal.tsum_comm]
+      refine tsum_congr fun b => ?_
+      rw [tsum_eq_single (g b) (fun s hs => by simp [hs])]; simp
+    rw [hswap, tsum_bool]
+    have ha0 : a ∉ S₀ := hdis.1
+    rcases Nat.eq_zero_or_pos k with hk0 | hkpos
+    · -- k = 0: both branches continue with (rest, 0, S₀)
+      subst hk0
+      simp only [hg, lt_irrefl, and_false, ↓reduceIte]
+      rw [← add_mul, add_comm, realCoin_mass, one_mul]
+      unfold cbV
+      simp only [Finset.card_eq_zero, Finset.sdiff_eq_empty_iff_subset, Multiset.esymm_zero]
+      congr 1
+      apply propext
+      constructor
+      · rintro ⟨h1, -, h3⟩; exact ⟨h1, by rw [Finset.sdiff_eq_empty_iff_subset.2 h3]; exact Finset.empty_subset _, h3⟩
+      · rintro ⟨h1, -, h3⟩; exact ⟨h1, by rw [Finset.sdiff_eq_empty_iff_subset.2 h3]; exact Finset.empty_subset _, h3⟩
+    · obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hkpos.ne'
+      simp only [hg, hkpos, and_true, Bool.false_eq_true, ↓reduceIte, Nat.succ_sub_one]
+      obtain ⟨hp0, hp1⟩ := incl_mem x hx a rest (k' + 1) hkpos
+      have hc := realCoin_dist _ hp0 hp1 c
+      rw [hc.1, hc.2]
+      have hE : ((a :: rest).map x : Multiset ℝ).esymm (k' + 1) =
+          (rest.map x : Multiset ℝ).esymm (k' + 1) + x a * (rest.map x : Multiset ℝ).esymm k' := by
+        rw [show ((a :: rest).map x : Multiset ℝ) = x a ::ₘ (rest.map x : Multiset ℝ) by simp, esymm_cons_succ]
+      have he1 : 0 < (rest.map x : Multiset ℝ).esymm k' := esymm_map_pos x hx rest k' (by omega)
+      have hEpos : 0 < ((a :: rest).map x : Multiset ℝ).esymm (k' + 1) := esymm_map_pos x hx _ _ (by simp; omega)
+      have he0 : 0 ≤ (rest.map x : Multiset ℝ).esymm (k' + 1) :=
+        esymm_nonneg _ (by simp; exact fun a _ => (hx a).le) _
+      have hp : incl x a rest (k' + 1) = x a * (rest.map x : Multiset ℝ).esymm k' /
+          ((a :: rest).map x : Multiset ℝ).esymm (k' + 1) := by unfold incl; simp
+      have h1p : 1 - incl x a rest (k' + 1) = (rest.map x : Multiset ℝ).esymm (k' + 1) /
+          ((a :: rest).map x : Multiset ℝ).esymm (k' + 1) := by
+        rw [hp, eq_div_iff hEpos.ne', sub_mul, div_mul_cancel₀ _ hEpos.ne', one_mul, hE]; ring
+      by_cases haT : a ∈ T
+      · -- the head is chosen
+        have hz : cbV x (rest, k' + 1, S₀) T = 0 := by
+          unfold cbV
+          rw [if_neg]
+          rintro ⟨-, h2, -⟩
+          exact hnd.1 (List.mem_toFinset.1 (h2 (Finset.mem_sdiff.2 ⟨haT, ha0⟩)))
+        rw [hz, mul_zero, zero_add]
+        have hsd : T \ insert a S₀ = (T \ S₀).erase a := by
+          ext j; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_erase]; tauto
+        have hmem : a ∈ T \ S₀ := Finset.mem_sdiff.2 ⟨haT, ha0⟩
+        unfold cbV
+        simp only []
+        rw [hsd]
+        by_cases hC : S₀ ⊆ T ∧ T \ S₀ ⊆ (a :: rest).toFinset ∧ (T \ S₀).card = k' + 1
+        · have hC1 : insert a S₀ ⊆ T ∧ (T \ S₀).erase a ⊆ rest.toFinset ∧ ((T \ S₀).erase a).card = k' := by
+            refine ⟨Finset.insert_subset haT hC.1, ?_, ?_⟩
+            · intro j hj
+              obtain ⟨hja, hjT⟩ := Finset.mem_erase.1 hj
+              have := hC.2.1 hjT
+              simp only [List.toFinset_cons, Finset.mem_insert] at this
+              rcases this with h | h
+              · exact absurd h hja
+              · exact h
+            · rw [Finset.card_erase_of_mem hmem, hC.2.2]; rfl
+          rw [if_pos hC, if_pos hC1, ← ENNReal.ofReal_mul hp0, hp, ← Finset.mul_prod_erase _ _ hmem]
+          congr 1
+          field_simp
+        · have hC1 : ¬ (insert a S₀ ⊆ T ∧ (T \ S₀).erase a ⊆ rest.toFinset ∧ ((T \ S₀).erase a).card = k') := by
+            rintro ⟨h1, h2, h3⟩
+            refine hC ⟨(Finset.subset_insert a S₀).trans h1, ?_, ?_⟩
+            · intro j hj
+              simp only [List.toFinset_cons, Finset.mem_insert]
+              by_cases hja : j = a
+              · exact Or.inl hja
+              · exact Or.inr (h2 (Finset.mem_erase.2 ⟨hja, hj⟩))
+            · rw [← Finset.card_erase_add_one hmem, h3]
+          rw [if_neg hC, if_neg hC1, mul_zero]
+      · -- the head is skipped
+        have hz : cbV x (rest, k', insert a S₀) T = 0 := by
+          unfold cbV
+          rw [if_neg]
+          rintro ⟨h1, -, -⟩
+          exact haT (h1 (Finset.mem_insert_self a S₀))
+        rw [hz, mul_zero, add_zero]
+        unfold cbV
+        simp only []
+        have hiff : (S₀ ⊆ T ∧ T \ S₀ ⊆ (a :: rest).toFinset ∧ (T \ S₀).card = k' + 1) ↔
+            (S₀ ⊆ T ∧ T \ S₀ ⊆ rest.toFinset ∧ (T \ S₀).card = k' + 1) := by
+          constructor
+          · rintro ⟨h1, h2, h3⟩
+            refine ⟨h1, fun j hj => ?_, h3⟩
+            have := h2 hj
+            simp only [List.toFinset_cons, Finset.mem_insert] at this
+            rcases this with h | h
+            · exact absurd (h ▸ (Finset.mem_sdiff.1 hj).1) haT
+            · exact h
+          · rintro ⟨h1, h2, h3⟩
+            exact ⟨h1, h2.trans (by simp [Finset.subset_insert]), h3⟩
+        by_cases hC : S₀ ⊆ T ∧ T \ S₀ ⊆ rest.toFinset ∧ (T \ S₀).card = k' + 1
+        · rw [if_pos (hiff.2 hC), if_pos hC]
+          have he0' : 0 < (rest.map x : Multiset ℝ).esymm (k' + 1) := by
+            refine esymm_map_pos x hx rest (k' + 1) ?_
+            rw [← hC.2.2]
+            exact (Finset.card_le_card hC.2.1).trans (List.toFinset_card_le rest)
+          rw [← ENNReal.ofReal_mul (by linarith), h1p]
+          congr 1
+          field_simp
+        · rw [if_neg (fun h => hC (hiff.1 h)), if_neg hC, mul_zero]
+
+theorem cb_good_step (hx : ∀ a, 0 < x a) :
+    ∀ st st', cbGood st → cbD x c st (.inl st') ≠ 0 → cbGood st' ∧ st'.1.length < st.1.length := by
+  classical
+  rintro ⟨l, k, S₀⟩ st' ⟨hnd, hdis, hk⟩ hD
+  cases l with
+  | nil => simp [cbD_nil] at hD
+  | cons a rest =>
+    simp only [List.nodup_cons] at hnd
+    simp only [List.toFinset_cons, Finset.disjoint_insert_right] at hdis
+    simp only [List.length_cons] at hk
+    rw [cbD_cons, tsum_bool] at hD
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte, true_and, Sum.inl.injEq] at hD
+    by_cases h1 : st' = (rest, k, S₀)
+    · subst h1
+      refine ⟨⟨hnd.2, hdis.2, ?_⟩, by simp⟩
+      by_contra hlt
+      push Not at hlt
+      simp only at hlt
+      have hk' : k = rest.length + 1 := by omega
+      apply hD
+      have hzero : (realCoin (incl x a rest k) c).dist false = 0 := by
+        have hkpos : 0 < k := by omega
+        obtain ⟨hp0, hp1⟩ := incl_mem x hx a rest k hkpos
+        rw [(realCoin_dist _ hp0 hp1 c).2, ENNReal.ofReal_eq_zero, sub_nonpos]
+        obtain ⟨k', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hkpos.ne'
+        unfold incl
+        rw [show ((a :: rest).map x : Multiset ℝ) = x a ::ₘ (rest.map x : Multiset ℝ) by simp, esymm_cons_succ,
+          Nat.succ_sub_one, Multiset.esymm_of_card_lt (n := k' + 1) (by simp; omega), zero_add]
+        rw [div_self (mul_pos (hx a) (esymm_map_pos x hx rest k' (by omega))).ne']
+      rw [hzero, zero_mul, zero_add]
+      by_cases hkp : 0 < k
+      · simp only [hkp, ↓reduceIte]
+        have : ¬ (rest, k, S₀) = (rest, k - 1, insert a S₀) := by simp; omega
+        simp [this]
+      · omega
+    · by_cases h2 : st' = (rest, k - 1, insert a S₀) ∧ 0 < k
+      · obtain ⟨rfl, hkp⟩ := h2
+        refine ⟨⟨hnd.2, ?_, by simp; omega⟩, by simp⟩
+        simp only [Finset.disjoint_insert_left]
+        exact ⟨fun h => hnd.1 (List.mem_toFinset.1 h), hdis.2⟩
+      · exfalso; apply hD
+        have hne1 : ¬ st' = (rest, k, S₀) := h1
+        by_cases hkp : 0 < k
+        · have hne2 : ¬ st' = (rest, k - 1, insert a S₀) := fun h => h2 ⟨h, hkp⟩
+          simp [hkp, hne1, hne2]
+        · simp [hkp, hne1]
+
+theorem condBernoulli_dist_aux (l : List α) (hl : l.Nodup) (hx : ∀ a, 0 < x a)
+    (k : ℕ) (hk : k ≤ l.length) (S : Finset α) :
+    (condBernoulli l x k c).dist S =
+      if S ⊆ l.toFinset ∧ S.card = k then
+        ENNReal.ofReal ((∏ j ∈ S, x j) / ((l.map x : Multiset ℝ).esymm k))
+      else 0 := by
+  classical
+  rw [condBernoulli, dist_iter]
+  have key := iterLim_eq_of_ranked_on (cbD x c) cbGood (fun st => st.1.length) S
+    (cb_good_step x c hx) (cbV x) (fun st hst => cb_harmonic x c hx S st hst) (l, k, ∅)
+    ⟨hl, Finset.disjoint_empty_left _, hk⟩
+  refine key.trans ?_
+  simp [cbV]
+
+end CB2
+
+
+theorem condBernoulli_cost_aux (e : ℕ) : ∃ K : ℕ, ∀ {α : Type} [DecidableEq α] (l : List α) (x : α → ℝ) (k c : ℕ),
+    (condBernoulli l x k c).cost e ≤ (K * (l.length + 1) * (c + 1) ^ (e + 1) : ℕ) := by
+  obtain ⟨K, hK⟩ := realCoin_cost e
+  refine ⟨K, fun {α} _ l x k c => ?_⟩
+  classical
+  set B : ℝ≥0∞ := ((K * (c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) with hB
+  let body : List α × ℕ × Finset α → Rand ((List α × ℕ × Finset α) ⊕ Finset α) := fun st => match st with
+    | ⟨l, k, S⟩ => match l with
+      | [] => .pure (.inr S)
+      | a :: rest =>
+        .bind (realCoin (x a * ((rest.map x : Multiset ℝ).esymm (k - 1)) / ((a :: rest).map x : Multiset ℝ).esymm k)
+          c) fun b =>
+          .pure (.inl (if b ∧ 0 < k then (rest, k - 1, insert a S) else (rest, k, S)))
+  have hΦ : ∀ st, costOp (cbD x c) (fun st => (body st).cost e) (fun st => (st.1.length : ℝ≥0∞) * B) st ≤
+      (st.1.length : ℝ≥0∞) * B := by
+    rintro ⟨l', k', S'⟩
+    unfold costOp
+    rw [tsum_sum_type]
+    cases l' with
+    | nil => simp [body, cost_pure, cbD_nil]
+    | cons a rest =>
+      simp only [cbD_cons, Sum.elim_inl, Sum.elim_inr, mul_zero, tsum_zero, add_zero]
+      have hcost : (body (a :: rest, k', S')).cost e ≤ B := by
+        simp only [body, cost_bind, cost_pure, mul_zero, tsum_zero, add_zero]
+        exact (hK _ c).trans (by rw [hB])
+      have hsum : ∑' s : List α × ℕ × Finset α, (∑' b : Bool, (realCoin (incl x a rest k') c).dist b *
+          (if (Sum.inl s : (List α × ℕ × Finset α) ⊕ Finset α) =
+            Sum.inl (if b = true ∧ 0 < k' then (rest, k' - 1, insert a S') else (rest, k', S')) then 1 else 0)) *
+          ((s.1.length : ℝ≥0∞) * B) = (rest.length : ℝ≥0∞) * B := by
+        simp_rw [← ENNReal.tsum_mul_right]
+        rw [ENNReal.tsum_comm]
+        simp_rw [mul_assoc, ENNReal.tsum_mul_left]
+        have : ∀ b : Bool, ∑' s : List α × ℕ × Finset α, (if (Sum.inl s : (List α × ℕ × Finset α) ⊕ Finset α) =
+            Sum.inl (if b = true ∧ 0 < k' then (rest, k' - 1, insert a S') else (rest, k', S')) then 1 else 0) *
+            ((s.1.length : ℝ≥0∞) * B) = (rest.length : ℝ≥0∞) * B := by
+          intro b
+          rw [tsum_eq_single (if b = true ∧ 0 < k' then (rest, k' - 1, insert a S') else (rest, k', S'))
+            (fun s hs => by simp [hs])]
+          by_cases hb : b = true ∧ 0 < k' <;> simp [hb]
+        simp_rw [this]
+        rw [ENNReal.tsum_mul_right, tsum_bool, add_comm, realCoin_mass, one_mul]
+      rw [hsum]
+      calc (body (a :: rest, k', S')).cost e + (rest.length : ℝ≥0∞) * B ≤ B + (rest.length : ℝ≥0∞) * B := by
+            gcongr
+        _ = ((a :: rest).length : ℝ≥0∞) * B := by simp; ring
+  have h := iterCost_le_of_super (cbD x c) (fun st => (body st).cost e) _ hΦ (l, k, ∅)
+  rw [condBernoulli, cost_iter]
+  refine h.trans ?_
+  simp only [hB]
+  push_cast
+  calc (l.length : ℝ≥0∞) * (K * (c + 1) ^ (e + 1)) ≤ ((l.length : ℝ≥0∞) + 1) * (K * (c + 1) ^ (e + 1)) := by
+        gcongr; exact le_self_add
+    _ = (K * (l.length + 1) * (c + 1) ^ (e + 1)) := by ring
+
 theorem condBernoulli_dist {α : Type} [DecidableEq α] (l : List α) (hl : l.Nodup) (x : α → ℝ) (hx : ∀ a, 0 < x a)
     (k : ℕ) (hk : k ≤ l.length) (c : ℕ) (S : Finset α) :
     (condBernoulli l x k c).dist S =
       if S ⊆ l.toFinset ∧ S.card = k then
         ENNReal.ofReal ((∏ j ∈ S, x j) / ((l.map x : Multiset ℝ).esymm k))
-      else 0 := by
-  sorry
+      else 0 :=
+  condBernoulli_dist_aux x c l hl hx k hk S
 
 theorem condBernoulli_cost (e : ℕ) : ∃ K : ℕ, ∀ {α : Type} [DecidableEq α] (l : List α) (x : α → ℝ) (k c : ℕ),
-    (condBernoulli l x k c).cost e ≤ (K * (l.length + 1) * (c + 1) ^ (e + 1) : ℕ) := by
-  sorry
+    (condBernoulli l x k c).cost e ≤ (K * (l.length + 1) * (c + 1) ^ (e + 1) : ℕ) :=
+  condBernoulli_cost_aux e
 
 end Rand
 
