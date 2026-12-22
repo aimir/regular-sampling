@@ -192,3 +192,72 @@ count with the validity conditions dropped. Then:
 *Status.* Class 3 is O(1) up to n^{3/5−δ} under D2. This is the second "hidden" issue found by the audit (after the
 direction correction), and it has a local fix. The q-part needs the visited-q bound. Class 2's analogous t-term
 (weight ratio μ/j instead of (μ/j)²) costs ≈ 72tμ ln μ/(n²d) = O(d⁴ log n/n³): fine.
+
+## Visited statistics, class 6 and class 1b (iteration 123)
+
+*Why expectations suffice.* COMB′ gives P(success) ≥ P(𝒜)·exp(−(1 + 2ε_max)·E[Σ_steps κ(σ_step)]), and every per-level
+cost bound in this audit is affine in (q, t, w, Tri) at that level. So only expectations of these statistics along the
+lumped offered chain are needed. That chain moves from σ to σ′ with the probabilities of an offered move from a
+*uniform* state of σ.
+
+**Lemma VIS-t.** At every step, E[t] ≤ E[t₀ | 𝒜] + E[#triples created] ≤ (1 + o(1))·d³/(12n·P(𝒜)) + (1 + o(1))d⁴/n².
+- *Proof.* t increases only when a new edge lands on an existing double, which turns it into a triple.
+  - For a uniform state of σ, a new edge at u₁ does this with probability ≤ (2k_{u₁}·d)/A_s, with E_unif[k_{u₁}] ≤ 2j/n
+    (u₁ is an endpoint of a near-uniform double, and conditioning adds ≤ 1).
+  - Four new edges give ≤ 16j/n²·(1 + o(1)) per step.
+  - Summing over ≤ 2 visits per level, ℓ ≤ Cμ: ≤ 16(Cμ)²/n² = O(d⁴/n²). ∎
+- (w is the same, with an extra factor O(d/n).)
+
+**Lemma VIS-q.** At level ℓ, E[q] ≤ E[q₀ | 𝒜]·(ℓ/μ)²·(1 + o(1)) + 16dℓ²/n² + O(ℓd/n) ≤ 2ℓ²/n + 16dℓ²/n² + O(ℓd/n).
+- *Proof.*
+  - A main move removes a double that is uniform among the valid ones (validity excludes a fraction O(d/n)). For a
+    uniform state of σ, E[k_{u₁} + k_{v₁} − 2 | σ] = 2(Σk²)/(Σk) − 2 = 2q/j. So main moves give E[Δq | σ] = −2q/j.
+  - A jump also removes a double half: ≤ 0.
+  - A coincidence creating a double at (x, y) adds k_x + k_y ≤ 2(2j/n) in expectation, at rate ≤ 8d/n per step:
+    ≤ 32dj/n² per step.
+  - Hence along the descent dE[q]/dℓ ≥ 2E[q]/ℓ − 32dℓ/n². Integrating from μ down to ℓ gives the bound, using
+    E[q₀] ≈ 2μ²/n. ∎
+- So in the cost of Lemma C2-var the q-part is O(μ²·Σ_ℓ(2/n + 16d/n²)/(n²d)) = O(d⁵/n⁴ + d⁶/n⁵) = o(1). ✓
+
+**Lemma VIS-Tri.** At every step, E[Tri] ≤ E[Tri₀ | 𝒜] + 2d⁴/n·(1 + o(1)) ≤ (1 + o(1))d³/6 + 2d⁴/n.
+- *Proof.*
+  - A move creates ≤ 4 new edges, and each new edge xy creates c_{xy} triangles. For a uniform state of σ, E[c_{xy}] for
+    a new pair is ≤ d²/n·(1 + o(1)).
+  - Removed edges only destroy triangles. So E[ΔTri | σ] ≤ 4d²/n·(1 + o(1)).
+  - Over ≤ (1 + o(1))d²/2 steps this adds ≤ 2d⁴/n. ∎
+
+**Class 6 within a Tri-slice (triple-part anchors on the starved chain).**
+- By §45 (simple part) and §54 (NT′, multigraph corrections ≤ C·m⁴·(local terms)):
+  N_T(y) = Σ_{ordered edges}[((d − 1)(d − 2))² − 4c(d − 2)² + 2c(c − 1)] + R_NT,
+  with Σ_{ordered edges}c = 6Tri fixed in σ.
+- So E_σN_T − min_σN_T ≤ 2·E_σΣ_{ordered edges}c(c − 1) + (E − min)R_NT.
+- E_σΣc(c − 1) ≤ nd·E_σ[c²] = O(nd·(d²/n + d⁴/n²)) = O(d³ + d⁵/n). This uses the uniform-on-σ codegree moments, which by
+  VIS-Tri and symmetry are those of a near-random graph; it is a lemma of TRI type (§44), to be written.
+- Relative to N_T ≈ nd⁵/2 the relvar is O(1/(nd²) + 1/n²). The starved chain then costs O(t₀·(1/(nd²) + 1/n²)) = o(1). ✓
+  (Pending the TRI-type codegree-moment lemma and NT′'s remainder.)
+
+**Class 1b (cross-Tri weight spread).**
+- B-range″'s cycle terms depend on Tri only through Σ_{u≠w}(M²)_{uw}·4M_{uw}(d − M_{uw}), which is ≈ 24d·Tri plus
+  multigraph corrections, and Σ(M²)²_{uw}, a codegree second moment.
+- So |∂log B/∂Tri| ≤ 30/(n²d³)(1 + o(1)) per level. In Lemma SC's form, |∂log c/∂Tri| ≤ Cμ·30/(n²d³) = O(1/(n²d)).
+- A move changes Tri by ≤ 4d. So the weight spread between main and jump anchors from different Tri-slices is O(1/n²)
+  per step: negligible. ✓
+
+**Route 1‴ status after iteration 123.**
+
+| Item | Status |
+|---|---|
+| Exactness (D1, D2, assume-and-verify) | verified, constructive |
+| Classes 1, 1b | B-range″ proved; 1b proved |
+| Class 1a (R1 with D1 weights) | R1 treats k = 1 at c_{j−1}, exactly D1's choice, so it carries over; re-verification pending |
+| Class 2 | E − min argument as for C2-var with weight μ/ℓ; to write out |
+| Class 3 | Lemma C2-var proved; low levels handled by D2 |
+| Class 4 | omitted, costing 16d⁵/n³ (binding at n^{3/5}) |
+| Classes 5, 8, 9 | old lemmas (NT′, RP, cap boundary): re-verification pending |
+| Class 6 | reduced to a TRI-type codegree-moment lemma |
+| Class 7 | Lemma SC plus assume-and-verify |
+| VIS-t, VIS-q, VIS-Tri | proved (expectations under the lumped chain) |
+| Other components | verified in pc_c_prime_check.md |
+
+**Next.** Write the consolidated proof of "Theorem PC-c‴: constructive exact sampling for 39 ≤ d ≤ n^{3/5−δ}" (with PC-b
+below), with every lemma in final form. Then check it line by line, as was done for FULL.
