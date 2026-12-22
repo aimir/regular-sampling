@@ -6223,6 +6223,19 @@ verified, and the explicit-constant layer (≈ 1000 lines of notes) has had one 
 been checked again. Open, and affecting only the running time: a numerical evaluation of Part IV's cutoffs, each of
 which is an explicit inequality.
 
+*Second check pass, first half (iteration 139).* Three more constant-level corrections, all in [IM] §4.3, which only
+the shifted boxes use:
+- *Correction 5.* Lemma CD′'s linear coefficient is ≤ C^♭n^{−1−σ/2}, not O(n^{−1}(Λn)^{−1/2}). The two-linear-factor term
+  is exactly ½a_RDS₁ + ¼a_RD²ΛS₁², still O(m).
+- *Correction 6.* τ_J must bound n·|off-diagonal entries| of T_J^{−1}, which gives 3ut_o.
+- *Correction 7.* a_RD must cover the τ_J² cross terms, which gives 1500e^{3C}uτ_J².
+
+The script's shifted-box coefficient bounds were also fixed, and FULL's own cutoffs (Part IV, V.1 (7), FB-SUCC′(b))
+are now evaluated. The largest of these is ln m ≈ 3.2·10⁶. Overall ln m₁ ≤ 2.3176·10⁹.
+
+Still to re-check line by line: steps 3a–3b (AD, TS), CUT3, MT, FC, IB, the Appendix B conditions, and then the
+exactness chain of FULL with the explicit constants substituted.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6767,3 +6780,4 @@ which is an explicit inequality.
 * Iteration 130 (user: "work out the constants"): effectiveness audit of Isaev–McKay complete. No ineffective step, and both imported theorems are explicit, so FULL's unknown threshold can be made explicit by (long) bookkeeping. Dependency map and order of work in notes/im_explicit.md (§114).
 * Iterations 131–135: [IM] constants made explicit, step by step (im_explicit.md steps 1–5b): matrix bounds, cumulant bounds (EC, ECD), `applydaughter`, `truncatedsum`, `genbox`, the three cuts, `goodplaces`, §4.3 and Appendix B.
 * Iterations 136–138: assembly. Theorem EIM (c_p = 17) and Theorem EEP; FULL's c₁, c₂ and K₃; closed forms for every remaining constant; four constant-level corrections; threshold script (ln m₁ ≤ 2.32·10⁹); Lemma FB-SUCC′. Theorem FULL restated in constructive form (§115).
+* Iteration 139: second check pass, first half. Corrections 5–7 (constants of CD′, τ_J, a_RD); Part IV cutoffs evaluated; ln m₁ ≤ 2.3176·10⁹. All 81 tests pass.
