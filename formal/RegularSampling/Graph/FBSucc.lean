@@ -247,6 +247,94 @@ theorem fbp_succ_struct (hgr : D.graphs.Nonempty) (hM : 100 ≤ D.M) (hM2 : 0 < 
         gcongr
     _ ≤ _ := le_rfl
 
+/-! ### Facts about degree sequences for the numerics -/
+
+theorem M_eq_sum : D.M = ∑ j ∈ D.R, D.y j := by
+  classical
+  have h := Finset.card_eq_sum_card_fiberwise (f := D.owner) (s := (Finset.univ : Finset (Fin D.M)))
+    (t := Finset.univ) (fun _ _ => Finset.mem_univ _)
+  rw [Finset.card_univ, Fintype.card_fin] at h
+  rw [h]
+  have e : ∀ u : Fin n, ((Finset.univ : Finset (Fin D.M)).filter fun p => D.owner p = u).card =
+      if u ∈ D.R then D.y u else 0 := fun u => by
+    rw [← D.card_pointsAt u]
+    congr 1
+  simp_rw [e]
+  rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+
+theorem y_le_maxDeg {j : Fin n} (hj : j ∈ D.R) : D.y j ≤ D.maxDeg := Finset.le_sup hj
+
+theorem M2_le : D.M2 ≤ D.maxDeg * D.M := by
+  rw [M_eq_sum, Finset.mul_sum]
+  exact Finset.sum_le_sum fun j hj => by
+    have := y_le_maxDeg (D := D) hj
+    calc D.y j * (D.y j - 1) ≤ D.y j * D.y j := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+      _ ≤ D.maxDeg * D.y j := Nat.mul_le_mul_right _ this
+
+theorem sumSq_le : D.sumSq ≤ D.maxDeg ^ 2 * D.M2 := by
+  unfold sumSq M2
+  rw [Finset.mul_sum]
+  exact Finset.sum_le_sum fun j hj => by
+    have := y_le_maxDeg (D := D) hj
+    have h1 : D.y j * (D.y j - 1) ≤ D.maxDeg ^ 2 := by
+      calc D.y j * (D.y j - 1) ≤ D.y j * D.y j := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+        _ ≤ D.maxDeg * D.maxDeg := Nat.mul_le_mul this this
+        _ = D.maxDeg ^ 2 := by ring
+    rw [sq]
+    exact Nat.mul_le_mul_right _ h1
+
+/-- `λ = ⌊log₂ m⌋ + 3`. -/
+def lam (D : DegSeq n) : ℕ := Nat.log 2 D.R.card + 3
+
+theorem capJ_le (hM : 1 ≤ D.M) : (D.capJ : ℝ) ≤ (D.maxDeg : ℝ) ^ 2 + D.lam := by
+  have hMr : (0 : ℝ) < D.M := by exact_mod_cast hM
+  have hq : ((D.M2 ^ 2 + D.M ^ 2 - 1) / D.M ^ 2 : ℕ) ≤ D.maxDeg ^ 2 + 1 := by
+    rw [Nat.div_le_iff_le_mul_add_pred (by positivity)]
+    have h1 := M2_le (D := D)
+    have h2 : D.M2 ^ 2 ≤ D.maxDeg ^ 2 * D.M ^ 2 := by rw [← mul_pow]; exact Nat.pow_le_pow_left h1 2
+    have h3 : 1 ≤ D.M ^ 2 := Nat.one_le_pow _ _ hM
+    have : D.M ^ 2 * (D.maxDeg ^ 2 + 1) = D.maxDeg ^ 2 * D.M ^ 2 + D.M ^ 2 := by ring
+    omega
+  unfold capJ logm lam
+  have : (D.M2 ^ 2 + D.M ^ 2 - 1) / D.M ^ 2 + (Nat.log 2 D.R.card + 1) ≤ D.maxDeg ^ 2 + (Nat.log 2 D.R.card + 3) := by
+    omega
+  exact_mod_cast this
+
+theorem capL_le (hM : 3 ≤ D.M) : (D.capL : ℝ) ≤ 3 * D.maxDeg + D.lam := by
+  have hq : (2 * D.M2 + D.M - 2) / (D.M - 1) ≤ 3 * D.maxDeg + 1 := by
+    rw [Nat.div_le_iff_le_mul_add_pred (by omega)]
+    have h1 := M2_le (D := D)
+    have : (D.M - 1) * (3 * D.maxDeg + 1) = 3 * D.maxDeg * (D.M - 1) + (D.M - 1) := by ring
+    have h2 : 2 * (D.maxDeg * D.M) ≤ 3 * D.maxDeg * (D.M - 1) := by
+      have : 2 * D.M ≤ 3 * (D.M - 1) := by omega
+      calc 2 * (D.maxDeg * D.M) = D.maxDeg * (2 * D.M) := by ring
+        _ ≤ D.maxDeg * (3 * (D.M - 1)) := Nat.mul_le_mul_left _ this
+        _ = 3 * D.maxDeg * (D.M - 1) := by ring
+    omega
+  unfold capL logm lam
+  have : (2 * D.M2 + D.M - 2) / (D.M - 1) + (Nat.log 2 D.R.card + 1) ≤ 3 * D.maxDeg + (Nat.log 2 D.R.card + 3) := by
+    omega
+  exact_mod_cast this
+
+theorem pow_four_le_two_pow : ∀ k, 22 ≤ k → (k + 3) ^ 4 ≤ 2 ^ k := by
+  intro k hk
+  induction k, hk using Nat.le_induction with
+  | base => norm_num
+  | succ k hk ih =>
+    have h : (k + 1 + 3) ^ 4 ≤ 2 * (k + 3) ^ 4 := by
+      have : 25 ≤ k + 3 := by omega
+      nlinarith [sq_nonneg ((k + 3) ^ 2 : ℕ), this]
+    rw [pow_succ 2 k]
+    omega
+
+/-- **`λ⁴ ≤ m`** once `m ≥ 2²²`. -/
+theorem lam_pow_four_le (hm : 2 ^ 22 ≤ D.R.card) : (D.lam : ℝ) ^ 4 ≤ D.R.card := by
+  have hk : 22 ≤ Nat.log 2 D.R.card := Nat.le_log_of_pow_le (by norm_num) hm
+  have h1 := pow_four_le_two_pow _ hk
+  have h2 := Nat.pow_log_le_self 2 (show D.R.card ≠ 0 by omega)
+  have : D.lam ^ 4 ≤ D.R.card := by unfold lam; omega
+  exact_mod_cast this
+
 /-- **Lemma FB-SUCC′ (a)** (milestone M3). For fixed `K₁ ≥ 1`, `0 < κ ≤ 1` and `C_D`, there are `C_FB` and `m₀` such
 that, for a graphical degree sequence on `m ≥ m₀` vertices with average degree `D̄ ≥ 1`, `Δ ≤ K₁D̄`, `M₂ ≥ κMD̄` and `D̄ ≤ C_D √m`, FB succeeds with
 probability at least `e^{−C_FB D̄}`. -/
