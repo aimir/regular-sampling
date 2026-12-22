@@ -6190,6 +6190,39 @@ and ‖δ‖ small.
 The plan, the dependency map and the ledger are in notes/im_explicit.md. FULL-C (§111, §113) remains as an independent
 alternative route to constructiveness.
 
+## §115. Theorem FULL is constructive (iterations 131–138)
+
+*What was done.* The Isaev–McKay constants were made explicit for FULL's hosts (notes/im_explicit.md, steps 1–6e):
+- Theorem EIM ([IM] Thm 1.2): relative error ≤ 17m^{−p} for m ≥ n_EIM;
+- Theorem EEP ([IM] Thm 1.4): c′ = 8c_Δ + 36;
+- FULL's c₂ (MV), c₁ (SWAP) and K₃ (TILT) in closed form.
+
+FB-SUCC was made explicit too (full_proof.md III.3, Lemma FB-SUCC′), and Theorem FULL is restated in constructive
+form (full_proof.md Part V).
+
+*Corrections found by the bookkeeping* (all at the level of constants; none changes a statement's form):
+1. *Zero exponent margin.* [IM]'s ℓ₀ = 2⌈(1 + p)/σ⌉ has zero margin when (1 + p)/σ ∈ ℤ (FULL's p = 3, σ = ⅛). Then the
+   O(n^{−p}) constant is large, not ≤ 1/(4s). FULL's F_p now uses (ℓ₀ + 2, r₀ + 2) = (66, 64).
+2. *Corollary IB.* My version carried a factor W_n = e^{Θ(n)}. It is not needed, because J₀ is exactly proportional to
+   E e^{R(TX̂)}.
+3. *Lemma GP.* The constant is 9, not 6.5.
+4. *CUT2's cut-off.* With [IM]'s cut-off Λ^{−1}log²n the threshold is doubly exponential in C. The cut-off ½n^{1−ε/2}
+   fixes this, and the rest of the argument is unchanged.
+
+Also recorded: the period matrix in Appendix B is 2πT^{−1} (harmless), and two application constants (ζ := 9n^{−σ−ε} and
+|J| ≤ (ρ/ρ₀)²n^{1−σ−ε}).
+
+*Numbers* (experiments/im_thresholds.py). For FULL's parameters (p = 3, σ = ⅛, ε = 1/128, B = 1, C ≈ 24.02):
+- ln n_EIM ≤ 2.32·10⁹;
+- ln c′ ≈ 4.02·10⁵ and K₃ ≈ e^{4.02·10⁵}.
+
+These are astronomically large but explicit. They are constants, so expected time stays poly(n).
+
+*Status.* FULL is a complete, constructive proof for every 1 ≤ d ≤ n − 1, as written. It has not been independently
+verified, and the explicit-constant layer (≈ 1000 lines of notes) has had one self-pass. **Not claimed** until it has
+been checked again. Open, and affecting only the running time: a numerical evaluation of Part IV's cutoffs, each of
+which is an explicit inequality.
+
 ## Progress log
 
 * Iteration 1 (2026-12-20):
@@ -6732,3 +6765,5 @@ alternative route to constructiveness.
 * Iteration 128: fourth (adversarial) check pass of FULL's exactness chain (§112). Found and fixed one proof gap in QINV (a dropped t = 0 term; corrected constant, no downstream effect, numerics updated). Made explicit the LEAF-COIN coin in SAR-BF's acceptance stage. No other errors. Parts III–IV (running time only) not re-checked in this pass.
 * Iteration 129: FULL-C probe (§113). Product-form bound U_PF = M*·Π_jP(PB_j = y_j): its one-step defect is 1 + O(1/m) on random and tame sequences (exact at m ≤ 14, importance sampling to m = 80; ≈ 1 + 0.8/m² for regular), but O(1) near the degree-polytope boundary. Lemma MIN-SUPER (proved) lets U = min(M*, penalised K·U_PF) absorb the boundary without fallback or hand-off. Exactness then reduces to explicit one-step and envelope inequalities (P3, P4), with [IM] needed only for the running time. Route 2's existing obstruction (O2, §6, §15) recorded in the accounting.
 * Iteration 130 (user: "work out the constants"): effectiveness audit of Isaev–McKay complete. No ineffective step, and both imported theorems are explicit, so FULL's unknown threshold can be made explicit by (long) bookkeeping. Dependency map and order of work in notes/im_explicit.md (§114).
+* Iterations 131–135: [IM] constants made explicit, step by step (im_explicit.md steps 1–5b): matrix bounds, cumulant bounds (EC, ECD), `applydaughter`, `truncatedsum`, `genbox`, the three cuts, `goodplaces`, §4.3 and Appendix B.
+* Iterations 136–138: assembly. Theorem EIM (c_p = 17) and Theorem EEP; FULL's c₁, c₂ and K₃; closed forms for every remaining constant; four constant-level corrections; threshold script (ln m₁ ≤ 2.32·10⁹); Lemma FB-SUCC′. Theorem FULL restated in constructive form (§115).

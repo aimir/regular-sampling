@@ -17,7 +17,7 @@ Repository: `aimir/regular-sampling` (private).
 
 ```
 python3 -m venv ../.venv && ../.venv/bin/pip install -r requirements.txt
-../.venv/bin/python -m pytest -q tests          # 80 tests, ~45–95 s
+../.venv/bin/python -m pytest -q tests          # 81 tests, ~45–95 s
 ```
 
 ## Layout
@@ -83,19 +83,22 @@ only for d = O(√n) (`notes/exact_sampling.md` §109).
 
 Dense band d ≥ cn (route 4′, an assembled argument that has not been independently verified and is not claimed): [`notes/dense_theorem.md`](notes/dense_theorem.md).
 
-Full range, every d — Theorem FULL (existence form). The complete consolidated proof is
+Full range, every d — Theorem FULL (constructive form since iteration 138). The complete consolidated proof is
 [`notes/full_proof.md`](notes/full_proof.md). The assembly history is in [`notes/full_theorem.md`](notes/full_theorem.md),
 and the review findings are in `notes/exact_sampling.md` §104–§107.
 - *The argument:* route 4′ (SAR with Isaev–McKay formulas), LEAF-COIN fallbacks, and the switching sampler FB′ at the
   hand-off and for d ≤ n^{1/4}.
 - *Checks:* three self-check passes; the statements of every cited result checked against the source; every sampler
   component passes the exact or Monte Carlo harness tests.
-- *Caveats:* the constants exist by Isaev–McKay's O(·) bounds but are not explicit. Not independently verified, and not
-  claimed. Constructiveness is analysed in `notes/exact_sampling.md` §108.
+- *Constants:* all explicit. Isaev–McKay Theorems 1.2 and 1.4 were redone with explicit constants for FULL's hosts in
+  [`notes/im_explicit.md`](notes/im_explicit.md), and FB-SUCC in Lemma FB-SUCC′.
+  [`experiments/im_thresholds.py`](experiments/im_thresholds.py) evaluates the thresholds: m₁ ≤ exp(2.32·10⁹). These are
+  astronomically large but finite, and they do not affect polynomiality.
+- *Caveats:* not independently verified, and not claimed. The explicit-constant layer has had one self-pass (§115).
 
-**Priority (iteration 130):** Theorem FULL is the main object. The current work makes the Isaev–McKay constants
-explicit, which makes FULL constructive ([`notes/im_explicit.md`](notes/im_explicit.md)). The audit found no ineffective
-steps. FULL-C (§111, §113) is an alternative. PC-c‴ is paused.
+**Priority (iteration 138):** Theorem FULL is constructive. Next: a second check pass over the explicit-constant layer
+(notes/im_explicit.md), and a numerical evaluation of Part IV's running-time cutoffs. FULL-C (§111, §113) is an
+alternative with much smaller constants. PC-c‴ is paused.
 
 PC-c′ verification ledger: [`notes/pc_c_prime_check.md`](notes/pc_c_prime_check.md).
 - Exactness is repaired and constructive. Since iteration 124 it uses design G: rates come first, then h by

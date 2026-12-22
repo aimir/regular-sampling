@@ -10,7 +10,10 @@ one undercounting term in FB-L's backward bound (fixed; counting proofs now writ
 Third pass over Parts I–II (iteration 113): no new errors. Cited statements checked against the sources: [IM] (§105), [H] and
 [LS] (§107). The range d ≤ n^{1/4} is covered by FB′ (§106), so PC-b is not used. Fourth (adversarial) pass over the exactness
 chain (iteration 128, §112): one proof gap in QINV step 4 (a dropped t = 0 term), fixed with a larger constant and no
-downstream effect.** Not independently verified; not claimed.
+downstream effect. Iterations 130–138: all constants made explicit (notes/im_explicit.md for [IM] Theorems 1.2 and 1.4 on
+FULL's hosts, Lemma FB-SUCC′ for the switching samplers), so Theorem FULL is now stated in constructive form (Part V). This
+found four constant-level corrections in the [IM] bookkeeping, and changed F_p's orders to (ℓ₀⁺, r₀⁺).** Not independently
+verified; not claimed.
 
 **Literature used** (statements checked, proofs not):
 - [IM] M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*, arXiv:2508.18731,
@@ -219,6 +222,18 @@ K_m with Λ := λ_res(1 − λ_res) ≥ Bm^{σ−1}:
     Λm ≥ Bm^σ.
   So τ_Q := ½ works throughout, and all constants are uniform over the nodes of SAR-FULL with m ≥ m₁.
 
+*Explicit form (iterations 130–138; notes/im_explicit.md).* Every constant above is now explicit:
+- **F_p uses (ℓ₀⁺, r₀⁺) := (2⌈(1 + p)/σ⌉ + 2, 2⌈(1 + p)/σ⌉)**, two orders more than [IM]; that is (66, 64) for
+  p = 3, σ = ⅛. With [IM]'s own (ℓ₀, r₀) the exponent margin is zero when (1 + p)/σ ∈ ℤ (im_explicit.md step 6d,
+  Correction 1).
+- (IM1) holds with **c_p = 17** for m ≥ n_EIM(p, σ, ε, B/4, C), by Theorem EIM (step 6a), on the hosts K_m − F with
+  |F| ≤ 2, and with ‖δ‖_∞ ≤ 2, ‖δ‖₁ ≤ 4.
+- (IM2) and (IM2′) hold with **c′ = 8c_Δ + 36**, c_Δ := Σ_{r=2}^{r₀⁺}2^{r+1}K_r(ℓ₀⁺, S)(8e^{6C})^r/r! at p = 1, for m ≥ n_EEP,
+  by Theorem EEP (step 6b).
+- ε := σ/16.
+- All thresholds are "least m with an explicit inequality" (steps 1–6e). experiments/im_thresholds.py evaluates them;
+  for FULL's parameters ln n_EIM ≤ 2.32·10⁹.
+
 ### II.2 Lemma QINV (inverse of a weighted signless Laplacian)
 
 Let Q = D + W be the weighted signless Laplacian of K_m (m ≥ 3), with weights w_jk ∈ [w_min, w_max]. Put α := w_min/w_max,
@@ -348,6 +363,12 @@ and hence LR(S) ≤ e^{K₃} for all S. For C-tame y, y₁ ≤ λ_res(m − 1)e^
 (Checked: experiments/swap_check.py (b), with exact counts.)
 
 *Corollary (domination).* At such a node, P_unif(row ∈ E | y) ≤ e^{K₃}q_β(E) for every event E of row values.
+
+*Explicit constants (im_explicit.md step 6c).* For m ≥ max(m_SW, 100, 4e^{2C}):
+- MV: c₂ = 400e^{10C+20};
+- SWAP (ii): c₁ = 2(80c′e^{9C} + 8c₂);
+- TILT: **K₃ = 2.1(c₁ + c₂)e^{2C}**.
+For FULL's parameters, ln K₃ ≈ 4.02·10⁵.
 
 ---
 
@@ -710,7 +731,12 @@ Every event below at R therefore implies a *relaxed* event at a fixed suffix R_k
 
 ## Part V. Algorithm SAR-FULL and the theorem (rewritten in §104)
 
-**Theorem FULL (existence form).** There is an algorithm that, for all n and 1 ≤ d ≤ n − 1 with nd even, outputs an exactly
+**Theorem FULL (constructive form, iteration 138).** There is an explicitly specified algorithm SAR-FULL that, for all n and
+1 ≤ d ≤ n − 1 with nd even, outputs an exactly uniform d-regular graph on [n] in expected time poly(n). All its numerical
+parameters (c_p, m₁, K₃, B*, Γ, C_FB and the running-time cutoffs) are explicit expressions (V.1 and V.5′). They are
+astronomically large, e.g. m₁ ≤ exp(2.32·10⁹) and K₃ ≈ e^{4.02·10⁵}, but finite and computable.
+
+*(Superseded statement, kept for the record.)* **Theorem FULL (existence form).** There is an algorithm that, for all n and 1 ≤ d ≤ n − 1 with nd even, outputs an exactly
 uniform d-regular graph on [n] in expected time poly(n). Its finitely many constants exist by [IM] (whose O(·) constants
 are not explicit) and by FB-SUCC, but are not computed.
 
@@ -733,7 +759,11 @@ are not explicit) and by FB-SUCC, but are not computed.
    - *formula band:* ε/4 ≤ r ≤ 4K and r̄ ≥ ε/4.
 2. *Tameness.* (η_T, δ_T) satisfying II.4's conditions with (ε′, K′) := (ε/4, 4K), and C := 2C₁ + 2. Set η_Z := η_T/2 and
    δ_Z := δ_T/2 (the Z2 thresholds). II.4's conditions force δ_T ≤ e^{−2C₁} ≪ 1/(40K), which V.3(i) uses.
-3. *Literature constants.* From II.1 with (σ, B, C, p): m₁ and c_p. From TILT: K₃ and B* := 2e^{K₃}. From FB-SUCC(b): Γ := 3.
+3. *Literature constants (explicit).*
+   - From II.1 with (σ, B, C, p): c_p = 17, and m₁ ≥ max(n_EIM(p, σ, σ/16, B/4, C), n_EEP, m_SW).
+   - From TILT: K₃ = 2.1(c₁ + c₂)e^{2C} and B* := 2e^{K₃}.
+   - From FB-SUCC′(b): Γ := 3 for m ≥ m_HO.
+   - From FB-SUCC′(a): C_FB = 0.33 + 1.05K₁ + 0.19K₁⁴C_D² + 4K₁²C_D²a₁.
 4. *Rare-event constants.* η₁ ≤ min(η_T/4, η_Z/8, ε/(16(1 + 2K)), 1/64, η₁*) (η₁* from KFOLD-λ for the thresholds used in
    IV.6); then h₁, h₁′, h₂, c₀, c₁, and c₂ := min(c₀, c₁)/2.
 5. *Fallback split.* C_* with C_*² ≥ max((ln 8 + 3)/c₂, 320(ln 8 + 3)/(η₁η_Z²)). Then C_FB from FB-SUCC(a), applied with
@@ -835,7 +865,7 @@ Per attempt, sum over the ≤ n stages m. By V.3, every U ≤ ΓK′_∞N, so th
 stage m is ≤ ΓK′_∞ times the probability that the uniform graph's path does (IV.6).
 1. *Formula nodes without possible fallback children.* poly(m) each:
    - Newton's method for β̃;
-   - F_p (cumulants up to r₀ = 2⌈(1 + p)/σ⌉ − 2 = 62, as finite Wick sums: O(m^{2r₀}) operations);
+   - F_p (cumulants up to r₀⁺ = 2⌈(1 + p)/σ⌉ = 64, as finite Wick sums: O(m^{2r₀⁺}) operations);
    - SAR-BF with O(B*m²) base coins, each a DP draw from q plus one evaluation of w (or a CPROB recursion, for HAND-OFF
      children).
 2. *Formula nodes with possible fallback children, and the fallback nodes themselves.* These are near-severe or near-Z2
@@ -879,14 +909,29 @@ poly_Θ(n) = f(Θ)·n^{O(1)}.
 - A violation of (E2) at an unproposed S silently biases the base coin.
 - When (E1) fails, Huber's factory is run outside its domain [0, (1 − ε)/C], and its output law is then not Bern(ρ).
 
-*Status.* (E3) and (E4) can be made explicit: all their ingredients are explicit, namely FB-F, FB-B and FB-L, CPROB,
-Markov, and [LS] Theorem 1 with its explicit y(ε). (E1) and (E2) cannot be made explicit without an explicit-constant
-version of [IM] Theorems 1.2 and 1.4: n₀(p, B, C, σ, τ_Q, ε) and the O(·) constants. So Theorem FULL is an **existence**
-theorem: some explicitly described algorithm family, with an unknown threshold Θ₀, is exact.
-- Letting Θ = Θ(n) → ∞ slowly gives one algorithm that is exact for all n ≥ n*, with n* unknown. That does not
-  remove the problem for small n.
-- A constructive sampler for all d would need an explicit relative error O(m^{−1−c}) for N(y), uniformly over tame y on
-  K_m at every density Λ ≥ Bm^{σ−1}, together with the matching explicit edge-probability bound.
+*Status (iteration 138): all four exactness inequalities have explicit constants.*
+- (E1) and (E2): [IM] Theorems 1.2 and 1.4 with explicit constants for FULL's hosts (notes/im_explicit.md, steps 1–6e).
+  This gives c_p = 17 (with F_p built from (ℓ₀⁺, r₀⁺)), c′ = 8c_Δ + 36, and through step 6c c₁, c₂ and K₃.
+- (E3) and (E4): Lemma FB-SUCC′ (III.3) gives C_FB in closed form, and Γ = 3 for m ≥ m_HO.
+- So Θ₀ is explicit. Taking Θ := Θ₀ gives one fully specified algorithm, exact for every n.
+
+*Running-time cutoffs (V.1 (4) and (7)).* These are explicit inequalities in (ε, K, B, C, L, C_*, η's, δ's) and the
+literature constants above. The ingredients not written out earlier are:
+- *c₃ (IV.2 (i)).* MV with T = 1 from the regular base point (spread 0, so w̲ ≥ λ_res e^{−4}/4 and Ξ ≤ 96e^{16}), with
+  ‖Δ‖_∞ ≤ 4η₁D′. This gives ‖η‖_∞ ≤ 1600e^{20}η₁, so p_jk ∈ λ_res(1 ± c₃η₁) with **c₃ := 6400e^{20}**, valid for c₃η₁ ≤ 1.
+- *η₁* (KFOLD-λ, JOINT-λ).* **η₁* := min(1/(128c₃), η_Z/(8c₃))**. This makes the mean shift ≤ (1/128 + 1/128)D in
+  KFOLD-λ, and ≤ t/2 in JOINT-λ's Bernstein step (with η ≥ η_Z/2).
+- *D₀ (JOINT-λ's last step).* It holds iff
+  η²D_m/80 ≥ ln 2 + K₃ + ln(4√(Lm) + 1) + 1 + ln max(8/δ_Z, 2m/(η₁D_m)),
+  using ln C_s ≤ ln 2 + K₃ + ln(4√D_s + 1) and D_s ≤ Lm. At formula levels D_m ≥ 6Bm^σ, so this holds for all m beyond an
+  explicit threshold. (Because K₃ is huge, that threshold is about (80K₃/(6Bη²))^{1/σ}.)
+- *The "(1 + o(1))" in V.3 (iii).* It is (1 + 17m^{−3})(1 − 17(m − 1)^{−3})^{−1}(1 + 2m^{−3})(1 − 2m^{−3})^{−1} ≤ 1.9 for
+  m ≥ 10, so w(S) ≤ 1.9e^{K₃}/0.95 = B*.
+- *"D large" in V.3 (i)* means D ≥ 2/η_Z, which is already listed in V.1 (7).
+- BASE costs 8^{m₀}·poly with m₀ = max(m₁, ⌈3 log n⌉). That is n^{O(1)} times the constant 8^{m₁}.
+
+*Not done:* a numerical evaluation of the Part IV cutoffs, which affect only the running time. Every one of them is an
+explicit inequality of the form above.
 
 ### V.6 What this proof depends on
 
