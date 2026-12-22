@@ -252,3 +252,48 @@ two open gaps**. PC-c and PC-c′ remain unclaimed. PC-b remains the best claime
 - Efficiency: items 10 (k ≥ 2 classes) and 11′ (cross-slice and lower-side weights) are open.
 - Items 3–9 and 12–12′ are not yet re-checked. Items 11, 13 and 14 are verified with constant fixes.
 - PC-c and PC-c′ remain unclaimed.
+
+## Repair plan for route 1″ (iteration 117)
+
+**Design fix D1 (restores constructive exactness, keeps Lemma BR's second-order form).**
+
+Within an R1 slice (t, w, z, q), classify the anchors into a target at level ℓ by the number k of created
+coincidences. A main move from level s lands at s − 1 + k, and a jump at s − 2 + k. The anchor carries its
+source's weight c_{ℓ−k}.
+
+*The acceptance level.*
+L(ℓ) := c_ℓ·B₀,lo(ℓ) + c_{ℓ−1}·N₁,lo(ℓ) + c_{ℓ−2}·N₂,lo(ℓ) + (multi-part lower bound).
+- Anchors with k ≥ 3 are **omitted**. Since all terms are nonnegative, L ≤ min W still holds, so (V2) holds by
+  construction.
+- Cross-q weights enter through R1's mismatch factors, as in §61.
+
+*The balance.*
+With Σρ = 1 and h = m + L, the per-state balance is
+  m + c_ℓB₀,lo(ℓ) = c_{ℓ−1}(UB_m(ℓ) − N₁,lo(ℓ)) + c_{ℓ−2}(UB_J(ℓ) − N₂,lo(ℓ)) + w_T·UB_T,
+which is exactly BR's form with modified coefficients U′_m := UB_m − N₁,lo and U′_J := UB_J − N₂,lo.
+- Aggregate checks give N₁/UB_m ≈ 8d/n and N₂/UB_J ≈ 16d/n, so U′ > 0.
+- (★) needs re-checking with U′ (a relative change of O(d/n)).
+
+*Cost of omitting k ≥ 3.*
+- An omitted anchor is extra W outside L, so it costs its share of the inflow. Weight × count aggregates to the
+  physical flow.
+- Per step that share is ≈ C(4, 3)(2d/n)³ ≈ 32d³/n³. Over ≈ d²/2 steps (≤ 2 visits per level) the total is
+  ≈ 16d⁵/n³ (cruder: 512d⁵/n³).
+- This is O(1) for d ≤ n^{3/5}. Combined with the m = 4 cap, the natural target is **PC-c repaired: d ≤ n^{3/5−δ}**.
+  To reach n^{2/3} (PC-c′), k = 3 must be included at its true weight c_{ℓ−3}, which makes the recurrence third-order.
+
+**What the repaired PC-c still needs (efficiency only).**
+1. (★) for U′ (from item 11's computation; it is a small perturbation).
+2. *E − min lemma for N₁ within (j, t, w, q)-strata.* This is R1's work (§61–§68), to be re-verified with the correct
+   weights.
+3. *E − min lemma for N₂.* Heuristic: N₂ ≈ 8nd²Σk² + O(d²j²) + d²·R₂ + …, where Σk² = 2q + 2j is a stratum function.
+   - The cost is (c_{ℓ−2}/c_ℓ)(E N₂ − min N₂)/B ≈ (flow share 24d²/n²)·(relative variation of the non-profile part,
+     ≈ jd/(8n²)) per step. Summed, that is ≈ 0.4d⁷/n⁴, giving a horizon n^{4/7} if the R₂ coefficient really is ≈ d².
+   - So the k = 2 class may cap repaired PC-c at **n^{4/7−δ}** unless R₂ is also sliced, or its coefficient is smaller.
+     To be computed exactly (inclusion–exclusion plus an enumeration check) before any horizon is claimed.
+4. Item 11′ (multi-part weights across slices).
+5. Items 3–9 and 12–12′, still to be re-checked.
+
+**Assessment.** A repaired route 1″ plausibly gives a **constructive** exact sampler for d ≤ n^{c−δ} with
+c ∈ [4/7, 3/5]. That is a polynomial factor past √n, compared with PC-b's (log n)^{1/4}. Each item above is a lemma of
+the kind already done in §27–§68, with exact enumeration checks.
