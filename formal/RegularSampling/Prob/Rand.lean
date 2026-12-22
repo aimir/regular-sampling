@@ -36,16 +36,12 @@ open Classical in
 /-- Probability of terminating with result `b` within `N` iterations, given the one-iteration law `D`. -/
 noncomputable def iterDistAux {σ α : Type} (D : σ → σ ⊕ α → ℝ≥0∞) : ℕ → σ → α → ℝ≥0∞
   | 0, _, _ => 0
-  | N + 1, s, b => ∑' x, D s x * (match x with
-      | .inl s' => iterDistAux D N s' b
-      | .inr a => if a = b then 1 else 0)
+  | N + 1, s, b => ∑' x, D s x * Sum.elim (fun s' => iterDistAux D N s' b) (fun a => if a = b then 1 else 0) x
 
 /-- Expected cost of the first `N` iterations, given the one-iteration law `D` and the one-iteration cost `K`. -/
 noncomputable def iterCostAux {σ α : Type} (D : σ → σ ⊕ α → ℝ≥0∞) (K : σ → ℝ≥0∞) : ℕ → σ → ℝ≥0∞
   | 0, _ => 0
-  | N + 1, s => K s + ∑' x, D s x * (match x with
-      | .inl s' => iterCostAux D K N s'
-      | .inr _ => 0)
+  | N + 1, s => K s + ∑' x, D s x * Sum.elim (fun s' => iterCostAux D K N s') (fun _ => 0) x
 
 open Classical in
 /-- Denotation: `dist P b` is the probability that `P` terminates with result `b`. An iteration terminates with
