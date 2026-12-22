@@ -318,6 +318,65 @@ Then |E e^{g(X̂)}/exp(Σ_{r=1}^sκ_r(g(X̂))/r!) − 1| ≤ n^{−p}.
   §4.3 is done).
 - In FULL's application, every quantity in n_AD is an explicit function of (p, σ, ε, B, C).
 
+## Step 3b (iteration 132): `truncatedsum`, `better`, `genbox`, `inbox` with explicit constants (case γ ≡ 0, as in `inbox`)
+
+Notation as in step 3a. Put L₀ := bt₂ and x = 2L₀ρ ≤ ½ (condition (i)).
+
+**Lemma TS (explicit `truncatedsum`).** Let ℓ₁ := ⌊11(p + 1)/σ²⌋ and s as in Lemma AD. Put
+- R_max := (L₀ + 64e^{6C}L₀³)·B^{−1/2}·n^{1−σ/2+3ε},
+- Δ_m := 8e^{6C}(2L₀)^{m+1}B^{(1−m)/2}·n^{1+σ(1−m)/2+(m+1)ε}.
+Then for n ≥ n_AD:
+1. *Size.* sup_{φ∈𝒞}|R̃(Tφ)| ≤ R_max (assuming a_lin ≤ 1).
+   - *Proof.* Use |θ_j| ≤ L₀ρ, Σ_{ℓ≥3}x^ℓ ≤ 2x³, |c^{(ℓ)}| ≤ 8e^{6C}Λ, and Λ ≥ Bn^{σ−1}.
+2. *Truncation.* sup_{φ∈𝒞}|R̃(Tφ) − R̃_m(Tφ)| ≤ Δ_m for every m ≥ 3.
+   - *Proof.* The tail is Σ_{ℓ>m}(n²/2)·8e^{6C}Λx^ℓ ≤ 8e^{6C}Λn²x^{m+1}, then substitute ρ and Λ ≥ Bn^{σ−1}.
+3. *Cumulants are Lipschitz in the variable.* For bounded random variables Z, Z′ with |Z|, |Z′| ≤ R and |Z − Z′| ≤ δ_Z,
+   |κ_r(Z) − κ_r(Z′)| ≤ Bell(r)·(r − 1)!·r·δ_Z·R^{r−1}.
+   - *Proof.* κ_r = Σ_{π⊢[r]}(−1)^{|π|−1}(|π| − 1)!Π_{B∈π}E Z^{|B|}. Telescope each product, using
+     |E Z^i − E Z′^i| ≤ iδ_ZR^{i−1}. ∎
+4. *Choice of truncation.* With m = ℓ₁ and r ≤ s, Bell(r)·r!·Δ_{ℓ₁}·R_max^{r−1} ≤ n^{−p}/(4s) once n ≥ n_TS1. The exponent
+   1 + σ(1 − ℓ₁)/2 + (ℓ₁ + 1)ε + (r − 1)(1 − σ/2 + 3ε) is < −p − c_TS for an explicit c_TS > 0. This is [IM]'s
+   check, done with ε ≤ σ/16. n_TS1 is the least n with n^{c_TS} ≥ 4s·Bell(s)·s!·(constants).
+5. *Untruncating X̂.* κ_r(R̃_{ℓ₁}(TX̂)) is a polynomial in the moments E[R̃_{ℓ₁}(TX̂)^i], i ≤ r. Each moment is a sum of
+   ≤ (#monomials)^i monomials in the X̂_j of degree ≤ iℓ₁.
+   - Apply [mother, Lem. 4.1] to each monomial, rescaled so that |f| ≤ e^{(b′/n)·(Λn/2)|x|²}. A monomial of degree k in
+     variables of scale (Λn)^{−1/2} works with b′ = k, after multiplying by (Λn)^{k/2}(2e/k)^{k/2}·n^{k/2}… (the
+     standard bound |y|^k ≤ (k/(2eβ))^{k/2}e^{β|y|²}).
+   - The escape probability is p_out := P(X ∉ 𝒞) ≤ 2n·exp(−t₁²n^{2ε}/2). With p_out ≤ ¾ and n ≥ b′ + b′², the moment
+     differences are ≤ 15e^{b′/2}p_out^{1−b′/n}·(monomial scale) = exp(−Ω(n^{2ε})) with explicit constants.
+   - Summed over the polynomially many monomials, this is ≤ n^{−p}/(4s) for n ≥ n_TS2 (explicit).
+
+Conclusion (n ≥ n_TS := max(n_AD, n_TS1, n_TS2)):
+  E e^{R̃(TX̂)} = (1 + θ₁)·exp(Σ_{r=1}^sκ_r(R̃_{ℓ₁}(TX))/r!),  |θ₁| ≤ 3n^{−p}.
+
+**Lemma BT (explicit `better`).** Let Y be the Gaussian with covariance (ΛnÃ)^{−1}, and Y_jk := (Λn)^{1/2}(Y_j + Y_k).
+- In these variables the coefficients of R̃_ℓ̂(Y) are bounded by
+  - C₁ := ½a_linΛ^{−1/2}n^{−3/2};
+  - C₂ := γ_maxΛ^{−1}n^{−1} (= 0 in `inbox`);
+  - C_ℓ := 8e^{6C}Λ(Λn)^{−ℓ/2} for ℓ ≥ 3.
+- All of these are ≤ C* := max(½, 8e^{6C})·max(B^{−1/2}, B^{−1})·n^{−1−σ/2}, using Λ ≥ Bn^{σ−1}.
+- With COV's S (step 2) and Lemma EC:
+  |κ_r(R̃_ℓ̂(Y))| ≤ K_r(ℓ̂, S)·n^{r+1}·(C*)^r = K_r(ℓ̂, S)·(C*n^{1+σ/2})^r·n^{1−rσ/2}.
+- When γ ≡ 0, only ℓ⃗ with Σℓ_i even contribute, and even ℓ ≥ 4 gives C_ℓ ≤ 8e^{6C}B^{−1}n^{−1−σ}. This yields
+  [IM]'s improved bound K_r·(const)^r·n^{1−⌈r/2⌉σ}.
+
+**Theorem GB (explicit `genbox` / `inbox`).** For n ≥ n_GB (explicit; it contains n_TS, the threshold that absorbs
+Lemma ECD's constant for the truncation ℓ₁ → ℓ₀ := 2⌈(p + 1)/σ⌉, and the threshold that drops cumulants r₀ < r ≤ s
+using Lemma BT):
+  ∫_{T𝒞}F̃ = (1 + θ)·(2π)^{n/2}(Λn)^{−n/2}|Ã|^{−1/2}·exp(Σ_{r=1}^{r₀}κ_r(R̃_{ℓ₀}(Y))/r!),  |θ| ≤ 8n^{−p}.
+
+*Proof.*
+1. ∫_{T𝒞}F̃ = |T|·(2π/(Λn))^{n/2}·P(X ∈ 𝒞)·E e^{R̃(TX̂)}, with |T| = |Ã|^{−1/2} and P(X ∈ 𝒞) ≥ 1 − p_out.
+2. Lemma TS gives the cumulant form with ℓ₁ and s.
+3. Lemma ECD with μ = 0, μ_ℓ = 0 for ℓ ≤ ℓ₀ and μ_ℓ = 1 for ℓ > ℓ₀ replaces ℓ₁ by ℓ₀. The terms are bounded as in [IM],
+   with explicit K_r: C_ℓ for ℓ ≥ ℓ₀ + 2 is ≤ 8e^{6C}B^{1−ℓ/2}n^{−2−p}, and r = 1 needs ℓ ≥ ℓ₀ + 2 by parity.
+4. Lemma BT drops r₀ < r ≤ s (`inbox`, γ ≡ 0): there κ_r = O(n^{1−⌈r/2⌉σ}) ≤ n^{−p}/(4s).
+5. Each step costs ≤ n^{−p} relative. ∎
+
+*What remains in step 3:* nothing structural. The thresholds n_TS1, n_TS2 and n_GB are defined as "least n
+such that (explicit inequality)", and each inequality has a positive exponent margin. A script that evaluates them
+numerically for given (p, σ, ε, B, C) is to be written with the assembly (step 6).
+
 ## Ledger
 - *Iteration 130:* effectiveness audit complete (above). No ineffective steps. Dependency map written.
 - *Iteration 130 (continued):* step 1 done: E1–E4 with proofs and explicit thresholds; Theorem A.1 inputs explicit
@@ -329,3 +388,6 @@ Then |E e^{g(X̂)}/exp(Σ_{r=1}^sκ_r(g(X̂))/r!) − 1| ≤ n^{−p}.
   its external inputs explicit.
 - *Iteration 132:* step 3a done: Lemma AD (explicit `applydaughter`), with b ≤ 6e^{21C}, uniform combinatorial constant
   150·2^u, and explicit n_AD from four conditions. Next: `truncatedsum` (via [mother, Lem. 4.1]), `better`, `genbox`, `inbox`.
+- *Iteration 132 (continued):* step 3b written: TS (explicit truncation, cumulant Lipschitz bound, untruncation via [mother,
+  Lem. 4.1]), BT (explicit `better` via EC), GB (explicit `genbox`/`inbox` with |θ| ≤ 8n^{−p}). Section 3 of [IM] is explicit
+  for K_m-type hosts. Next: step 4 (§4.2: the three cuts, `goodplaces`).
