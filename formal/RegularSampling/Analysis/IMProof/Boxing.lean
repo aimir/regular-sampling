@@ -20,6 +20,125 @@ open Finset Matrix MeasureTheory
 
 variable {m : ℕ}
 
+/-! ### The `π·1` symmetry -/
+
+/-- `x ↦ x + π` on `(−π, 0]`, `x ↦ x − π` on `(0, π]`: the shift by `π` modulo `2π`. -/
+noncomputable def gpi (x : ℝ) : ℝ := if x ≤ 0 then x + Real.pi else x - Real.pi
+
+theorem measurable_gpi : Measurable gpi :=
+  Measurable.ite measurableSet_Iic (measurable_id.add_const _) (measurable_id.sub_const _)
+
+theorem map_shift_restrict (c a b : ℝ) :
+    (volume.restrict (Set.Ioc a b)).map (fun x : ℝ => x + c) = volume.restrict (Set.Ioc (a + c) (b + c)) := by
+  have h := Measure.restrict_map (μ := (volume : Measure ℝ)) (measurable_add_const c)
+    (measurableSet_Ioc (a := a + c) (b := b + c))
+  rw [(measurePreserving_add_right volume c).map_eq, Set.preimage_add_const_Ioc] at h
+  simp only [add_sub_cancel_right] at h
+  exact h.symm
+
+/-- `gpi` preserves Lebesgue measure on `[−π, π]`. -/
+theorem map_gpi : (volume.restrict (Set.Icc (-Real.pi) Real.pi)).map gpi =
+    volume.restrict (Set.Icc (-Real.pi) Real.pi) := by
+  have hπ := Real.pi_pos
+  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  have hsplit : volume.restrict (Set.Ioc (-Real.pi) Real.pi) =
+      volume.restrict (Set.Ioc (-Real.pi) 0) + volume.restrict (Set.Ioc 0 Real.pi) := by
+    rw [← Measure.restrict_union (Set.disjoint_left.mpr fun x h1 h2 => by linarith [h1.2, h2.1]) measurableSet_Ioc,
+      Set.Ioc_union_Ioc_eq_Ioc (by linarith) hπ.le]
+  have h1 : (volume.restrict (Set.Ioc (-Real.pi) 0)).map gpi = volume.restrict (Set.Ioc 0 Real.pi) := by
+    rw [Measure.map_congr (g := fun x => x + Real.pi)
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx => by simp [gpi, hx.2]), map_shift_restrict]
+    congr 1; ring_nf
+  have h2 : (volume.restrict (Set.Ioc 0 Real.pi)).map gpi = volume.restrict (Set.Ioc (-Real.pi) 0) := by
+    rw [Measure.map_congr (g := fun x => x + -Real.pi)
+      (ae_restrict_of_forall_mem measurableSet_Ioc fun x hx => by
+        simp [gpi, not_le.mpr hx.1, sub_eq_add_neg]), map_shift_restrict]
+    congr 1; ring_nf
+  rw [hsplit, Measure.map_add _ _ measurable_gpi, h1, h2, add_comm]
+
+/-- `G(θ)_j = gpi(θ_j)`, i.e. `θ + π·1` reduced into `(−π, π]^m`. -/
+noncomputable def Gpi (θ : Fin m → ℝ) : Fin m → ℝ := fun j => gpi (θ j)
+
+theorem measurable_Gpi : Measurable (Gpi : (Fin m → ℝ) → Fin m → ℝ) :=
+  measurable_pi_iff.mpr fun j => measurable_gpi.comp (measurable_pi_apply j)
+
+theorem map_Gpi : (volume.restrict (FourierAux.box : Set (Fin m → ℝ))).map Gpi = volume.restrict FourierAux.box := by
+  have hbox : volume.restrict (FourierAux.box : Set (Fin m → ℝ)) =
+      Measure.pi fun _ => volume.restrict (Set.Icc (-Real.pi) Real.pi) := by
+    rw [volume_pi]; exact Measure.restrict_pi_pi _ _
+  rw [hbox]
+  unfold Gpi
+  rw [Measure.pi_map_pi (fun _ => measurable_gpi.aemeasurable)]
+  simp only [map_gpi]
+
+theorem integral_box_comp_Gpi (f : (Fin m → ℝ) → ℂ) (hf : AEStronglyMeasurable f (volume.restrict FourierAux.box)) :
+    ∫ θ in FourierAux.box, f (Gpi θ) = ∫ θ in FourierAux.box, f θ := by
+  rw [← integral_map measurable_Gpi.aemeasurable (by rw [map_Gpi]; exact hf), map_Gpi]
+
+theorem Fbeta_add_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (hy : Even (∑ j, y j)) :
+    FourierAux.Fbeta G y β (θ + fun _ : Fin m => Real.pi) = FourierAux.Fbeta G y β θ := by
+  obtain ⟨k, hk⟩ := hy
+  have h1 : ∀ q : Fin m × Fin m, Complex.exp (Complex.I * ((((θ + fun _ : Fin m => Real.pi) q.1 : ℝ) : ℂ) +
+      (((θ + fun _ : Fin m => Real.pi) q.2 : ℝ) : ℂ))) = Complex.exp (Complex.I * ((θ q.1 : ℂ) + θ q.2)) := by
+    intro q
+    have : Complex.I * ((((θ + fun _ : Fin m => Real.pi) q.1 : ℝ) : ℂ) + (((θ + fun _ : Fin m => Real.pi) q.2 : ℝ) : ℂ)) =
+        Complex.I * ((θ q.1 : ℂ) + θ q.2) + ((1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+      simp only [Pi.add_apply]; push_cast; ring
+    rw [this, Complex.exp_periodic.int_mul _ _]
+  have h2 : Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * (((θ + fun _ : Fin m => Real.pi) j : ℝ) : ℂ))) =
+      Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * θ j)) := by
+    have hs : (∑ j, (y j : ℂ)) = 2 * (k : ℂ) := by
+      rw [← Nat.cast_sum, hk]; push_cast; ring
+    have : -(Complex.I * ∑ j, (y j : ℂ) * (((θ + fun _ : Fin m => Real.pi) j : ℝ) : ℂ)) =
+        -(Complex.I * ∑ j, (y j : ℂ) * θ j) + ((-(k : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+      simp only [Pi.add_apply]; push_cast
+      have e : ∑ j, (y j : ℂ) * ((θ j : ℂ) + (Real.pi : ℂ)) = ∑ j, (y j : ℂ) * θ j + (∑ j, (y j : ℂ)) * Real.pi := by
+        rw [sum_mul, ← sum_add_distrib]; exact sum_congr rfl fun j _ => by ring
+      rw [e, hs]; ring
+    rw [this, Complex.exp_periodic.int_mul _ _]
+  simp only [FourierAux.Fbeta, h1, h2]
+
+theorem Gpi_eq (θ : Fin m → ℝ) :
+    Gpi θ = (θ + fun _ : Fin m => Real.pi) + fun j => (((if θ j ≤ 0 then 0 else -1 : ℤ)) : ℝ) * (2 * Real.pi) := by
+  funext j
+  simp only [Gpi, gpi, Pi.add_apply]
+  split_ifs <;> push_cast <;> ring
+
+theorem Fstar_Gpi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (hy : Even (∑ j, y j)) :
+    Fstar G y β (Gpi θ) = if m < 2 * (univ.filter fun j => Real.cos (θ j) < 0).card then
+      FourierAux.Fbeta G y β θ else 0 := by
+  rw [Gpi_eq, Fstar_add_two_pi]
+  unfold Fstar
+  simp only [Pi.add_apply, Real.cos_add_pi, neg_pos, Fbeta_add_pi G y β θ hy]
+
+theorem cnt_cos_neg {θ : Fin m → ℝ} (hθ : θ ∈ FourierAux.box) (hZ : ∀ j, |θ j| ≠ Real.pi / 2) :
+    (univ.filter fun j => Real.cos (θ j) < 0).card = m - cnt0 θ := by
+  have hiff : ∀ j, Real.cos (θ j) < 0 ↔ ¬ |θ j| < Real.pi / 2 := fun j => by
+    have hj : |θ j| ≤ Real.pi := abs_le.mpr ⟨(hθ j (Set.mem_univ _)).1, (hθ j (Set.mem_univ _)).2⟩
+    constructor
+    · intro h h'
+      have := (cos_pos_iff_abs hj).mpr h'
+      linarith
+    · intro h
+      have h2 : Real.pi / 2 < |θ j| := lt_of_le_of_ne (not_lt.mp h) (Ne.symm (hZ j))
+      rw [← Real.cos_abs]
+      exact Real.cos_neg_of_pi_div_two_lt_of_lt h2 (by linarith [Real.pi_pos])
+  have hc := card_filter_add_card_filter_not (s := (univ : Finset (Fin m))) (fun j => |θ j| < Real.pi / 2)
+  rw [card_univ, Fintype.card_fin] at hc
+  rw [filter_congr fun j _ => hiff j]
+  unfold cnt0
+  omega
+
+theorem null_halfpi : volume {θ : Fin m → ℝ | ∃ j, |θ j| = Real.pi / 2} = 0 := by
+  have hsub : {θ : Fin m → ℝ | ∃ j, |θ j| = Real.pi / 2} ⊆
+      ⋃ j, ({θ | θ j = Real.pi / 2} ∪ {θ | θ j = -(Real.pi / 2)}) := by
+    rintro θ ⟨j, hj⟩
+    simp only [Set.mem_iUnion, Set.mem_union, Set.mem_ofPred_eq]
+    exact ⟨j, (abs_eq (by positivity)).mp hj⟩
+  refine measure_mono_null hsub (measure_iUnion_null fun j => measure_union_null ?_ ?_)
+  · rw [volume_pi]; exact Measure.pi_hyperplane _ j _
+  · rw [volume_pi]; exact Measure.pi_hyperplane _ j _
+
 /-! ### Leaves -/
 
 /-- **The `π·1` symmetry** (exact): `θ ↦ θ + π·1`, wrapped back into `[−π, π]^m` coordinatewise, preserves Lebesgue
@@ -27,7 +146,23 @@ measure, sends `N_π` onto `N₀` up to a null set (`|θ_j| ↦ π − |θ_j|`),
 `F_β` is `2π`-periodic in each coordinate. -/
 theorem integral_Npi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (hy : Even (∑ j, y j)) :
     ∫ t in Npi m, FourierAux.Fbeta G y β t = ∫ t in N0 m, FourierAux.Fbeta G y β t := by
-  sorry
+  have hS : MeasurableSet {θ : Fin m → ℝ | 2 * cnt0 θ < m} :=
+    measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | 2 * k < m}))
+  have h1 : ∫ t in Npi m, FourierAux.Fbeta G y β t =
+      ∫ θ in FourierAux.box, {θ : Fin m → ℝ | 2 * cnt0 θ < m}.indicator (FourierAux.Fbeta G y β) θ := by
+    rw [setIntegral_indicator hS]; rfl
+  have hae : ∀ᵐ θ ∂(volume : Measure (Fin m → ℝ)), θ ∈ FourierAux.box →
+      {θ : Fin m → ℝ | 2 * cnt0 θ < m}.indicator (FourierAux.Fbeta G y β) θ = Fstar G y β (Gpi θ) := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.mp null_halfpi] with θ hZ hθ
+    have hZ' : ∀ j, |θ j| ≠ Real.pi / 2 := fun j h => hZ ⟨j, h⟩
+    rw [Fstar_Gpi G y β θ hy, cnt_cos_neg hθ hZ', Set.indicator_apply]
+    have hle : cnt0 θ ≤ m := (card_le_univ _).trans (by simp)
+    simp only [Set.mem_ofPred_eq]
+    by_cases h : 2 * cnt0 θ < m
+    · simp [h, show m < 2 * (m - cnt0 θ) by omega]
+    · simp [h, show ¬ m < 2 * (m - cnt0 θ) by omega]
+  rw [h1, setIntegral_congr_ae measurableSet_box hae,
+    integral_box_comp_Gpi _ (measurable_Fstar G y β).aestronglyMeasurable, integral_box_Fstar]
 
 section Leaves
 

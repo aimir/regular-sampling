@@ -790,6 +790,24 @@ theorem box_ae_eq : (boxIoc m : Set (Fin m → ℝ)) =ᵐ[volume] FourierAux.box
   rw [volume_pi]
   exact h
 
+/-- `∫_{[−π, π]^m} F* = ∫_{N₀} F_β`: on the box `cos θ_j > 0 ↔ |θ_j| < π/2`. -/
+theorem integral_box_Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) :
+    ∫ θ in FourierAux.box, Fstar G y β θ = ∫ t in N0 m, FourierAux.Fbeta G y β t := by
+  have hcnt : ∀ θ : Fin m → ℝ, θ ∈ FourierAux.box →
+      (univ.filter fun j => 0 < Real.cos (θ j)).card = cnt0 θ := fun θ hθ => by
+    unfold cnt0
+    congr 1
+    refine filter_congr fun j _ => cos_pos_iff_abs ?_
+    have := hθ j (Set.mem_univ _)
+    exact abs_le.mpr ⟨this.1, this.2⟩
+  have hS : MeasurableSet {θ : Fin m → ℝ | m < 2 * cnt0 θ} :=
+    measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | m < 2 * k}))
+  rw [setIntegral_congr_fun measurableSet_box (g := {θ : Fin m → ℝ | m < 2 * cnt0 θ}.indicator
+    (FourierAux.Fbeta G y β)) fun θ hθ => ?_, setIntegral_indicator hS]
+  · rfl
+  · simp only [Fstar, hcnt θ hθ, Set.indicator, Set.mem_ofPred_eq]
+    split_ifs <;> rfl
+
 /-- **The identity behind `near0`**: if `𝓑₀ ⊆ {|θ_j| < π/2 ∀ j}`, then
 `∫_{N₀} F_β − J₀ = |det T| ∫_{B − U(ρ)} F*(Tφ) dφ`, `B = T⁻¹(−π, π]^m` the cell of `M = 2πT⁻¹`. -/
 theorem near0_eq (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0)
@@ -808,22 +826,7 @@ theorem near0_eq (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) {T : Matr
     constructor <;> linarith [abs_lt.mp (this.trans (by linarith [Real.pi_pos] : Real.pi / 2 < Real.pi))]
   have hsplit := integral_inter_add_sdiff (measurableSet_B0 T ρ) (integrableOn_Fstar G y β)
   rw [Set.inter_eq_right.mpr hB0box] at hsplit
-  -- `∫_box F* = ∫_{N₀} F`
-  have hcnt : ∀ θ : Fin m → ℝ, θ ∈ FourierAux.box →
-      (univ.filter fun j => 0 < Real.cos (θ j)).card = cnt0 θ := fun θ hθ => by
-    unfold cnt0
-    congr 1
-    refine filter_congr fun j _ => cos_pos_iff_abs ?_
-    have := hθ j (Set.mem_univ _)
-    exact abs_le.mpr ⟨this.1, this.2⟩
-  have hbox : ∫ θ in FourierAux.box, Fstar G y β θ = ∫ t in N0 m, FourierAux.Fbeta G y β t := by
-    have hS : MeasurableSet {θ : Fin m → ℝ | m < 2 * cnt0 θ} :=
-      measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | m < 2 * k}))
-    rw [setIntegral_congr_fun measurableSet_box (g := {θ : Fin m → ℝ | m < 2 * cnt0 θ}.indicator
-      (FourierAux.Fbeta G y β)) fun θ hθ => ?_, setIntegral_indicator hS]
-    · rfl
-    · simp only [Fstar, hcnt θ hθ, Set.indicator, Set.mem_ofPred_eq]
-      split_ifs <;> rfl
+  have hbox := integral_box_Fstar G y β
   -- `∫_{𝓑₀} F* = J₀`
   have hJ : ∫ θ in B0 T ρ, Fstar G y β θ = J0 G y β T ρ := by
     refine setIntegral_congr_fun (measurableSet_B0 T ρ) fun θ hθ => ?_

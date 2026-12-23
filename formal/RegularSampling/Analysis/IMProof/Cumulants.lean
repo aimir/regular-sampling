@@ -67,13 +67,94 @@ theorem cumdiff_coef (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
             K * (n : ℝ) ^ (r + 1) * M := by
   sorry
 
+/-- Bounds for the moment–cumulant recursion, by induction on `r`: `|κ'_s| ≤ A M^s` and `|κ_s − κ'_s| ≤ c δ M^s` for
+`s ≤ r`, from `κ_{r+1} = μ_{r+1} − Σ_{i<r} C(r,i) κ_{i+1} μ_{r−i}` and `C(r,i) ≤ 2^r`. -/
+theorem cumulant_bounds (r : ℕ) : ∃ A c : ℝ, 0 ≤ A ∧ 0 ≤ c ∧ ∀ (μ μ' : ℕ → ℂ) (M δ : ℝ), 1 ≤ M → 0 ≤ δ →
+    (∀ s ∈ Finset.Icc 1 r, ‖μ s‖ ≤ M ^ s) → (∀ s ∈ Finset.Icc 1 r, ‖μ' s‖ ≤ M ^ s) →
+    (∀ s ∈ Finset.Icc 1 r, ‖μ s - μ' s‖ ≤ δ * M ^ s) →
+      ∀ s ≤ r, ‖cumulant μ' s‖ ≤ A * M ^ s ∧ ‖cumulant μ s - cumulant μ' s‖ ≤ c * δ * M ^ s := by
+  induction r with
+  | zero =>
+    refine ⟨0, 0, le_rfl, le_rfl, fun μ μ' M δ _ _ _ _ _ s hs => ?_⟩
+    obtain rfl : s = 0 := by omega
+    simp [cumulant]
+  | succ r ih =>
+    obtain ⟨A, c, hA, hc, h⟩ := ih
+    refine ⟨max A (1 + r * 2 ^ r * A), max c (1 + r * 2 ^ r * (c + A)), le_max_of_le_left hA,
+      le_max_of_le_left hc, fun μ μ' M δ hM hδ h1 h2 h3 s hs => ?_⟩
+    have hsub : ∀ s ∈ Finset.Icc 1 r, s ∈ Finset.Icc 1 (r + 1) := fun s hs => by
+      simp only [Finset.mem_Icc] at hs ⊢; omega
+    have hr := h μ μ' M δ hM hδ (fun s hs => h1 s (hsub s hs)) (fun s hs => h2 s (hsub s hs))
+      (fun s hs => h3 s (hsub s hs))
+    have hM0 : 0 ≤ M := by linarith
+    rcases Nat.lt_or_ge s (r + 1) with hs' | hs'
+    · obtain ⟨hb, hd⟩ := hr s (by omega)
+      refine ⟨hb.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg hM0 _)), hd.trans ?_⟩
+      exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) hδ) (pow_nonneg hM0 _)
+    · obtain rfl : s = r + 1 := by omega
+      have hmem : ∀ i : Fin r, r - (i : ℕ) ∈ Finset.Icc 1 (r + 1) := fun i => by
+        simp only [Finset.mem_Icc]; omega
+      have hlast : r + 1 ∈ Finset.Icc 1 (r + 1) := by simp
+      have hpow : ∀ i : Fin r, M ^ ((i : ℕ) + 1) * M ^ (r - (i : ℕ)) = M ^ (r + 1) := fun i => by
+        rw [← pow_add]; congr 1; omega
+      have hchn : ∀ i : Fin r, ‖(Nat.choose r i : ℂ)‖ ≤ 2 ^ r := fun i => by
+        rw [Complex.norm_natCast]; exact_mod_cast Nat.choose_le_two_pow r i
+      have hMr : 0 ≤ M ^ (r + 1) := pow_nonneg hM0 _
+      rw [cumulant, cumulant]
+      constructor
+      · have hterm : ∀ i : Fin r, ‖(Nat.choose r i : ℂ) * cumulant μ' (i + 1) * μ' (r - i)‖ ≤
+            2 ^ r * A * M ^ (r + 1) := fun i => by
+          rw [norm_mul, norm_mul, ← hpow i]
+          have hk := (hr (i + 1) (by omega)).1
+          have hm := h2 (r - i) (hmem i)
+          calc ‖(Nat.choose r i : ℂ)‖ * ‖cumulant μ' (i + 1)‖ * ‖μ' (r - i)‖
+              ≤ 2 ^ r * (A * M ^ ((i : ℕ) + 1)) * M ^ (r - (i : ℕ)) := by
+                gcongr
+                · exact hchn i
+              _ = 2 ^ r * A * (M ^ ((i : ℕ) + 1) * M ^ (r - (i : ℕ))) := by ring
+        calc _ ≤ ‖μ' (r + 1)‖ + ‖∑ i : Fin r, (Nat.choose r i : ℂ) * cumulant μ' (i + 1) * μ' (r - i)‖ :=
+              norm_sub_le _ _
+          _ ≤ M ^ (r + 1) + ∑ _i : Fin r, 2 ^ r * A * M ^ (r + 1) :=
+              add_le_add (h2 (r + 1) hlast) ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => hterm i))
+          _ = (1 + r * 2 ^ r * A) * M ^ (r + 1) := by
+              rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+          _ ≤ _ := mul_le_mul_of_nonneg_right (le_max_right _ _) hMr
+      · have hterm : ∀ i : Fin r, ‖(Nat.choose r i : ℂ) * cumulant μ (i + 1) * μ (r - i) -
+            (Nat.choose r i : ℂ) * cumulant μ' (i + 1) * μ' (r - i)‖ ≤ 2 ^ r * (c + A) * δ * M ^ (r + 1) := fun i => by
+          have e : (Nat.choose r i : ℂ) * cumulant μ (i + 1) * μ (r - i) -
+              (Nat.choose r i : ℂ) * cumulant μ' (i + 1) * μ' (r - i) =
+              (Nat.choose r i : ℂ) * ((cumulant μ (i + 1) - cumulant μ' (i + 1)) * μ (r - i) +
+                cumulant μ' (i + 1) * (μ (r - i) - μ' (r - i))) := by ring
+          rw [e, norm_mul]
+          have hk := hr (i + 1) (by omega)
+          have hm := h1 (r - i) (hmem i)
+          have hm3 := h3 (r - i) (hmem i)
+          have h4 : ‖(cumulant μ (i + 1) - cumulant μ' (i + 1)) * μ (r - i) +
+              cumulant μ' (i + 1) * (μ (r - i) - μ' (r - i))‖ ≤ (c + A) * δ * M ^ (r + 1) := by
+            refine (norm_add_le _ _).trans ?_
+            rw [norm_mul, norm_mul, ← hpow i]
+            have e1 := mul_le_mul hk.2 hm (norm_nonneg _) (by positivity)
+            have e2 := mul_le_mul hk.1 hm3 (norm_nonneg _) (by positivity)
+            nlinarith
+          calc _ ≤ 2 ^ r * ((c + A) * δ * M ^ (r + 1)) := mul_le_mul (hchn i) h4 (norm_nonneg _) (by positivity)
+            _ = _ := by ring
+        rw [sub_sub_sub_comm, ← Finset.sum_sub_distrib]
+        calc _ ≤ ‖μ (r + 1) - μ' (r + 1)‖ + ‖∑ i : Fin r, ((Nat.choose r i : ℂ) * cumulant μ (i + 1) * μ (r - i) -
+              (Nat.choose r i : ℂ) * cumulant μ' (i + 1) * μ' (r - i))‖ := norm_sub_le _ _
+          _ ≤ δ * M ^ (r + 1) + ∑ _i : Fin r, 2 ^ r * (c + A) * δ * M ^ (r + 1) :=
+              add_le_add (h3 (r + 1) hlast) ((norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ => hterm i))
+          _ = (1 + r * 2 ^ r * (c + A)) * δ * M ^ (r + 1) := by
+              rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+          _ ≤ _ := by gcongr; exact le_max_right _ _
+
 /-- **Cumulants are Lipschitz in the moments**: if `|μ_s|, |μ'_s| ≤ M^s` and `|μ_s − μ'_s| ≤ δ M^s` for `1 ≤ s ≤ r`
 (`M ≥ 1`), then `|κ_r − κ'_r| ≤ c_r δ M^r`. (Each `κ_r` is a polynomial of weighted degree `r` in `μ_1, …, μ_r`.) -/
 theorem cumulant_lip (r : ℕ) :
     ∃ c : ℝ, ∀ (μ μ' : ℕ → ℂ) (M δ : ℝ), 1 ≤ M → 0 ≤ δ → (∀ s ∈ Finset.Icc 1 r, ‖μ s‖ ≤ M ^ s) →
       (∀ s ∈ Finset.Icc 1 r, ‖μ' s‖ ≤ M ^ s) → (∀ s ∈ Finset.Icc 1 r, ‖μ s - μ' s‖ ≤ δ * M ^ s) →
         ‖cumulant μ r - cumulant μ' r‖ ≤ c * δ * M ^ r := by
-  sorry
+  obtain ⟨A, c, -, -, h⟩ := cumulant_bounds r
+  exact ⟨c, fun μ μ' M δ hM hδ h1 h2 h3 => (h μ μ' M δ hM hδ h1 h2 h3 r le_rfl).2⟩
 
 /-! ### Linearity of `gaussExp`; the first cumulant -/
 
