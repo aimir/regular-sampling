@@ -104,6 +104,142 @@ theorem Fbeta_eq_exp (G : Host m) (y : Fin m → ℕ) (β θ : Fin m → ℝ)
     rw [← sum_sub_distrib]; exact sum_congr rfl fun j _ => by ring]
   ring
 
+/-! ### Gaussian tails -/
+
+/-- **One-dimensional Gaussian tail** (Chernoff): `∫_{|t|>ρ} e^{−τt²/2} ≤ 2 e^{−τρ²/2} ∫ e^{−τt²/2}`, from
+`1_{|t|>ρ} ≤ e^{τρ(t−ρ)} + e^{τρ(−t−ρ)}` and `∫ e^{−τt²/2 + τct} = e^{τc²/2} ∫ e^{−τt²/2}`. -/
+theorem gauss_tail_1d {τ ρ : ℝ} (hτ : 0 < τ) (hρ : 0 ≤ ρ) :
+    ∫ t : ℝ, {t : ℝ | ρ < |t|}.indicator (fun t => Real.exp (-(τ * t ^ 2) / 2)) t ≤
+      2 * Real.exp (-(τ * ρ ^ 2) / 2) * ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) := by
+  have hgi : Integrable (fun t : ℝ => Real.exp (-(τ * t ^ 2) / 2)) := by
+    have := integrable_exp_neg_mul_sq (b := τ / 2) (by positivity)
+    exact this.congr (Filter.Eventually.of_forall fun t => by ring_nf)
+  have hshift : ∀ c t : ℝ, Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * c * t) =
+      Real.exp (τ * c ^ 2 / 2) * Real.exp (-(τ * (t - c) ^ 2) / 2) := fun c t => by
+    rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
+  have hint : ∀ c : ℝ, ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * c * t) =
+      Real.exp (τ * c ^ 2 / 2) * ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) := fun c => by
+    simp_rw [hshift c]
+    rw [integral_const_mul, integral_sub_right_eq_self (fun t => Real.exp (-(τ * t ^ 2) / 2)) c]
+  have hinti : ∀ c : ℝ, Integrable fun t : ℝ => Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * c * t) := fun c => by
+    simp_rw [hshift c]
+    exact (hgi.comp_sub_right c).const_mul _
+  have hmeas : MeasurableSet {t : ℝ | ρ < |t|} := measurableSet_lt measurable_const continuous_abs.measurable
+  have hpt : ∀ t, {t : ℝ | ρ < |t|}.indicator (fun t => Real.exp (-(τ * t ^ 2) / 2)) t ≤
+      Real.exp (-(τ * ρ ^ 2)) * (Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * ρ * t) +
+        Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * (-ρ) * t)) := fun t => by
+    have hg := Real.exp_pos (-(τ * t ^ 2) / 2)
+    have hA := Real.exp_pos (-(τ * ρ ^ 2))
+    have hE1 := Real.exp_pos (τ * ρ * t)
+    have hE2 := Real.exp_pos (τ * (-ρ) * t)
+    by_cases h : ρ < |t|
+    · rw [Set.indicator_of_mem h]
+      have hR : Real.exp (-(τ * ρ ^ 2)) * (Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * ρ * t) +
+          Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * (-ρ) * t)) =
+          Real.exp (-(τ * t ^ 2) / 2) * Real.exp (-(τ * ρ ^ 2) + τ * ρ * t) +
+            Real.exp (-(τ * t ^ 2) / 2) * Real.exp (-(τ * ρ ^ 2) + τ * (-ρ) * t) := by
+        rw [Real.exp_add, Real.exp_add]; ring
+      rw [hR]
+      rcases lt_abs.mp h with h1 | h1
+      · have e1 : 1 ≤ Real.exp (-(τ * ρ ^ 2) + τ * ρ * t) :=
+          Real.one_le_exp (by nlinarith [mul_nonneg (mul_nonneg hτ.le hρ) (sub_nonneg.mpr h1.le)])
+        nlinarith [mul_le_mul_of_nonneg_left e1 hg.le, mul_pos hg (Real.exp_pos (-(τ * ρ ^ 2) + τ * (-ρ) * t))]
+      · have e1 : 1 ≤ Real.exp (-(τ * ρ ^ 2) + τ * (-ρ) * t) :=
+          Real.one_le_exp (by nlinarith [mul_nonneg (mul_nonneg hτ.le hρ) (by linarith : (0 : ℝ) ≤ -t - ρ)])
+        nlinarith [mul_le_mul_of_nonneg_left e1 hg.le, mul_pos hg (Real.exp_pos (-(τ * ρ ^ 2) + τ * ρ * t))]
+    · rw [Set.indicator_of_notMem h]; positivity
+  calc ∫ t : ℝ, {t : ℝ | ρ < |t|}.indicator (fun t => Real.exp (-(τ * t ^ 2) / 2)) t
+      ≤ ∫ t : ℝ, Real.exp (-(τ * ρ ^ 2)) * (Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * ρ * t) +
+          Real.exp (-(τ * t ^ 2) / 2) * Real.exp (τ * (-ρ) * t)) :=
+        integral_mono (hgi.indicator hmeas) (((hinti ρ).add (hinti (-ρ))).const_mul _) hpt
+    _ = Real.exp (-(τ * ρ ^ 2)) * (Real.exp (τ * ρ ^ 2 / 2) * (∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2)) +
+          Real.exp (τ * (-ρ) ^ 2 / 2) * ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2)) := by
+        rw [integral_const_mul, integral_add (hinti ρ) (hinti (-ρ)), hint, hint]
+    _ = 2 * Real.exp (-(τ * ρ ^ 2) / 2) * ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) := by
+        have e : Real.exp (-(τ * ρ ^ 2)) * Real.exp (τ * ρ ^ 2 / 2) = Real.exp (-(τ * ρ ^ 2) / 2) := by
+          rw [← Real.exp_add]; congr 1; ring
+        rw [neg_sq]
+        linear_combination (2 * ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2)) * e
+
+theorem gwt_eq_prod (τ : ℝ) (x : Fin m → ℝ) : gwt τ x = ∏ j, Real.exp (-(τ * x j ^ 2) / 2) := by
+  unfold gwt
+  rw [← Real.exp_sum]
+  congr 1
+  rw [← sum_div, sum_neg_distrib, mul_sum]
+
+/-- **The Gaussian tail outside the cube**: `∫_{U(ρ)ᶜ} e^{−τ|x|²/2} ≤ 2m e^{−τρ²/2} ∫ e^{−τ|x|²/2}` (union bound over the
+coordinates, and `gauss_tail_1d`). -/
+theorem gauss_tail_cube {τ ρ : ℝ} (hτ : 0 < τ) (hρ : 0 ≤ ρ) :
+    ∫ x in (cube m ρ)ᶜ, gwt τ x ≤ m * (2 * Real.exp (-(τ * ρ ^ 2) / 2)) *
+      (∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2)) ^ m := by
+  set g : ℝ → ℝ := fun t => Real.exp (-(τ * t ^ 2) / 2) with hg
+  set G1 := ∫ t : ℝ, g t with hG1def
+  have hgi : Integrable g := by
+    have := integrable_exp_neg_mul_sq (b := τ / 2) (by positivity)
+    exact this.congr (Filter.Eventually.of_forall fun t => by simp only [hg]; ring_nf)
+  have hG1 : 0 ≤ G1 := integral_nonneg fun t => (Real.exp_pos _).le
+  have hmeas1 : MeasurableSet {t : ℝ | ρ < |t|} := measurableSet_lt measurable_const continuous_abs.measurable
+  set T1 := ∫ t : ℝ, {t : ℝ | ρ < |t|}.indicator g t with hT1
+  have hT1b : T1 ≤ 2 * Real.exp (-(τ * ρ ^ 2) / 2) * G1 := gauss_tail_1d hτ hρ
+  have hgwti : Integrable (gwt (m := m) τ) := by
+    have := Integrable.fintype_prod (f := fun (_ : Fin m) => g) fun _ => hgi
+    exact this.congr (Filter.Eventually.of_forall fun x => (gwt_eq_prod τ x).symm)
+  -- one coordinate
+  set S : Fin m → Set (Fin m → ℝ) := fun j => {x | ρ < |x j|} with hS
+  have hSmeas : ∀ j, MeasurableSet (S j) := fun j =>
+    measurableSet_lt measurable_const (continuous_abs.measurable.comp (measurable_pi_apply j))
+  have hone : ∀ j, ∫ x, (S j).indicator (gwt τ) x = T1 * G1 ^ (m - 1) := fun j => by
+    have hfac : ∀ x : Fin m → ℝ, (S j).indicator (gwt τ) x =
+        ∏ i, (if i = j then {t : ℝ | ρ < |t|}.indicator g else g) (x i) := fun x => by
+      rw [← mul_prod_erase univ _ (mem_univ j)]
+      simp only [↓reduceIte]
+      have herase : ∏ i ∈ univ.erase j, (if i = j then {t : ℝ | ρ < |t|}.indicator g else g) (x i) =
+          ∏ i ∈ univ.erase j, g (x i) := prod_congr rfl fun i hi => by simp [ne_of_mem_erase hi]
+      rw [herase]
+      by_cases h : ρ < |x j|
+      · rw [Set.indicator_of_mem (show x ∈ S j from h), Set.indicator_of_mem (show x j ∈ {t : ℝ | ρ < |t|} from h),
+          gwt_eq_prod, ← mul_prod_erase univ (fun i => g (x i)) (mem_univ j)]
+      · rw [Set.indicator_of_notMem (show x ∉ S j from h),
+          Set.indicator_of_notMem (show x j ∉ {t : ℝ | ρ < |t|} from h), zero_mul]
+    simp only [hfac]
+    rw [integral_fintype_prod_volume_eq_prod, ← mul_prod_erase univ _ (mem_univ j)]
+    simp only [↓reduceIte]
+    have hp : ∀ i ∈ univ.erase j, ∫ x, (if i = j then {t : ℝ | ρ < |t|}.indicator g else g) x = G1 :=
+      fun i hi => by simp [ne_of_mem_erase hi, hG1def]
+    rw [prod_congr rfl hp, prod_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+  -- union bound
+  have hcube_meas : MeasurableSet (cube m ρ) := MeasurableSet.univ_pi fun _ => measurableSet_Icc
+  have hpt : ∀ x, (cube m ρ)ᶜ.indicator (gwt τ) x ≤ ∑ j, (S j).indicator (gwt τ) x := fun x => by
+    by_cases hx : x ∈ cube m ρ
+    · rw [Set.indicator_of_notMem (by simpa using hx)]
+      exact sum_nonneg fun j _ => Set.indicator_nonneg (fun _ _ => (Real.exp_pos _).le) _
+    · rw [Set.indicator_of_mem hx]
+      have : ∃ j, ρ < |x j| := by
+        by_contra h
+        push Not at h
+        exact hx fun j _ => abs_le.mp (h j)
+      obtain ⟨j, hj⟩ := this
+      calc gwt τ x = (S j).indicator (gwt τ) x := (Set.indicator_of_mem (show x ∈ S j from hj) _).symm
+        _ ≤ ∑ j, (S j).indicator (gwt τ) x :=
+          single_le_sum (f := fun j => (S j).indicator (gwt τ) x)
+            (fun i _ => Set.indicator_nonneg (fun _ _ => (Real.exp_pos _).le) _) (mem_univ j)
+  calc ∫ x in (cube m ρ)ᶜ, gwt τ x = ∫ x, (cube m ρ)ᶜ.indicator (gwt τ) x := (integral_indicator hcube_meas.compl).symm
+    _ ≤ ∫ x, ∑ j, (S j).indicator (gwt τ) x :=
+        integral_mono (hgwti.indicator hcube_meas.compl)
+          (integrable_finsetSum _ fun j _ => hgwti.indicator (hSmeas j)) hpt
+    _ = ∑ j : Fin m, T1 * G1 ^ (m - 1) := by
+        rw [integral_finsetSum _ fun j _ => hgwti.indicator (hSmeas j)]
+        exact sum_congr rfl fun j _ => hone j
+    _ = m * (T1 * G1 ^ (m - 1)) := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+    _ ≤ m * (2 * Real.exp (-(τ * ρ ^ 2) / 2)) * G1 ^ m := by
+        rcases Nat.eq_zero_or_pos m with h0 | hpos
+        · subst h0; simp
+        · have : G1 ^ m = G1 * G1 ^ (m - 1) := by rw [← pow_succ']; congr 1; omega
+          rw [this]
+          have hT1' : T1 * G1 ^ (m - 1) ≤ 2 * Real.exp (-(τ * ρ ^ 2) / 2) * G1 * G1 ^ (m - 1) :=
+            mul_le_mul_of_nonneg_right hT1b (pow_nonneg hG1 _)
+          nlinarith [Nat.cast_nonneg (α := ℝ) m]
+
 /-! ### The six steps (leaves) -/
 
 section Leaves
@@ -185,12 +321,97 @@ theorem box_change : BoxEv p a b σ B C fun {m} G y β T ε _ =>
   push_cast
   field_simp
 
+set_option linter.unusedSectionVars false in
 /-- **Step 2.** `|T| ∫_{U(ρ)} e^{−τ|φ|²/2} = (1 + η) ∫ e^{−θᵀQ_wθ/2}` with `|η| = O(m^{−p})`: the full integral is
 `|T| (2π/τ)^{m/2} = (2π)^{m/2} |Q_w|^{−1/2}`, and the Gaussian tail outside `U(ρ)` is `≤ 2m e^{−τρ²/2} = 2m e^{−m^{2ε}/2}`. -/
 theorem gauss_box : BoxEv p a b σ B C fun {m} G y β T ε e =>
     ∃ η : ℝ, |η| ≤ e ∧ |T.det| * ∫ x in cube m (rho G y ε), gwt (bigLambda G y * m) x =
       (∫ x, GaussAux.gw (Qw G β) x) * (1 + η) := by
-  sorry
+  intro K
+  refine ⟨1, one_pos, fun ε hε _ => ?_⟩
+  obtain ⟨m₀, hm₀⟩ := eventually_rpow_mul_exp_le (1 + (p : ℝ)) (c := 1 / 2) (ε := 2 * ε) (δ := 1) (by norm_num)
+    (by linarith) one_pos
+  refine ⟨max m₀ 1, 2, fun m hm G y β hcore T hT => ?_⟩
+  beta_reduce
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hτ : 0 < bigLambda G y * m := mul_pos hΛ hmr
+  have hρpos : 0 < rho G y ε := rho_pos_of_core hcore hB hmpos ε
+  have hdet : T.det ≠ 0 := by
+    intro h0
+    have h := congrArg Matrix.det hT.diag
+    rw [det_mul, det_mul, det_one, h0, mul_zero] at h
+    exact zero_ne_one h
+  have hTQT : T.transpose * Qw G β * T = (bigLambda G y * m) • (1 : Matrix (Fin m) (Fin m) ℝ) := by
+    have h := congrArg (fun A => (bigLambda G y * m) • A) hT.diag
+    simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_inv_cancel₀ hτ.ne', one_smul] at h
+    exact h
+  set τ := bigLambda G y * m with hτdef
+  set ρ := rho G y ε with hρdef
+  set G1 := ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) with hG1def
+  have hG1pos : 0 < G1 := by
+    have h := integral_gaussian (τ / 2)
+    have he : (fun t : ℝ => Real.exp (-(τ * t ^ 2) / 2)) = fun t => Real.exp (-(τ / 2) * t ^ 2) := by
+      funext t; ring_nf
+    rw [hG1def, he, h]
+    exact Real.sqrt_pos.mpr (div_pos Real.pi_pos (by positivity))
+  have hfull : ∫ x : Fin m → ℝ, gwt τ x = G1 ^ m := by
+    simp only [gwt_eq_prod]
+    rw [integral_fintype_prod_volume_eq_prod (f := fun _ t => Real.exp (-(τ * t ^ 2) / 2)), prod_const, card_univ,
+      Fintype.card_fin]
+  have hgwT : ∀ φ : Fin m → ℝ, GaussAux.gw (Qw G β) (T *ᵥ φ) = gwt τ φ := fun φ => by
+    have hq : GaussAux.qf (Qw G β) (T *ᵥ φ) = τ * ∑ j, φ j ^ 2 := by
+      unfold GaussAux.qf
+      rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, mulVec_mulVec,
+        hTQT, smul_mulVec, one_mulVec, smul_dotProduct, smul_eq_mul]
+      simp [dotProduct, sq]
+    unfold GaussAux.gw gwt
+    rw [hq]
+  have hgw : ∫ x, GaussAux.gw (Qw G β) x = |T.det| * G1 ^ m := by
+    have hc : Continuous (GaussAux.gw (Qw G β)) := by unfold GaussAux.gw GaussAux.qf; fun_prop
+    have h := setIntegral_comp_mulVec hdet MeasurableSet.univ hc.aestronglyMeasurable
+    simp only [Set.preimage_univ, Measure.restrict_univ, hgwT, smul_eq_mul, hfull] at h
+    rw [h]; field_simp
+  have hgwti : Integrable (gwt (m := m) τ) := by
+    have hgi : Integrable (fun t : ℝ => Real.exp (-(τ * t ^ 2) / 2)) := by
+      have := integrable_exp_neg_mul_sq (b := τ / 2) (by positivity)
+      exact this.congr (Filter.Eventually.of_forall fun t => by ring_nf)
+    have := Integrable.fintype_prod (f := fun (_ : Fin m) t => Real.exp (-(τ * t ^ 2) / 2)) fun _ => hgi
+    exact this.congr (Filter.Eventually.of_forall fun x => (gwt_eq_prod τ x).symm)
+  have hcube_meas : MeasurableSet (cube m ρ) := MeasurableSet.univ_pi fun _ => measurableSet_Icc
+  have hsplit := integral_add_compl hcube_meas hgwti
+  set Tl := ∫ x in (cube m ρ)ᶜ, gwt τ x with hTl
+  have hTl0 : 0 ≤ Tl := setIntegral_nonneg hcube_meas.compl fun x _ => (Real.exp_pos _).le
+  have hTlb : Tl ≤ m * (2 * Real.exp (-(τ * ρ ^ 2) / 2)) * G1 ^ m := gauss_tail_cube hτ hρpos.le
+  have hG1m : 0 < G1 ^ m := pow_pos hG1pos m
+  refine ⟨-Tl / G1 ^ m, ?_, ?_⟩
+  · rw [abs_div, abs_neg, abs_of_nonneg hTl0, abs_of_pos hG1m, div_le_iff₀ hG1m]
+    have hτρ : τ * ρ ^ 2 = (m : ℝ) ^ (2 * ε) := by
+      rw [hρdef, rho_sq hΛ hmpos ε, hτdef]
+      have e : (m : ℝ) * (m : ℝ) ^ (-1 + 2 * ε) = (m : ℝ) ^ (2 * ε) := by
+        rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
+      rw [← e]; field_simp
+    have hA := hm₀ m (by omega)
+    have hexp : (m : ℝ) * Real.exp (-(τ * ρ ^ 2) / 2) ≤ (m : ℝ) ^ (-(p : ℝ)) := by
+      have e1 : Real.exp (-(τ * ρ ^ 2) / 2) = Real.exp (-(1 / 2 * (m : ℝ) ^ (2 * ε))) := by
+        rw [hτρ]; congr 1; ring
+      have e2 : (m : ℝ) = (m : ℝ) ^ (1 + (p : ℝ)) * (m : ℝ) ^ (-(p : ℝ)) := by
+        rw [← Real.rpow_add hmr]; simp
+      rw [e1]
+      calc (m : ℝ) * Real.exp (-(1 / 2 * (m : ℝ) ^ (2 * ε)))
+          = ((m : ℝ) ^ (1 + (p : ℝ)) * Real.exp (-(1 / 2 * (m : ℝ) ^ (2 * ε)))) * (m : ℝ) ^ (-(p : ℝ)) := by
+            rw [mul_right_comm, ← e2]
+        _ ≤ 1 * (m : ℝ) ^ (-(p : ℝ)) := mul_le_mul_of_nonneg_right hA (by positivity)
+        _ = (m : ℝ) ^ (-(p : ℝ)) := one_mul _
+    calc Tl ≤ m * (2 * Real.exp (-(τ * ρ ^ 2) / 2)) * G1 ^ m := hTlb
+      _ = 2 * ((m : ℝ) * Real.exp (-(τ * ρ ^ 2) / 2)) * G1 ^ m := by ring
+      _ ≤ 2 * (m : ℝ) ^ (-(p : ℝ)) * G1 ^ m := by gcongr
+  · rw [hgw]
+    have hc : ∫ x in cube m ρ, gwt τ x = G1 ^ m - Tl := by linarith [hsplit, hfull]
+    rw [hc]
+    field_simp
+    ring
 
 /-- **Step 3 ([IM] Lemma `applydaughter`).** From the daughter theorem ([Isaev, arXiv:2508.16952, Theorem 1.2]) with
 `Δ̂_t` bounded by `Deltabound`; proved in `ApplyDaughter.lean`. -/
