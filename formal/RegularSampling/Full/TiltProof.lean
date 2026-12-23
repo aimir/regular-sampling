@@ -468,6 +468,361 @@ theorem avg_bound {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (L W : ι → �
 
 end Comb
 
+/-! ### TILT at one node -/
+
+section Node
+
+variable {n : ℕ} {d : ℕ} {v : RegNode n}
+
+open FullParams
+
+/-- **TILT at a node**, from the one-swap bound `N(child_{S−a+b}) ≤ e^{β_b − β_a + κ} N(child_S)` and
+`y_u κ ≤ K₃`. -/
+theorem tilt_node {u : Fin n} (hu : u ∈ v.residual) (κ K₃ : ℝ) (hκ : 0 ≤ κ)
+    (hyκ : (v.resDeg d u : ℝ) * κ ≤ K₃)
+    (hswap : ∀ S ∈ v.nbhds d u, ∀ a ∈ S, ∀ b ∈ v.cands d u, b ∉ S →
+      (((v.expose u (insert b (S.erase a))).completions d).card : ℝ) ≤
+        Real.exp (betaAt d v b - betaAt d v a + κ) * ((v.expose u S).completions d).card) :
+    ∀ S ∈ v.nbhds d u,
+      (((v.expose u S).completions d).card : ℝ) ≤ Real.exp K₃ * qBeta d v u S * (v.completions d).card := by
+  set w := weight d v with hw
+  set W : Finset (Fin n) → ℝ := fun S => ∏ j ∈ S, w j with hW
+  set Nc : Finset (Fin n) → ℝ := fun S => (((v.expose u S).completions d).card : ℝ) with hNc
+  set L : Finset (Fin n) → ℝ := fun S => Nc S / W S with hL
+  have hw0 : ∀ j, 0 < w j := fun j => Real.exp_pos _
+  have hW0 : ∀ S, 0 < W S := fun S => prod_pos fun j _ => hw0 j
+  have hL0 : ∀ S, 0 ≤ L S := fun S => div_nonneg (Nat.cast_nonneg _) (hW0 S).le
+  have hNL : ∀ S, Nc S = L S * W S := fun S => by simp only [hL]; rw [div_mul_cancel₀ _ (hW0 S).ne']
+  -- one swap multiplies `L` by at most `e^κ`
+  have hstep : ∀ S ∈ (v.cands d u).powersetCard (v.resDeg d u), ∀ a ∈ S, ∀ b ∈ v.cands d u, b ∉ S →
+      L (insert b (S.erase a)) ≤ Real.exp κ * L S := by
+    intro S hS a ha b hb hbS
+    have h1 := hswap S hS a ha b hb hbS
+    have hW' : W (insert b (S.erase a)) * w a = W S * w b := by
+      simp only [hW]
+      rw [prod_insert (by simp [hbS]), ← mul_prod_erase S w ha]
+      ring
+    have hexp : Real.exp (betaAt d v b - betaAt d v a + κ) = w b / w a * Real.exp κ := by
+      simp only [hw, weight]
+      rw [Real.exp_add, Real.exp_sub]
+    have hwa := hw0 a
+    have hWS := hW0 S
+    have hWS' : W (insert b (S.erase a)) = W S * w b / w a := by
+      rw [eq_div_iff hwa.ne']; exact hW'
+    have h1' : Nc (insert b (S.erase a)) ≤ w b / w a * Real.exp κ * Nc S := by rw [← hexp]; exact h1
+    show Nc (insert b (S.erase a)) / W (insert b (S.erase a)) ≤ Real.exp κ * (Nc S / W S)
+    rw [div_le_iff₀ (hW0 _)]
+    calc Nc (insert b (S.erase a)) ≤ w b / w a * Real.exp κ * Nc S := h1'
+      _ = Real.exp κ * (Nc S / W S) * W (insert b (S.erase a)) := by
+          rw [hWS']; field_simp
+  -- any two rows
+  have hpath : ∀ S ∈ v.nbhds d u, ∀ T ∈ v.nbhds d u, L T ≤ Real.exp K₃ * L S := by
+    intro S hS T hT
+    have hk := path_bound (v.cands d u) (v.resDeg d u) L (Real.exp κ) (Real.one_le_exp hκ) (fun S _ => hL0 S)
+      hstep _ S hS T hT rfl
+    have hkle : (S \ T).card ≤ v.resDeg d u :=
+      (card_le_card sdiff_subset).trans (mem_powersetCard.1 hS).2.le
+    have hpow : Real.exp κ ^ (S \ T).card ≤ Real.exp K₃ := by
+      rw [← Real.exp_nat_mul]
+      refine Real.exp_le_exp.2 ((mul_le_mul_of_nonneg_right (by exact_mod_cast hkle) hκ).trans hyκ)
+    exact hk.trans (mul_le_mul_of_nonneg_right hpow (hL0 S))
+  -- `Σ_S N(child_S) = N(v)`
+  have hsum : ∑ S ∈ v.nbhds d u, L S * W S = (v.completions d).card := by
+    rw [← sum_congr rfl fun S _ => hNL S]
+    have := RowDom.sum_split d hu (fun _ => (1 : ℝ))
+    simpa [hNc] using this.symm
+  intro S hS
+  have hne : (v.nbhds d u).Nonempty := ⟨S, hS⟩
+  have hZ : 0 < ∑ T ∈ v.nbhds d u, W T := sum_pos (fun T _ => hW0 T) hne
+  have havg := avg_bound (v.nbhds d u) hne L W _ _ (Real.exp K₃) (fun T _ => (hW0 T).le) rfl hZ hsum hpath
+    (Real.exp_pos _).le S hS
+  have hq : qBeta d v u S = W S / ∑ T ∈ v.nbhds d u, W T := by
+    unfold qBeta
+    rw [← Multiset.map_coe, Finset.sort_eq, Finset.esymm_map_val]
+    rfl
+  rw [hq]
+  have hNS := hNL S
+  simp only [hNc] at hNS
+  rw [hNS]
+  calc L S * W S ≤ Real.exp K₃ * ((v.completions d).card / ∑ T ∈ v.nbhds d u, W T) * W S :=
+        mul_le_mul_of_nonneg_right havg (hW0 S).le
+    _ = Real.exp K₃ * (W S / ∑ T ∈ v.nbhds d u, W T) * (v.completions d).card := by ring
+
+end Node
+
+/-! ### Node facts from II.1 -/
+
+section Facts
+
+variable {n : ℕ} {d : ℕ} {v : RegNode n}
+
+open FullParams
+
+theorem exists_iso {j : Fin n} (hj : j ∈ v.residual) :
+    ∃ i : Fin v.m, ((v.residual.orderIsoOfFin (k := v.m) rfl) i : Fin n) = j :=
+  ⟨(v.residual.orderIsoOfFin (k := v.m) rfl).symm ⟨j, hj⟩, by simp⟩
+
+theorem node_pair (hm : 2 ≤ v.m) {C : ℝ} (ht : IM.Tame C (resSeq d v)) {j k : Fin n} (hj : j ∈ v.residual)
+    (hk : k ∈ v.residual) :
+    Real.exp (-(2 * C)) * IM.density (IM.completeHost v.m) (resSeq d v) ≤ pEdge d v j k ∧
+      pEdge d v j k ≤ Real.exp (2 * C) * IM.density (IM.completeHost v.m) (resSeq d v) ∧
+      Real.exp (-(2 * C)) * (1 - IM.density (IM.completeHost v.m) (resSeq d v)) ≤ 1 - pEdge d v j k ∧
+      1 - pEdge d v j k ≤ Real.exp (2 * C) * (1 - IM.density (IM.completeHost v.m) (resSeq d v)) := by
+  obtain ⟨i, hi⟩ := exists_iso hj
+  obtain ⟨l, hl⟩ := exists_iso hk
+  have hp : pEdge d v j k = IM.logistic (IM.betaStar (resSeq d v) i + IM.betaStar (resSeq d v) l) := by
+    unfold pEdge; rw [← hi, ← hl, CBAux.betaAt_iso, CBAux.betaAt_iso]
+  rw [hp]
+  exact tame_pair hm ht i l
+
+theorem resDeg_le (hm : 2 ≤ v.m) {C : ℝ} (ht : IM.Tame C (resSeq d v)) {u : Fin n} (hu : u ∈ v.residual) :
+    (v.resDeg d u : ℝ) ≤ Real.exp (2 * C) * IM.density (IM.completeHost v.m) (resSeq d v) * ((v.m : ℝ) - 1) := by
+  rw [← CBAux.mean_pEdge ht.1 hu]
+  calc ∑ j ∈ v.residual.erase u, pEdge d v u j
+      ≤ ∑ _j ∈ v.residual.erase u, Real.exp (2 * C) * IM.density (IM.completeHost v.m) (resSeq d v) :=
+        sum_le_sum fun j hj => (node_pair hm ht hu (mem_erase.1 hj).2).2.1
+    _ = _ := by
+        rw [sum_const, card_erase_of_mem hu, nsmul_eq_mul]
+        have : v.residual.card = v.m := rfl
+        rw [this, Nat.cast_sub (by omega : 1 ≤ v.m)]
+        push_cast; ring
+
+theorem child_density_eq {u : Fin n} (hu : u ∈ v.residual) {S : Finset (Fin n)} (hS : S ∈ v.nbhds d u)
+    (hm : 3 ≤ v.m) :
+    IM.density (IM.completeHost (v.expose u S).m) (resSeq d (v.expose u S)) * (((v.m : ℝ) - 1) * ((v.m : ℝ) - 2)) =
+      IM.density (IM.completeHost v.m) (resSeq d v) * ((v.m : ℝ) * ((v.m : ℝ) - 1)) - 2 * v.resDeg d u := by
+  set c := v.expose u S
+  have hcres : c.residual = v.residual.erase u := RegNode.residual_expose hu
+  have hcm : c.m = v.m - 1 := by
+    show c.residual.card = v.residual.card - 1
+    rw [hcres, card_erase_of_mem hu]
+  have hSc : S ⊆ v.cands d u := (mem_powersetCard.1 hS).1
+  have hcR : ((c.m : ℝ) * ((c.m : ℝ) - 1)) = ((v.m : ℝ) - 1) * ((v.m : ℝ) - 2) := by
+    rw [hcm, Nat.cast_sub (by omega : 1 ≤ v.m)]; push_cast; ring
+  have hvR : 0 < (v.m : ℝ) * ((v.m : ℝ) - 1) := by
+    have : (3 : ℝ) ≤ v.m := by exact_mod_cast hm
+    nlinarith
+  have hcR0 : 0 < ((v.m : ℝ) - 1) * ((v.m : ℝ) - 2) := by
+    have : (3 : ℝ) ≤ v.m := by exact_mod_cast hm
+    nlinarith
+  rw [density_eq (by omega) (resSeq d c), hcR, div_mul_cancel₀ _ hcR0.ne', density_eq (by omega) (resSeq d v),
+    div_mul_cancel₀ _ hvR.ne']
+  have h1 : ∑ j, (resSeq d c j : ℝ) = ∑ i ∈ c.residual, (c.resDeg d i : ℝ) := by
+    exact_mod_cast RowDom.sum_resSeq d c
+  have h2 : ∑ j, (resSeq d v j : ℝ) = ∑ i ∈ v.residual, (v.resDeg d i : ℝ) := by
+    exact_mod_cast RowDom.sum_resSeq d v
+  rw [h1, h2, hcres]
+  have h3 : ∀ i ∈ v.residual.erase u, (c.resDeg d i : ℝ) = v.resDeg d i - (if i ∈ S then 1 else 0) := by
+    intro i hi
+    have := RegNode.resDeg_expose (d := d) hu (mem_erase.1 hi).2 (mem_erase.1 hi).1 hSc
+    have h' := congrArg (fun q : ℚ => (q : ℝ)) this
+    push_cast at h'
+    split_ifs at h' ⊢ <;> simpa using h'
+  rw [sum_congr rfl h3, sum_sub_distrib, sum_ite_mem, ← add_sum_erase _ _ hu]
+  have hSsub : v.residual.erase u ∩ S = S := inter_eq_right.2 (hSc.trans (filter_subset _ _))
+  rw [hSsub, sum_const, nsmul_eq_mul, mul_one, (mem_powersetCard.1 hS).2]
+  ring
+
+theorem child_density_ge {u : Fin n} (hu : u ∈ v.residual) {S : Finset (Fin n)} (hS : S ∈ v.nbhds d u)
+    (hm : 3 ≤ v.m) {C : ℝ} (ht : IM.Tame C (resSeq d v)) (hmC : 4 * Real.exp (2 * C) ≤ v.m)
+    (hlam0' : 0 ≤ IM.density (IM.completeHost v.m) (resSeq d v)) :
+    IM.density (IM.completeHost v.m) (resSeq d v) / 2 ≤
+      IM.density (IM.completeHost (v.expose u S).m) (resSeq d (v.expose u S)) := by
+  have heq := child_density_eq hu hS hm
+  have hy := resDeg_le (by omega) ht hu
+  set lam := IM.density (IM.completeHost v.m) (resSeq d v)
+  set lc := IM.density (IM.completeHost (v.expose u S).m) (resSeq d (v.expose u S))
+  have hm3 : (3 : ℝ) ≤ v.m := by exact_mod_cast hm
+  have hD : 0 < ((v.m : ℝ) - 1) * ((v.m : ℝ) - 2) := by nlinarith
+  have hkey : lam / 2 * (((v.m : ℝ) - 1) * ((v.m : ℝ) - 2)) ≤ lc * (((v.m : ℝ) - 1) * ((v.m : ℝ) - 2)) := by
+    rw [heq]
+    have h1 : 2 * (v.resDeg d u : ℝ) ≤ 2 * (Real.exp (2 * C) * lam * ((v.m : ℝ) - 1)) := by linarith
+    have h2 : Real.exp (2 * C) * lam * ((v.m : ℝ) - 1) * 4 ≤ (v.m : ℝ) * lam * ((v.m : ℝ) - 1) := by
+      have := mul_le_mul_of_nonneg_right hmC (mul_nonneg hlam0' (by linarith : (0 : ℝ) ≤ (v.m : ℝ) - 1))
+      nlinarith
+    nlinarith
+  exact le_of_mul_le_mul_right hkey hD
+
+theorem node_weights (hm : 2 ≤ v.m) {C : ℝ} (ht : IM.Tame C (resSeq d v))
+    (hlam0' : 0 ≤ IM.density (IM.completeHost v.m) (resSeq d v)) (hlam1' : IM.density (IM.completeHost v.m) (resSeq d v) ≤ 1)
+    {j k : Fin n} (hj : j ∈ v.residual) (hk : k ∈ v.residual) (x : ℝ) (hx : |x - (betaAt d v j + betaAt d v k)| ≤ 2) :
+    Real.exp (-(4 + 4 * C)) * IM.bigLambda (IM.completeHost v.m) (resSeq d v) ≤ IM.logisticDeriv x ∧
+      IM.logisticDeriv x ≤ Real.exp (4 + 4 * C) * IM.bigLambda (IM.completeHost v.m) (resSeq d v) := by
+  obtain ⟨p1, p2, p3, p4⟩ := node_pair hm ht hj hk
+  have hnear := IM.logisticDeriv_near (betaAt d v j + betaAt d v k) x hx
+  set lam := IM.density (IM.completeHost v.m) (resSeq d v)
+  set p := pEdge d v j k
+  have hpdef : IM.logistic (betaAt d v j + betaAt d v k) = p := rfl
+  rw [hpdef] at hnear
+  have hq0 : 0 ≤ 1 - lam := by linarith
+  have he1 : Real.exp (-(4 + 4 * C)) = Real.exp (-4) * (Real.exp (-(2 * C)) * Real.exp (-(2 * C))) := by
+    rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+  have he2 : Real.exp (4 + 4 * C) = Real.exp 4 * (Real.exp (2 * C) * Real.exp (2 * C)) := by
+    rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+  unfold IM.bigLambda
+  have hlow : Real.exp (-(2 * C)) * lam * (Real.exp (-(2 * C)) * (1 - lam)) ≤ p * (1 - p) :=
+    mul_le_mul p1 p3 (by positivity) (by linarith [mul_nonneg (Real.exp_pos (-(2 * C))).le hlam0'])
+  have hhigh : p * (1 - p) ≤ Real.exp (2 * C) * lam * (Real.exp (2 * C) * (1 - lam)) :=
+    mul_le_mul p2 p4 (by linarith [mul_nonneg (Real.exp_pos (-(2 * C))).le hq0]) (by positivity)
+  constructor
+  · calc Real.exp (-(4 + 4 * C)) * (lam * (1 - lam))
+        = Real.exp (-4) * (Real.exp (-(2 * C)) * lam * (Real.exp (-(2 * C)) * (1 - lam))) := by rw [he1]; ring
+      _ ≤ Real.exp (-4) * (p * (1 - p)) := mul_le_mul_of_nonneg_left hlow (Real.exp_pos _).le
+      _ ≤ IM.logisticDeriv x := hnear.1
+  · calc IM.logisticDeriv x ≤ Real.exp 4 * (p * (1 - p)) := hnear.2
+      _ ≤ Real.exp 4 * (Real.exp (2 * C) * lam * (Real.exp (2 * C) * (1 - lam))) :=
+          mul_le_mul_of_nonneg_left hhigh (Real.exp_pos _).le
+      _ = Real.exp (4 + 4 * C) * (lam * (1 - lam)) := by rw [he2]; ring
+
+end Facts
+
+/-! ### Constants -/
+
+theorem tilt_consts (m lam B σ Ξ c A E y : ℝ) (hm : 8 ≤ m) (hlam0 : 0 < lam) (hlam : lam ≤ 3 / 5) (hB : 0 < B)
+    (hΛ : B * m ^ (σ - 1) ≤ lam * (1 - lam)) (hA : 2 * A / B < m ^ σ) (hAΞ : Ξ ≤ A) (hAc : 2 * c ≤ A)
+    (hΞ0 : 0 ≤ Ξ) (hc0 : 0 ≤ c) (hE : 0 < E) (hy : y ≤ E * lam * (m - 1)) (hy0 : 0 ≤ y) :
+    Ξ / ((m - 2) * (lam * (1 - lam))) < 1 ∧ 2 * c / (lam * (m - 1)) < 1 ∧
+      y * (2 * (Ξ / ((m - 2) * (lam * (1 - lam)))) + 2 * c / (lam * (m - 1))) ≤ 10 * Ξ * E + 2 * c * E := by
+  have hm0 : 0 < m := by linarith
+  have hq : 2 / 5 ≤ 1 - lam := by linarith
+  have hΛ0 : 0 < lam * (1 - lam) := mul_pos hlam0 (by linarith)
+  have hpow : m ^ (σ - 1) = m ^ σ / m := Real.rpow_sub_one hm0.ne' σ
+  have hmσ : 0 < m ^ σ := Real.rpow_pos_of_pos hm0 σ
+  have hD1 : A < (m - 2) * (lam * (1 - lam)) := by
+    have h1 : (m - 2) * (B * (m ^ σ / m)) ≤ (m - 2) * (lam * (1 - lam)) := by
+      rw [← hpow]; exact mul_le_mul_of_nonneg_left hΛ (by linarith)
+    have h2 : B / 2 * m ^ σ ≤ (m - 2) * (B * (m ^ σ / m)) := by
+      rw [show (m - 2) * (B * (m ^ σ / m)) = B * m ^ σ * ((m - 2) / m) by field_simp]
+      have : 1 / 2 ≤ (m - 2) / m := by rw [le_div_iff₀ hm0]; linarith
+      have h6 := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ B * m ^ σ)
+      linarith
+    have h3 : A < B / 2 * m ^ σ := by
+      have h4 := (div_lt_iff₀ hB).1 hA
+      have h5 : B / 2 * m ^ σ = m ^ σ * B / 2 := by ring
+      rw [h5]; linarith
+    linarith
+  have hD2 : (m - 2) * (lam * (1 - lam)) ≤ lam * (m - 1) := by nlinarith
+  have hD0 : 0 < (m - 2) * (lam * (1 - lam)) := mul_pos (by linarith) hΛ0
+  have hL0 : 0 < lam * (m - 1) := by nlinarith
+  refine ⟨(div_lt_one hD0).2 (by linarith), (div_lt_one hL0).2 (by linarith), ?_⟩
+  have e1 : y * (2 * (Ξ / ((m - 2) * (lam * (1 - lam))))) ≤ 10 * Ξ * E := by
+    rw [mul_div_assoc', mul_div_assoc', div_le_iff₀ hD0]
+    have h1 : y * (2 * Ξ) ≤ E * lam * (m - 1) * (2 * Ξ) := mul_le_mul_of_nonneg_right hy (by positivity)
+    have h2 : E * lam * (m - 1) * (2 * Ξ) ≤ 10 * Ξ * E * ((m - 2) * (lam * (1 - lam))) := by
+      have : (m - 1) ≤ 5 * ((m - 2) * (1 - lam)) := by nlinarith
+      have h3 : 0 ≤ 2 * Ξ * E * lam := by positivity
+      nlinarith
+    linarith
+  have e2 : y * (2 * c / (lam * (m - 1))) ≤ 2 * c * E := by
+    rw [mul_div_assoc', div_le_iff₀ hL0]
+    have := mul_le_mul_of_nonneg_right hy (by positivity : (0 : ℝ) ≤ 2 * c)
+    nlinarith
+  nlinarith
+
+/-! ### TILT -/
+
+open FullParams in
+/-- **TILT (II.6)**, from SWAP (ii), MV and uniqueness. -/
+theorem tilt_main (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    ∃ m₀ : ℕ, ∃ K₃ : ℝ, ∀ n d (v : RegNode n), v.Consistent d → m₀ ≤ v.m → IM.IIone σ B C (resSeq d v) →
+      ∀ u ∈ v.residual, (∀ S ∈ v.nbhds d u, IM.IIone σ B C (resSeq d (v.expose u S))) →
+        ∀ S ∈ v.nbhds d u,
+          (((v.expose u S).completions d).card : ℝ) ≤ Real.exp K₃ * qBeta d v u S * (v.completions d).card := by
+  obtain ⟨m₀s, c₁, hSW⟩ := IM.swap_asymp σ B C hσ0 hσ1 hB hC
+  set Ξ := IM.xi (Real.exp (-(8 + 8 * C))) * Real.exp (4 + 4 * C) with hΞ
+  set c := |c₁| with hc
+  set A := max Ξ (2 * c) with hA
+  set E := Real.exp (2 * C) with hE
+  have hΞ0 : 0 ≤ Ξ := by rw [hΞ]; unfold IM.xi; positivity
+  refine ⟨max (max 8 (m₀s + 1)) (max ⌈4 * E⌉₊ (⌈(2 * A / B) ^ (1 / σ)⌉₊ + 1)), 10 * Ξ * E + 2 * c * E, ?_⟩
+  intro n d v hv hm hII u hu hch
+  -- sizes
+  have hm8 : 8 ≤ v.m := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hm
+  have hms : m₀s ≤ v.m - 1 := by
+    have := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hm; omega
+  have hmE : 4 * E ≤ v.m := by
+    have h1 := le_trans (le_trans (le_max_left _ _) (le_max_right _ _)) hm
+    exact (Nat.le_ceil _).trans (by exact_mod_cast h1)
+  have hmσ : 2 * A / B < (v.m : ℝ) ^ σ := by
+    have h1 := le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hm
+    have hA0 : 0 ≤ 2 * A / B := div_nonneg (by positivity) hB.le
+    have h2 : (2 * A / B) ^ (1 / σ) < (v.m : ℝ) := by
+      have := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) h1
+      exact (Nat.le_ceil _).trans_lt (by exact_mod_cast this)
+    have h3 := Real.rpow_lt_rpow (Real.rpow_nonneg hA0 _) h2 hσ0
+    rwa [← Real.rpow_mul hA0, one_div_mul_cancel hσ0.ne', Real.rpow_one] at h3
+  have hm2 : 2 ≤ v.m := by omega
+  have hmR : (8 : ℝ) ≤ v.m := by exact_mod_cast hm8
+  -- density facts
+  obtain ⟨-, htame, hden, hΛ⟩ := hII
+  set lam := IM.density (IM.completeHost v.m) (resSeq d v) with hlamdef
+  have hlam0 : 0 ≤ lam := div_nonneg (sum_nonneg fun j _ => Nat.cast_nonneg _) (sum_nonneg fun j _ => Nat.cast_nonneg _)
+  have hBm : 0 < B * (v.m : ℝ) ^ (σ - 1) := mul_pos hB (Real.rpow_pos_of_pos (by linarith) _)
+  have hΛpos : 0 < lam * (1 - lam) := lt_of_lt_of_le hBm hΛ
+  have hlampos : 0 < lam := by
+    rcases hlam0.lt_or_eq with h | h
+    · exact h
+    · rw [← h] at hΛpos; simp at hΛpos
+  have hy := resDeg_le hm2 htame hu
+  obtain ⟨hρ1, ht1, hK⟩ := tilt_consts (v.m) lam B σ Ξ c A E (v.resDeg d u) hmR hlampos hden hB hΛ hmσ
+    (le_max_left _ _) (le_max_right _ _) hΞ0 (abs_nonneg _) (Real.exp_pos _) hy (Nat.cast_nonneg _)
+  set ρ := Ξ / (((v.m : ℝ) - 2) * (lam * (1 - lam))) with hρ
+  set t := 2 * c / (lam * ((v.m : ℝ) - 1)) with ht
+  have hρ0 : 0 ≤ ρ := div_nonneg hΞ0 (mul_nonneg (by linarith) hΛpos.le)
+  have ht0 : 0 ≤ t := div_nonneg (by positivity) (mul_nonneg hlam0 (by linarith))
+  -- MV at every exposure
+  set wlo := Real.exp (-(4 + 4 * C)) * IM.bigLambda (IM.completeHost v.m) (resSeq d v) with hwlo
+  set whi := Real.exp (4 + 4 * C) * IM.bigLambda (IM.completeHost v.m) (resSeq d v) with hwhi
+  have hΛeq : IM.bigLambda (IM.completeHost v.m) (resSeq d v) = lam * (1 - lam) := rfl
+  have hwlo0 : 0 < wlo := by rw [hwlo, hΛeq]; positivity
+  have hratio : wlo / whi = Real.exp (-(8 + 8 * C)) := by
+    rw [hwlo, hwhi, hΛeq, mul_div_mul_right _ _ hΛpos.ne', ← Real.exp_sub]; ring_nf
+  have hρeq : IM.xi (wlo / whi) / (((v.m : ℝ) - 2) * wlo) = ρ := by
+    rw [hratio, hρ, hΞ, hwlo, hΛeq, Real.exp_neg (4 + 4 * C)]
+    have he : 0 < Real.exp (4 + 4 * C) := Real.exp_pos _
+    have hm2' : ((v.m : ℝ) - 2) ≠ 0 := by linarith
+    field_simp
+  have hw : ∀ j ∈ v.residual, ∀ k ∈ v.residual, j ≠ k → ∀ x, |x - (betaAt d v j + betaAt d v k)| ≤ 2 →
+      wlo ≤ IM.logisticDeriv x ∧ IM.logisticDeriv x ≤ whi := fun j hj k hk _ x hx =>
+    node_weights hm2 htame hlam0 (by linarith) hj hk x hx
+  have hβ : ∀ S ∈ v.nbhds d u, ∀ j ∈ v.residual.erase u, |betaAt d (v.expose u S) j - betaAt d v j| ≤ ρ := by
+    intro S hS
+    have := child_beta htame.1 hu (mem_powersetCard.1 hS).1 (by omega) wlo whi hwlo0 hw (by rw [hρeq]; exact hρ1)
+    rwa [hρeq] at this
+  -- SWAP's error at every child is at most `t`
+  have htc : ∀ S ∈ v.nbhds d u, c₁ / (IM.density (IM.completeHost (v.expose u S).m) (resSeq d (v.expose u S)) *
+      (v.expose u S).m) ≤ t := by
+    intro S hS
+    have hdc := child_density_ge hu hS (by omega) htame hmE hlam0
+    have hcm : ((v.expose u S).m : ℝ) = (v.m : ℝ) - 1 := by
+      have : (v.expose u S).m = v.m - 1 := by
+        show (v.expose u S).residual.card = v.residual.card - 1
+        rw [RegNode.residual_expose hu, card_erase_of_mem hu]
+      rw [this, Nat.cast_sub (by omega : 1 ≤ v.m), Nat.cast_one]
+    rw [hcm]
+    set dc := IM.density (IM.completeHost (v.expose u S).m) (resSeq d (v.expose u S))
+    have hdc0 : 0 < dc := lt_of_lt_of_le (by linarith) hdc
+    have hm1 : (0 : ℝ) < (v.m : ℝ) - 1 := by linarith
+    calc c₁ / (dc * ((v.m : ℝ) - 1)) ≤ c / (dc * ((v.m : ℝ) - 1)) :=
+          div_le_div_of_nonneg_right (le_abs_self _) (by positivity)
+      _ ≤ c / (lam / 2 * ((v.m : ℝ) - 1)) :=
+          div_le_div_of_nonneg_left (abs_nonneg _) (by positivity) (mul_le_mul_of_nonneg_right hdc hm1.le)
+      _ = t := by rw [ht]; field_simp
+  -- one swap
+  have hswap : ∀ S ∈ v.nbhds d u, ∀ a ∈ S, ∀ b ∈ v.cands d u, b ∉ S →
+      (((v.expose u (insert b (S.erase a))).completions d).card : ℝ) ≤
+        Real.exp (betaAt d v b - betaAt d v a + (2 * ρ + t)) * ((v.expose u S).completions d).card := by
+    intro S hS a ha b hb hbS
+    have hcm : m₀s ≤ (v.expose u S).m := by
+      have : (v.expose u S).m = v.m - 1 := by
+        show (v.expose u S).residual.card = v.residual.card - 1
+        rw [RegNode.residual_expose hu, card_erase_of_mem hu]
+      omega
+    have h := swap_step hv hu hS ha hb hbS σ B C c₁ ρ t (hSW _ hcm) (hch S hS)
+      (hch _ (swap_mem hS ha hb hbS)) (hβ S hS) (htc S hS) ht1
+    rwa [show betaAt d v b - betaAt d v a + 2 * ρ + t = betaAt d v b - betaAt d v a + (2 * ρ + t) by ring] at h
+  exact tilt_node hu (2 * ρ + t) _ (by positivity) hK hswap
+
 end TiltAux
 
 end RegularSampling

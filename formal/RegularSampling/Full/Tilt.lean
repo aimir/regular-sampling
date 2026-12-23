@@ -1,5 +1,5 @@
 /-
-  The node-level β-model lemmas of full_proof.md, stated as leaves:
+  The node-level β-model lemmas of full_proof.md (proofs in `Full/TiltProof.lean` and `Full/CondBern.lean`):
   * TILT (II.6): at a node whose residual sequence and all of whose children satisfy II.1, the true law of the
     exposed row is within a factor `e^{K₃}` of the conditional-Bernoulli law `q_β`;
   * RD (IV.2 (ii)): the per-step domination of the true row law by the product law `Π Bernoulli(λ(β*_u + β*_j))`,
@@ -9,6 +9,7 @@
 import RegularSampling.Analysis.Tame
 import RegularSampling.Full.Algorithm
 import RegularSampling.Full.CondBern
+import RegularSampling.Full.TiltProof
 
 namespace RegularSampling
 
@@ -28,8 +29,8 @@ theorem tilt (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0
     ∃ m₀ : ℕ, ∃ K₃ : ℝ, ∀ n d (v : RegNode n), v.Consistent d → m₀ ≤ v.m → IM.IIone σ B C (resSeq d v) →
       ∀ u ∈ v.residual, (∀ S ∈ v.nbhds d u, IM.IIone σ B C (resSeq d (v.expose u S))) →
         ∀ S ∈ v.nbhds d u,
-          (((v.expose u S).completions d).card : ℝ) ≤ Real.exp K₃ * qBeta d v u S * (v.completions d).card := by
-  sorry
+          (((v.expose u S).completions d).card : ℝ) ≤ Real.exp K₃ * qBeta d v u S * (v.completions d).card :=
+  TiltAux.tilt_main σ B C hσ0 hσ1 hB hC
 
 /-- **RD (IV.2 (ii)), one step.** Under TILT's hypotheses, for every set `E` of rows,
 `P(row ∈ E | v) ≤ 2 e^{K₃} (4√y_u + 1) · P_prod(E)`: `q_β` is the product law conditioned on `|row| = y_u`, the
