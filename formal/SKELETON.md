@@ -41,7 +41,7 @@ build` reports 23 `declaration uses sorry`: 2 [IM], 8 Part II, 2 TILT/RD, 7 Part
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
 | Part II, sequences | `Analysis/Tame.lean`; proofs in `Analysis/Qinv.lean` (QINV) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV), `sol_unique`, `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 (the three [IM]-free leaves are proved) |
 | Part II, nodes | `Full/Tilt.lean` | `tilt` (TILT), `rd_step` (RD (ii), one step) | M4 |
-| Part IV | `Full/Rare.lean`; proofs use `Full/Queue.lean` (QUEUE), `Graph/NbhdSymm.lean` (a neighbourhood is a uniform `d`-subset) and `Prob/Hypergeom.lean` (Chernoff tails for uniform subsets) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ), `joint` (JOINT-λ), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER), `near_rare` ((Q) and (Z)) | M3.4 |
+| Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z)) | M3.4 |
 | Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
@@ -89,6 +89,17 @@ uniform graph (V.5).
   for FB and FB′ (`Graph/Pairing.lean`, `Graph/Inverse.lean`) and the count of simple pairings per graph.
 - **`hyp_dev` and `hyp_rate` assume `k ≤ n`.** For `k > n` the suffix `R_k` is all of `V` (only `n` vertices), so
   `y_j(k) ≤ n − 1` while `D_k = λ(k − 1)` keeps growing, and the lower tails fail. Part IV only uses stages `k ≤ n`.
+- **How RD is proved (`Full/KFold.lean`, `rd_main`).** Below every stage-`s` node satisfying `Typ_s`, the rows of
+  `J ⊆ R_s` (`|J| ≤ η₁ D_s`) are exposed in increasing order. Every node met is near-regular (residual degrees within
+  `3η₁ D_s` of `λ(m − 1)`), so MV from the regular point plus uniqueness (`Analysis/NearReg.lean`) give II.1 at the
+  node and its children, and edge probabilities `λ(1 ± ε)`. `rd_step` then bounds each row by the product law, and
+  `row_iter` multiplies the per-row bounds. II.1's even degree sum comes from `even_resSum` (residual degree sums have
+  the parity of `nd`).
+- **KFOLD-λ and JOINT-λ (`Full/KFold.lean`, `Full/Joint.lean`)** use explicit constants: `h₁ = 1/50` and `ε = 1/100` for
+  KFOLD; `θ = ε = η/8` for JOINT, with the double-counting identity `Σ_J y_j(m) = Σ_J X_j` (weight 2 for later rows).
+- **ORDER (`Full/Order.lean`, `Full/OrderProb.lean`).** The deterministic part (`order_det`) uses no leaf. The union
+  bound takes `J ⊆ R_s` directly (`s = min(n, ⌈L m̂/λ⌉)`), which removes the paper's `|X| ≤ x* + 2` bookkeeping.
+  Stages above `s` are handled one vertex at a time by HYP (b).
 - **`queue` no longer assumes the start node is consistent.** The hypothesis was unused, so the leaf is stronger.
 - **How HYP is proved.** `card_nbhd_prop`: relabelling vertices by a transposition fixing `j` preserves `regAdj`, so
   every `d`-subset of `V ∖ j` is the neighbourhood of `j` equally often. Then `y_j(k) = |S ∩ T|` for a uniform
