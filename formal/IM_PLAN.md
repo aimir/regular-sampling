@@ -234,3 +234,13 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `≤ d^{−1/2} + ε`, and `|(AT)_jk − δ_jk A_jj^{1/2}| ≤ (e^{6C}ε + e^{6C}K₁)/m`.
 - **Leaves now (9)**: `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `firstcut`, `secondcut`,
   `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
+- `firstcut`, `secondcut` are proved (`IMProof/Cuts.lean`, `Boxing.lean`; notes/im_explicit.md, CUT1 and CUT2).
+  `J0_lower`: `|J₀| ≥ (2π/R)^{m/2} e^{−K₁m}`, `R = 2e^{6C}Λm`, from `inbox` (`J₀ = ∫gw · e^{Σκ_r/r!} · e^θ`), `better`
+  (`|κ_r| ≤ Km`) and `∫ gw ≥ (2π/R)^{m/2}` (`xᵀQx ≤ R|x|²` by row sums; no determinant). Pointwise: on `𝓑′` the
+  middle coordinates of the more frequent sign (`exists_pairs_mid`) have pairwise sums `≥ 2ηρ` from `2πℤ`, so
+  `|F_β| ≤ e^{−c_η m^{1+ε}}` (`norm_Fbeta_le_of_pairs`, all but two pairs are edges); on `𝓑″` the cross pairs of
+  `{|θ_j| ≤ ηρ}` and `{|θ_j| ≥ π − ηρ}` have sums `≥ π/2` from `2πℤ` (`ηρ ≤ π/4`), so `|F_β| ≤ e^{−e^{−6C} m log²m/7}`
+  (`norm_Fbeta_le_of_cross`). `cut_compare` turns `∫ ≤ (2π)^m e^{−X}` into `≤ m^{−p}|J₀|` once
+  `X ≥ m log 2π + (m/2) log(Cm/2π) + K₁m + p log m`; both `X`'s beat `O(m log m)`.
+- **Leaves now (7)**: `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `tile_sum`;
+  `ibound`.
