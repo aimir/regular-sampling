@@ -99,13 +99,6 @@ theorem truncatedsum : BoxEv p a b σ B C fun {m} G y β T ε e =>
         ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell1 p σ) r / r.factorial + η := by
   sorry
 
-/-- **Step 5 ([IM] Theorem `genbox`).** `ℓ₁ → ℓ₀`, by Theorem `cumdiff`. -/
-theorem cum_trunc : BoxEv p a b σ B C fun {m} G y β _ _ e =>
-    ∃ η : ℂ, ‖η‖ ≤ e ∧
-      ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell1 p σ) r / r.factorial =
-        ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial + η := by
-  sorry
-
 end Leaves
 
 /-- `r₀ = ℓ₀ − 2 ≤ r₁`. -/
@@ -136,7 +129,7 @@ theorem exponent_drop (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) {r : ℕ} (hr : ell0 
 /-- **Step 6 ([IM] Theorem `inbox`).** `κ_r(R_{ℓ₀}(Y)) = O(m^{1−⌈r/2⌉σ})` (Lemma `better`, `γ ≡ 0`), which is
 `O(m^{−p})` for `r₀ < r ≤ r₁`. -/
 theorem cum_drop (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
-    BoxEv p a b σ B C fun {m} G y β _ _ e =>
+    BoxEv p a b σ B C fun G y β _ _ e =>
       ∃ η : ℂ, ‖η‖ ≤ e ∧
         ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial =
           cumSum G y β (ell0 p σ) (ell0 p σ - 2) + η := by
@@ -175,6 +168,303 @@ theorem cum_drop (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (h
     rw [hI, sum_union]
     rw [disjoint_left]; intro r h1 h2; simp only [mem_Icc, mem_Ioc] at h1 h2; omega
 
+
+/-- Generic product bound for `ProdBound`. -/
+theorem prodBound_gen {r ℓhat : ℕ} {x u D W G₀ : ℝ} (hx : 0 < x) (hu0 : 0 < u) (hu1 : u ≤ 1) (hD : 0 ≤ D)
+    {Cb : ℕ → ℝ} (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (hC2 : Cb 2 = 0) (g : ℕ → ℝ)
+    (hfac : ∀ ℓ, 1 ≤ ℓ → ℓ ≤ ℓhat → x * Cb ℓ ≤ D * u ^ g ℓ) (w : (Fin r → ℕ) → ℝ) (hw0 : ∀ ℓv, 0 ≤ w ℓv)
+    (hwW : ∀ ℓv, w ℓv ≤ W)
+    (hG : ∀ ℓv : Fin r → ℕ, (∀ i, 1 ≤ ℓv i ∧ ℓv i ≤ ℓhat) → Even (∑ i, ℓv i) → (∀ i, ℓv i ≠ 2) → w ℓv ≠ 0 →
+      G₀ ≤ ∑ i, g (ℓv i)) :
+    ProdBound r ℓhat Cb w (x ^ (-(r : ℝ)) * D ^ r * u ^ G₀ * W) := by
+  intro ℓv hrange hev
+  have hW : 0 ≤ W := (hw0 ℓv).trans (hwW ℓv)
+  have hM : 0 ≤ x ^ (-(r : ℝ)) * D ^ r * u ^ G₀ * W := by
+    have := Real.rpow_pos_of_pos hx (-(r : ℝ)); have := Real.rpow_pos_of_pos hu0 G₀; positivity
+  by_cases h2 : ∃ i, ℓv i = 2
+  · obtain ⟨i, hi⟩ := h2
+    rw [prod_eq_zero (mem_univ i) (by rw [hi, hC2]), zero_mul]; exact hM
+  push Not at h2
+  by_cases hw : w ℓv = 0
+  · rw [hw, mul_zero]; exact hM
+  have hsum := hG ℓv hrange hev h2 hw
+  have h1 : ∏ i, Cb (ℓv i) = x ^ (-(r : ℝ)) * ∏ i, (x * Cb (ℓv i)) := by
+    rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← mul_assoc, Real.rpow_neg hx.le,
+      Real.rpow_natCast, inv_mul_cancel₀ (pow_ne_zero _ hx.ne'), one_mul]
+  have h2' : ∏ i, (x * Cb (ℓv i)) ≤ ∏ i, (D * u ^ g (ℓv i)) :=
+    Finset.prod_le_prod₀ (fun i _ => mul_nonneg hx.le (hCb _)) fun i _ => hfac _ (hrange i).1 (hrange i).2
+  have h3 : ∏ i, (D * u ^ g (ℓv i)) = D ^ r * u ^ (∑ i, g (ℓv i)) := by
+    rw [prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← Real.rpow_sum_of_pos hu0]
+  have h4 : u ^ (∑ i, g (ℓv i)) ≤ u ^ G₀ := Real.rpow_le_rpow_of_exponent_ge hu0 hu1 hsum
+  rw [h1]
+  calc x ^ (-(r : ℝ)) * (∏ i, (x * Cb (ℓv i))) * w ℓv ≤ x ^ (-(r : ℝ)) * (D ^ r * u ^ G₀) * W := by
+        refine mul_le_mul (mul_le_mul_of_nonneg_left ?_ (Real.rpow_pos_of_pos hx _).le) (hwW ℓv) (hw0 ℓv)
+          (mul_nonneg (Real.rpow_pos_of_pos hx _).le (by have := Real.rpow_pos_of_pos hu0 G₀; positivity))
+        rw [h3] at h2'
+        exact h2'.trans (mul_le_mul_of_nonneg_left h4 (pow_nonneg hD _))
+    _ = _ := by ring
+
+/-- `h(1) = 1/2`, `h(2) = 0`, `h(ℓ) = (ℓ − 2)/2` for `ℓ ≥ 3`: `m C_ℓ = O(m^{−σ h(ℓ)})`. -/
+noncomputable def hW (ℓ : ℕ) : ℝ := if ℓ = 1 then 1 / 2 else if ℓ = 2 then 0 else ((ℓ : ℝ) - 2) / 2
+
+theorem hW_ge (ℓ : ℕ) (h1 : 1 ≤ ℓ) (h2 : ℓ ≠ 2) : 1 / 2 ≤ hW ℓ := by
+  unfold hW
+  split_ifs with h
+  · exact le_rfl
+  · have : (3 : ℝ) ≤ ℓ := by exact_mod_cast (by omega : 3 ≤ ℓ)
+    linarith
+
+theorem CbR_factor_trunc {m : ℕ} {τ a B σ c₀ : ℝ} {ℓhat : ℕ} (hm : 1 ≤ m) (ha : 0 ≤ a) (hc₀ : 0 ≤ c₀) (hB : 0 < B)
+    (hτ1 : 1 ≤ τ) (hτB : B * (m : ℝ) ^ σ ≤ τ) (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (hℓh : ℓ ≤ ℓhat) :
+    (m : ℝ) * CbR m a (c₀ * τ / m) τ ℓ ≤
+      (a / 2 * B ^ (-(1 / 2 : ℝ)) + c₀ * (max 1 B⁻¹) ^ (ℓhat : ℝ)) * ((m : ℝ) ^ (-σ)) ^ hW ℓ := by
+  have hx : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  have hτ : 0 < τ := by linarith
+  have hs : 0 < Real.sqrt τ := Real.sqrt_pos.2 hτ
+  have hBh : 0 < B ^ (-(1 / 2 : ℝ)) := Real.rpow_pos_of_pos hB _
+  have hmax : 1 ≤ max 1 B⁻¹ := le_max_left _ _
+  have hD2 : 0 ≤ c₀ * (max 1 B⁻¹) ^ (ℓhat : ℝ) := mul_nonneg hc₀ (Real.rpow_nonneg (by linarith) _)
+  have hu : ∀ z : ℝ, ((m : ℝ) ^ (-σ)) ^ z = (m : ℝ) ^ (σ * -z) := fun z => by
+    rw [← Real.rpow_mul hx.le]; ring_nf
+  rcases Nat.lt_or_ge ℓ 3 with h3 | h3
+  · interval_cases ℓ
+    · simp only [CbR, ite_true, hW]
+      rw [hu]
+      have k1 := tau_pow_le hx hB hτB (-(1 / 2 : ℝ)) (by norm_num)
+      have e : (m : ℝ) * (a / (2 * m * Real.sqrt τ)) = a / 2 * τ ^ (-(1 / 2 : ℝ)) := by
+        rw [Real.sqrt_eq_rpow, Real.rpow_neg hτ.le]; field_simp
+      rw [e]
+      calc a / 2 * τ ^ (-(1 / 2 : ℝ)) ≤ a / 2 * (B ^ (-(1 / 2 : ℝ)) * (m : ℝ) ^ (σ * -(1 / 2))) :=
+            mul_le_mul_of_nonneg_left k1 (by linarith)
+        _ ≤ (a / 2 * B ^ (-(1 / 2 : ℝ)) + c₀ * (max 1 B⁻¹) ^ (ℓhat : ℝ)) * (m : ℝ) ^ (σ * -(1 / 2)) := by
+            rw [← mul_assoc]
+            exact mul_le_mul_of_nonneg_right (by linarith) (Real.rpow_pos_of_pos hx _).le
+    · simp only [CbR]; norm_num
+      exact mul_nonneg (by positivity) (Real.rpow_nonneg (Real.rpow_pos_of_pos hx _).le _)
+  · simp only [CbR, show ℓ ≠ 1 by omega, show ℓ ≠ 2 by omega, ite_false, hW]
+    rw [hu]
+    set z := ((ℓ : ℝ) - 2) / 2 with hz
+    have hz0 : 0 ≤ z := by
+      have : (3 : ℝ) ≤ ℓ := by exact_mod_cast h3
+      rw [hz]; linarith
+    have hzl : z ≤ ℓhat := by
+      have : (ℓ : ℝ) ≤ ℓhat := by exact_mod_cast hℓh
+      rw [hz]; linarith
+    -- `m C_ℓ = c₀ τ^{−z}`
+    have e : (m : ℝ) * (c₀ * τ / m / Real.sqrt τ ^ ℓ) = c₀ * τ ^ (-z) := by
+      have h1 : Real.sqrt τ ^ ℓ = τ ^ ((ℓ : ℝ) / 2) := by
+        rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hτ.le]; ring_nf
+      have h2 : τ ^ (-z) = τ / τ ^ ((ℓ : ℝ) / 2) := by
+        rw [hz, show -(((ℓ : ℝ) - 2) / 2) = 1 - (ℓ : ℝ) / 2 by ring, Real.rpow_sub hτ, Real.rpow_one]
+      rw [h1, h2]; field_simp
+    rw [e]
+    have k := tau_pow_le hx hB hτB (-z) (by linarith)
+    have hBz : B ^ (-z) ≤ (max 1 B⁻¹) ^ (ℓhat : ℝ) := by
+      calc B ^ (-z) = B⁻¹ ^ z := by rw [Real.rpow_neg hB.le, Real.inv_rpow hB.le]
+        _ ≤ (max 1 B⁻¹) ^ z := Real.rpow_le_rpow (inv_pos.2 hB).le (le_max_right _ _) hz0
+        _ ≤ (max 1 B⁻¹) ^ (ℓhat : ℝ) := Real.rpow_le_rpow_of_exponent_le hmax hzl
+    calc c₀ * τ ^ (-z) ≤ c₀ * (B ^ (-z) * (m : ℝ) ^ (σ * -z)) := mul_le_mul_of_nonneg_left k hc₀
+      _ ≤ c₀ * ((max 1 B⁻¹) ^ (ℓhat : ℝ) * (m : ℝ) ^ (σ * -z)) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hBz (Real.rpow_pos_of_pos hx _).le) hc₀
+      _ ≤ (a / 2 * B ^ (-(1 / 2 : ℝ)) + c₀ * (max 1 B⁻¹) ^ (ℓhat : ℝ)) * (m : ℝ) ^ (σ * -z) := by
+          rw [← mul_assoc]
+          refine mul_le_mul_of_nonneg_right ?_ (Real.rpow_pos_of_pos hx _).le
+          have : 0 ≤ a / 2 * B ^ (-(1 / 2 : ℝ)) := mul_nonneg (by linarith) hBh.le
+          linarith
+
+theorem ell0_le_ell1 (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) (hσ1 : σ < 1) : ell0 p σ ≤ ell1 p σ := by
+  unfold ell0 ell1
+  set x := ((1 + p : ℕ) : ℝ) / σ with hx
+  have hx1 : 1 ≤ x := by
+    rw [hx, le_div_iff₀ hσ0]; push_cast; linarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
+  have hq := Nat.ceil_lt_add_one (by linarith : 0 ≤ x)
+  apply Nat.le_floor
+  have e : 11 * ((p : ℝ) + 1) / σ ^ 2 = 11 * x / σ := by rw [hx]; push_cast; field_simp; ring
+  rw [e]
+  have h1 : 11 * x ≤ 11 * x / σ := le_div_self (by linarith) hσ0 hσ1.le
+  push_cast
+  linarith
+
+/-- The `G₀` condition for the truncation `ℓ₁ → ℓ₀`: if `Σ ℓ_i` is even, no `ℓ_i = 2`, and some `ℓ_i > ℓ₀`
+(`ℓ₀` even), then `Σ_i h(ℓ_i) ≥ ℓ₀/2`. -/
+theorem trunc_weight {r : ℕ} (hr : 1 ≤ r) {ℓ₀ : ℕ} (hℓ₀ : Even ℓ₀) (h2 : 2 ≤ ℓ₀) (ℓv : Fin r → ℕ)
+    (hrange : ∀ i, 1 ≤ ℓv i) (hev : Even (∑ i, ℓv i)) (hno2 : ∀ i, ℓv i ≠ 2) (k : Fin r) (hk : ℓ₀ < ℓv k) :
+    (ℓ₀ : ℝ) / 2 ≤ ∑ i, hW (ℓv i) := by
+  have hpos : ∀ i, 0 ≤ hW (ℓv i) := fun i => le_trans (by norm_num) (hW_ge _ (hrange i) (hno2 i))
+  have hk3 : 3 ≤ ℓv k := by omega
+  have hWk : hW (ℓv k) = ((ℓv k : ℝ) - 2) / 2 := by
+    simp only [hW, show ℓv k ≠ 1 by omega, show ℓv k ≠ 2 by omega, ite_false]
+  rcases Nat.lt_or_ge r 2 with hr2 | hr2
+  · -- `r = 1`: `ℓ_k` is even, so `ℓ_k ≥ ℓ₀ + 2`
+    have hr1 : r = 1 := by omega
+    subst hr1
+    have hk0 : k = 0 := Subsingleton.elim _ _
+    subst hk0
+    rw [Fin.sum_univ_one] at hev ⊢
+    have : ℓ₀ + 2 ≤ ℓv 0 := by
+      obtain ⟨a, ha⟩ := hℓ₀; obtain ⟨b, hb⟩ := hev; omega
+    rw [hWk]
+    have : ((ℓ₀ + 2 : ℕ) : ℝ) ≤ ℓv 0 := by exact_mod_cast this
+    push_cast at this; linarith
+  · -- `r ≥ 2`: `h(ℓ_k) ≥ (ℓ₀ − 1)/2` and another term `≥ 1/2`
+    obtain ⟨j, hj⟩ : ∃ j : Fin r, j ≠ k := by
+      by_cases h : k = ⟨0, by omega⟩
+      · exact ⟨⟨1, by omega⟩, by rw [h]; simp [Fin.ext_iff]⟩
+      · exact ⟨⟨0, by omega⟩, fun h' => h h'.symm⟩
+    have hsub := sum_le_sum_of_subset_of_nonneg (f := fun i => hW (ℓv i))
+      (show ({k, j} : Finset (Fin r)) ⊆ univ from subset_univ _) (fun i _ _ => hpos i)
+    rw [sum_pair hj.symm] at hsub
+    have hj2 := hW_ge _ (hrange j) (hno2 j)
+    rw [hWk] at hsub
+    have : ((ℓ₀ + 1 : ℕ) : ℝ) ≤ ℓv k := by exact_mod_cast hk
+    push_cast at this
+    linarith
+
+/-- **Step 5 ([IM] Theorem `genbox`).** `ℓ₁ → ℓ₀`, by Theorem `cumdiff` . -/
+theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    BoxEv p a b σ B C fun G y β _ _ e =>
+      ∃ η : ℂ, ‖η‖ ≤ e ∧
+        ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell1 p σ) r / r.factorial =
+          ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial + η := by
+  obtain ⟨m₁, A, hcov⟩ := covbounds_Qw a b σ B C hσ0 hσ1 hB hC
+  obtain ⟨m₂, hpar⟩ := param_bounds a b σ B C hσ0 hB hC
+  set ℓ₀ := ell0 p σ with hℓ₀
+  set ℓ₁ := ell1 p σ with hℓ₁
+  have h01 : ℓ₀ ≤ ℓ₁ := ell0_le_ell1 p hσ0 hσ1
+  have hℓ₀e : Even ℓ₀ := ⟨⌈((1 + p : ℕ) : ℝ) / σ⌉₊, by rw [hℓ₀, ell0]; ring⟩
+  have hℓ₀2 : 2 ≤ ℓ₀ := by
+    rw [hℓ₀, ell0]
+    have : 0 < ⌈((1 + p : ℕ) : ℝ) / σ⌉₊ := Nat.ceil_pos.2 (by positivity)
+    omega
+  have hK : ∀ r : ℕ, ∃ K : ℝ, 1 ≤ r → ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ)
+      (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.IsSymm → 0 < τ → CovBounds S τ A →
+        (∀ ℓ, 0 ≤ Cb ℓ) → (∀ ℓ, 0 ≤ μ ℓ) → CoefBounds ℓ₁ c Cb → CoefBounds ℓ₁ c' Cb →
+        ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1 →
+        ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2 →
+        (∀ ℓ ∈ Icc 2 ℓ₁, ∑ j, ∑ k ∈ univ.filter (j < ·), ‖c ℓ j k - c' ℓ j k‖ ≤ μ ℓ * (n : ℝ) ^ 2 * Cb ℓ) →
+        ProdBound r ℓ₁ Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
+          ‖kappaPoly S (pairPoly τ ℓ₁ c) r - kappaPoly S (pairPoly τ ℓ₁ c') r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
+    intro r
+    by_cases hr : 1 ≤ r
+    · obtain ⟨K, hK⟩ := cumdiff_coef r ℓ₁ hr A
+      exact ⟨K, fun _ => hK⟩
+    · exact ⟨0, fun h => absurd h hr⟩
+  choose Kf hKf using hK
+  set c₀ := 25 * Real.exp (6 * C) with hc₀
+  set D := a / 2 * B ^ (-(1 / 2 : ℝ)) + c₀ * (max 1 B⁻¹) ^ (ℓ₁ : ℝ) with hD
+  intro _
+  refine ⟨1, one_pos, fun ε _ _ => ⟨max (max m₁ m₂) 1, ∑ r ∈ Icc 1 (r1 p σ), |Kf r| * D ^ r * r,
+    fun m hm G y β hcore T _ => ?_⟩⟩
+  have hm1 : 1 ≤ m := by omega
+  have hx : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  have hx1 : (1 : ℝ) ≤ m := by exact_mod_cast hm1
+  obtain ⟨hτ1, hτB, hck⟩ := hpar m (by omega) G y β hcore
+  set τ := bigLambda G y * m with hτdef
+  have hτ : 0 < τ := by linarith
+  have ha : 0 ≤ a := (abs_nonneg _).trans (hcore.delta_inf ⟨0, by omega⟩)
+  have hc₀0 : 0 ≤ c₀ := by positivity
+  have hD0 : 0 ≤ D := by
+    have : 0 ≤ B ^ (-(1 / 2 : ℝ)) := (Real.rpow_pos_of_pos hB _).le
+    have : 0 ≤ (max 1 B⁻¹) ^ (ℓ₁ : ℝ) := Real.rpow_nonneg (le_trans zero_le_one (le_max_left _ _)) _
+    positivity
+  have hcL : ∀ ℓ', 2 ≤ ℓ' → ∀ j k, ‖taylorCoeff ℓ' (lam β j k)‖ ≤ c₀ * τ / m := by
+    intro ℓ' hℓ' j k
+    have := hck ℓ' hℓ' j k
+    rw [hτdef, mul_div_assoc, mul_div_cancel_right₀ _ hx.ne']
+    linarith
+  set Cb := CbR m a (c₀ * τ / m) τ with hCbdef
+  have hCb0 : ∀ ℓ', 0 ≤ Cb ℓ' := by
+    intro ℓ'; simp only [hCbdef, CbR]; split_ifs <;> positivity
+  have hC2 : Cb 2 = 0 := by simp [hCbdef, CbR]
+  have hcb₁ := coefR_bounds G y β hτ hm1 hcore.delta_inf hcL ℓ₁ ℓ₁
+  have hcb₀ := coefR_bounds G y β hτ hm1 hcore.delta_inf hcL ℓ₀ ℓ₁
+  set μ : ℕ → ℝ := fun ℓ => if ℓ₀ < ℓ then 1 else 0 with hμ
+  have hμ0 : ∀ ℓ, 0 ≤ μ ℓ := fun ℓ => by simp only [hμ]; split_ifs <;> norm_num
+  have hμ1 : ∀ ℓ, μ ℓ ≤ 1 := fun ℓ => by simp only [hμ]; split_ifs <;> norm_num
+  -- the coefficient differences
+  have d1 : ∑ j, ‖coefR G y β τ ℓ₁ 1 j j - coefR G y β τ ℓ₀ 1 j j‖ ≤ μ 1 * (m : ℝ) ^ 2 * Cb 1 := by
+    simp [coefR_one, hμ, show ¬ ℓ₀ < 1 by omega]
+  have d2 : ∑ j, ‖coefR G y β τ ℓ₁ 2 j j - coefR G y β τ ℓ₀ 2 j j‖ ≤ μ 2 * (m : ℝ) ^ 2 * Cb 2 := by
+    simp [coefR_two, hC2]
+  have d3 : ∀ ℓ ∈ Icc 2 ℓ₁, ∑ j, ∑ k ∈ univ.filter (j < ·),
+      ‖coefR G y β τ ℓ₁ ℓ j k - coefR G y β τ ℓ₀ ℓ j k‖ ≤ μ ℓ * (m : ℝ) ^ 2 * Cb ℓ := by
+    intro ℓ hℓ
+    obtain ⟨hℓ2, hℓ1⟩ := mem_Icc.1 hℓ
+    rcases Nat.lt_or_ge ℓ 3 with h3 | h3
+    · have : ℓ = 2 := by omega
+      subst this; simp [coefR_two, hC2]
+    by_cases hlo : ℓ ≤ ℓ₀
+    · have : ∀ j k, coefR G y β τ ℓ₁ ℓ j k = coefR G y β τ ℓ₀ ℓ j k := by
+        intro j k; rw [coefR_high _ _ _ _ _ h3, coefR_high _ _ _ _ _ h3]
+        simp [hlo, hℓ1]
+      simp [this, hμ, show ¬ ℓ₀ < ℓ by omega]
+    · have hz : ∀ j k, coefR G y β τ ℓ₀ ℓ j k = 0 := by
+        intro j k; rw [coefR_high _ _ _ _ _ h3]; simp [hlo]
+      simp only [hz, sub_zero, hμ, show ℓ₀ < ℓ by omega, ite_true, one_mul]
+      calc ∑ j, ∑ k ∈ univ.filter (j < ·), ‖coefR G y β τ ℓ₁ ℓ j k‖
+          ≤ ∑ j : Fin m, ∑ k ∈ univ.filter (j < ·), Cb ℓ :=
+            sum_le_sum fun j _ => sum_le_sum fun k hk =>
+              hcb₁.2.2.2 ℓ (mem_Icc.2 ⟨h3, hℓ1⟩) j k (mem_filter.1 hk).2
+        _ ≤ ∑ j : Fin m, ∑ k : Fin m, Cb ℓ :=
+            sum_le_sum fun j _ => sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ => hCb0 ℓ
+        _ = (m : ℝ) ^ 2 * Cb ℓ := by simp [sum_const, card_univ]; ring
+  -- the product bound
+  have hpb : ∀ r, 1 ≤ r → ProdBound r ℓ₁ Cb (fun ℓv => ∑ i, μ (ℓv i))
+      ((m : ℝ) ^ (-(r : ℝ)) * D ^ r * ((m : ℝ) ^ (-σ)) ^ ((ℓ₀ : ℝ) / 2) * r) := by
+    intro r hr
+    refine prodBound_gen hx (Real.rpow_pos_of_pos hx _) (Real.rpow_le_one_of_one_le_of_nonpos hx1 (by linarith)) hD0
+      hCb0 hC2 hW (fun ℓ h1 h2 => CbR_factor_trunc hm1 ha hc₀0 hB hτ1 hτB ℓ h1 h2) _
+      (fun ℓv => sum_nonneg fun i _ => hμ0 _) (fun ℓv => ?_) (fun ℓv hrange hev hno2 hw => ?_)
+    · calc ∑ i, μ (ℓv i) ≤ ∑ _i : Fin r, (1 : ℝ) := sum_le_sum fun i _ => hμ1 _
+        _ = r := by simp
+    · obtain ⟨k, hk⟩ : ∃ k, ℓ₀ < ℓv k := by
+        by_contra hc
+        push Not at hc
+        exact hw (sum_eq_zero fun i _ => by simp only [hμ, show ¬ ℓ₀ < ℓv i by have := hc i; omega, ite_false])
+      exact trunc_weight hr hℓ₀e hℓ₀2 ℓv (fun i => (hrange i).1) hev hno2 k hk
+  refine ⟨∑ r ∈ Icc 1 (r1 p σ), (kappa G y β ℓ₁ r - kappa G y β ℓ₀ r) / r.factorial, ?_, ?_⟩
+  · have hxp : 0 < (m : ℝ) ^ (-(p : ℝ)) := Real.rpow_pos_of_pos hx _
+    calc ‖∑ r ∈ Icc 1 (r1 p σ), (kappa G y β ℓ₁ r - kappa G y β ℓ₀ r) / r.factorial‖
+        ≤ ∑ r ∈ Icc 1 (r1 p σ), ‖(kappa G y β ℓ₁ r - kappa G y β ℓ₀ r) / r.factorial‖ := norm_sum_le _ _
+      _ ≤ ∑ r ∈ Icc 1 (r1 p σ), |Kf r| * D ^ r * r * (m : ℝ) ^ (-(p : ℝ)) := by
+          refine sum_le_sum fun r hr => ?_
+          have hr1 := (mem_Icc.1 hr).1
+          have hfac : (1 : ℝ) ≤ r.factorial := by
+            exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero r)
+          rw [norm_div, Complex.norm_natCast]
+          refine (div_le_self (norm_nonneg _) hfac).trans ?_
+          rw [kappa_eq G y β hτ le_rfl, kappa_eq G y β hτ h01]
+          refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (Qw_inv_symm G β) hτ (hcov m (by omega) G y β hcore)
+            hCb0 hμ0 hcb₁ hcb₀ d1 d2 d3 (hpb r hr1)).trans ?_
+          -- `K m^{r+1} m^{−r} D^r m^{−σℓ₀/2} r ≤ |K| D^r r m^{−p}`
+          have hexp : 1 - σ * ((ℓ₀ : ℝ) / 2) ≤ -(p : ℝ) := by
+            have := exponent_drop p hσ0 (r := ℓ₀ - 1) (by omega)
+            have e : ((ℓ₀ - 1 + 1) / 2 : ℕ) = ℓ₀ / 2 := by congr 1; omega
+            rw [e] at this
+            have e2 : ((ℓ₀ / 2 : ℕ) : ℝ) = (ℓ₀ : ℝ) / 2 := by
+              obtain ⟨q, hq⟩ := hℓ₀e
+              rw [hq, show q + q = 2 * q by ring, Nat.mul_div_cancel_left q (by norm_num)]; push_cast; ring
+            rw [e2] at this; exact this
+          have e3 : (m : ℝ) ^ (r + 1) * ((m : ℝ) ^ (-(r : ℝ)) * D ^ r * ((m : ℝ) ^ (-σ)) ^ ((ℓ₀ : ℝ) / 2) * r) =
+              D ^ r * r * (m : ℝ) ^ (1 - σ * ((ℓ₀ : ℝ) / 2)) := by
+            rw [← Real.rpow_mul hx.le, show (1 : ℝ) - σ * ((ℓ₀ : ℝ) / 2) =
+              ((r + 1 : ℕ) : ℝ) + -(r : ℝ) + -σ * ((ℓ₀ : ℝ) / 2) by push_cast; ring,
+              Real.rpow_add hx, Real.rpow_add hx, Real.rpow_natCast]
+            ring
+          rw [mul_assoc, e3]
+          have hpow : (m : ℝ) ^ (1 - σ * ((ℓ₀ : ℝ) / 2)) ≤ (m : ℝ) ^ (-(p : ℝ)) :=
+            Real.rpow_le_rpow_of_exponent_le hx1 hexp
+          have hDr : 0 ≤ D ^ r * r := by positivity
+          calc Kf r * (D ^ r * r * (m : ℝ) ^ (1 - σ * ((ℓ₀ : ℝ) / 2)))
+              ≤ |Kf r| * (D ^ r * r * (m : ℝ) ^ (1 - σ * ((ℓ₀ : ℝ) / 2))) :=
+                mul_le_mul_of_nonneg_right (le_abs_self _) (mul_nonneg hDr (Real.rpow_pos_of_pos hx _).le)
+            _ ≤ |Kf r| * (D ^ r * r * (m : ℝ) ^ (-(p : ℝ))) :=
+                mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpow hDr) (abs_nonneg _)
+            _ = |Kf r| * D ^ r * r * (m : ℝ) ^ (-(p : ℝ)) := by ring
+      _ = (∑ r ∈ Icc 1 (r1 p σ), |Kf r| * D ^ r * r) * (m : ℝ) ^ (-(p : ℝ)) := by rw [sum_mul]
+  · rw [← sum_add_distrib]
+    refine sum_congr rfl fun r _ => ?_
+    ring
 
 /-- **[IM] Theorem `inbox`**: `∫_{𝓑₀} F_β = ∫ e^{−θᵀQ_wθ/2} dθ · exp(Σ_{r≤r₀} κ_r/r!) · e^θ` with `|θ| ≤ c m^{−p}`,
 for every good `T` and every small enough `ε`. -/

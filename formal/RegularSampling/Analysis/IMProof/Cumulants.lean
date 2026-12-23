@@ -67,6 +67,51 @@ theorem cumdiff_coef (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
             K * (n : ℝ) ^ (r + 1) * M := by
   sorry
 
+/-! ### Linearity of `gaussExp`; the first cumulant -/
+
+theorem gaussExp_eq_sum {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (P : MvPolynomial (Fin n) ℂ) (s : Finset (Fin n →₀ ℕ))
+    (hs : P.support ⊆ s) :
+    gaussExp S P = ∑ e ∈ s, P.coeff e *
+      wick S ((Finset.univ : Finset (Fin n)).toList.flatMap fun j => List.replicate (e j) j) := by
+  unfold gaussExp
+  refine sum_subset hs fun e _ he => ?_
+  rw [MvPolynomial.notMem_support_iff.1 he, zero_mul]
+
+theorem gaussExp_add {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (P Q : MvPolynomial (Fin n) ℂ) :
+    gaussExp S (P + Q) = gaussExp S P + gaussExp S Q := by
+  classical
+  rw [gaussExp_eq_sum S (P + Q) (P.support ∪ Q.support) support_add,
+    gaussExp_eq_sum S P (P.support ∪ Q.support) subset_union_left,
+    gaussExp_eq_sum S Q (P.support ∪ Q.support) subset_union_right, ← sum_add_distrib]
+  refine sum_congr rfl fun e _ => ?_
+  rw [show (P + Q).coeff e = P.coeff e + Q.coeff e from rfl, add_mul]
+
+theorem length_flat {n : ℕ} (e : Fin n →₀ ℕ) :
+    ((Finset.univ : Finset (Fin n)).toList.flatMap fun j => List.replicate (e j) j).length = ∑ j, e j := by
+  rw [List.length_flatMap]
+  simp only [List.length_replicate]
+  exact Finset.sum_map_toList _ _
+
+theorem gaussExp_C_mul_X {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (c : ℂ) (j : Fin n) :
+    gaussExp S (C c * X j) = 0 := by
+  classical
+  rw [gaussExp_eq_sum S _ {Finsupp.single j 1} (by
+    intro e he
+    rw [mem_singleton]
+    by_contra h
+    rw [MvPolynomial.mem_support_iff, coeff_C_mul, coeff_X] at he
+    simp [h] at he), sum_singleton]
+  have hl : ((Finset.univ : Finset (Fin n)).toList.flatMap fun k => List.replicate (Finsupp.single j 1 k) k).length
+      = 1 := by
+    rw [length_flat]; simp
+  obtain ⟨x, hx⟩ := List.length_eq_one_iff.1 hl
+  rw [hx, GaussAux.wick_cons]
+  simp
+
+theorem kappaPoly_one {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (P : MvPolynomial (Fin n) ℂ) :
+    kappaPoly S P 1 = gaussExp S P := by
+  rw [kappaPoly, cumulant]; simp
+
 end CumAux
 
 end RegularSampling.IM

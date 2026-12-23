@@ -44,6 +44,7 @@ import RegularSampling.Analysis.IMProof.Cumulants
 import RegularSampling.Analysis.IMProof.CumBounds
 import RegularSampling.Analysis.IMProof.Inbox
 import RegularSampling.Analysis.IMProof.Remove
+import RegularSampling.Analysis.IMProof.CumDiff
 import RegularSampling.Analysis.IMProof.Main
 import RegularSampling.Full.CondBern
 import RegularSampling.Full.NodeCount

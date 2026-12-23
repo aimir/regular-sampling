@@ -95,3 +95,13 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `coefR_bounds`, and **[IM] Lemma `better`** (`κ_r(R_ℓ(Y)) = O(m^{1−⌈r/2⌉σ})`), proved from `maxcumcor` with the parity
   count `r − (#odd ℓ_i)/2 ≥ ⌈r/2⌉`. Leaf: `covbounds_Qw` ([IM] Lemma `quadform` (d), Corollary COV from QINV′).
 - `cum_drop` (step 6 of `inbox`) is proved from `better` (`⌈r/2⌉σ ≥ ⌈(1+p)/σ⌉σ ≥ 1 + p` for `r > r₀`, and `r₀ ≤ r₁`).
+- `cum_trunc` (step 5 of `inbox`, `ℓ₁ → ℓ₀`) is proved from `cumdiff_coef` with `μ_ℓ = [ℓ > ℓ₀]` and the bounds
+  `m C_ℓ = O(m^{−σ(ℓ−2)/2})`; the exponent is `≤ 1 − σℓ₀/2 ≤ −p` (for `r = 1` parity forces `ℓ ≥ ℓ₀ + 2`).
+  Generic tool: `prodBound_gen`.
+- `cum_diff` is proved (`IMProof/CumDiff.lean`): `R_{ℓ₀}(y − e_u − e_w) = R_{ℓ₀}(y) + i(θ_u + θ_w)` (`polyR_remSeq`);
+  `κ₁` changes by `E[i(Y_u + Y_w)] = 0` exactly (`gaussExp` is linear and vanishes on degree-1 monomials); for
+  `r ≥ 2`, `cumdiff_coef` with `μ₁ = 2/((a + 1)m)` and `m C_ℓ ≤ D τ^{−1/2}` gives `O(τ^{−r/2}) ≤ O(1/(Λm))`.
+- **Leaves now (9), exactly those `IM.count_formula` and `IM.edge_probability` depend on** (checked by walking the
+  dependency graph): `exists_goodT` (Theorem A.1 / `quadform` (c)), `covbounds_Qw` (`quadform` (d)), `maxcumcor`,
+  `cumdiff_coef` (L4), `box_change`, `gauss_box`, `applydaughter` (daughter theorem + `Deltabound`), `truncatedsum`
+  ([mother, Lemma 4.1]), `boxing` (`boxingOK`, §4 and Appendix B).
