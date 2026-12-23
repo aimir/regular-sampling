@@ -464,6 +464,121 @@ theorem node_pEdge (d : ℕ) (c : RegNode n) (l ρ : ℝ) (hl0 : 0 < l) (hl : l 
   · rw [hq]; exact le_trans (mul_le_mul_of_nonneg_right e2 hl'.le) b2
   · rw [hq]; exact b1.trans (mul_le_mul_of_nonneg_right e1 hl'.le)
 
+/-! ### Chernoff bounds under the product law -/
+
+theorem sum_ite_card (S T : Finset (Fin n)) (c : ℝ) :
+    ∑ i ∈ S, (if i ∈ T then c else 0) = c * (S ∩ T).card := by
+  rw [sum_ite_mem, sum_const, nsmul_eq_mul, mul_comm]
+
+theorem prodE_exp_card_le {C T : Finset (Fin n)} (hT : T ⊆ C) {p : Fin n → ℝ}
+    (hp : ∀ i ∈ C, 0 ≤ p i ∧ p i ≤ 1) (c : ℝ) :
+    prodE C p (fun S => Real.exp (c * (S ∩ T).card)) ≤ Real.exp (∑ i ∈ T, p i * (Real.exp c - 1)) := by
+  have h := prodE_exp_le hp (fun i => if i ∈ T then c else 0)
+  have e1 : (fun S : Finset (Fin n) => Real.exp (∑ i ∈ S, if i ∈ T then c else 0)) =
+      fun S => Real.exp (c * (S ∩ T).card) := by
+    funext S; rw [sum_ite_card]
+  have e2 : ∑ i ∈ C, p i * (Real.exp (if i ∈ T then c else 0) - 1) = ∑ i ∈ T, p i * (Real.exp c - 1) := by
+    rw [← sum_subset hT (fun i _ hi => by simp [hi])]
+    exact sum_congr rfl fun i hi => by simp [hi]
+  rw [e1, e2] at h; exact h
+
+/-- **Lower tail** under the product law: `P(|S ∩ T| ≤ a) ≤ exp(φa + p₋|T|(e^{−φ} − 1))`. -/
+theorem prodE_lower {C T : Finset (Fin n)} (hT : T ⊆ C) {p : Fin n → ℝ} (hp : ∀ i ∈ C, 0 ≤ p i ∧ p i ≤ 1)
+    {plo : ℝ} (hplo : ∀ i ∈ T, plo ≤ p i) (φ a : ℝ) (hφ : 0 ≤ φ) :
+    prodE C p (fun S => if ((S ∩ T).card : ℝ) ≤ a then 1 else 0) ≤
+      Real.exp (φ * a + plo * T.card * (Real.exp (-φ) - 1)) := by
+  have hle : ∀ S ⊆ C, (if ((S ∩ T).card : ℝ) ≤ a then (1 : ℝ) else 0) ≤
+      Real.exp (φ * a) * Real.exp (-φ * (S ∩ T).card) := by
+    intro S _
+    split_ifs with h
+    · rw [← Real.exp_add]; exact Real.one_le_exp (by nlinarith)
+    · positivity
+  refine (prodE_mono hp hle).trans ?_
+  rw [prodE_smul, Real.exp_add]
+  refine mul_le_mul_of_nonneg_left ((prodE_exp_card_le hT hp (-φ)).trans (Real.exp_le_exp.2 ?_))
+    (Real.exp_pos _).le
+  have hneg : Real.exp (-φ) - 1 ≤ 0 := by linarith [Real.exp_le_one_iff.2 (neg_nonpos.2 hφ)]
+  calc ∑ i ∈ T, p i * (Real.exp (-φ) - 1) ≤ ∑ i ∈ T, plo * (Real.exp (-φ) - 1) :=
+        sum_le_sum fun i hi => mul_le_mul_of_nonpos_right (hplo i hi) hneg
+    _ = plo * T.card * (Real.exp (-φ) - 1) := by rw [sum_const, nsmul_eq_mul]; ring
+
+/-- **Upper tail** under the product law: `P(|S ∩ T| ≥ a) ≤ exp(−φa + p₊|T|(e^φ − 1))`. -/
+theorem prodE_upper {C T : Finset (Fin n)} (hT : T ⊆ C) {p : Fin n → ℝ} (hp : ∀ i ∈ C, 0 ≤ p i ∧ p i ≤ 1)
+    {phi : ℝ} (hphi : ∀ i ∈ T, p i ≤ phi) (φ a : ℝ) (hφ : 0 ≤ φ) :
+    prodE C p (fun S => if a ≤ ((S ∩ T).card : ℝ) then 1 else 0) ≤
+      Real.exp (-(φ * a) + phi * T.card * (Real.exp φ - 1)) := by
+  have hle : ∀ S ⊆ C, (if a ≤ ((S ∩ T).card : ℝ) then (1 : ℝ) else 0) ≤
+      Real.exp (-(φ * a)) * Real.exp (φ * (S ∩ T).card) := by
+    intro S _
+    split_ifs with h
+    · rw [← Real.exp_add]; exact Real.one_le_exp (by nlinarith)
+    · positivity
+  refine (prodE_mono hp hle).trans ?_
+  rw [prodE_smul, Real.exp_add]
+  refine mul_le_mul_of_nonneg_left ((prodE_exp_card_le hT hp φ).trans (Real.exp_le_exp.2 ?_))
+    (Real.exp_pos _).le
+  have hpos : 0 ≤ Real.exp φ - 1 := by linarith [Real.one_le_exp hφ]
+  calc ∑ i ∈ T, p i * (Real.exp φ - 1) ≤ ∑ i ∈ T, phi * (Real.exp φ - 1) :=
+        sum_le_sum fun i hi => mul_le_mul_of_nonneg_right (hphi i hi) hpos
+    _ = phi * T.card * (Real.exp φ - 1) := by rw [sum_const, nsmul_eq_mul]; ring
+
+/-- **Lower tail of the complement** under the product law:
+`P(|T| − |S ∩ T| ≤ a) ≤ exp(φa − q₋|T|(1 − e^{−φ}))` when `1 − p_i ≥ q₋` on `T`. -/
+theorem prodE_compl {C T : Finset (Fin n)} (hT : T ⊆ C) {p : Fin n → ℝ} (hp : ∀ i ∈ C, 0 ≤ p i ∧ p i ≤ 1)
+    {qlo : ℝ} (hqlo : ∀ i ∈ T, qlo ≤ 1 - p i) (φ a : ℝ) (hφ : 0 ≤ φ) :
+    prodE C p (fun S => if (T.card : ℝ) - (S ∩ T).card ≤ a then 1 else 0) ≤
+      Real.exp (φ * a - qlo * T.card * (1 - Real.exp (-φ))) := by
+  have hle : ∀ S ⊆ C, (if (T.card : ℝ) - (S ∩ T).card ≤ a then (1 : ℝ) else 0) ≤
+      Real.exp (φ * a - φ * T.card) * Real.exp (φ * (S ∩ T).card) := by
+    intro S _
+    split_ifs with h
+    · rw [← Real.exp_add]; exact Real.one_le_exp (by nlinarith)
+    · positivity
+  refine (prodE_mono hp hle).trans ?_
+  rw [prodE_smul]
+  -- exact MGF on `T`
+  have hex := prodE_exp C p (fun i => if i ∈ T then φ else 0)
+  have e1 : (fun S : Finset (Fin n) => Real.exp (∑ i ∈ S, if i ∈ T then φ else 0)) =
+      fun S => Real.exp (φ * (S ∩ T).card) := by
+    funext S; rw [sum_ite_card]
+  rw [e1] at hex
+  rw [hex]
+  have e2 : ∏ i ∈ C, (1 - p i + p i * Real.exp (if i ∈ T then φ else 0)) =
+      ∏ i ∈ T, (1 - p i + p i * Real.exp φ) := by
+    rw [← prod_subset hT (fun i _ hi => by simp [hi])]
+    exact prod_congr rfl fun i hi => by simp [hi]
+  rw [e2]
+  have hfac : ∀ i ∈ T, Real.exp (-φ) * (1 - p i + p i * Real.exp φ) ≤
+      Real.exp (-(qlo * (1 - Real.exp (-φ)))) := by
+    intro i hi
+    have hφ' : Real.exp (-φ) * Real.exp φ = 1 := by rw [← Real.exp_add]; simp
+    have h1 : Real.exp (-φ) * (1 - p i + p i * Real.exp φ) = 1 - (1 - p i) * (1 - Real.exp (-φ)) := by
+      linear_combination (p i) * hφ'
+    rw [h1]
+    have hq := hqlo i hi
+    have hneg : 0 ≤ 1 - Real.exp (-φ) := by linarith [Real.exp_le_one_iff.2 (neg_nonpos.2 hφ)]
+    calc 1 - (1 - p i) * (1 - Real.exp (-φ)) ≤ 1 + -(qlo * (1 - Real.exp (-φ))) := by nlinarith
+      _ ≤ Real.exp (-(qlo * (1 - Real.exp (-φ)))) := by
+          have := Real.add_one_le_exp (-(qlo * (1 - Real.exp (-φ)))); linarith
+  have hprod : Real.exp (-(φ * T.card)) * ∏ i ∈ T, (1 - p i + p i * Real.exp φ) ≤
+      Real.exp (-(qlo * T.card * (1 - Real.exp (-φ)))) := by
+    have e3 : Real.exp (-(φ * T.card)) = ∏ i ∈ T, Real.exp (-φ) := by
+      rw [prod_const, ← Real.exp_natCast_mul]; congr 1; ring
+    have e4 : Real.exp (-(qlo * T.card * (1 - Real.exp (-φ)))) =
+        ∏ i ∈ T, Real.exp (-(qlo * (1 - Real.exp (-φ)))) := by
+      rw [prod_const, ← Real.exp_natCast_mul]; congr 1; ring
+    rw [e3, e4, ← prod_mul_distrib]
+    refine prod_le_prod₀ (fun i hi => ?_) hfac
+    have := hp i (hT hi)
+    have : 0 ≤ 1 - p i + p i * Real.exp φ := by nlinarith [Real.exp_pos φ]
+    positivity
+  calc Real.exp (φ * a - φ * T.card) * ∏ i ∈ T, (1 - p i + p i * Real.exp φ)
+      = Real.exp (φ * a) * (Real.exp (-(φ * T.card)) * ∏ i ∈ T, (1 - p i + p i * Real.exp φ)) := by
+        rw [sub_eq_add_neg, Real.exp_add]; ring
+    _ ≤ Real.exp (φ * a) * Real.exp (-(qlo * T.card * (1 - Real.exp (-φ)))) :=
+        mul_le_mul_of_nonneg_left hprod (Real.exp_pos _).le
+    _ = _ := by rw [← Real.exp_add]; ring_nf
+
 end RowDom
 
 end RegularSampling

@@ -486,6 +486,242 @@ theorem rd_main (σ B : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) :
   · rw [sum_eq_zero fun G hG => by rw [if_neg (fun h => hT ((hTyp G hG).1 h))]]
     exact mul_nonneg hbP (by positivity)
 
+/-! ### KFOLD-λ -/
+
+/-- The extreme event of `j` at `k` as a function of `y = y_j(k)`. -/
+def ExtY (n d k : ℕ) (θlo θhi : ℝ) (y : ℕ) : Prop :=
+  (y : ℝ) / Dk n d k < θlo ∨ θhi < (y : ℝ) / Dk n d k ∨ (((k - 1 : ℕ) : ℝ) - y) / Dbk n d k < θlo
+
+theorem extreme_iff {d : ℕ} {θlo θhi : ℝ} (A : Fin n → Fin n → Bool) (j : Fin n) (k : ℕ) :
+    Extreme d θlo θhi A j k ↔ ExtY n d k θlo θhi (nbhd A j ∩ (suffix n k).erase j).card := by
+  unfold Extreme ExtY rk rbk; rw [yk_eq_nbhd]
+
+theorem suffix_mono {k s : ℕ} (hks : k ≤ s) : suffix n k ⊆ suffix n s := fun i hi => by
+  simp only [suffix, mem_filter, mem_univ, true_and] at hi ⊢; omega
+
+/-- The three tail exponents of KFOLD are at most `−D/50`. -/
+theorem kfold_exponents {l D Db K1 t J θlo θhi ε : ℝ} (hl0 : 0 < l) (hl : l ≤ 1 / 2) (hD : D = l * K1)
+    (hDb : Db = (1 - l) * K1) (hDpos : 0 < D) (hJ : J ≤ D / 64) (ht1 : K1 - J ≤ t) (ht2 : t ≤ K1)
+    (hlo : θlo ≤ 1 / 2) (hhi : 5 / 4 ≤ θhi) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100) :
+    Real.log 2 * (θlo * D) + (1 - ε) * l * t * (Real.exp (-Real.log 2) - 1) ≤ -(D / 50) ∧
+      -(Real.log (5 / 4) * ((θhi - 1 / 64) * D)) + (1 + ε) * l * t * (Real.exp (Real.log (5 / 4)) - 1) ≤
+        -(D / 50) ∧
+      Real.log 2 * (θlo * Db) - (1 - ε) * (1 - l) * t * (1 - Real.exp (-Real.log 2)) ≤ -(D / 50) := by
+  have hl2 := Real.log_two_lt_d9
+  have hl2' := Real.log_two_gt_d9
+  have he2 : Real.exp (-Real.log 2) = 1 / 2 := by rw [Real.exp_neg, Real.exp_log two_pos]; norm_num
+  have he54 : Real.exp (Real.log (5 / 4)) = 5 / 4 := Real.exp_log (by norm_num)
+  have hlog54 : 2 / 9 ≤ Real.log (5 / 4) := by
+    have := Real.le_log_one_add_of_nonneg (show (0 : ℝ) ≤ 1 / 4 by norm_num)
+    norm_num at this ⊢; linarith
+  have hK1 : 0 < K1 := by
+    by_contra h; push Not at h; have : l * K1 ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hl0.le h; linarith
+  have hDDb : D ≤ Db := by rw [hD, hDb]; nlinarith
+  rw [he2, he54]
+  refine ⟨?_, ?_, ?_⟩
+  · -- `l t ≥ D − D/128`
+    have hlt : D - D / 128 ≤ l * t := by rw [hD] at hJ ⊢; nlinarith
+    have h1 : θlo * D ≤ D / 2 := by nlinarith
+    have : Real.log 2 * (θlo * D) ≤ 0.6931471808 * (D / 2) :=
+      (mul_le_mul_of_nonneg_left h1 (by linarith)).trans (mul_le_mul_of_nonneg_right hl2.le (by linarith))
+    nlinarith
+  · have hlt : l * t ≤ D := by rw [hD]; nlinarith
+    have hθ : (79 / 64) * D ≤ (θhi - 1 / 64) * D := by nlinarith
+    have : 2 / 9 * (79 / 64 * D) ≤ Real.log (5 / 4) * ((θhi - 1 / 64) * D) := by
+      have h0 : 0 ≤ 79 / 64 * D := by positivity
+      nlinarith
+    nlinarith
+  · have hlt : Db - Db / 64 ≤ (1 - l) * t := by
+      rw [hDb] at hDDb ⊢; rw [hD] at hJ; nlinarith
+    have h1 : θlo * Db ≤ Db / 2 := by nlinarith
+    have : Real.log 2 * (θlo * Db) ≤ 0.6931471808 * (Db / 2) :=
+      (mul_le_mul_of_nonneg_left h1 (by linarith)).trans (mul_le_mul_of_nonneg_right hl2.le (by linarith))
+    nlinarith
+
+open Classical in
+/-- **KFOLD-λ, one row.** At a node exposing `j` (with the rows of `J` below `j` exposed) and edge probabilities
+`λ(1 ± ε)`, `ε ≤ 1/100`, the product-law probability that `j` ends up `(θ_lo, θ_hi)`-extreme at `k` is
+`≤ 3e^{−D_k/50}`. -/
+theorem kfold_row {d s m k : ℕ} {J : Finset (Fin n)} {j : Fin n} {θlo θhi ε : ℝ}
+    (h2 : 2 * d ≤ n - 1) (hmk : m ≤ k) (hks : k ≤ s) (hsn : s ≤ n) (hjk : j ∈ suffix n k)
+    (hDm : 0 < Dk n d m) (hJm : (J.card : ℝ) ≤ Dk n d m / 64)
+    (hlo0 : 0 < θlo) (hlo : θlo ≤ 1 / 2) (hhi : 5 / 4 ≤ θhi) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 100)
+    {w : RegNode n} (hres : w.residual = suffix n s \ J.filter (· < j))
+    (hpE : ∀ i ∈ w.residual.erase j, (1 - ε) * lamR n d ≤ pEdge d w j i ∧ pEdge d w j i ≤ (1 + ε) * lamR n d ∧
+      (1 - ε) * (1 - lamR n d) ≤ 1 - pEdge d w j i) :
+    prodE (w.residual.erase j) (pEdge d w j)
+        (fun S => if ExtY n d k θlo θhi ((S ∪ eRow w j) ∩ (suffix n k).erase j).card then 1 else 0) ≤
+      3 * Real.exp (-(1 / 50 * Dk n d k)) := by
+  classical
+  have hl := lamR_le_half h2
+  have hDmk : Dk n d m ≤ Dk n d k := by
+    unfold Dk; exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.sub_le_sub_right hmk 1) (lamR_nonneg n d)
+  have hl0 : 0 < lamR n d := by
+    have : 0 < lamR n d * ((m - 1 : ℕ) : ℝ) := hDm
+    exact pos_of_mul_pos_left this (by positivity)
+  set D := Dk n d k with hD
+  have hDpos : 0 < D := hDm.trans_le hDmk
+  set T := (suffix n k).erase j with hT
+  set T' := T ∩ w.residual with hT'
+  set C := w.residual.erase j with hC
+  have hT'C : T' ⊆ C := fun i hi => by
+    rw [hT', mem_inter, hT, mem_erase] at hi; exact mem_erase.2 ⟨hi.1.1, hi.2⟩
+  have hK1 : (T.card : ℝ) = ((k - 1 : ℕ) : ℝ) := by
+    rw [hT, card_erase_of_mem hjk, card_suffix (hks.trans hsn)]
+  -- the exposed part of `T` lies in `J`
+  have hTr : (T \ w.residual).card ≤ J.card := by
+    refine card_le_card fun i hi => ?_
+    rw [mem_sdiff, hres, mem_sdiff, not_and, not_not] at hi
+    have hik : i ∈ suffix n k := (mem_erase.1 hi.1).2
+    exact (mem_filter.1 (hi.2 (suffix_mono hks hik))).1
+  have hcardT := card_sdiff_add_card_inter T w.residual
+  set t := T'.card with ht
+  have ht1 : ((k - 1 : ℕ) : ℝ) - J.card ≤ t := by
+    have : ((T \ w.residual).card : ℝ) + t = T.card := by exact_mod_cast hcardT
+    have : ((T \ w.residual).card : ℝ) ≤ J.card := by exact_mod_cast hTr
+    linarith
+  have ht2 : (t : ℝ) ≤ ((k - 1 : ℕ) : ℝ) := by
+    rw [← hK1]; exact_mod_cast card_le_card inter_subset_left
+  have hJD : (J.card : ℝ) ≤ D / 64 := hJm.trans (by linarith)
+  -- the row splits into the residual part and the exposed part
+  have hsplit : ∀ S ⊆ C, ((S ∪ eRow w j) ∩ T).card = (S ∩ T').card + (eRow w j ∩ T).card ∧
+      (eRow w j ∩ T).card + t ≤ T.card := by
+    intro S hS
+    have hSr : S ⊆ w.residual := hS.trans (erase_subset _ _)
+    have hdisj : Disjoint (S ∩ T) (eRow w j ∩ T) := by
+      rw [disjoint_left]; intro x hx hx'
+      have h1 : x ∈ w.residual := hSr (mem_inter.1 hx).1
+      have h2 : x ∈ w.E := (mem_filter.1 (mem_inter.1 hx').1).1
+      simp [RegNode.residual, h2] at h1
+    have hST : S ∩ T = S ∩ T' := by
+      ext x; simp only [mem_inter, hT']; constructor
+      · rintro ⟨h1, h2⟩; exact ⟨h1, h2, hSr h1⟩
+      · rintro ⟨h1, h2, -⟩; exact ⟨h1, h2⟩
+    have hER : eRow w j ∩ T ⊆ T \ w.residual := fun x hx => by
+      have h2 : x ∈ w.E := (mem_filter.1 (mem_inter.1 hx).1).1
+      exact mem_sdiff.2 ⟨(mem_inter.1 hx).2, by simp [RegNode.residual, h2]⟩
+    refine ⟨?_, ?_⟩
+    · rw [union_inter_distrib_right, card_union_of_disjoint hdisj, hST]
+    · have := card_le_card hER; omega
+  have hp01 : ∀ i ∈ C, 0 ≤ pEdge d w j i ∧ pEdge d w j i ≤ 1 := fun i _ =>
+    ⟨(logistic_pos _).le, (logistic_lt_one _).le⟩
+  set Db := Dbk n d k with hDb
+  -- pointwise: an extreme event forces one of three deviations
+  have hpt : ∀ S ⊆ C, (if ExtY n d k θlo θhi ((S ∪ eRow w j) ∩ T).card then (1 : ℝ) else 0) ≤
+      ((if ((S ∩ T').card : ℝ) ≤ θlo * D then 1 else 0) +
+        (if (θhi - 1 / 64) * D ≤ ((S ∩ T').card : ℝ) then 1 else 0)) +
+        (if (t : ℝ) - (S ∩ T').card ≤ θlo * Db then 1 else 0) := by
+    intro S hS
+    obtain ⟨hs1, hs2⟩ := hsplit S hS
+    have hA : ((eRow w j ∩ T).card : ℝ) ≤ D / 64 := by
+      have : (eRow w j ∩ T).card ≤ J.card := by
+        have := hTr; have := card_le_card (show eRow w j ∩ T ⊆ T \ w.residual from fun x hx => by
+          have h2 : x ∈ w.E := (mem_filter.1 (mem_inter.1 hx).1).1
+          exact mem_sdiff.2 ⟨(mem_inter.1 hx).2, by simp [RegNode.residual, h2]⟩); omega
+      have : ((eRow w j ∩ T).card : ℝ) ≤ J.card := by exact_mod_cast this
+      linarith
+    have hAt : ((eRow w j ∩ T).card : ℝ) + t ≤ ((k - 1 : ℕ) : ℝ) := by
+      rw [← hK1]; exact_mod_cast hs2
+    have hy : (((S ∪ eRow w j) ∩ T).card : ℝ) = (S ∩ T').card + (eRow w j ∩ T).card := by
+      exact_mod_cast hs1
+    have i1 : (0 : ℝ) ≤ if ((S ∩ T').card : ℝ) ≤ θlo * D then 1 else 0 := by split_ifs <;> norm_num
+    have i2 : (0 : ℝ) ≤ if (θhi - 1 / 64) * D ≤ ((S ∩ T').card : ℝ) then 1 else 0 := by split_ifs <;> norm_num
+    have i3 : (0 : ℝ) ≤ if (t : ℝ) - (S ∩ T').card ≤ θlo * Db then 1 else 0 := by split_ifs <;> norm_num
+    have hDb0 : 0 < Db := by
+      rw [hDb]; unfold Dbk
+      have : 0 < ((k - 1 : ℕ) : ℝ) := by
+        have : 0 < lamR n d * ((k - 1 : ℕ) : ℝ) := hDpos
+        exact pos_of_mul_pos_right this hl0.le
+      have : 0 < 1 - lamR n d := by linarith
+      positivity
+    have hA0 : (0 : ℝ) ≤ (eRow w j ∩ T).card := by positivity
+    have key : ExtY n d k θlo θhi ((S ∪ eRow w j) ∩ T).card → ((S ∩ T').card : ℝ) ≤ θlo * D ∨
+        (θhi - 1 / 64) * D ≤ ((S ∩ T').card : ℝ) ∨ (t : ℝ) - (S ∩ T').card ≤ θlo * Db := by
+      intro hE
+      unfold ExtY at hE
+      rw [hy] at hE
+      rcases hE with hE | hE | hE
+      · rw [div_lt_iff₀ hDpos] at hE; left; linarith
+      · rw [lt_div_iff₀ hDpos] at hE; right; left; nlinarith
+      · rw [div_lt_iff₀ hDb0] at hE; right; right; linarith
+    by_cases hE : ExtY n d k θlo θhi ((S ∪ eRow w j) ∩ T).card
+    · rw [if_pos hE]
+      rcases key hE with h | h | h
+      · rw [if_pos h]; linarith
+      · rw [if_pos h]; linarith
+      · rw [if_pos h]; linarith
+    · rw [if_neg hE]; linarith
+  refine (prodE_mono hp01 hpt).trans ?_
+  rw [prodE_add, prodE_add]
+  have ha := prodE_lower hT'C hp01 (plo := (1 - ε) * lamR n d) (fun i hi => (hpE i (hT'C hi)).1)
+    (Real.log 2) (θlo * D) (Real.log_nonneg one_le_two)
+  have hb := prodE_upper hT'C hp01 (phi := (1 + ε) * lamR n d) (fun i hi => (hpE i (hT'C hi)).2.1)
+    (Real.log (5 / 4)) ((θhi - 1 / 64) * D) (Real.log_nonneg (by norm_num))
+  have hc := prodE_compl hT'C hp01 (qlo := (1 - ε) * (1 - lamR n d)) (fun i hi => (hpE i (hT'C hi)).2.2)
+    (Real.log 2) (θlo * Db) (Real.log_nonneg one_le_two)
+  have hDdef : D = lamR n d * ((k - 1 : ℕ) : ℝ) := rfl
+  have hDbdef : Db = (1 - lamR n d) * ((k - 1 : ℕ) : ℝ) := rfl
+  obtain ⟨e1, e2, e3⟩ := kfold_exponents hl0 hl hDdef hDbdef hDpos hJD ht1 ht2 hlo hhi hε0 hε
+  have f1 : Real.exp (Real.log 2 * (θlo * D) + (1 - ε) * lamR n d * t * (Real.exp (-Real.log 2) - 1)) ≤
+      Real.exp (-(1 / 50 * D)) := Real.exp_le_exp.2 (by linarith)
+  have f2 : Real.exp (-(Real.log (5 / 4) * ((θhi - 1 / 64) * D)) +
+      (1 + ε) * lamR n d * t * (Real.exp (Real.log (5 / 4)) - 1)) ≤ Real.exp (-(1 / 50 * D)) :=
+    Real.exp_le_exp.2 (by linarith)
+  have f3 : Real.exp (Real.log 2 * (θlo * Db) - (1 - ε) * (1 - lamR n d) * t * (1 - Real.exp (-Real.log 2))) ≤
+      Real.exp (-(1 / 50 * D)) := Real.exp_le_exp.2 (by linarith)
+  linarith [ha.trans f1, hb.trans f2, hc.trans f3]
+
+theorem cnt_eq_sum (n d : ℕ) (E : (Fin n → Fin n → Bool) → Prop) [DecidablePred E] :
+    (cnt n d E : ℝ) = ∑ G ∈ regAdj n d, if E G then 1 else 0 := by
+  classical
+  unfold cnt
+  rw [sum_boole]
+  norm_cast
+  congr 1
+  ext G
+  simp only [mem_filter]
+
+open Classical in
+/-- **KFOLD-λ (IV.3)**, proved from RD (`rd_main`) and the per-row Chernoff bounds (`kfold_row`), with `h₁ = 1/50`. -/
+theorem kfold_main (σ B θlo θhi : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hlo0 : 0 < θlo)
+    (hlo : θlo ≤ 1 / 2) (hhi : 5 / 4 ≤ θhi) :
+    ∃ h₁ : ℝ, 0 < h₁ ∧ ∃ η₁s : ℝ, 0 < η₁s ∧ ∀ η₁, 0 < η₁ → η₁ ≤ η₁s → ∃ K₃ : ℝ, ∃ m₀ : ℕ,
+      ∀ n d, 2 * d ≤ n - 1 → ∀ m s, m₀ ≤ m → m ≤ s → s ≤ n → B * (m : ℝ) ^ σ ≤ Dk n d m →
+        ∀ J : Finset (Fin n), J ⊆ suffix n s → (J.card : ℝ) ≤ η₁ * Dk n d s → (J.card : ℝ) ≤ Dk n d m / 64 →
+          ∀ kj : Fin n → ℕ, (∀ j ∈ J, m ≤ kj j ∧ kj j ≤ s ∧ j ∈ suffix n (kj j)) →
+            (cnt n d (fun A => Typ d η₁ s A ∧ ∀ j ∈ J, Extreme d θlo θhi A j (kj j)) : ℝ) ≤
+              (∏ j ∈ J, 3 * (2 * Real.exp K₃ * (4 * Real.sqrt (Dk n d s) + 1)) *
+                Real.exp (-(h₁ * Dk n d (kj j)))) * (regAdj n d).card := by
+  obtain ⟨K₃, hK⟩ := rd_main σ B hσ0 hσ1 hB
+  obtain ⟨η₁s, hη₁s, hmain⟩ := hK (1 / 100) (by norm_num)
+  refine ⟨1 / 50, by norm_num, η₁s, hη₁s, fun η₁ hη0 hη => ?_⟩
+  obtain ⟨m₀, hm₀⟩ := hmain η₁ hη0 hη
+  refine ⟨K₃, max m₀ 1, fun n d h2 m s hm hms hsn hBm J hJ hJc hJm kj hkj => ?_⟩
+  have hm1 : 1 ≤ m := le_of_max_le_right hm
+  set Cs := 2 * Real.exp K₃ * (4 * Real.sqrt (Dk n d s) + 1) with hCs
+  have hCs0 : 0 ≤ Cs := by positivity
+  set f : Fin n → Finset (Fin n) → ℝ := fun j N =>
+    if ExtY n d (kj j) θlo θhi (N ∩ (suffix n (kj j)).erase j).card then 1 else 0 with hf
+  set b : Fin n → ℝ := fun j => 3 * Cs * Real.exp (-(1 / 50 * Dk n d (kj j))) with hb
+  have hDm : 0 < Dk n d m := lt_of_lt_of_le (mul_pos hB (Real.rpow_pos_of_pos (by exact_mod_cast hm1) σ)) hBm
+  have hmain' := hm₀ n d h2 m s (le_of_max_le_left hm) hms hsn hBm J hJ hJc f b
+    (fun u N => by simp only [hf]; split_ifs <;> norm_num) (fun u => by simp only [hb]; positivity)
+    (fun j hj w hres hpE => by
+      obtain ⟨hmk, hks, hjk⟩ := hkj j hj
+      have := kfold_row h2 hmk hks hsn hjk hDm hJm hlo0 hlo hhi (by norm_num) le_rfl hres hpE
+      calc Cs * prodE (w.residual.erase j) (pEdge d w j) (fun S => f j (S ∪ eRow w j))
+          ≤ Cs * (3 * Real.exp (-(1 / 50 * Dk n d (kj j)))) := mul_le_mul_of_nonneg_left this hCs0
+        _ = b j := by simp only [hb]; ring)
+  rw [cnt_eq_sum]
+  refine le_trans (le_of_eq ?_) hmain'
+  · refine sum_congr rfl fun G _ => ?_
+    by_cases hT : Typ d η₁ s G
+    · rw [if_pos hT, prod_boole]
+      by_cases hX : ∀ j ∈ J, Extreme d θlo θhi G j (kj j)
+      · rw [if_pos ⟨hT, hX⟩, if_pos fun j hj => (extreme_iff G j (kj j)).1 (hX j hj)]
+      · rw [if_neg fun h => hX h.2, if_neg fun h => hX fun j hj => (extreme_iff G j (kj j)).2 (h j hj)]
+    · rw [if_neg hT, if_neg fun h => hT h.1]
+
 end Rare
 
 end RegularSampling

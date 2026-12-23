@@ -10,6 +10,7 @@
     to beat BASE's `8^{m(e+1)}`.
 -/
 import RegularSampling.Full.RareDefs
+import RegularSampling.Full.KFold
 import RegularSampling.Prob.Hypergeom
 
 namespace RegularSampling
@@ -139,8 +140,8 @@ theorem kfold (σ B θlo θhi : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B
           ∀ kj : Fin n → ℕ, (∀ j ∈ J, m ≤ kj j ∧ kj j ≤ s ∧ j ∈ suffix n (kj j)) →
             (cnt n d (fun A => Typ d η₁ s A ∧ ∀ j ∈ J, Extreme d θlo θhi A j (kj j)) : ℝ) ≤
               (∏ j ∈ J, 3 * (2 * Real.exp K₃ * (4 * Real.sqrt (Dk n d s) + 1)) *
-                Real.exp (-(h₁ * Dk n d (kj j)))) * (regAdj n d).card := by
-  sorry
+                Real.exp (-(h₁ * Dk n d (kj j)))) * (regAdj n d).card :=
+  kfold_main σ B θlo θhi hσ0 hσ1 hB hlo0 hlo hhi
 
 /-- **JOINT-λ (IV.4).** For `0 < η ≤ 1` and `δ > 0` there is `η₁* > 0` such that for `η₁ ≤ η₁*` (and `m` large, with
 `D_m ≥ B m^σ`), with `k₀ = min(⌈δm/8⌉, ⌊η₁ D_s⌋)`:
