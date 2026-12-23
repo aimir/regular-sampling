@@ -12,10 +12,13 @@ variable {m : ℕ}
 /-- [IM]'s truncation orders: `ℓ₀ = 2⌈(1 + p)/σ⌉` and `r₀ = ℓ₀ − 2`. -/
 noncomputable def ell0 (p : ℕ) (σ : ℝ) : ℕ := 2 * ⌈((1 + p : ℕ) : ℝ) / σ⌉₊
 
-/-- The hypotheses under which SAR-FULL applies [IM]: host = complete graph minus at most `e` edges, `β` has spread
-at most `C`, `β` nearly solves the degree equations (`‖δ‖_∞ ≤ a`, `‖δ‖₁ ≤ b`), density at most `3/5`, and
-`Λ ≥ B m^{σ−1}`. -/
+/-- The hypotheses under which SAR-FULL applies [IM]: `y` is a positive sequence with even sum and `y_j ≤ g_j`
+([IM] Assumptions 1.1, preamble and (a)), host = complete graph minus at most `e` edges, `β` has spread at most `C`,
+`β` nearly solves the degree equations (`‖δ‖_∞ ≤ a`, `‖δ‖₁ ≤ b`), density at most `3/5`, and `Λ ≥ B m^{σ−1}`. -/
 structure IMHyp (e : ℕ) (a b σ B C : ℝ) (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) : Prop where
+  pos : ∀ j, 0 < y j
+  even : Even (∑ j, y j)
+  le_host : ∀ j, y j ≤ hostDeg G j
   host : G.IsNearComplete e
   spread : ∀ j k, |β j - β k| ≤ C
   delta_inf : ∀ j, |delta G y β j| ≤ a
