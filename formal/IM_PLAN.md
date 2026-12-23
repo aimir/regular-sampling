@@ -72,5 +72,6 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   - Interface: `GoodT Q (Λm) K T` is `quadform` (c) (`TᵀÃT = I`, `‖T‖_∞, ‖T⁻¹‖_∞ ≤ K`, `T`, `T⁻¹` within `K/m` of
     `D^{∓1/2}`), `rho = Λ^{−1/2} m^{−1/2+ε}`, `B0 T ρ = T U_m(ρ)`. `inbox` and `boxing` hold for every good `T` and
     every `ε ∈ (0, ε₀]`.
-  - Current leaves (6): `Qw_posDef`, `exists_goodT`, `inbox` (Box.lean); `boxing`, `core_remove`, `cum_diff`
-    (Main.lean).
+  - `Qw_posDef` proved for `m ≥ 7`: `xᵀQ_wx ≥ w_min(m − 6)|x|²`, from `Σ_{j≠k}(x_j + x_k)² = 2(m − 2)|x|² + 2(Σx)²`
+    (`MVAux.sum_sq_pairs`) minus at most 4 missing ordered pairs, each `≤ 2|x|²`.
+  - Current leaves (5): `exists_goodT`, `inbox` (Box.lean); `boxing`, `core_remove`, `cum_diff` (Main.lean).

@@ -4,7 +4,6 @@
   * `IMCore`: [IM] Assumptions 1.1 for these hosts. It is `IMHyp` without the density cap `λ ≤ 3/5`, which is
     SAR-FULL's restriction, not [IM]'s; dropping it lets §6 apply Theorem 1.2 to `G − uw`.
   * Leaves (sorry'd here, proved in the lower layers):
-    - `Qw_posDef` (part of [IM] Lemma `quadform`);
     - `integral_F_asymp`: `∫_{[−π,π]^m} F_β = 2 ∫ e^{−θᵀQ_wθ/2} · exp(Σ_{r≤r₀} κ_r/r!) · e^θ`, `|θ| = O(m^{−p})`
       ([IM] Theorems `boxingOK` and `inbox`, layers L4–L9);
     - `core_remove`: the hypotheses pass to `G − uw` with degrees `y` and `y − e_u − e_w` ([IM] §6);
@@ -121,7 +120,7 @@ theorem count_formula_main (p : ℕ) (hp : 1 ≤ p) (a b σ B C : ℝ) (hσ0 : 0
       ∃ θ : ℂ, ‖θ‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) ∧
         (count G y : ℂ) = formulaF G y β (ell0 p σ) (ell0 p σ - 2) * Complex.exp θ := by
   obtain ⟨m₀, c, h⟩ := integral_F_asymp p hp a b σ B C hσ0 hσ1 hB hC
-  refine ⟨max m₀ 5, c, fun m hm G y β hcore => ?_⟩
+  refine ⟨max m₀ 7, c, fun m hm G y β hcore => ?_⟩
   obtain ⟨θ, hθ, hI⟩ := h m (le_of_max_le_left hm) G y β hcore
   refine ⟨θ, hθ, ?_⟩
   have hpd := Qw_posDef G β (le_of_max_le_right hm) hcore.host
@@ -254,12 +253,12 @@ theorem edge_probability_main (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
   set K : ℝ := 2 * max cΔ 0 + max c₁ 0 with hK
   have hK0 : 0 ≤ K := by positivity
   obtain ⟨m₄, hm₄⟩ := exists_rpow_ge hσ0 (K / B)
-  refine ⟨max (max (max m₁ m₂) (max m₃ m₄)) 5, 2 * K, fun m hm G y β hyp u w huw => ?_⟩
+  refine ⟨max (max (max m₁ m₂) (max m₃ m₄)) 7, 2 * K, fun m hm G y β hyp u w huw => ?_⟩
   have hm1 : m₁ ≤ m := by omega
   have hm2 : m₂ ≤ m := by omega
   have hm3 : m₃ ≤ m := by omega
   have hm4 : m₄ ≤ m := by omega
-  have hm5 : 5 ≤ m := by omega
+  have hm5 : 7 ≤ m := by omega
   have hmpos : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
   have huw' : u ≠ w := by rintro rfl; rw [G.loopless] at huw; exact Bool.false_ne_true huw
   have hu := hyp.pos u
