@@ -106,19 +106,6 @@ theorem untrunc_moments (p q : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : �
         Efull (bigLambda G y * m) (fun φ => evalR (T *ᵥ φ) (polyR G y β (ell1 p σ)) ^ s)‖ ≤ e := by
   sorry
 
-/-- **The exponent count in [IM] Lemma `truncatedsum`**: with `X = Kρ`, `M = R_max(X) + Δ_{ℓ₁}(X) + 1`, for small `ε`
-and large `m`: `Kρ ≤ 1/8`, `M ≤ m`, and `Δ_{ℓ₁}(X) M^{r₁−1} ≤ m^{−p}`. -/
-theorem trunc_arith (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) (K : ℝ)
-    (hK : 0 ≤ K) :
-    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
-      IMCore 2 a b σ B C G y β →
-        K * rho G y ε ≤ 1 / 8 ∧
-          Rmax m a C (bigLambda G y) (K * rho G y ε) + Rdelta m C (bigLambda G y) (K * rho G y ε) (ell1 p σ) + 1 ≤ m ∧
-          Rdelta m C (bigLambda G y) (K * rho G y ε) (ell1 p σ) *
-              (Rmax m a C (bigLambda G y) (K * rho G y ε) + Rdelta m C (bigLambda G y) (K * rho G y ε) (ell1 p σ) + 1) ^
-                (r1 p σ - 1) ≤ (m : ℝ) ^ (-(p : ℝ)) := by
-  sorry
-
 /-! ### Moments under `X̂` -/
 
 theorem norm_pow_sub_pow_le' {a b : ℂ} {R : ℝ} (ha : ‖a‖ ≤ R) (hb : ‖b‖ ≤ R) (s : ℕ) :
@@ -201,6 +188,190 @@ theorem ell1_ge_three (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) (hσ1 : σ < 1) : 3 �
   have hσ2 : σ ^ 2 < 1 := by nlinarith
   rw [le_div_iff₀ (by positivity)]; push_cast
   nlinarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
+
+/-- The exponent count: with `A = (p + 1)/σ`, `ε ≤ σ/22` and `2ε ≤ (A − p − 1)/2`,
+`r₁ + 2ε − (σ/2 − ε)(ℓ₁ − 1) ≤ −p − (A − p − 1)/2`. -/
+theorem trunc_exponent (p : ℕ) {σ ε : ℝ} (hσ0 : 0 < σ) (hσ1 : σ < 1) (hε1 : ε ≤ σ / 22)
+    (hε2 : ε ≤ (((p : ℝ) + 1) / σ - ((p : ℝ) + 1)) / 4) :
+    (r1 p σ : ℝ) + 2 * ε - (σ / 2 - ε) * ((ell1 p σ : ℝ) - 1) ≤
+      -(p : ℝ) - (((p : ℝ) + 1) / σ - ((p : ℝ) + 1)) / 2 := by
+  have hP : (0 : ℝ) < p + 1 := by positivity
+  have hr : (r1 p σ : ℝ) ≤ 4 * (((p : ℝ) + 1) / σ) := by
+    have := Nat.floor_le (show 0 ≤ 4 * ((p : ℝ) + 1) / σ by positivity)
+    show (⌊4 * ((p : ℝ) + 1) / σ⌋₊ : ℝ) ≤ _
+    exact this.trans (le_of_eq (by ring))
+  have hl : 11 * ((p : ℝ) + 1) / σ ^ 2 - 1 < (ell1 p σ : ℝ) := by
+    have := Nat.lt_floor_add_one (11 * ((p : ℝ) + 1) / σ ^ 2); unfold ell1; linarith
+  have hfac : 5 * σ / 11 ≤ σ / 2 - ε := by linarith
+  have hL0 : 0 ≤ 11 * ((p : ℝ) + 1) / σ ^ 2 - 2 := by
+    have hσ2 : σ ^ 2 ≤ 1 := by nlinarith
+    rw [sub_nonneg, le_div_iff₀ (by positivity)]; nlinarith
+  have hprod : 5 * σ / 11 * (11 * ((p : ℝ) + 1) / σ ^ 2 - 2) ≤ (σ / 2 - ε) * ((ell1 p σ : ℝ) - 1) :=
+    mul_le_mul hfac (by linarith) hL0 (by linarith)
+  have heq : 5 * σ / 11 * (11 * ((p : ℝ) + 1) / σ ^ 2 - 2) = 5 * (((p : ℝ) + 1) / σ) - 10 * σ / 11 := by
+    field_simp; ring
+  rw [heq] at hprod
+  linarith
+
+/-- `Δ_ℓ(Kρ) ≤ (4/3) c (2K)^{ℓ+1} m² (Λρ²) ρ^{ℓ−1}` for `Kρ ≤ 1/8`, `c = 25 e^{6C}`. -/
+theorem rdelta_le (m : ℕ) (C Λ K ρ : ℝ) (ℓ : ℕ) (hℓ : 1 ≤ ℓ) (hK : 0 ≤ K) (hρ : 0 < ρ) (hX : K * ρ ≤ 1 / 8)
+    (hΛρ : 0 ≤ Λ * ρ ^ 2) :
+    Rdelta m C Λ (K * ρ) ℓ ≤ 4 / 3 * (25 * Real.exp (6 * C)) * (2 * K) ^ (ℓ + 1) * ((m : ℝ) ^ 2 * (Λ * ρ ^ 2)) *
+      ρ ^ (ℓ - 1) := by
+  unfold Rdelta
+  have h12 : 3 / 4 ≤ 1 - 2 * (K * ρ) := by linarith
+  have hpow : (2 * (K * ρ)) ^ (ℓ + 1) = (2 * K) ^ (ℓ + 1) * ρ ^ 2 * ρ ^ (ℓ - 1) := by
+    rw [show 2 * (K * ρ) = (2 * K) * ρ by ring, mul_pow,
+      show ρ ^ (ℓ + 1) = ρ ^ 2 * ρ ^ (ℓ - 1) by rw [← pow_add]; congr 1; omega]
+    ring
+  rw [hpow, div_le_iff₀ (by linarith)]
+  have hN : 0 ≤ 25 * Real.exp (6 * C) * (2 * K) ^ (ℓ + 1) * ((m : ℝ) ^ 2 * (Λ * ρ ^ 2)) * ρ ^ (ℓ - 1) := by positivity
+  nlinarith
+
+/-- **The exponent count in [IM] Lemma `truncatedsum`**: with `X = Kρ`, `M = R_max(X) + Δ_{ℓ₁}(X) + 1`, for small `ε`
+and large `m`: `Kρ ≤ 1/8`, `M ≤ m`, and `Δ_{ℓ₁}(X) M^{r₁−1} ≤ m^{−p}`. -/
+theorem trunc_arith (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (_hC : 0 < C) (K : ℝ)
+    (hK : 0 ≤ K) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
+      IMCore 2 a b σ B C G y β →
+        K * rho G y ε ≤ 1 / 8 ∧
+          Rmax m a C (bigLambda G y) (K * rho G y ε) + Rdelta m C (bigLambda G y) (K * rho G y ε) (ell1 p σ) + 1 ≤ m ∧
+          Rdelta m C (bigLambda G y) (K * rho G y ε) (ell1 p σ) *
+              (Rmax m a C (bigLambda G y) (K * rho G y ε) + Rdelta m C (bigLambda G y) (K * rho G y ε) (ell1 p σ) + 1) ^
+                (r1 p σ - 1) ≤ (m : ℝ) ^ (-(p : ℝ)) := by
+  set A := ((p : ℝ) + 1) / σ with hA
+  have hA1 : (p : ℝ) + 1 < A := by
+    rw [hA, lt_div_iff₀ hσ0]; nlinarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
+  set δ := (A - ((p : ℝ) + 1)) / 2 with hδ
+  have hδpos : 0 < δ := by rw [hδ]; linarith
+  obtain ⟨ε₁, hε₁, hrs⟩ := rho_eventually_le (a := a) (b := b) (C := C) hσ0 hB (1 / (8 * K + 1)) (by positivity)
+  refine ⟨min (min (σ / 22) (δ / 2)) ε₁, lt_min (lt_min (by positivity) (by positivity)) hε₁,
+    fun ε hε hεle => ?_⟩
+  simp only [le_min_iff] at hεle
+  obtain ⟨⟨hε22, hεδ⟩, hερ⟩ := hεle
+  have hε2 : ε ≤ (A - ((p : ℝ) + 1)) / 4 := by rw [hδ] at hεδ; linarith
+  obtain ⟨m₁, hm₁⟩ := hrs ε hε hερ
+  set c₁ := 25 * Real.exp (6 * C) with hc₁
+  have hc₁pos : 0 < c₁ := by positivity
+  set B' := B ^ (-(1 : ℝ) / 2) with hB'def
+  have hB' : 0 < B' := Real.rpow_pos_of_pos hB _
+  set A₁ := (|a| * K + 64 / 3 * c₁ * K ^ 3) * B' with hA₁
+  have hA₁0 : 0 ≤ A₁ := by positivity
+  obtain ⟨m₂, hm₂⟩ := eventually_rpow_le (a := -σ / 4) (by linarith) (by positivity : (0 : ℝ) < 1 / (2 * A₁ + 1))
+  have hℓ₁ : 3 ≤ ell1 p σ := ell1_ge_three p hσ0 hσ1
+  have hr₁ : 1 ≤ r1 p σ := r1_pos p hσ0 hσ1
+  set Cst := 4 / 3 * c₁ * (2 * K) ^ (ell1 p σ + 1) * B' ^ (ell1 p σ - 1) with hCst
+  have hCst0 : 0 ≤ Cst := by positivity
+  obtain ⟨m₃, hm₃⟩ := eventually_rpow_le (a := -δ) (by linarith) (by positivity : (0 : ℝ) < 1 / (Cst + 1))
+  refine ⟨max (max m₁ m₂) (max m₃ 2), fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  have hm2 : (2 : ℝ) ≤ m := by exact_mod_cast (by omega : 2 ≤ m)
+  obtain ⟨hρ, hρle⟩ := hm₁ m (by omega) G y β hcore
+  have hX : K * rho G y ε ≤ 1 / 8 := by
+    calc K * rho G y ε ≤ K * (1 / (8 * K + 1)) := mul_le_mul_of_nonneg_left hρle hK
+      _ ≤ 1 / 8 := by rw [mul_one_div, div_le_iff₀ (by positivity)]; linarith
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hΛρ : bigLambda G y * rho G y ε ^ 2 = (m : ℝ) ^ (-1 + 2 * ε) := by
+    rw [rho_sq hΛ hmpos ε]; field_simp
+  have hm2E : (m : ℝ) ^ 2 * (bigLambda G y * rho G y ε ^ 2) = (m : ℝ) ^ (1 + 2 * ε) := by
+    rw [hΛρ, ← Real.rpow_natCast, ← Real.rpow_add hmr]; congr 1; push_cast; ring
+  have hρB : rho G y ε ≤ B' * (m : ℝ) ^ (-σ / 2 + ε) := rho_le_of_core hcore hB hmpos ε
+  have ha0 : 0 ≤ a := (abs_nonneg _).trans (hcore.delta_inf ⟨0, hmpos⟩)
+  set ρ := rho G y ε with hρdef
+  set Λ := bigLambda G y with hΛdef
+  set ℓ₁ := ell1 p σ with hℓ₁def
+  set r₁ := r1 p σ with hr₁def
+  have h12 : 0 < 1 - 2 * (K * ρ) := by linarith
+  have hRd := rdelta_le m C Λ K ρ ℓ₁ (by omega) hK hρ hX (by positivity)
+  have hRd2 := rdelta_le m C Λ K ρ 2 (by omega) hK hρ hX (by positivity)
+  rw [hm2E] at hRd hRd2
+  simp only [show (2 : ℕ) - 1 = 1 from rfl, pow_one] at hRd2
+  have hRmax : Rmax m a C Λ (K * ρ) = m * a * (K * ρ) + Rdelta m C Λ (K * ρ) 2 := by
+    unfold Rmax Rdelta; ring
+  have hmono : Rdelta m C Λ (K * ρ) ℓ₁ ≤ Rdelta m C Λ (K * ρ) 2 := by
+    unfold Rdelta
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left
+      (pow_le_pow_of_le_one (by positivity) (by linarith) (by omega)) (by positivity)) h12.le
+  have hRd0 : 0 ≤ Rdelta m C Λ (K * ρ) ℓ₁ := by unfold Rdelta; positivity
+  have hRd20 : 0 ≤ Rdelta m C Λ (K * ρ) 2 := by unfold Rdelta; positivity
+  -- part 2
+  have hmρ : (m : ℝ) * ρ ≤ B' * (m : ℝ) ^ (1 - σ / 4) := by
+    calc (m : ℝ) * ρ ≤ m * (B' * (m : ℝ) ^ (-σ / 2 + ε)) := mul_le_mul_of_nonneg_left hρB hmr.le
+      _ = B' * (m : ℝ) ^ (1 + (-σ / 2 + ε)) := by rw [Real.rpow_add hmr 1 (-σ / 2 + ε), Real.rpow_one]; ring
+      _ ≤ B' * (m : ℝ) ^ (1 - σ / 4) :=
+          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1 (by linarith)) hB'.le
+  have hm2ρ : (m : ℝ) ^ (1 + 2 * ε) * ρ ≤ B' * (m : ℝ) ^ (1 - σ / 4) := by
+    calc (m : ℝ) ^ (1 + 2 * ε) * ρ ≤ (m : ℝ) ^ (1 + 2 * ε) * (B' * (m : ℝ) ^ (-σ / 2 + ε)) :=
+          mul_le_mul_of_nonneg_left hρB (by positivity)
+      _ = B' * (m : ℝ) ^ (1 + 2 * ε + (-σ / 2 + ε)) := by rw [Real.rpow_add hmr (1 + 2 * ε) (-σ / 2 + ε)]; ring
+      _ ≤ B' * (m : ℝ) ^ (1 - σ / 4) :=
+          mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1 (by linarith)) hB'.le
+  have hMb : Rmax m a C Λ (K * ρ) + Rdelta m C Λ (K * ρ) ℓ₁ + 1 ≤ 1 + A₁ * (m : ℝ) ^ (1 - σ / 4) := by
+    rw [hRmax]
+    have e1 : (m : ℝ) * a * (K * ρ) ≤ |a| * K * (B' * (m : ℝ) ^ (1 - σ / 4)) := by
+      calc (m : ℝ) * a * (K * ρ) = a * K * ((m : ℝ) * ρ) := by ring
+        _ ≤ |a| * K * ((m : ℝ) * ρ) := by
+            gcongr
+            exact le_abs_self a
+        _ ≤ |a| * K * (B' * (m : ℝ) ^ (1 - σ / 4)) := by gcongr
+    have e2 : Rdelta m C Λ (K * ρ) 2 ≤ 4 / 3 * c₁ * (2 * K) ^ 3 * (B' * (m : ℝ) ^ (1 - σ / 4)) := by
+      refine hRd2.trans ?_
+      calc 4 / 3 * c₁ * (2 * K) ^ (2 + 1) * (m : ℝ) ^ (1 + 2 * ε) * ρ
+          = 4 / 3 * c₁ * (2 * K) ^ 3 * ((m : ℝ) ^ (1 + 2 * ε) * ρ) := by ring
+        _ ≤ _ := by gcongr
+    have e3 : |a| * K * (B' * (m : ℝ) ^ (1 - σ / 4)) + 2 * (4 / 3 * c₁ * (2 * K) ^ 3 * (B' * (m : ℝ) ^ (1 - σ / 4))) =
+        A₁ * (m : ℝ) ^ (1 - σ / 4) := by rw [hA₁]; ring
+    linarith
+  have hA₁m : A₁ * (m : ℝ) ^ (1 - σ / 4) ≤ m / 2 := by
+    have h := hm₂ m (by omega)
+    have e : (m : ℝ) ^ (1 - σ / 4) = m * (m : ℝ) ^ (-σ / 4) := by
+      rw [← Real.rpow_one_add' hmr.le (by linarith), show (1 : ℝ) + -σ / 4 = 1 - σ / 4 by ring]
+    rw [e]
+    have h2 : A₁ * (m : ℝ) ^ (-σ / 4) ≤ 1 / 2 := by
+      calc A₁ * (m : ℝ) ^ (-σ / 4) ≤ A₁ * (1 / (2 * A₁ + 1)) := mul_le_mul_of_nonneg_left h hA₁0
+        _ ≤ 1 / 2 := by rw [mul_one_div, div_le_iff₀ (by positivity)]; linarith
+    nlinarith
+  have hpart2 : Rmax m a C Λ (K * ρ) + Rdelta m C Λ (K * ρ) ℓ₁ + 1 ≤ m := by linarith
+  refine ⟨hX, hpart2, ?_⟩
+  -- part 3
+  set M := Rmax m a C Λ (K * ρ) + Rdelta m C Λ (K * ρ) ℓ₁ + 1 with hMdef
+  have hM0 : 0 ≤ M := by
+    rw [hMdef, hRmax]
+    have : 0 ≤ (m : ℝ) * a * (K * ρ) := by positivity
+    linarith
+  have hMpow : M ^ (r₁ - 1) ≤ (m : ℝ) ^ ((r₁ : ℝ) - 1) := by
+    rw [show ((r₁ : ℝ) - 1) = ((r₁ - 1 : ℕ) : ℝ) by rw [Nat.cast_sub hr₁, Nat.cast_one], Real.rpow_natCast]
+    exact pow_le_pow_left₀ hM0 hpart2 _
+  have hρpow : ρ ^ (ℓ₁ - 1) ≤ B' ^ (ℓ₁ - 1) * (m : ℝ) ^ ((-σ / 2 + ε) * ((ℓ₁ : ℝ) - 1)) := by
+    calc ρ ^ (ℓ₁ - 1) ≤ (B' * (m : ℝ) ^ (-σ / 2 + ε)) ^ (ℓ₁ - 1) := pow_le_pow_left₀ hρ.le hρB _
+      _ = B' ^ (ℓ₁ - 1) * (m : ℝ) ^ ((-σ / 2 + ε) * ((ℓ₁ : ℝ) - 1)) := by
+          rw [mul_pow, ← Real.rpow_natCast ((m : ℝ) ^ (-σ / 2 + ε)), ← Real.rpow_mul hmr.le,
+            Nat.cast_sub (by omega : 1 ≤ ℓ₁), Nat.cast_one]
+  have hexp := trunc_exponent p hσ0 hσ1 hε22 (by rw [← hA]; exact hε2)
+  rw [← hA, ← hδ] at hexp
+  have hE : (m : ℝ) ^ (1 + 2 * ε) * (m : ℝ) ^ ((-σ / 2 + ε) * ((ℓ₁ : ℝ) - 1)) * (m : ℝ) ^ ((r₁ : ℝ) - 1) ≤
+      (m : ℝ) ^ (-δ) * (m : ℝ) ^ (-(p : ℝ)) := by
+    rw [← Real.rpow_add hmr, ← Real.rpow_add hmr, ← Real.rpow_add hmr]
+    have hneg : (-σ / 2 + ε) * ((ℓ₁ : ℝ) - 1) = -((σ / 2 - ε) * ((ℓ₁ : ℝ) - 1)) := by ring
+    exact Real.rpow_le_rpow_of_exponent_le hm1 (by rw [hneg]; linarith)
+  have hCm : Cst * (m : ℝ) ^ (-δ) ≤ 1 := by
+    have h := hm₃ m (by omega)
+    calc Cst * (m : ℝ) ^ (-δ) ≤ Cst * (1 / (Cst + 1)) := mul_le_mul_of_nonneg_left h hCst0
+      _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
+  calc Rdelta m C Λ (K * ρ) ℓ₁ * M ^ (r₁ - 1)
+      ≤ (4 / 3 * c₁ * (2 * K) ^ (ℓ₁ + 1) * (m : ℝ) ^ (1 + 2 * ε) * ρ ^ (ℓ₁ - 1)) * (m : ℝ) ^ ((r₁ : ℝ) - 1) :=
+        mul_le_mul hRd hMpow (pow_nonneg hM0 _) (by positivity)
+    _ ≤ (4 / 3 * c₁ * (2 * K) ^ (ℓ₁ + 1) * (m : ℝ) ^ (1 + 2 * ε) *
+          (B' ^ (ℓ₁ - 1) * (m : ℝ) ^ ((-σ / 2 + ε) * ((ℓ₁ : ℝ) - 1)))) * (m : ℝ) ^ ((r₁ : ℝ) - 1) := by
+        gcongr
+    _ = Cst * ((m : ℝ) ^ (1 + 2 * ε) * (m : ℝ) ^ ((-σ / 2 + ε) * ((ℓ₁ : ℝ) - 1)) * (m : ℝ) ^ ((r₁ : ℝ) - 1)) := by
+        rw [hCst]; ring
+    _ ≤ Cst * ((m : ℝ) ^ (-δ) * (m : ℝ) ^ (-(p : ℝ))) := mul_le_mul_of_nonneg_left hE hCst0
+    _ = (Cst * (m : ℝ) ^ (-δ)) * (m : ℝ) ^ (-(p : ℝ)) := by ring
+    _ ≤ 1 * (m : ℝ) ^ (-(p : ℝ)) := mul_le_mul_of_nonneg_right hCm (by positivity)
+    _ = (m : ℝ) ^ (-(p : ℝ)) := one_mul _
 
 /-- **[IM] Lemma `truncatedsum`** (proof of the leaf of the same name in `Inbox.lean`). -/
 theorem truncatedsum_proof (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
