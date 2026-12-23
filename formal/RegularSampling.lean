@@ -30,11 +30,15 @@ import RegularSampling.Analysis.IM
 import RegularSampling.Analysis.Qinv
 import RegularSampling.Analysis.PoissonBinomial
 import RegularSampling.Analysis.Tame
+import RegularSampling.Analysis.NearReg
 import RegularSampling.Full.Algorithm
 import RegularSampling.Full.Exact
 import RegularSampling.Full.Split
 import RegularSampling.Full.Tilt
 import RegularSampling.Full.Queue
+import RegularSampling.Full.RowDom
+import RegularSampling.Full.RareDefs
+import RegularSampling.Full.KFold
 import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Main
