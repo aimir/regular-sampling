@@ -6,6 +6,7 @@
 -/
 import RegularSampling.Full.RareDefs
 import RegularSampling.Full.RowDom
+import RegularSampling.Full.Tilt
 
 namespace RegularSampling
 

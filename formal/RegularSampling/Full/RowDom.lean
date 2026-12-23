@@ -2,7 +2,7 @@
   Row-exposure domination (full_proof.md IV.2), generic part: the completions of a node split by the row of a
   residual vertex, and a row-by-row iteration of a one-row bound (`row_iter`). Used by KFOLD-λ and JOINT-λ.
 -/
-import RegularSampling.Full.Tilt
+import RegularSampling.Full.CondBern
 import RegularSampling.Full.Queue
 import RegularSampling.Graph.NbhdSymm
 import RegularSampling.Analysis.NearReg
