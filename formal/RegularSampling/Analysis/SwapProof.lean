@@ -354,6 +354,290 @@ theorem expect_bound (z : Fin m → ℕ) (β : Fin m → ℝ) (hdeg : ∀ j, deg
         add_le_add hfirst (sum_le_sum hpair)
     _ = 1 + 3 * ε * ∑ v ∈ U, logistic (β s + β v) * logistic (β t + β v) := by rw [mul_sum]
 
+/-! ### [IM]'s hypotheses at `K_m` and at `K_m − sv` -/
+
+theorem tame_deg {C : ℝ} {z : Fin m → ℕ} (ht : Tame C z) (j : Fin m) : degMap (betaStar z) j = z j := by
+  have := (MVAux.delta_complete' z (betaStar z) j).symm.trans (ht.1 j); linarith
+
+theorem z_lt {C : ℝ} {z : Fin m → ℕ} (ht : Tame C z) (hm : 2 ≤ m) (j : Fin m) : (z j : ℝ) < (m : ℝ) - 1 := by
+  rw [← tame_deg ht j]; unfold degMap
+  have hne : (univ.erase j).Nonempty := by
+    have : 1 < (univ : Finset (Fin m)).card := by rw [card_univ, Fintype.card_fin]; omega
+    obtain ⟨a, -, b, -, hab⟩ := one_lt_card.1 this
+    by_cases haj : a = j
+    · exact ⟨b, mem_erase.2 ⟨fun h => hab (haj.trans h.symm), mem_univ _⟩⟩
+    · exact ⟨a, mem_erase.2 ⟨haj, mem_univ _⟩⟩
+  calc ∑ k ∈ univ.erase j, logistic (betaStar z j + betaStar z k) < ∑ _k ∈ univ.erase j, (1 : ℝ) :=
+        sum_lt_sum_of_nonempty hne fun k _ => logistic_lt_one' _
+    _ = (m : ℝ) - 1 := by
+        rw [sum_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
+          Nat.cast_sub (by omega), Nat.cast_one]
+
+theorem z_le {C : ℝ} {z : Fin m → ℕ} (ht : Tame C z) (hm : 2 ≤ m) (j : Fin m) : z j + 1 ≤ m - 1 := by
+  have h := z_lt ht hm j
+  have : (z j : ℝ) + 1 ≤ (m : ℝ) - 1 := by
+    have h2 : z j < m - 1 := by
+      have : (z j : ℝ) < ((m - 1 : ℕ) : ℝ) := by rw [Nat.cast_sub (by omega), Nat.cast_one]; exact h
+      exact_mod_cast this
+    have : z j + 1 ≤ m - 1 := h2
+    rw [← Nat.cast_one, ← Nat.cast_sub (by omega), ← Nat.cast_add]; exact_mod_cast this
+  have h3 : ((z j + 1 : ℕ) : ℝ) ≤ ((m - 1 : ℕ) : ℝ) := by
+    rw [Nat.cast_sub (by omega)]; push_cast; linarith
+  exact_mod_cast h3
+
+theorem remove_adj (s v j k : Fin m) :
+    ((completeHost m).remove s v).adj j k = (decide (j ≠ k) && !decide ((j = s ∧ k = v) ∨ (j = v ∧ k = s))) := rfl
+
+theorem remove_adj_iff (s v j k : Fin m) :
+    ((completeHost m).remove s v).adj j k = true ↔ j ≠ k ∧ ¬((j = s ∧ k = v) ∨ (j = v ∧ k = s)) := by
+  rw [remove_adj]; simp only [Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true', decide_eq_false_iff_not]
+
+theorem hostDeg_remove {s v : Fin m} (hsv : s ≠ v) (j : Fin m) :
+    (hostDeg ((completeHost m).remove s v) j : ℝ) = (m : ℝ) - 1 - (if j = s ∨ j = v then 1 else 0) := by
+  have hm : 2 ≤ m := by
+    have : 1 < (univ : Finset (Fin m)).card := one_lt_card.2 ⟨s, mem_univ _, v, mem_univ _, hsv⟩
+    rwa [card_univ, Fintype.card_fin] at this
+  unfold hostDeg
+  by_cases hjs : j = s
+  · subst hjs
+    have : (univ.filter fun k => ((completeHost m).remove j v).adj j k = true) = (univ.erase j).erase v := by
+      ext k; rw [mem_filter, remove_adj_iff]
+      simp only [mem_erase, mem_univ, and_true, true_and]
+      by_cases h1 : k = j
+      · subst h1; simp
+      · by_cases h2 : k = v
+        · subst h2; simp
+        · simp [h1, h2, Ne.symm h1]
+    rw [this, card_erase_of_mem (mem_erase.2 ⟨hsv.symm, mem_univ _⟩), card_erase_of_mem (mem_univ _), card_univ,
+      Fintype.card_fin, if_pos (Or.inl rfl)]
+    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
+  by_cases hjv : j = v
+  · subst hjv
+    have : (univ.filter fun k => ((completeHost m).remove s j).adj j k = true) = (univ.erase j).erase s := by
+      ext k; rw [mem_filter, remove_adj_iff]
+      simp only [mem_erase, mem_univ, and_true, true_and]
+      by_cases h1 : k = j
+      · subst h1; simp
+      · by_cases h2 : k = s
+        · subst h2; simp [hjs]
+        · simp [h1, h2, Ne.symm h1, hjs]
+    rw [this, card_erase_of_mem (mem_erase.2 ⟨hsv, mem_univ _⟩), card_erase_of_mem (mem_univ _), card_univ,
+      Fintype.card_fin, if_pos (Or.inr rfl)]
+    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]; push_cast; ring
+  · have : (univ.filter fun k => ((completeHost m).remove s v).adj j k = true) = univ.erase j := by
+      ext k; rw [mem_filter, remove_adj_iff]
+      simp only [mem_erase, mem_univ, and_true, true_and]
+      constructor
+      · rintro ⟨h, -⟩; exact Ne.symm h
+      · intro h; exact ⟨Ne.symm h, by rintro (⟨h1, -⟩ | ⟨h1, -⟩); exacts [hjs h1, hjv h1]⟩
+    rw [this, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin, if_neg (by tauto),
+      Nat.cast_sub (by omega)]
+    push_cast; ring
+
+theorem nearComplete_K : (completeHost m).IsNearComplete 1 := by
+  unfold Host.IsNearComplete
+  refine le_trans (card_le_card (t := (∅ : Finset (Fin m × Fin m))) fun p hp => ?_) (by simp)
+  simp only [mem_filter, mem_univ, true_and] at hp
+  obtain ⟨h1, h2⟩ := hp
+  simp only [completeHost, decide_eq_false_iff_not, not_not] at h2
+  exact absurd h2 (ne_of_lt h1)
+
+theorem nearComplete_remove (s v : Fin m) : ((completeHost m).remove s v).IsNearComplete 1 := by
+  unfold Host.IsNearComplete
+  refine card_le_one.2 fun p hp q hq => ?_
+  simp only [mem_filter, mem_univ, true_and] at hp hq
+  obtain ⟨hp1, hp2⟩ := hp
+  obtain ⟨hq1, hq2⟩ := hq
+  have hp3 : ¬(p.1 ≠ p.2 ∧ ¬((p.1 = s ∧ p.2 = v) ∨ (p.1 = v ∧ p.2 = s))) := by
+    rw [← remove_adj_iff]; simp [hp2]
+  have hq3 : ¬(q.1 ≠ q.2 ∧ ¬((q.1 = s ∧ q.2 = v) ∨ (q.1 = v ∧ q.2 = s))) := by
+    rw [← remove_adj_iff]; simp [hq2]
+  push_neg at hp3 hq3
+  have hp4 := hp3 (ne_of_lt hp1)
+  have hq4 := hq3 (ne_of_lt hq1)
+  rcases hp4 with ⟨a1, a2⟩ | ⟨a1, a2⟩ <;> rcases hq4 with ⟨b1, b2⟩ | ⟨b1, b2⟩
+  · exact Prod.ext (a1.trans b1.symm) (a2.trans b2.symm)
+  · exfalso; rw [a1, a2] at hp1; rw [b1, b2] at hq1; exact lt_asymm hp1 hq1
+  · exfalso; rw [a1, a2] at hp1; rw [b1, b2] at hq1; exact lt_asymm hp1 hq1
+  · exact Prod.ext (a1.trans b1.symm) (a2.trans b2.symm)
+
+theorem filter_remove {s v : Fin m} (hsv : s ≠ v) (j : Fin m) :
+    (univ.filter fun k => ((completeHost m).remove s v).adj j k = true) =
+      if j = s then (univ.erase j).erase v else if j = v then (univ.erase j).erase s else univ.erase j := by
+  ext k; rw [mem_filter, remove_adj_iff]
+  by_cases hjs : j = s
+  · subst hjs; rw [if_pos rfl]
+    simp only [mem_erase, mem_univ, and_true, true_and]
+    by_cases h1 : k = j
+    · subst h1; simp
+    · by_cases h2 : k = v
+      · subst h2; simp
+      · simp [h1, h2, Ne.symm h1]
+  by_cases hjv : j = v
+  · subst hjv; rw [if_neg hjs, if_pos rfl]
+    simp only [mem_erase, mem_univ, and_true, true_and]
+    by_cases h1 : k = j
+    · subst h1; simp
+    · by_cases h2 : k = s
+      · subst h2; simp [hjs]
+      · simp [h1, h2, Ne.symm h1, hjs]
+  · rw [if_neg hjs, if_neg hjv]
+    simp only [mem_erase, mem_univ, and_true, true_and]
+    constructor
+    · rintro ⟨h, -⟩; exact Ne.symm h
+    · intro h; exact ⟨Ne.symm h, by rintro (⟨h1, -⟩ | ⟨h1, -⟩); exacts [hjs h1, hjv h1]⟩
+
+theorem sum_remSeq {s v : Fin m} (hsv : s ≠ v) {z : Fin m → ℕ} (hs : 1 ≤ z s) (hv : 1 ≤ z v) :
+    ∑ j, remSeq z s v j + 2 = ∑ j, z j := by
+  unfold remSeq
+  rw [← add_sum_erase _ _ (mem_univ s), ← add_sum_erase _ _ (mem_erase.2 ⟨hsv.symm, mem_univ v⟩),
+    ← add_sum_erase _ _ (mem_univ s), ← add_sum_erase _ _ (mem_erase.2 ⟨hsv.symm, mem_univ v⟩)]
+  rw [if_pos (Or.inl rfl), if_pos (Or.inr rfl)]
+  have : ∑ x ∈ (univ.erase s).erase v, (if x = s ∨ x = v then z x - 1 else z x) =
+      ∑ x ∈ (univ.erase s).erase v, z x := by
+    refine sum_congr rfl fun x hx => ?_
+    rw [if_neg]; rintro (h | h)
+    · exact (mem_erase.1 (mem_erase.1 hx).2).1 h
+    · exact (mem_erase.1 hx).1 h
+  rw [this]; omega
+
+theorem delta_remove {s v : Fin m} (hsv : s ≠ v) {C : ℝ} {z : Fin m → ℕ} (ht : Tame C z) (hz : ∀ j, 1 ≤ z j)
+    (j : Fin m) :
+    delta ((completeHost m).remove s v) (remSeq z s v) (betaStar z) j =
+      if j = s ∨ j = v then 1 - logistic (betaStar z s + betaStar z v) else 0 := by
+  unfold delta
+  rw [filter_remove hsv]
+  have hdeg := tame_deg ht j
+  unfold degMap at hdeg
+  unfold lam
+  by_cases hjs : j = s
+  · subst hjs
+    rw [if_pos rfl, if_pos (Or.inl rfl)]
+    have h1 := add_sum_erase (univ.erase j) (fun k => logistic (betaStar z j + betaStar z k))
+      (mem_erase.2 ⟨hsv.symm, mem_univ v⟩)
+    have h2 : ((remSeq z j v j : ℕ) : ℝ) = z j - 1 := by
+      unfold remSeq; rw [if_pos (Or.inl rfl), Nat.cast_sub (hz j), Nat.cast_one]
+    rw [h2]; linarith
+  by_cases hjv : j = v
+  · subst hjv
+    rw [if_neg hjs, if_pos rfl, if_pos (Or.inr rfl)]
+    have h1 := add_sum_erase (univ.erase j) (fun k => logistic (betaStar z j + betaStar z k))
+      (mem_erase.2 ⟨hsv, mem_univ s⟩)
+    have h2 : ((remSeq z s j j : ℕ) : ℝ) = z j - 1 := by
+      unfold remSeq; rw [if_pos (Or.inr rfl), Nat.cast_sub (hz j), Nat.cast_one]
+    rw [h2, add_comm (betaStar z s)]; linarith
+  · rw [if_neg hjs, if_neg hjv, if_neg (by tauto)]
+    have h2 : ((remSeq z s v j : ℕ) : ℝ) = z j := by unfold remSeq; rw [if_neg (by tauto)]
+    rw [h2]; linarith
+
+/-- [IM]'s hypotheses at `(K_m, z, β*(z))`. -/
+theorem imhyp_K (hm : 2 ≤ m) {σ B C : ℝ} {z : Fin m → ℕ} (hII : IIone σ B C z) (hB : 0 ≤ B)
+    (hz : ∀ j, 1 ≤ z j) : IMHyp 1 1 2 σ (B / 2) C (completeHost m) z (betaStar z) where
+  pos j := hz j
+  even := hII.1
+  le_host j := by rw [TiltAux.hostDeg_complete']; have := z_le hII.2.1 hm j; omega
+  host := nearComplete_K
+  spread := hII.2.1.2
+  delta_inf j := by rw [hII.2.1.1 j]; simp
+  delta_one := by simp [hII.2.1.1]
+  dens := hII.2.2.1
+  lam := le_trans (mul_le_mul_of_nonneg_right (by linarith) (Real.rpow_nonneg (Nat.cast_nonneg _) _)) hII.2.2.2
+
+theorem lam_shift (S D : ℝ) (hD : 6 ≤ D) (hSD : S ≤ D) (hbig : 4 / (D - 2) ≤ S / D) :
+    (S - 2) / (D - 2) ≤ S / D ∧ S / D * (1 - S / D) / 2 ≤ (S - 2) / (D - 2) * (1 - (S - 2) / (D - 2)) := by
+  have hD0 : 0 < D := by linarith
+  have hD2 : 0 < D - 2 := by linarith
+  set l := S / D with hl
+  have hl1 : l ≤ 1 := by rw [hl, div_le_one hD0]; exact hSD
+  have heq : (S - 2) / (D - 2) = l - 2 * (1 - l) / (D - 2) := by
+    rw [hl]; field_simp; ring
+  have h2 : 2 * (1 - l) / (D - 2) ≤ 2 / (D - 2) := by
+    apply div_le_div_of_nonneg_right _ hD2.le; linarith [show 0 ≤ l from le_trans (by positivity) hbig]
+  have h3 : 0 ≤ 2 * (1 - l) / (D - 2) := div_nonneg (by linarith) hD2.le
+  have h4 : 2 / (D - 2) = (4 / (D - 2)) / 2 := by ring
+  rw [heq]
+  constructor
+  · linarith
+  · have hlow : l / 2 ≤ l - 2 * (1 - l) / (D - 2) := by linarith
+    have hq : 1 - l ≤ 1 - (l - 2 * (1 - l) / (D - 2)) := by linarith
+    have hl0 : 0 ≤ l := le_trans (by positivity) hbig
+    calc l * (1 - l) / 2 = l / 2 * (1 - l) := by ring
+      _ ≤ (l - 2 * (1 - l) / (D - 2)) * (1 - (l - 2 * (1 - l) / (D - 2))) :=
+          mul_le_mul hlow hq (by linarith) (by linarith)
+
+theorem density_remove {s v : Fin m} (hsv : s ≠ v) (y : Fin m → ℕ) :
+    density ((completeHost m).remove s v) y = (∑ j, (y j : ℝ)) / ((m : ℝ) * ((m : ℝ) - 1) - 2) := by
+  unfold density
+  congr 1
+  simp only [hostDeg_remove hsv, sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  have : ∑ j : Fin m, (if j = s ∨ j = v then (1 : ℝ) else 0) = 2 := by
+    rw [sum_boole]
+    have : (univ.filter fun j : Fin m => j = s ∨ j = v) = {s, v} := by ext j; simp
+    rw [this, card_pair hsv]; norm_num
+  rw [this]; ring
+
+/-- [IM]'s hypotheses at `(K_m − sv, z − e_s − e_v, β*(z))`, and `Λ` drops by at most a factor `2`. -/
+theorem imhyp_Ksv (hm : 3 ≤ m) {σ B C : ℝ} {z : Fin m → ℕ} (hII : IIone σ B C z) (hB : 0 ≤ B)
+    (hz : ∀ j, 2 ≤ z j) {s v : Fin m} (hsv : s ≠ v)
+    (hbig : 4 / ((m : ℝ) * ((m : ℝ) - 1) - 2) ≤ density (completeHost m) z) :
+    IMHyp 1 1 2 σ (B / 2) C ((completeHost m).remove s v) (remSeq z s v) (betaStar z) ∧
+      bigLambda (completeHost m) z / 2 ≤ bigLambda ((completeHost m).remove s v) (remSeq z s v) := by
+  have hm3 : (3 : ℝ) ≤ m := by exact_mod_cast hm
+  have hz1 : ∀ j, 1 ≤ z j := fun j => by have := hz j; omega
+  have hsum := sum_remSeq hsv (hz1 s) (hz1 v)
+  have hsumR : ∑ j, (remSeq z s v j : ℝ) = ∑ j, (z j : ℝ) - 2 := by
+    have : ((∑ j, remSeq z s v j + 2 : ℕ) : ℝ) = ((∑ j, z j : ℕ) : ℝ) := by rw [hsum]
+    push_cast at this; linarith
+  have hden : density (completeHost m) z = (∑ j, (z j : ℝ)) / ((m : ℝ) * ((m : ℝ) - 1)) :=
+    TiltAux.density_eq (by omega) z
+  have hden' : density ((completeHost m).remove s v) (remSeq z s v) =
+      ((∑ j, (z j : ℝ)) - 2) / ((m : ℝ) * ((m : ℝ) - 1) - 2) := by
+    rw [density_remove hsv, hsumR]
+  have hSD : ∑ j, (z j : ℝ) ≤ (m : ℝ) * ((m : ℝ) - 1) := by
+    calc ∑ j, (z j : ℝ) ≤ ∑ _j : Fin m, ((m : ℝ) - 1) := sum_le_sum fun j _ => (z_lt hII.2.1 (by omega) j).le
+      _ = (m : ℝ) * ((m : ℝ) - 1) := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hshift := lam_shift (∑ j, (z j : ℝ)) ((m : ℝ) * ((m : ℝ) - 1)) (by nlinarith) hSD
+    (by rw [← hden]; exact hbig)
+  rw [← hden, ← hden'] at hshift
+  have hΛ : bigLambda (completeHost m) z / 2 ≤ bigLambda ((completeHost m).remove s v) (remSeq z s v) := by
+    unfold bigLambda; linarith [hshift.2]
+  refine ⟨⟨fun j => ?_, ?_, fun j => ?_, nearComplete_remove s v, hII.2.1.2, fun j => ?_, ?_, ?_, ?_⟩, hΛ⟩
+  · unfold remSeq; split_ifs <;> have := hz j <;> omega
+  · have h := hII.1
+    rw [← hsum] at h
+    exact (Nat.even_add.1 h).2 even_two
+  · have h1 := hostDeg_remove hsv j
+    have h2 := z_le hII.2.1 (by omega) j
+    have h3 : ((remSeq z s v j : ℕ) : ℝ) ≤ (m : ℝ) - 1 - (if j = s ∨ j = v then 1 else 0) := by
+      unfold remSeq
+      have h4 : ((z j + 1 : ℕ) : ℝ) ≤ ((m - 1 : ℕ) : ℝ) := by exact_mod_cast h2
+      rw [Nat.cast_sub (by omega)] at h4; push_cast at h4
+      split_ifs with h
+      · rw [Nat.cast_sub (hz1 j)]; push_cast; linarith
+      · linarith
+    rw [← h1] at h3; exact_mod_cast h3
+  · rw [delta_remove hsv hII.2.1 hz1]
+    have h0 := logistic_pos' (betaStar z s + betaStar z v)
+    have h1 := logistic_lt_one' (betaStar z s + betaStar z v)
+    split_ifs
+    · rw [abs_of_pos (by linarith)]; linarith
+    · simp
+  · simp only [delta_remove hsv hII.2.1 hz1]
+    have h0 := logistic_pos' (betaStar z s + betaStar z v)
+    have h1 := logistic_lt_one' (betaStar z s + betaStar z v)
+    have : ∑ j : Fin m, |(if j = s ∨ j = v then 1 - logistic (betaStar z s + betaStar z v) else 0)| =
+        2 * (1 - logistic (betaStar z s + betaStar z v)) := by
+      rw [sum_congr rfl fun j _ => by rw [apply_ite (fun x : ℝ => |x|), abs_zero,
+        abs_of_pos (by linarith : (0 : ℝ) < 1 - logistic (betaStar z s + betaStar z v))]]
+      rw [sum_ite, sum_const_zero, add_zero, sum_const]
+      have : (univ.filter fun j : Fin m => j = s ∨ j = v) = {s, v} := by ext j; simp
+      rw [this, card_pair hsv]; simp
+    rw [this]; linarith
+  · rw [hden']; linarith [hshift.1, hII.2.2.1, hden]
+  · have h := hII.2.2.2
+    have : B / 2 * (m : ℝ) ^ (σ - 1) = B * (m : ℝ) ^ (σ - 1) / 2 := by ring
+    rw [this]; linarith
+
 end SwapAux
 
 end RegularSampling.IM
