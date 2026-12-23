@@ -51,3 +51,9 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
 - L2: proved (`Analysis/IMProof/Elementary.lean`): `boring` (a) with constant `2/π²` and (b); `ckbound` as
   `|c_ℓ(λ)| ≤ 25 λ(1 − λ)` for all `ℓ ≥ 2` (Cauchy estimate on the unit circle; for `λ > 1/2` via
   `f_λ(z) − iz = f_{1−λ}(−z)`); `lambdarange` (all three parts) from the edge average `λ + Σδ/(2|E|)`.
+- L3: proved (`Analysis/IMProof/Gauss.lean`), for positive definite symmetric `Q` on `Fin n → ℝ`:
+  `integral_gw` (`∫ e^{−xᵀQx/2} = (2π)^{n/2} det(Q)^{−1/2}`, via the spectral theorem and
+  `Real.map_matrix_volume_pi_eq_smul_volume_pi`), `stein` (integration by parts along any direction `v`),
+  `isserlis` (`∫ ∏_{a∈l} x_a e^{−xᵀQx/2} = wick Q⁻¹ l · ∫ e^{−xᵀQx/2}`) and
+  `gaussExp_mul_integral` (`gaussExp Q⁻¹ P · ∫ e^{−xᵀQx/2} = ∫ P(x) e^{−xᵀQx/2}`), which links `formulaF` to
+  analysis. Standard axioms only.
