@@ -78,3 +78,12 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
     `2b/m²` of `λ`), hence `2 ≤ y_v` and `y_v + 2 ≤ g_v`; `δ' = δ − λ_uw(e_u + e_w)`, `δ'' = δ + (1 − λ_uw)(e_u + e_w)`;
     the densities move by `≤ 2/(N − 2) ≤ 8/m² ≤ Λ/2`, and `x(1 − x)` is 1-Lipschitz on `[0, 1]`.
   - Current leaves (4): `exists_goodT`, `inbox` (Box.lean); `boxing`, `cum_diff` (Main.lean).
+- Third level for `inbox` (`IMProof/Inbox.lean`): `inbox` is proved from the six steps of [IM] Theorem `genbox`'s
+  proof, each stated with the combinator `BoxEv` (every `K`, small `ε`, large `m`, `IMCore 2`, good `T`; error
+  `c m^{−p}`): `box_change`, `gauss_box`, `applydaughter`, `truncatedsum`, `cum_trunc` (`ℓ₁ → ℓ₀`), `cum_drop`
+  (`r₀ < r ≤ r₁`). New definitions: `Rfull` (`R(θ)` with the series summed, via `f3 = f_λ − iλz + λ(1−λ)z²/2`),
+  `cube`, `Ehat` (truncated Gaussian expectation), `cumHat`, `r1 = ⌊4(p+1)/σ⌋`, `ell1 = ⌊11(p+1)/σ²⌋`.
+  - Checked the daughter theorem against its source: [Isaev, arXiv:2508.16952, Theorem 1.2] ("A tail bound for
+    cumulant series for complex functions of independent random variables"). It matches [IM]'s quote, except that
+    the alternating sum is over `f(x ▷_W y)` ([IM] prints `x ▷_V y`, a typo) and the paper allows `0 ≤ α ≤ 1/100`.
+    Its cumulants are defined by the same moment–cumulant recursion as `cumulant`.
