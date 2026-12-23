@@ -173,10 +173,13 @@ theorem sum_hostDeg_ge (G : Host m) (hG : G.IsNearComplete 2) : (m : ℝ) * ((m 
   calc (m : ℝ) * ((m : ℝ) - 3) = ∑ _j : Fin m, ((m : ℝ) - 3) := by simp [mul_sub]
     _ ≤ _ := sum_le_sum fun j _ => h j
 
-/-- **`lambdarange` under `IMCore 2`** for `m ≥ m₀`: `e^{−3C} λ ≤ λ_jk` and `e^{−3C} (1 − λ) ≤ 1 − λ_jk`. -/
+/-- **`lambdarange` under `IMCore 2`** for `m ≥ m₀`: `e^{−3C} λ ≤ λ_jk ≤ e^{3C} λ` and
+`e^{−3C} (1 − λ) ≤ 1 − λ_jk ≤ e^{3C} (1 − λ)`. -/
 theorem lam_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hB : 0 < B) (hC : 0 < C) :
     ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β → ∀ j k,
-      Real.exp (-(3 * C)) * density G y ≤ lam β j k ∧ Real.exp (-(3 * C)) * (1 - density G y) ≤ 1 - lam β j k := by
+      Real.exp (-(3 * C)) * density G y ≤ lam β j k ∧ lam β j k ≤ Real.exp (3 * C) * density G y ∧
+        Real.exp (-(3 * C)) * (1 - density G y) ≤ 1 - lam β j k ∧
+          1 - lam β j k ≤ Real.exp (3 * C) * (1 - density G y) := by
   have hc : 0 < 1 - Real.exp (-C) := by
     have : Real.exp (-C) < 1 := Real.exp_lt_one_iff.2 (by linarith)
     linarith
@@ -226,9 +229,8 @@ theorem lam_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hB : 0 < B) (hC : 0 < C) 
     linarith
   have hε : ε₀ ≤ (1 - Real.exp (-C)) * density G y := hkey.trans (mul_le_mul_of_nonneg_left hΛl hc.le)
   have hε' : ε₀ ≤ (1 - Real.exp (-C)) * (1 - density G y) := hkey.trans (mul_le_mul_of_nonneg_left hΛu hc.le)
-  obtain ⟨h1, -, h3, -⟩ := ElemAux.lambdarange G y β hC.le hcore.spread hE (density_nonneg G y)
+  exact ElemAux.lambdarange G y β hC.le hcore.spread hE (density_nonneg G y)
     (density_le_one G y hcore.le_host) havg hε hε' j k
-  exact ⟨h1, h3⟩
 
 /-- For `m ≥ m₀`, every degree satisfies `2 ≤ y_v` and `y_v + 2 ≤ g_v`. -/
 theorem deg_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hB : 0 < B) (hC : 0 < C) :
@@ -289,7 +291,7 @@ theorem deg_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hB : 0 < B) (hC : 0 < C) 
   have hl' : ((m : ℝ) - 3) * (Real.exp (-(3 * C)) * bigLambda G y) ≤ ∑ k ∈ N, (1 - lam β v k) := by
     have h1 : (N.card : ℝ) * (Real.exp (-(3 * C)) * (1 - density G y)) ≤ ∑ k ∈ N, (1 - lam β v k) := by
       have := card_nsmul_le_sum N (fun k => 1 - lam β v k) (Real.exp (-(3 * C)) * (1 - density G y))
-        (fun k _ => (hlb m hm1 G y β hcore v k).2)
+        (fun k _ => (hlb m hm1 G y β hcore v k).2.2.1)
       rwa [nsmul_eq_mul] at this
     have h2 : ((m : ℝ) - 3) * (Real.exp (-(3 * C)) * bigLambda G y) ≤
         (N.card : ℝ) * (Real.exp (-(3 * C)) * (1 - density G y)) :=

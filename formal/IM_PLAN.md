@@ -87,3 +87,11 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
     cumulant series for complex functions of independent random variables"). It matches [IM]'s quote, except that
     the alternating sum is over `f(x ▷_W y)` ([IM] prints `x ▷_V y`, a typo) and the paper allows `0 ≤ α ≤ 1/100`.
     Its cumulants are defined by the same moment–cumulant recursion as `cumulant`.
+- L4 statements (`IMProof/Cumulants.lean`): `kappaPoly` (cumulants of `P(Y)` from the Wick moments), `CovBounds`
+  ([IM] (covarbounds) for `Y_jk = τ^{1/2}(Y_j + Y_k)`), `pairPoly` ([IM]'s `Y = Σ c¹ Y_jj + Σ c² Y_jk² + Σ c^{(ℓ)} Y_jk^ℓ`),
+  `CoefBounds`, `ProdBound`; leaves `maxcumcor` and `cumdiff_coef` ([IM] Theorem `cumdiff` with a common covariance).
+- Bridge (`IMProof/CumBounds.lean`): `polyR_eq_pairPoly` (with `coefR`: `c¹_jj = iδ_j/(2τ^{1/2})`,
+  `c^{(ℓ)}_jk = c_ℓ(λ_jk) τ^{−ℓ/2}`), `param_bounds` (`τ = Λm ≥ max(1, Bm^σ)`, `|c_ℓ(λ_jk)| ≤ 25e^{6C}Λ`),
+  `coefR_bounds`, and **[IM] Lemma `better`** (`κ_r(R_ℓ(Y)) = O(m^{1−⌈r/2⌉σ})`), proved from `maxcumcor` with the parity
+  count `r − (#odd ℓ_i)/2 ≥ ⌈r/2⌉`. Leaf: `covbounds_Qw` ([IM] Lemma `quadform` (d), Corollary COV from QINV′).
+- `cum_drop` (step 6 of `inbox`) is proved from `better` (`⌈r/2⌉σ ≥ ⌈(1+p)/σ⌉σ ≥ 1 + p` for `r > r₀`, and `r₀ ≤ r₁`).

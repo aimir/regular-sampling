@@ -17,9 +17,10 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 
 **M3.4 status.** `exists_params` is proved, with no `sorry` of its own, from three leaves in `Full/Split.lean`
 (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved) and `Sampler/PathCost.lean`
-(proved). `lake build` reports 15 `declaration uses sorry`: 9 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`; the six
-steps of `inbox` in `Inbox.lean`; `boxing`, `cum_diff`), 2 Part II (`im1_tame`, `tame_lambda`), 3 `Split`, and
-`exists_machine`. `IM.count_formula` and `IM.edge_probability` are proved from those nine leaves (M4 plan,
+(proved). `lake build` reports 17 `declaration uses sorry`: 11 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`;
+`maxcumcor`, `cumdiff_coef`, `covbounds_Qw`; five steps of `inbox` in `Inbox.lean` (the sixth, `cum_drop`, is proved
+from [IM] Lemma `better`, itself proved from `maxcumcor`); `boxing`, `cum_diff`), 2 Part II (`im1_tame`, `tame_lambda`), 3 `Split`, and
+`exists_machine`. `IM.count_formula` and `IM.edge_probability` are proved from those eleven leaves (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`
 found exactly `IM.edge_probability`. The chain is RD ← TILT ← SWAP (ii) ← [IM] 1.4, with MV, uniqueness,

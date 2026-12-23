@@ -12,12 +12,13 @@
 -/
 import RegularSampling.Analysis.IMProof.Box
 import RegularSampling.Analysis.IMProof.Elementary
+import RegularSampling.Analysis.IMProof.CumBounds
 
 namespace RegularSampling.IM
 
 namespace MainAux
 
-open Finset Matrix MeasureTheory
+open Finset Matrix MeasureTheory CumAux
 
 variable {m : ℕ}
 
@@ -105,15 +106,75 @@ theorem cum_trunc : BoxEv p a b σ B C fun {m} G y β _ _ e =>
         ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial + η := by
   sorry
 
+end Leaves
+
+/-- `r₀ = ℓ₀ − 2 ≤ r₁`. -/
+theorem r0_le_r1 (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) : ell0 p σ - 2 ≤ r1 p σ := by
+  unfold ell0 r1
+  set x := ((1 + p : ℕ) : ℝ) / σ with hx
+  have hx0 : 0 ≤ x := by positivity
+  have hq := Nat.ceil_lt_add_one hx0
+  apply Nat.le_floor
+  have e : 4 * ((p : ℝ) + 1) / σ = 4 * x := by rw [hx]; push_cast; ring
+  rw [e]
+  rcases Nat.lt_or_ge (2 * ⌈x⌉₊) 2 with h | h
+  · rw [Nat.sub_eq_zero_of_le h.le]; simp only [Nat.cast_zero]; positivity
+  · rw [Nat.cast_sub h]; push_cast; linarith
+
+/-- For `r > r₀ = ℓ₀ − 2`: `1 − σ⌈r/2⌉ ≤ −p`. -/
+theorem exponent_drop (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) {r : ℕ} (hr : ell0 p σ - 2 < r) :
+    1 - σ * ((r + 1) / 2 : ℕ) ≤ -(p : ℝ) := by
+  unfold ell0 at hr
+  set q := ⌈((1 + p : ℕ) : ℝ) / σ⌉₊ with hq
+  have hq1 : ((1 + p : ℕ) : ℝ) / σ ≤ q := Nat.le_ceil _
+  have hr2 : q ≤ (r + 1) / 2 := by omega
+  have : ((1 + p : ℕ) : ℝ) ≤ σ * q := by rwa [div_le_iff₀ hσ0, mul_comm] at hq1
+  have h2 : σ * (q : ℝ) ≤ σ * ((r + 1) / 2 : ℕ) := mul_le_mul_of_nonneg_left (by exact_mod_cast hr2) hσ0.le
+  push_cast at this
+  linarith
+
 /-- **Step 6 ([IM] Theorem `inbox`).** `κ_r(R_{ℓ₀}(Y)) = O(m^{1−⌈r/2⌉σ})` (Lemma `better`, `γ ≡ 0`), which is
 `O(m^{−p})` for `r₀ < r ≤ r₁`. -/
-theorem cum_drop : BoxEv p a b σ B C fun {m} G y β _ _ e =>
-    ∃ η : ℂ, ‖η‖ ≤ e ∧
-      ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial =
-        cumSum G y β (ell0 p σ) (ell0 p σ - 2) + η := by
-  sorry
+theorem cum_drop (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    BoxEv p a b σ B C fun {m} G y β _ _ e =>
+      ∃ η : ℂ, ‖η‖ ≤ e ∧
+        ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial =
+          cumSum G y β (ell0 p σ) (ell0 p σ - 2) + η := by
+  obtain ⟨m₀, K, hK⟩ := better a b σ B C hσ0 hσ1 hB hC (ell0 p σ) (r1 p σ)
+  intro _
+  refine ⟨1, one_pos, fun ε _ _ => ⟨max m₀ 1, max K 0 * (r1 p σ), fun m hm G y β hcore T _ => ?_⟩⟩
+  have hx : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  have hx1 : (1 : ℝ) ≤ m := by exact_mod_cast (by omega : 1 ≤ m)
+  set r₀ := ell0 p σ - 2
+  have h01 := r0_le_r1 p hσ0
+  refine ⟨∑ r ∈ Ioc r₀ (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial, ?_, ?_⟩
+  · calc ‖∑ r ∈ Ioc r₀ (r1 p σ), kappa G y β (ell0 p σ) r / r.factorial‖
+        ≤ ∑ r ∈ Ioc r₀ (r1 p σ), ‖kappa G y β (ell0 p σ) r / r.factorial‖ := norm_sum_le _ _
+      _ ≤ ∑ _r ∈ Ioc r₀ (r1 p σ), max K 0 * (m : ℝ) ^ (-(p : ℝ)) := by
+          refine sum_le_sum fun r hr => ?_
+          obtain ⟨hr1, hr2⟩ := mem_Ioc.1 hr
+          have hk := hK m (by omega) G y β hcore (ell0 p σ) le_rfl r (mem_Icc.2 ⟨by omega, hr2⟩)
+          have hfac : (1 : ℝ) ≤ r.factorial := by exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero r)
+          rw [norm_div, Complex.norm_natCast]
+          calc ‖kappa G y β (ell0 p σ) r‖ / r.factorial ≤ ‖kappa G y β (ell0 p σ) r‖ :=
+                div_le_self (norm_nonneg _) hfac
+            _ ≤ K * (m : ℝ) ^ (1 - σ * ((r + 1) / 2 : ℕ)) := hk
+            _ ≤ max K 0 * (m : ℝ) ^ (1 - σ * ((r + 1) / 2 : ℕ)) :=
+                mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.rpow_pos_of_pos hx _).le
+            _ ≤ max K 0 * (m : ℝ) ^ (-(p : ℝ)) :=
+                mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx1 (exponent_drop p hσ0 hr1))
+                  (le_max_right _ _)
+      _ = (Ioc r₀ (r1 p σ)).card * (max K 0 * (m : ℝ) ^ (-(p : ℝ))) := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ (r1 p σ) * (max K 0 * (m : ℝ) ^ (-(p : ℝ))) := by
+          refine mul_le_mul_of_nonneg_right ?_ (mul_nonneg (le_max_right _ _) (Real.rpow_pos_of_pos hx _).le)
+          rw [Nat.card_Ioc]; exact_mod_cast Nat.sub_le _ _
+      _ = max K 0 * (r1 p σ) * (m : ℝ) ^ (-(p : ℝ)) := by ring
+  · rw [cumSum]
+    have hI : Icc 1 (r1 p σ) = Icc 1 r₀ ∪ Ioc r₀ (r1 p σ) := by
+      ext r; simp only [mem_union, mem_Icc, mem_Ioc]; omega
+    rw [hI, sum_union]
+    rw [disjoint_left]; intro r h1 h2; simp only [mem_Icc, mem_Ioc] at h1 h2; omega
 
-end Leaves
 
 /-- **[IM] Theorem `inbox`**: `∫_{𝓑₀} F_β = ∫ e^{−θᵀQ_wθ/2} dθ · exp(Σ_{r≤r₀} κ_r/r!) · e^θ` with `|θ| ≤ c m^{−p}`,
 for every good `T` and every small enough `ε`. -/
