@@ -70,6 +70,7 @@ import RegularSampling.Full.TiltProof
 import RegularSampling.Analysis.Tame
 import RegularSampling.Analysis.NearReg
 import RegularSampling.Analysis.TameLambda
+import RegularSampling.Analysis.IM1Tame
 import RegularSampling.Full.Algorithm
 import RegularSampling.Full.Exact
 import RegularSampling.Full.Split

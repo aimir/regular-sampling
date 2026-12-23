@@ -1,6 +1,6 @@
 /-
   Part II of full_proof.md: β-model estimates on the complete host `K_m`, stated as leaves.
-  * II.1: [IM] Theorem 1.2 for tame sequences (`im1_tame`), with `F_p` real and positive;
+  * II.1: [IM] Theorem 1.2 for tame sequences (`im1_tame`, in `IM1Tame.lean`), with `Re F_p` positive;
   * II.2 QINV: the inverse of a weighted signless Laplacian of `K_m` (`qinv`);
   * II.3 MV: mean-value control of the β-model solution (`mv`), and uniqueness of solutions (`sol_unique`);
   * II.4 TAME-λ: near-regular sequences with few bounded outliers are tame (`tame_lambda`, in `TameLambda.lean`);
@@ -26,13 +26,7 @@ variable {m : ℕ}
 
 ### Leaves -/
 
-/-- **II.1 (IM1)**: [IM] Theorem 1.2 on `K_m` at `β = β*(y)` (so `δ = 0`). `F_p` is real and positive (the
-cumulants are real because `c_ℓ ∈ iˡℝ` and `Y`, `−Y` have the same law), and `N = F_p (1 + θ)` with
-`|θ| ≤ c m^{−p}`. Follows from `count_formula`. -/
-theorem im1_tame (p : ℕ) (hp : 1 ≤ p) (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
-    ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ y : Fin m → ℕ, IIone σ B C y →
-      0 < FpSeq p σ y ∧ |(count (completeHost m) y : ℝ) - FpSeq p σ y| ≤ c * (m : ℝ) ^ (-(p : ℝ)) * FpSeq p σ y := by
-  sorry
+/-! II.1 (IM1, `im1_tame`) is proved in `Analysis/IM1Tame.lean`. -/
 
 /-- **QINV (II.2).** A weighted signless Laplacian of `K_m` (`m ≥ 6`) with weights in `[w_min, w_max]` is invertible,
 and `‖Q⁻¹‖_{∞→∞} ≤ Ξ(w_min/w_max) / ((m − 1) w_min)`. -/
