@@ -32,6 +32,7 @@ import RegularSampling.Analysis.PoissonBinomial
 import RegularSampling.Analysis.MVProof
 import RegularSampling.Full.CondBern
 import RegularSampling.Full.NodeCount
+import RegularSampling.Full.TiltProof
 import RegularSampling.Analysis.Tame
 import RegularSampling.Analysis.NearReg
 import RegularSampling.Full.Algorithm
