@@ -45,7 +45,7 @@ theorem visit_of_design (ε K ηZ δZ B Cstar : ℚ) (hD : Design ε K ηZ δZ B
       ∃ A : ℝ≥0∞, A < ⊤ ∧ ∀ n d, 2 * d ≤ n - 1 → (regAdj n d).Nonempty →
         ∀ v, Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v →
           Θ.U n d v ≤ A * ((v.completions d).card : ℝ≥0∞) := by
-  sorry
+  exact ExactDesign.visit_of_design_main ε K ηZ δZ B Cstar hD hC
 
 /-- **Path costs (V.5).** For size exponent `e` and design constants there is `C_*⁰ > 0` such that for every
 `C_* ≥ C_*⁰` and every choice of the literature constants, there is a BASE cutoff above which, if the exactness
