@@ -67,3 +67,10 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
     `lambdarange`), `cum_diff` (§6, from L4's `cumdiff`).
   - Edge-removal counting moved to `Analysis/EdgeCount.lean`, and `IMHyp`/`ell0`/`Host.remove` to
     `Analysis/IMDefs.lean`, so that `IM.lean` can import the proofs without a cycle.
+- Second level (`IMProof/Core.lean`, `IMProof/Box.lean`): `integral_F_asymp` is proved from
+  `exists_goodT` ([IM] Lemma `quadform` (c)), `inbox` and `boxing` ([IM] Theorem `boxingOK`).
+  - Interface: `GoodT Q (Λm) K T` is `quadform` (c) (`TᵀÃT = I`, `‖T‖_∞, ‖T⁻¹‖_∞ ≤ K`, `T`, `T⁻¹` within `K/m` of
+    `D^{∓1/2}`), `rho = Λ^{−1/2} m^{−1/2+ε}`, `B0 T ρ = T U_m(ρ)`. `inbox` and `boxing` hold for every good `T` and
+    every `ε ∈ (0, ε₀]`.
+  - Current leaves (6): `Qw_posDef`, `exists_goodT`, `inbox` (Box.lean); `boxing`, `core_remove`, `cum_diff`
+    (Main.lean).

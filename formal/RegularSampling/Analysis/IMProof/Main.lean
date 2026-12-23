@@ -13,7 +13,8 @@
     `integral_F_asymp`; Theorem 1.4 (`edge_probability_main`) from Theorem 1.2 at `p = 1` on `G − uw`, the identity
     `N(G, y) = N(G − uw, y) + N(G − uw, y − e_u − e_w)`, and `cum_diff`.
 -/
-import RegularSampling.Analysis.IMDefs
+import RegularSampling.Analysis.IMProof.Core
+import RegularSampling.Analysis.IMProof.Box
 import RegularSampling.Analysis.EdgeCount
 import RegularSampling.Analysis.IMProof.Fourier
 import RegularSampling.Analysis.IMProof.Gauss
@@ -27,41 +28,19 @@ open Finset MeasureTheory
 
 variable {m : ℕ}
 
-/-- [IM] Assumptions 1.1 for hosts `K_m` minus at most `e` edges: `IMHyp` without the density cap. -/
-structure IMCore (e : ℕ) (a b σ B C : ℝ) (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) : Prop where
-  pos : ∀ j, 0 < y j
-  even : Even (∑ j, y j)
-  le_host : ∀ j, y j ≤ hostDeg G j
-  host : G.IsNearComplete e
-  spread : ∀ j k, |β j - β k| ≤ C
-  delta_inf : ∀ j, |delta G y β j| ≤ a
-  delta_one : ∑ j, |delta G y β j| ≤ b
-  lam : B * (m : ℝ) ^ (σ - 1) ≤ bigLambda G y
-
-theorem IMHyp.core {e : ℕ} {a b σ B C : ℝ} {G : Host m} {y : Fin m → ℕ} {β : Fin m → ℝ}
-    (h : IMHyp e a b σ B C G y β) : IMCore e a b σ B C G y β :=
-  ⟨h.pos, h.even, h.le_host, h.host, h.spread, h.delta_inf, h.delta_one, h.lam⟩
-
-/-- The cumulants `κ_r` of `R_{ℓ₀}(Y)`, `Y ~ N(0, Q_w⁻¹)`, as in `formulaF`. -/
-noncomputable def kappa (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (ℓ₀ : ℕ) : ℕ → ℂ :=
-  cumulant (fun s => gaussExp (Qw G β)⁻¹ (polyR G y β ℓ₀ ^ s))
-
-/-- The cumulant sum `Σ_{r=1}^{r₀} κ_r / r!`. -/
-noncomputable def cumSum (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (ℓ₀ r₀ : ℕ) : ℂ :=
-  ∑ r ∈ Icc 1 r₀, kappa G y β ℓ₀ r / r.factorial
-
-theorem formulaF_eq (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (ℓ₀ r₀ : ℕ) :
-    formulaF G y β ℓ₀ r₀ = (2 * bigM G y β * (2 * Real.pi) ^ (-(m : ℝ) / 2) * (Qw G β).det ^ (-(1 : ℝ) / 2) : ℝ) *
-      Complex.exp (cumSum G y β ℓ₀ r₀) := rfl
-
 /-! ### Leaves -/
 
-/-- `Q_w` is positive definite for `K_m` minus at most two edges, `m ≥ 5` (part of [IM] Lemma `quadform`). -/
-theorem Qw_posDef (G : Host m) (β : Fin m → ℝ) (hm : 5 ≤ m) (hG : G.IsNearComplete 2) : (Qw G β).PosDef := by
+/-- **[IM] Theorem `boxingOK`** (layers L7–L9 and Lemma `F*lemma`): `∫_{[−π,π]^m} F_β = (2 + η) ∫_{𝓑₀} F_β` with
+`|η| ≤ c m^{−p}` (the paper has `e^{−Ω(log² m)}`), for every good `T` and every small enough `ε`. -/
+theorem boxing (p : ℕ) (hp : 1 ≤ p) (a b σ B C K : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
+      IMCore 2 a b σ B C G y β → ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
+        ∃ η : ℂ, ‖η‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) ∧
+          ∫ t in FourierAux.box, FourierAux.Fbeta G y β t = (2 + η) * ∫ t in B0 T (rho G y ε), FourierAux.Fbeta G y β t := by
   sorry
 
-/-- **[IM] Theorems `boxingOK` and `inbox`** (layers L4–L9): for fixed `p`, `a`, `b`, `σ`, `B`, `C` there are `m₀` and `c`
-with `∫_{[−π,π]^m} F_β = 2 · ∫ e^{−θᵀQ_wθ/2} dθ · exp(Σ_{r≤r₀} κ_r/r!) · e^θ`, `|θ| ≤ c m^{−p}`, for `m ≥ m₀`. -/
+/-- `∫_{[−π,π]^m} F_β = 2 · ∫ e^{−θᵀQ_wθ/2} dθ · exp(Σ_{r≤r₀} κ_r/r!) · e^θ` with `|θ| ≤ c m^{−p}`: Theorem `boxingOK`
+with Theorem `inbox`. -/
 theorem integral_F_asymp (p : ℕ) (hp : 1 ≤ p) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B)
     (hC : 0 < C) :
     ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
@@ -69,7 +48,45 @@ theorem integral_F_asymp (p : ℕ) (hp : 1 ≤ p) (a b σ B C : ℝ) (hσ0 : 0 <
         ∫ t in FourierAux.box, FourierAux.Fbeta G y β t =
           2 * ((∫ x, GaussAux.gw (Qw G β) x : ℝ) : ℂ) * Complex.exp (cumSum G y β (ell0 p σ) (ell0 p σ - 2)) *
             Complex.exp θ := by
-  sorry
+  obtain ⟨m₁, K, hT⟩ := exists_goodT a b σ B C hσ0 hσ1 hB hC
+  obtain ⟨ε₁, hε₁, hin⟩ := inbox p hp a b σ B C K hσ0 hσ1 hB hC
+  obtain ⟨ε₂, hε₂, hbx⟩ := boxing p hp a b σ B C K hσ0 hσ1 hB hC
+  set ε := min ε₁ ε₂
+  have hε : 0 < ε := lt_min hε₁ hε₂
+  obtain ⟨m₂, c₂, hin'⟩ := hin ε hε (min_le_left _ _)
+  obtain ⟨m₃, c₃, hbx'⟩ := hbx ε hε (min_le_right _ _)
+  have hp' : (0 : ℝ) < p := by exact_mod_cast hp
+  obtain ⟨m₄, hm₄⟩ := exists_rpow_ge hp' (max c₃ 0)
+  refine ⟨max (max m₁ m₂) (max m₃ (max m₄ 1)), c₂ + (3 / 4) * max c₃ 0, fun m hm G y β hcore => ?_⟩
+  have hm1 : m₁ ≤ m := by omega
+  have hm2 : m₂ ≤ m := by omega
+  have hm3 : m₃ ≤ m := by omega
+  have hm4 : m₄ ≤ m := by omega
+  have hmpos : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
+  obtain ⟨T, hTg⟩ := hT m hm1 G y β hcore
+  obtain ⟨θ, hθ, hI⟩ := hin' m hm2 G y β hcore T hTg
+  obtain ⟨η, hη, hB0⟩ := hbx' m hm3 G y β hcore T hTg
+  have hmp : 0 < (m : ℝ) ^ (-(p : ℝ)) := Real.rpow_pos_of_pos hmpos _
+  have hη' : ‖η‖ ≤ max c₃ 0 * (m : ℝ) ^ (-(p : ℝ)) :=
+    hη.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hmp.le)
+  have hsmall : max c₃ 0 * (m : ℝ) ^ (-(p : ℝ)) ≤ 1 := by
+    have h1 := hm₄ m hm4
+    rw [Real.rpow_neg hmpos.le, ← div_eq_mul_inv, div_le_one (Real.rpow_pos_of_pos hmpos _)]
+    exact h1
+  have hz : ‖η / 2‖ ≤ 1 / 2 := by
+    rw [norm_div, Complex.norm_ofNat]; linarith
+  have hne : 1 + η / 2 ≠ 0 := by
+    intro h
+    have : η / 2 = -1 := by linear_combination h
+    rw [this, norm_neg, norm_one] at hz; norm_num at hz
+  refine ⟨θ + Complex.log (1 + η / 2), ?_, ?_⟩
+  · have hl := Complex.norm_log_one_add_half_le_self hz
+    rw [norm_div, Complex.norm_ofNat] at hl
+    calc ‖θ + Complex.log (1 + η / 2)‖ ≤ ‖θ‖ + ‖Complex.log (1 + η / 2)‖ := norm_add_le _ _
+      _ ≤ c₂ * (m : ℝ) ^ (-(p : ℝ)) + 3 / 2 * (max c₃ 0 * (m : ℝ) ^ (-(p : ℝ)) / 2) := by linarith
+      _ = (c₂ + 3 / 4 * max c₃ 0) * (m : ℝ) ^ (-(p : ℝ)) := by ring
+  · rw [hB0, hI, Complex.exp_add, Complex.exp_log hne]
+    ring
 
 /-- **[IM] §6, hypotheses for `G − uw`.** For `m ≥ m₀`, if `IMHyp 1` holds for `(G, y, β)` and `uw ∈ G`, then `IMCore 2`
 holds (with `a + 1`, `b + 2`, `B/2`) for `G − uw` with degrees `y` and `y − e_u − e_w`, at the same `β`, and
@@ -197,10 +214,6 @@ theorem formulaF_ne_zero (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (
     (Qw G β).det ^ (-(1 : ℝ) / 2)).ne'
 
 /-! ### Theorem 1.4 -/
-
-theorem exists_rpow_ge {σ : ℝ} (hσ : 0 < σ) (K : ℝ) : ∃ m₀ : ℕ, ∀ m ≥ m₀, K ≤ (m : ℝ) ^ σ := by
-  have h := (tendsto_rpow_atTop hσ).comp tendsto_natCast_atTop_atTop
-  exact Filter.eventually_atTop.mp (h.eventually (Filter.eventually_ge_atTop K))
 
 theorem bigLambda_le (G : Host m) (y : Fin m → ℕ) : bigLambda G y ≤ 1 / 4 := by
   unfold bigLambda; nlinarith [sq_nonneg (density G y - 1 / 2)]
