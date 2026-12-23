@@ -30,6 +30,7 @@ import RegularSampling.Full.Algorithm
 import RegularSampling.Full.Exact
 import RegularSampling.Full.Split
 import RegularSampling.Full.Tilt
+import RegularSampling.Full.Queue
 import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Main
