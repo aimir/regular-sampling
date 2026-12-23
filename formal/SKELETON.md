@@ -17,11 +17,13 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 
 **M3.4 status.** `exists_params` is proved, with no `sorry` of its own, from three leaves in `Full/Split.lean`
 (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved) and `Sampler/PathCost.lean`
-(proved). `lake build` reports 23 `declaration uses sorry`: 17 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`,
+(proved). `lake build` reports 27 `declaration uses sorry`: 21 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`,
 `covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
 `truncGauss_facts`, `rfull_derivs`, `alpha_check` (inputs of `applydaughter`); `rfull_poly_bounds`,
-`gaussExp_eq_Efull`, `untrunc_moments`, `trunc_arith` (inputs of `truncatedsum`); `box_change`, `gauss_box`; `boxing`), 2 Part II (`im1_tame`, `tame_lambda`), 3 `Split`, and
-`exists_machine`. `IM.count_formula` and `IM.edge_probability` are proved from those seventeen leaves (walking the dependency graph
+`gaussExp_eq_Efull`, `untrunc_moments`, `trunc_arith` (inputs of `truncatedsum`); `box_change`, `gauss_box`;
+`integral_Npi`, `firstcut`, `secondcut`, `near0`, `tie_arith` (inputs of `boxing`)), 2 Part II (`im1_tame`,
+`tame_lambda`), 3 `Split`, and `exists_machine`. `IM.count_formula` and `IM.edge_probability` are proved from those
+twenty-one leaves (walking the dependency graph
 confirms exactly these) (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`
@@ -45,7 +47,7 @@ SWAP (i), QINV and Darroch's bound all proved.
 | Switchings | `Graph/SwitchSamplers.lean` (definitions in `Graph/Switchings.lean`) | `fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass`, `fbpGraph_mass`, `cFB_nonneg`, `cFBp_nonneg` | M3, **proved** |
 | Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
 | FB-SUCC′ | `Graph/FBSucc.lean`; uses `Prob/LocalLemma.lean` ([LS] Thm 1), `Graph/Canonical.lean` ([LS] Thm 3), `Graph/Init.lean` (FB-INIT), `Graph/SuccCount.lean` and `Graph/Success.lean` (FB-F, FB-L forward, `σ` recursion), `Sampler/SwitchingBounds.lean`, `Graph/SuccNumerics.lean` (real estimates) | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3, **proved** |
-| [IM] | `Analysis/IM.lean` (statements; `IMHyp` in `Analysis/IMDefs.lean`); proofs in `Analysis/IMProof/` (see `IM_PLAN.md`) | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4), both **proved** from the leaves `exists_goodT`, `inbox` (`IMProof/Box.lean`; `Qw_posDef` there is proved), `boxing`, `cum_diff` (`IMProof/Main.lean`); `core_remove` is proved in `IMProof/Remove.lean` | M4 |
+| [IM] | `Analysis/IM.lean` (statements; `IMHyp` in `Analysis/IMDefs.lean`); proofs in `Analysis/IMProof/` (see `IM_PLAN.md`) | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4), both **proved** from the [IM] leaves listed above (`exists_goodT` in `IMProof/Box.lean`; `inbox`, `boxing`, `cum_diff` are proved in `IMProof/Inbox.lean`, `IMProof/Boxing.lean`, `IMProof/CumDiff.lean`); `core_remove` is proved in `IMProof/Remove.lean` | M4 |
 | Part II, sequences | `Analysis/Tame.lean` (statements); definitions and SWAP (i) in `Analysis/TameDefs.lean`; proofs in `Analysis/Qinv.lean` (QINV), `Analysis/MVProof.lean` (MV, uniqueness), `Analysis/TamePair.lean` (pair bounds), `Analysis/SwapProof.lean` (SWAP (ii)) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV, **proved**), `sol_unique` (**proved**), `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii), **proved** from [IM] 1.4), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 |
 | Part II, nodes | `Full/Tilt.lean` (statements); proofs in `Full/TiltProof.lean`, `Full/CondBern.lean`, `Full/NodeCount.lean` | `tilt` (TILT, **proved** from SWAP (ii), MV, uniqueness), `rd_step` (RD (ii), **proved** from TILT and [Da]) | M4 |
 | Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER), `Full/NearRare.lean` ((Q) and (Z)) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z), **proved** from QUEUE, ORDER, KFOLD-λ, JOINT-λ) | M3.4 |

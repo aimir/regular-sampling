@@ -47,6 +47,7 @@ import RegularSampling.Analysis.IMProof.Daughter
 import RegularSampling.Analysis.IMProof.ApplyDaughter
 import RegularSampling.Analysis.IMProof.TruncSum
 import RegularSampling.Analysis.IMProof.Inbox
+import RegularSampling.Analysis.IMProof.Boxing
 import RegularSampling.Analysis.IMProof.Remove
 import RegularSampling.Analysis.IMProof.CumDiff
 import RegularSampling.Analysis.IMProof.Main

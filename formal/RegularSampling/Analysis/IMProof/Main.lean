@@ -17,6 +17,7 @@
 import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Box
 import RegularSampling.Analysis.IMProof.Inbox
+import RegularSampling.Analysis.IMProof.Boxing
 import RegularSampling.Analysis.IMProof.CumDiff
 import RegularSampling.Analysis.IMProof.Remove
 import RegularSampling.Analysis.EdgeCount
@@ -40,8 +41,8 @@ theorem boxing (p : ℕ) (hp : 1 ≤ p) (a b σ B C K : ℝ) (hσ0 : 0 < σ) (h�
     ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
       IMCore 2 a b σ B C G y β → ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
         ∃ η : ℂ, ‖η‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) ∧
-          ∫ t in FourierAux.box, FourierAux.Fbeta G y β t = (2 + η) * ∫ t in B0 T (rho G y ε), FourierAux.Fbeta G y β t := by
-  sorry
+          ∫ t in FourierAux.box, FourierAux.Fbeta G y β t = (2 + η) * ∫ t in B0 T (rho G y ε), FourierAux.Fbeta G y β t :=
+  boxing_proof p hp a b σ B C K hσ0 hσ1 hB hC
 
 /-- `∫_{[−π,π]^m} F_β = 2 · ∫ e^{−θᵀQ_wθ/2} dθ · exp(Σ_{r≤r₀} κ_r/r!) · e^θ` with `|θ| ≤ c m^{−p}`: Theorem `boxingOK`
 with Theorem `inbox`. -/

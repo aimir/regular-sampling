@@ -131,3 +131,19 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
   `truncGauss_facts`, `rfull_derivs`, `alpha_check`; `rfull_poly_bounds`, `gaussExp_eq_Efull`, `untrunc_moments`,
   `trunc_arith`; `box_change`, `gauss_box`; `boxing`.
+- `boxing` is proved (`IMProof/Boxing.lean`) by splitting `[−π, π]^m` by `c(θ) = #{j : |θ_j| < π/2}` into
+  `N₀ = {2c > m}`, `N_π = {2c < m}`, `N_tie = {2c = m}` (measurable: `c` is a sum of indicators):
+  `∫_box F = 2 ∫_{N₀} F + ∫_{N_tie} F` by `integral_Npi`; `N_tie ⊆ 𝓑′(1) ∪ 𝓑″(1)` by counting (`tie_sub`: of the
+  `m/2` coordinates with `|θ_j| < π/2` all but `cntMid` lie in `[−ρ, ρ]`, of the other `m/2` all but `cntMid` lie in
+  `π ± [0, ρ]`); then `2J₀ + D = (2 + D/J₀) J₀` (`absorb`; the case `J₀ = 0` forces `D = 0`). New leaves:
+  - `integral_Npi`: `∫_{N_π} F = ∫_{N₀} F` (exact; `θ ↦ θ + π·1` wrapped into the box, `Σ y_j` even);
+  - `firstcut`, `secondcut`: [IM] Lemmas `firstcut`, `secondcut`, `∫_{𝓑′(η)} |F|, ∫_{𝓑″(η)} |F| ≤ O(m^{−p}) |J₀|`;
+  - `near0`: `|∫_{N₀} F − J₀| ≤ O(m^{−p}) |J₀|` (Theorem `MishaMagic`, Corollary `Ibound`, Lemmas `goodplaces`,
+    `thirdcut`, `F*lemma`);
+  - `tie_arith`: `ρ ≤ π/2` and `Λ^{−1} log² m ≤ m/2 − ½ m^{1−ε/2}` for large `m`.
+  Note: [IM]'s table in the proof of `boxingOK` pairs `MishaMagic`'s `M` with `2πT`; since `B = T⁻¹[−π, π]^n`, the
+  lattice basis is `2πT⁻¹` (a typo; both satisfy (M_property)).
+- **Leaves now (21)**, exactly those `IM.count_formula` and `IM.edge_probability` depend on: `exists_goodT`,
+  `covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
+  `truncGauss_facts`, `rfull_derivs`, `alpha_check`; `rfull_poly_bounds`, `gaussExp_eq_Efull`, `untrunc_moments`,
+  `trunc_arith`; `box_change`, `gauss_box`; `integral_Npi`, `firstcut`, `secondcut`, `near0`, `tie_arith`.
