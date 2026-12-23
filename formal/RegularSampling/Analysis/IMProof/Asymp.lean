@@ -9,7 +9,7 @@ namespace RegularSampling.IM
 
 namespace MainAux
 
-open Finset Filter
+open Finset Filter MeasureTheory Matrix
 
 variable {m : ℕ}
 
@@ -83,6 +83,32 @@ theorem cos_pos_iff_abs {x : ℝ} (hx : |x| ≤ Real.pi) : 0 < Real.cos x ↔ |x
     exact absurd h (not_lt.mpr (Real.cos_nonpos_of_pi_div_two_le_of_le (not_lt.mp h') (by linarith [Real.pi_pos])))
   · intro h
     exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg x, Real.pi_pos], h⟩
+
+/-- **Change of variables** `θ = Tφ`: `∫_{T⁻¹S} g(Tφ) dφ = |det T|⁻¹ ∫_S g`. -/
+theorem setIntegral_comp_mulVec {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) {S : Set (Fin m → ℝ)} (hS : MeasurableSet S)
+    {g : (Fin m → ℝ) → E} (hg : AEStronglyMeasurable g) :
+    ∫ φ in (fun φ => T *ᵥ φ) ⁻¹' S, g (T *ᵥ φ) = |T.det|⁻¹ • ∫ θ in S, g θ := by
+  have hf : Measurable fun φ : Fin m → ℝ => T *ᵥ φ :=
+    (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+  have hmap : Measure.map (fun φ : Fin m → ℝ => T *ᵥ φ) volume = ENNReal.ofReal |T.det⁻¹| • volume :=
+    Real.map_matrix_volume_pi_eq_smul_volume_pi hT
+  rw [← setIntegral_map hS (by rw [hmap]; exact hg.smul_measure _) hf.aemeasurable, hmap, Measure.restrict_smul,
+    integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), abs_inv]
+
+/-- `0 < ρ ≤ r` for large `m`, once `ε ≤ σ/4`. -/
+theorem rho_eventually_le {a b σ B C : ℝ} (hσ0 : 0 < σ) (hB : 0 < B) (r : ℝ) (hr : 0 < r) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
+      IMCore 2 a b σ B C G y β → 0 < rho G y ε ∧ rho G y ε ≤ r := by
+  refine ⟨σ / 4, by positivity, fun ε hε hεle => ?_⟩
+  have hB' : 0 < B ^ (-(1 : ℝ) / 2) := Real.rpow_pos_of_pos hB _
+  obtain ⟨m₀, hm₀⟩ := eventually_rpow_le (a := -σ / 2 + ε) (by linarith) (div_pos hr hB')
+  refine ⟨max m₀ 1, fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  refine ⟨rho_pos_of_core hcore hB hmpos ε, (rho_le_of_core hcore hB hmpos ε).trans ?_⟩
+  have := hm₀ m (by omega)
+  rw [le_div_iff₀ hB'] at this
+  linarith
 
 end MainAux
 

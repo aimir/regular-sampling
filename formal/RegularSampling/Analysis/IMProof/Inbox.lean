@@ -22,6 +22,88 @@ open Finset Matrix MeasureTheory CumAux
 
 variable {m : ℕ}
 
+/-! ### `F_β = exp(−θᵀQ_wθ/2 + R)` near `0` -/
+
+theorem sum_adj_swap (G : Host m) (g : Fin m → Fin m → ℝ) :
+    ∑ j, ∑ k ∈ univ.filter (fun k => G.adj j k = true), g j k =
+      ∑ j, ∑ k ∈ univ.filter (fun k => G.adj j k = true), g k j := by
+  simp only [sum_filter]
+  rw [sum_comm]
+  exact sum_congr rfl fun j _ => sum_congr rfl fun k _ => by rw [G.symm]
+
+/-- `Σ_{jk∈G} λ_jk (θ_j + θ_k) = Σ_j (Σ_{k∼j} λ_jk) θ_j`. -/
+theorem sum_edges_lin (G : Host m) (β θ : Fin m → ℝ) :
+    ∑ p ∈ FourierAux.edges G, lam β p.1 p.2 * (θ p.1 + θ p.2) =
+      ∑ j, (∑ k ∈ univ.filter (fun k => G.adj j k = true), lam β j k) * θ j := by
+  have h2 := ElemAux.sum_adj_eq_two_mul G (fun j k => lam β j k * (θ j + θ k))
+    (fun j k => by rw [lam_symm, add_comm (θ j)])
+  have hsw := sum_adj_swap G (fun j k => lam β j k * θ j)
+  have hsw' : ∑ j, ∑ k ∈ univ.filter (fun k => G.adj j k = true), lam β j k * θ k =
+      ∑ j, ∑ k ∈ univ.filter (fun k => G.adj j k = true), lam β j k * θ j := by
+    rw [hsw]; exact sum_congr rfl fun j _ => sum_congr rfl fun k _ => by rw [lam_symm]
+  have h3 : ∑ j, ∑ k ∈ univ.filter (fun k => G.adj j k = true), lam β j k * (θ j + θ k) =
+      2 * ∑ j, (∑ k ∈ univ.filter (fun k => G.adj j k = true), lam β j k) * θ j := by
+    simp only [mul_add, sum_add_distrib, hsw', sum_mul]
+    ring
+  linarith
+
+/-- `θᵀ Q_w θ = Σ_{jk∈G} λ_jk(1 − λ_jk)(θ_j + θ_k)²`. -/
+theorem qf_Qw (G : Host m) (β θ : Fin m → ℝ) :
+    GaussAux.qf (Qw G β) θ =
+      ∑ p ∈ FourierAux.edges G, lam β p.1 p.2 * (1 - lam β p.1 p.2) * (θ p.1 + θ p.2) ^ 2 := by
+  set w : Fin m → Fin m → ℝ := fun j k => if G.adj j k = true then lam β j k * (1 - lam β j k) else 0 with hw
+  have hwsymm : ∀ j k, w j k = w k j := fun j k => by simp only [hw, G.symm j k, lam_symm β j k]
+  have h1 : GaussAux.qf (Qw G β) θ = ∑ j, θ j * (slap w).mulVec θ j := by
+    unfold GaussAux.qf; rw [Qw_eq_slap, ← hw]; simp [dotProduct]
+  rw [h1, MVAux.quad_form w hwsymm θ]
+  have h2 : ∀ j, ∑ k ∈ univ.erase j, w j k * (θ j + θ k) ^ 2 =
+      ∑ k ∈ univ.filter (fun k => G.adj j k = true), lam β j k * (1 - lam β j k) * (θ j + θ k) ^ 2 := fun j => by
+    rw [sum_erase univ (by simp [hw, G.loopless j]), sum_filter]
+    exact sum_congr rfl fun k _ => by simp only [hw]; split_ifs <;> ring
+  simp only [h2]
+  rw [ElemAux.sum_adj_eq_two_mul G (fun j k => lam β j k * (1 - lam β j k) * (θ j + θ k) ^ 2)
+    (fun j k => by rw [lam_symm, add_comm (θ j)])]
+  ring
+
+/-- **`F_β(θ) = exp(−θᵀQ_wθ/2 + R(θ))`** when `|θ_j + θ_k| ≤ 1` on the edges (each factor is `exp f_λ`). -/
+theorem Fbeta_eq_exp (G : Host m) (y : Fin m → ℕ) (β θ : Fin m → ℝ)
+    (hθ : ∀ p ∈ FourierAux.edges G, |θ p.1 + θ p.2| ≤ 1) :
+    FourierAux.Fbeta G y β θ = Complex.exp (-((GaussAux.qf (Qw G β) θ / 2 : ℝ) : ℂ) + Rfull G y β θ) := by
+  have hfac : ∀ p ∈ FourierAux.edges G,
+      (1 + (lam β p.1 p.2 : ℂ) * (Complex.exp (Complex.I * ((θ p.1 : ℂ) + θ p.2)) - 1)) =
+        Complex.exp (ElemAux.fl (lam β p.1 p.2) ((θ p.1 : ℂ) + θ p.2)) := fun p hp => by
+    unfold ElemAux.fl
+    rw [Complex.exp_log]
+    intro h0
+    have hn := ElemAux.normSq_factor (lam β p.1 p.2) (θ p.1 + θ p.2)
+    push_cast at hn
+    rw [h0, norm_zero] at hn
+    have hl := lam_mem β p.1 p.2
+    have hcos : 1 / 2 ≤ Real.cos (θ p.1 + θ p.2) := by
+      have h1 := Real.one_sub_sq_div_two_le_cos (x := θ p.1 + θ p.2)
+      have h2 := hθ p hp
+      have h3 : (θ p.1 + θ p.2) ^ 2 ≤ 1 := by
+        rw [← sq_abs]; exact pow_le_one₀ (abs_nonneg _) h2
+      linarith
+    have hll : lam β p.1 p.2 * (1 - lam β p.1 p.2) ≤ 1 / 4 := by nlinarith [sq_nonneg (lam β p.1 p.2 - 1 / 2)]
+    have hl0 : 0 ≤ lam β p.1 p.2 * (1 - lam β p.1 p.2) := mul_nonneg hl.1.le (by linarith [hl.2])
+    nlinarith
+  unfold FourierAux.Fbeta
+  rw [prod_congr rfl hfac, ← Complex.exp_sum, ← Complex.exp_add]
+  congr 1
+  have hfl : ∀ p ∈ FourierAux.edges G, ElemAux.fl (lam β p.1 p.2) ((θ p.1 : ℂ) + θ p.2) =
+      f3 (lam β p.1 p.2) ((θ p.1 : ℂ) + θ p.2) + Complex.I * ((lam β p.1 p.2 * (θ p.1 + θ p.2) : ℝ) : ℂ) -
+        ((lam β p.1 p.2 * (1 - lam β p.1 p.2) * (θ p.1 + θ p.2) ^ 2 : ℝ) : ℂ) / 2 := fun p _ => by
+    unfold f3; push_cast; ring
+  rw [sum_congr rfl hfl, sum_sub_distrib, sum_add_distrib, ← mul_sum, ← sum_div, ← Complex.ofReal_sum,
+    ← Complex.ofReal_sum, sum_edges_lin, ← qf_Qw]
+  unfold Rfull delta
+  push_cast
+  rw [show ∑ j, ((∑ k ∈ univ.filter (fun k => G.adj j k = true), (lam β j k : ℂ)) - (y j : ℂ)) * (θ j : ℂ) =
+      ∑ j, (∑ k ∈ univ.filter (fun k => G.adj j k = true), (lam β j k : ℂ)) * θ j - ∑ j, (y j : ℂ) * θ j by
+    rw [← sum_sub_distrib]; exact sum_congr rfl fun j _ => by ring]
+  ring
+
 /-! ### The six steps (leaves) -/
 
 section Leaves
@@ -29,13 +111,79 @@ section Leaves
 variable (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C)
 include hσ0 hσ1 hB hC
 
+set_option linter.unusedSectionVars false in
 /-- **Step 1.** Change of variables `θ = Tφ` (`|T| = |det T|`), and `F_β(Tφ) = e^{−τ|φ|²/2 + R(Tφ)}` on `U(ρ)`, since
 `TᵀQ_wT = τI` and `|θ_j + θ_k| = O(ρ)` is small. -/
 theorem box_change : BoxEv p a b σ B C fun {m} G y β T ε _ =>
     ∫ t in B0 T (rho G y ε), FourierAux.Fbeta G y β t =
       ((|T.det| * ∫ x in cube m (rho G y ε), gwt (bigLambda G y * m) x : ℝ) : ℂ) *
         Ehat (bigLambda G y * m) (rho G y ε) (fun φ => Complex.exp (Rfull G y β (T *ᵥ φ))) := by
-  sorry
+  intro K
+  obtain ⟨ε₀, hε₀, hrs⟩ := rho_eventually_le (a := a) (b := b) (C := C) hσ0 hB (1 / (2 * |K| + 1)) (by positivity)
+  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
+  obtain ⟨m₀, hm₀⟩ := hrs ε hε hεle
+  refine ⟨max m₀ 1, 0, fun m hm G y β hcore T hT => ?_⟩
+  beta_reduce
+  have hmpos : 0 < m := by omega
+  obtain ⟨hρpos, hρle⟩ := hm₀ m (by omega) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hτ : 0 < bigLambda G y * m := mul_pos hΛ (by exact_mod_cast hmpos)
+  have hdet : T.det ≠ 0 := by
+    intro h0
+    have h := congrArg Matrix.det hT.diag
+    rw [det_mul, det_mul, det_one, h0, mul_zero] at h
+    exact zero_ne_one h
+  have hTQT : T.transpose * Qw G β * T = (bigLambda G y * m) • (1 : Matrix (Fin m) (Fin m) ℝ) := by
+    have h := congrArg (fun A => (bigLambda G y * m) • A) hT.diag
+    simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_inv_cancel₀ hτ.ne', one_smul] at h
+    exact h
+  have hK0 : 0 ≤ K := (sum_nonneg fun k _ => abs_nonneg _).trans (hT.row ⟨0, hmpos⟩)
+  have hpre : (fun φ => T *ᵥ φ) ⁻¹' B0 T (rho G y ε) = cube m (rho G y ε) := by
+    ext φ
+    simp only [B0, cube, Set.mem_preimage, Set.mem_ofPred_eq, mulVec_mulVec,
+      Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hdet), one_mulVec, Set.mem_pi, Set.mem_univ, true_implies,
+      Set.mem_Icc, abs_le]
+  have hB0meas : MeasurableSet (B0 T (rho G y ε)) := by
+    have : B0 T (rho G y ε) = ⋂ j, {θ | |(T⁻¹ *ᵥ θ) j| ≤ rho G y ε} := by ext θ; simp [B0]
+    rw [this]
+    exact MeasurableSet.iInter fun j => measurableSet_le (by fun_prop) measurable_const
+  have hFc : Continuous (FourierAux.Fbeta G y β) := by unfold FourierAux.Fbeta; fun_prop
+  have hcov := setIntegral_comp_mulVec hdet hB0meas hFc.aestronglyMeasurable
+  rw [hpre] at hcov
+  have hqf : ∀ φ : Fin m → ℝ, GaussAux.qf (Qw G β) (T *ᵥ φ) = bigLambda G y * m * ∑ j, φ j ^ 2 := fun φ => by
+    unfold GaussAux.qf
+    rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, mulVec_mulVec,
+      hTQT, smul_mulVec, one_mulVec, smul_dotProduct, smul_eq_mul]
+    simp [dotProduct, sq]
+  have hpt : ∀ φ ∈ cube m (rho G y ε), FourierAux.Fbeta G y β (T *ᵥ φ) =
+      Complex.exp (Rfull G y β (T *ᵥ φ)) * (gwt (bigLambda G y * m) φ : ℂ) := fun φ hφ => by
+    have hsmall : ∀ q ∈ FourierAux.edges G, |(T *ᵥ φ) q.1 + (T *ᵥ φ) q.2| ≤ 1 := fun q _ => by
+      have h1 := mulVec_abs_le hρpos.le hT.row hφ q.1
+      have h2 := mulVec_abs_le hρpos.le hT.row hφ q.2
+      have h3 : K * rho G y ε ≤ |K| * (1 / (2 * |K| + 1)) := by
+        rw [abs_of_nonneg hK0]; exact mul_le_mul_of_nonneg_left (by simpa [abs_of_nonneg hK0] using hρle) hK0
+      have h4 : |K| * (1 / (2 * |K| + 1)) ≤ 1 / 2 := by
+        rw [mul_one_div, div_le_iff₀ (by positivity)]; linarith
+      calc |(T *ᵥ φ) q.1 + (T *ᵥ φ) q.2| ≤ |(T *ᵥ φ) q.1| + |(T *ᵥ φ) q.2| := abs_add_le _ _
+        _ ≤ 1 := by linarith
+    rw [Fbeta_eq_exp G y β _ hsmall, hqf, Complex.exp_add, mul_comm, gwt, Complex.ofReal_exp]
+    congr 2
+    push_cast; ring
+  have hI := integral_cube_gwt_pos (m := m) (bigLambda G y * m) hρpos
+  have hint : ∫ φ in cube m (rho G y ε), FourierAux.Fbeta G y β (T *ᵥ φ) =
+      ∫ φ in cube m (rho G y ε), Complex.exp (Rfull G y β (T *ᵥ φ)) * (gwt (bigLambda G y * m) φ : ℂ) :=
+    setIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Icc) hpt
+  have hd : |T.det| ≠ 0 := abs_ne_zero.mpr hdet
+  have hmain : ∫ t in B0 T (rho G y ε), FourierAux.Fbeta G y β t =
+      ((|T.det| : ℝ) : ℂ) * ∫ φ in cube m (rho G y ε), Complex.exp (Rfull G y β (T *ᵥ φ)) * (gwt (bigLambda G y * m) φ : ℂ) := by
+    rw [← hint, hcov, Complex.real_smul, ← mul_assoc]
+    push_cast
+    rw [mul_inv_cancel₀ (by exact_mod_cast hd), one_mul]
+  rw [hmain]
+  unfold Ehat
+  have hI' : ((∫ x in cube m (rho G y ε), gwt (bigLambda G y * m) x : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hI.ne'
+  push_cast
+  field_simp
 
 /-- **Step 2.** `|T| ∫_{U(ρ)} e^{−τ|φ|²/2} = (1 + η) ∫ e^{−θᵀQ_wθ/2}` with `|η| = O(m^{−p})`: the full integral is
 `|T| (2π/τ)^{m/2} = (2π)^{m/2} |Q_w|^{−1/2}`, and the Gaussian tail outside `U(ρ)` is `≤ 2m e^{−τρ²/2} = 2m e^{−m^{2ε}/2}`. -/

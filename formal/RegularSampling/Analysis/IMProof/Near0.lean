@@ -118,16 +118,8 @@ set_option linter.unusedSectionVars false in
 /-- `0 < ρ ≤ r` for large `m`, once `ε < σ/2` (`ρ ≤ B^{−1/2} m^{−σ/2+ε}`). -/
 theorem rho_small (r : ℝ) (hr : 0 < r) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
     ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
-      0 < rho G y ε ∧ rho G y ε ≤ r := by
-  refine ⟨σ / 4, by positivity, fun ε hε hεle => ?_⟩
-  have hB' : 0 < B ^ (-(1 : ℝ) / 2) := Real.rpow_pos_of_pos hB _
-  obtain ⟨m₀, hm₀⟩ := eventually_rpow_le (a := -σ / 2 + ε) (by linarith) (div_pos hr hB')
-  refine ⟨max m₀ 1, fun m hm G y β hcore => ?_⟩
-  have hmpos : 0 < m := by omega
-  refine ⟨rho_pos_of_core hcore hB hmpos ε, (rho_le_of_core hcore hB hmpos ε).trans ?_⟩
-  have := hm₀ m (by omega)
-  rw [le_div_iff₀ hB'] at this
-  linarith
+      0 < rho G y ε ∧ rho G y ε ≤ r :=
+  rho_eventually_le hσ0 hB r hr
 
 /-- **`2πT⁻¹` satisfies (M_property)** ([IM] proof of `boxingOK`, from Lemma `quadform` (c)): `T` and `T⁻¹` are within
 `K/m` of `D^{∓1/2}`, and `D = diag(Q_w)/(Λm)` has entries in a fixed interval by Lemma `lambdarange`. -/
@@ -615,18 +607,6 @@ theorem tiles_sum_small (κ C c ε p : ℝ) (hc : 0 < c) (hε : 0 < ε) : ∃ m�
 
 
 /-! ### Glue: change of variables, `F*`, the cell, `(S_property)` -/
-
-/-- **Change of variables** `θ = Tφ`: `∫_{T⁻¹S} g(Tφ) dφ = |det T|⁻¹ ∫_S g`. -/
-theorem setIntegral_comp_mulVec {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) {S : Set (Fin m → ℝ)} (hS : MeasurableSet S)
-    {g : (Fin m → ℝ) → E} (hg : AEStronglyMeasurable g) :
-    ∫ φ in (fun φ => T *ᵥ φ) ⁻¹' S, g (T *ᵥ φ) = |T.det|⁻¹ • ∫ θ in S, g θ := by
-  have hf : Measurable fun φ : Fin m → ℝ => T *ᵥ φ :=
-    (Continuous.matrix_mulVec continuous_const continuous_id).measurable
-  have hmap : Measure.map (fun φ : Fin m → ℝ => T *ᵥ φ) volume = ENNReal.ofReal |T.det⁻¹| • volume :=
-    Real.map_matrix_volume_pi_eq_smul_volume_pi hT
-  rw [← setIntegral_map hS (by rw [hmap]; exact hg.smul_measure _) hf.aemeasurable, hmap, Measure.restrict_smul,
-    integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), abs_inv]
 
 theorem norm_Fbeta_le_one (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) :
     ‖FourierAux.Fbeta G y β θ‖ ≤ 1 := by

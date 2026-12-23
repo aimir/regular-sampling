@@ -11,6 +11,7 @@
 -/
 import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.ApplyDaughter
+import RegularSampling.Analysis.IMProof.Asymp
 
 namespace RegularSampling.IM
 
@@ -52,7 +53,50 @@ theorem rfull_poly_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB
 theorem gaussExp_eq_Efull {Q T : Matrix (Fin m) (Fin m) ℝ} (hQ : Q.PosDef) {τ : ℝ} (hτ : 0 < τ)
     (hT : T.transpose * (τ⁻¹ • Q) * T = 1) (P : MvPolynomial (Fin m) ℂ) :
     gaussExp Q⁻¹ P = Efull τ fun φ => evalR (T *ᵥ φ) P := by
-  sorry
+  have hdet : T.det ≠ 0 := by
+    intro h0
+    have h := congrArg Matrix.det hT
+    rw [det_mul, det_mul, det_one, h0, mul_zero] at h
+    exact zero_ne_one h
+  have hTQT : T.transpose * Q * T = τ • (1 : Matrix (Fin m) (Fin m) ℝ) := by
+    have h := congrArg (fun A => τ • A) hT
+    simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, mul_inv_cancel₀ hτ.ne', one_smul] at h
+    exact h
+  have hgw : ∀ φ : Fin m → ℝ, GaussAux.gw Q (T *ᵥ φ) = gwt τ φ := fun φ => by
+    have hq : GaussAux.qf Q (T *ᵥ φ) = τ * ∑ j, φ j ^ 2 := by
+      unfold GaussAux.qf
+      rw [dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, mulVec_mulVec,
+        hTQT, smul_mulVec, one_mulVec, smul_dotProduct, smul_eq_mul]
+      simp [dotProduct, sq]
+    unfold GaussAux.gw gwt
+    rw [hq]
+  have hcont : Continuous fun x : Fin m → ℝ => MvPolynomial.eval (fun j => (x j : ℂ)) P * (GaussAux.gw Q x : ℂ) := by
+    have := MvPolynomial.continuous_eval P
+    unfold GaussAux.gw GaussAux.qf
+    fun_prop
+  have h1 : ∫ φ, evalR (T *ᵥ φ) P * (gwt τ φ : ℂ) =
+      (|T.det|⁻¹ : ℝ) • ∫ x, MvPolynomial.eval (fun j => (x j : ℂ)) P * (GaussAux.gw Q x : ℂ) := by
+    have h := setIntegral_comp_mulVec hdet MeasurableSet.univ hcont.aestronglyMeasurable
+    simp only [Set.preimage_univ, Measure.restrict_univ] at h
+    rw [← h]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun φ => ?_)
+    simp only [evalR, hgw]
+  have h2 : ∫ φ : Fin m → ℝ, gwt τ φ = |T.det|⁻¹ * ∫ x, GaussAux.gw Q x := by
+    have hc : Continuous (GaussAux.gw Q) := by unfold GaussAux.gw GaussAux.qf; fun_prop
+    have h := setIntegral_comp_mulVec hdet MeasurableSet.univ hc.aestronglyMeasurable
+    simp only [Set.preimage_univ, Measure.restrict_univ, hgw, smul_eq_mul] at h
+    exact h
+  have hI : 0 < ∫ x, GaussAux.gw Q x := by
+    rw [GaussAux.integral_gw hQ]
+    exact mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.rpow_pos_of_pos hQ.det_pos _)
+  have hL3 := GaussAux.gaussExp_mul_integral hQ P
+  unfold Efull
+  rw [h1, h2, ← hL3]
+  have hd : (|T.det|⁻¹ : ℝ) ≠ 0 := inv_ne_zero (abs_ne_zero.mpr hdet)
+  have hI' : ((∫ x, GaussAux.gw Q x : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hI.ne'
+  rw [Complex.real_smul]
+  push_cast
+  field_simp
 
 /-- **Untruncation** ([mother, Lemma 4.1]): for every `q`, the moments of `R_{ℓ₁}(TX̂)` and `R_{ℓ₁}(TX)` of order
 `s ≤ r₁` differ by `O(m^{−q})`, uniformly (the Gaussian tail outside `U(ρ)` is `e^{−Ω(m^{2ε})}`). -/

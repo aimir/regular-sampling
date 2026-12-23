@@ -38,14 +38,97 @@ noncomputable def MR (m : ℕ) (a C Λ X : ℝ) (t : ℕ) : ℝ :=
 /-- `U₀ = {θ : |θ_j| < 1/4}`, on which `R` is smooth. -/
 def U0 (m : ℕ) : Set (Fin m → ℝ) := {θ | ∀ j, |θ j| < 1 / 4}
 
+/-- `∫_{U(ρ)} e^{−τ|x|²/2} = (∫_{−ρ}^{ρ} e^{−τt²/2})^m > 0`. -/
+theorem integral_cube_gwt_pos (τ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) : 0 < ∫ x in cube m ρ, gwt τ x := by
+  have hec : Continuous fun x : ℝ => Real.exp (-(τ * x ^ 2) / 2) := by fun_prop
+  have hZ : 0 < ∫ t in Set.Icc (-ρ) ρ, Real.exp (-(τ * t ^ 2) / 2) := by
+    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith)]
+    exact intervalIntegral.intervalIntegral_pos_of_pos_on (hec.intervalIntegrable _ _) (fun x _ => Real.exp_pos _)
+      (by linarith)
+  have hgwt : ∀ x : Fin m → ℝ, gwt τ x = ∏ j, Real.exp (-(τ * x j ^ 2) / 2) := fun x => by
+    unfold gwt
+    rw [← Real.exp_sum]
+    congr 1
+    rw [← sum_div, sum_neg_distrib, mul_sum]
+  have hcube : volume.restrict (cube m ρ) = Measure.pi fun _ => volume.restrict (Set.Icc (-ρ) ρ) := by
+    rw [volume_pi]; exact Measure.restrict_pi_pi _ _
+  rw [hcube]
+  simp only [hgwt]
+  rw [integral_fintype_prod_eq_prod (f := fun _ x => Real.exp (-(τ * x ^ 2) / 2)), prod_const]
+  exact pow_pos hZ _
+
 /-! ### Leaves -/
 
 /-- `X̂` has independent components: `truncGauss` is a probability measure carried by `[−ρ, ρ]`, and `Ehat` is the
 integral against the product measure. -/
-theorem truncGauss_facts {τ ρ : ℝ} (hτ : 0 < τ) (hρ : 0 < ρ) :
+theorem truncGauss_facts {τ ρ : ℝ} (_hτ : 0 < τ) (hρ : 0 < ρ) :
     IsProbabilityMeasure (truncGauss τ ρ) ∧ truncGauss τ ρ (Set.Icc (-ρ) ρ)ᶜ = 0 ∧
       ∀ h : (Fin m → ℝ) → ℂ, Ehat τ ρ h = ∫ x, h x ∂(Measure.pi fun _ => truncGauss τ ρ) := by
-  sorry
+  have hec : Continuous fun x : ℝ => Real.exp (-(τ * x ^ 2) / 2) := by fun_prop
+  set Z := ∫ t in Set.Icc (-ρ) ρ, Real.exp (-(τ * t ^ 2) / 2) with hZdef
+  have hZ : 0 < Z := by
+    rw [hZdef, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith)]
+    exact intervalIntegral.intervalIntegral_pos_of_pos_on (hec.intervalIntegrable _ _) (fun x _ => Real.exp_pos _)
+      (by linarith)
+  set ν : Measure ℝ := volume.restrict (Set.Icc (-ρ) ρ) with hν
+  have hdens : truncGauss τ ρ = ν.withDensity fun x => ENNReal.ofReal (Real.exp (-(τ * x ^ 2) / 2) / Z) := rfl
+  have hint : Integrable (fun x => Real.exp (-(τ * x ^ 2) / 2) / Z) ν :=
+    (hec.div_const Z).integrableOn_Icc
+  have hmass : ∀ s, MeasurableSet s → truncGauss τ ρ s =
+      ENNReal.ofReal (∫ x in s, Real.exp (-(τ * x ^ 2) / 2) / Z ∂ν) := fun s hs => by
+    rw [hdens, withDensity_apply _ hs, ofReal_integral_eq_lintegral_ofReal hint.restrict
+      (Filter.Eventually.of_forall fun x => by positivity)]
+  have hprob : IsProbabilityMeasure (truncGauss τ ρ) := by
+    constructor
+    rw [hmass _ MeasurableSet.univ, Measure.restrict_univ, hν, integral_div, ← hZdef, div_self hZ.ne',
+      ENNReal.ofReal_one]
+  refine ⟨hprob, ?_, fun h => ?_⟩
+  · rw [hmass _ measurableSet_Icc.compl, hν, Measure.restrict_restrict measurableSet_Icc.compl,
+      Set.compl_inter_self, Measure.restrict_empty, integral_zero_measure, ENNReal.ofReal_zero]
+  have hgwt : ∀ x : Fin m → ℝ, gwt τ x = ∏ j, Real.exp (-(τ * x j ^ 2) / 2) := fun x => by
+    unfold gwt
+    rw [← Real.exp_sum]
+    congr 1
+    rw [← sum_div, sum_neg_distrib, mul_sum]
+  have hcube : volume.restrict (cube m ρ) = Measure.pi fun _ => ν := by
+    rw [volume_pi]; exact Measure.restrict_pi_pi _ _
+  -- the product of the one-dimensional laws
+  have hpi : (Measure.pi fun _ : Fin m => truncGauss τ ρ) =
+      (volume.restrict (cube m ρ)).withDensity fun x => ENNReal.ofReal (gwt τ x / Z ^ m) := by
+    refine Measure.pi_eq fun s hs => ?_
+    rw [withDensity_apply _ (MeasurableSet.univ_pi hs), hcube, Measure.restrict_pi_pi]
+    have hint' : Integrable (fun x : Fin m → ℝ => gwt τ x / Z ^ m) (Measure.pi fun i => ν.restrict (s i)) := by
+      have : (fun x : Fin m → ℝ => gwt τ x / Z ^ m) = fun x => ∏ j, Real.exp (-(τ * x j ^ 2) / 2) / Z := by
+        funext x; rw [hgwt, prod_div_distrib, prod_const, card_univ, Fintype.card_fin]
+      rw [this]
+      exact Integrable.fintype_prod (f := fun _ x => Real.exp (-(τ * x ^ 2) / 2) / Z) fun _ => hint.restrict
+    rw [← ofReal_integral_eq_lintegral_ofReal hint'
+      (Filter.Eventually.of_forall fun x => div_nonneg (Real.exp_pos _).le (pow_pos hZ m).le)]
+    have : (fun x : Fin m → ℝ => gwt τ x / Z ^ m) = fun x => ∏ j, Real.exp (-(τ * x j ^ 2) / 2) / Z := by
+      funext x; rw [hgwt, prod_div_distrib, prod_const, card_univ, Fintype.card_fin]
+    rw [this, integral_fintype_prod_eq_prod (f := fun _ x => Real.exp (-(τ * x ^ 2) / 2) / Z),
+      ENNReal.ofReal_prod_of_nonneg (fun j _ => integral_nonneg fun x => by positivity)]
+    exact prod_congr rfl fun j _ => (hmass (s j) (hs j)).symm
+  -- `Ehat` as an integral against the product measure
+  have hZm : ∫ x in cube m ρ, gwt τ x = Z ^ m := by
+    rw [hcube]
+    simp only [hgwt]
+    rw [integral_fintype_prod_eq_prod (f := fun _ x => Real.exp (-(τ * x ^ 2) / 2)), prod_const, card_univ,
+      Fintype.card_fin]
+  rw [hpi]
+  have hnn : ∀ x : Fin m → ℝ, 0 ≤ gwt τ x / Z ^ m := fun x => by unfold gwt; positivity
+  change Ehat τ ρ h = ∫ x, h x ∂(volume.restrict (cube m ρ)).withDensity fun x =>
+    ((Real.toNNReal (gwt τ x / Z ^ m) : NNReal) : ENNReal)
+  have hmeas : Measurable fun x : Fin m → ℝ => gwt τ x / Z ^ m := by unfold gwt; fun_prop
+  rw [integral_withDensity_eq_integral_smul hmeas.real_toNNReal]
+  unfold Ehat
+  rw [hZm]
+  have hZm' : ((Z ^ m : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (pow_pos hZ m).ne'
+  rw [div_eq_iff hZm', ← integral_mul_const]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  simp only [NNReal.smul_def, Real.coe_toNNReal _ (hnn x), Complex.real_smul]
+  push_cast
+  field_simp
 
 /-- **[IM] (diff1), (diff2)** with `ckbound`: for `m ≥ m₀`, `R` is smooth on `U₀`, and on `|θ_j| ≤ X ≤ 1/8` its
 partial derivatives obey `max_{u₁} Σ_{u₂,…,u_t} |∂^t R| ≤ MR t X`. -/
