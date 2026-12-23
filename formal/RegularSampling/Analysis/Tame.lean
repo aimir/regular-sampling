@@ -9,6 +9,7 @@
   The node-level lemmas TILT and RD are in `Full/Tilt.lean`.
 -/
 import RegularSampling.Analysis.IM
+import RegularSampling.Analysis.Qinv
 
 namespace RegularSampling.IM
 
@@ -37,13 +38,6 @@ def IIone (σ B C : ℝ) (y : Fin m → ℕ) : Prop :=
 /-- `F_p(y)` on `K_m` at `β*(y)` with [IM]'s truncation orders (real part; it is real, II.1). -/
 noncomputable def FpSeq (p : ℕ) (σ : ℝ) (y : Fin m → ℕ) : ℝ :=
   (formulaF (completeHost m) y (betaStar y) (ell0 p σ) (ell0 p σ - 2)).re
-
-/-- The weighted signless Laplacian of `K_m` with weights `w`: `Q_jk = w_jk` (`j ≠ k`), `Q_jj = Σ_{l ≠ j} w_jl`. -/
-def slap (w : Fin m → Fin m → ℝ) : Matrix (Fin m) (Fin m) ℝ :=
-  fun j k => if j = k then ∑ l ∈ Finset.univ.erase j, w j l else w j k
-
-/-- QINV's constant `Ξ(α) = 1 + 2/α + 3/α²` (for `m ≥ 6`). -/
-noncomputable def xi (α : ℝ) : ℝ := 1 + 2 / α + 3 / α ^ 2
 
 open Classical in
 /-- The `y`-factors of `G` (so `count G y` is their number). -/
@@ -80,8 +74,8 @@ and `‖Q⁻¹‖_{∞→∞} ≤ Ξ(w_min/w_max) / ((m − 1) w_min)`. -/
 theorem qinv (hm : 6 ≤ m) (w : Fin m → Fin m → ℝ) (wmin wmax : ℝ) (hmin : 0 < wmin)
     (hsymm : ∀ j k, w j k = w k j) (hw : ∀ j k, j ≠ k → wmin ≤ w j k ∧ w j k ≤ wmax) :
     IsUnit (slap w).det ∧
-      ∀ j, ∑ k, |(slap w)⁻¹ j k| ≤ xi (wmin / wmax) / (((m : ℝ) - 1) * wmin) := by
-  sorry
+      ∀ j, ∑ k, |(slap w)⁻¹ j k| ≤ xi (wmin / wmax) / (((m : ℝ) - 1) * wmin) :=
+  QinvAux.qinv_main hm w wmin wmax hmin hsymm hw
 
 /-- **MV (II.3).** Let `w ∈ [w̲, w̄]` within `2T` of every pair sum `β_j + β_k`. If `‖Δ‖_∞ ≤ a` and
 `ρ := a Ξ(w̲/w̄) / ((m − 1) w̲) < T`, then `F(β + η) = F(β) + Δ` for some `η` with `‖η‖_∞ ≤ ρ` and
