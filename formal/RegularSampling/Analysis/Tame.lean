@@ -3,7 +3,7 @@
   * II.1: [IM] Theorem 1.2 for tame sequences (`im1_tame`), with `F_p` real and positive;
   * II.2 QINV: the inverse of a weighted signless Laplacian of `K_m` (`qinv`);
   * II.3 MV: mean-value control of the β-model solution (`mv`), and uniqueness of solutions (`sol_unique`);
-  * II.4 TAME-λ: near-regular sequences with few bounded outliers are tame (`tame_lambda`);
+  * II.4 TAME-λ: near-regular sequences with few bounded outliers are tame (`tame_lambda`, in `TameLambda.lean`);
   * II.5 SWAP: the exact switching identity (`swap_identity`) and its asymptotic form (`swap_asymp`);
   * the Poisson-binomial mode bound used by RD (IV.2) (`pb_mode`, [Da]).
   The node-level lemmas TILT and RD are in `Full/Tilt.lean`.
@@ -59,21 +59,7 @@ theorem sol_unique (hm : 3 ≤ m) (y : Fin m → ℕ) (β : Fin m → ℝ) (h : 
     betaStar y = β :=
   MVAux.sol_unique_main hm y β h
 
-/-- **TAME-λ (II.4, two-sided form).** Let `D = λ(m − 1)` and `D̄ = (1 − λ)(m − 1)` with `0 < λ ≤ 1/2`. If a bulk
-`Bk` of at least `(1 − δ)m` vertices has `|y_j − D| ≤ ηD`, every other vertex has `ε′ ≤ y_j/D ≤ K′` and
-`(m − 1 − y_j)/D̄ ≥ ε′`, and `δ ≤ ε′/8`, `η ≤ 1/4`, `1/m ≤ ε′/16`, `ζ · 2¹⁰ e^{10C₁+10} < 1` with
-`ζ = 2η + 2δ + 3δe^{2C₁}` and `C₁ = log(K′/ε′) + log(1/ε′) + 2`, then `y` is `(2C₁ + 2)`-tame. -/
-theorem tame_lambda (hm : 6 ≤ m) (y : Fin m → ℕ) (lam ε' K' η δ : ℝ) (hlam0 : 0 < lam) (hlam : lam ≤ 1 / 2)
-    (hε'0 : 0 < ε') (hε' : ε' ≤ 1 / 2) (hK' : 1 ≤ K') (Bk : Finset (Fin m))
-    (hcard : (1 - δ) * m ≤ Bk.card)
-    (hbulk : ∀ j ∈ Bk, |(y j : ℝ) - lam * ((m : ℝ) - 1)| ≤ η * (lam * ((m : ℝ) - 1)))
-    (hout : ∀ j ∉ Bk, ε' ≤ (y j : ℝ) / (lam * ((m : ℝ) - 1)) ∧ (y j : ℝ) / (lam * ((m : ℝ) - 1)) ≤ K' ∧
-      ε' ≤ (((m : ℝ) - 1) - y j) / ((1 - lam) * ((m : ℝ) - 1)))
-    (hδ0 : 0 ≤ δ) (hδ : δ ≤ ε' / 8) (hη0 : 0 ≤ η) (hη : η ≤ 1 / 4) (hm' : 1 / (m : ℝ) ≤ ε' / 16)
-    (hζ : (2 * η + 2 * δ + 3 * δ * Real.exp (2 * (Real.log (K' / ε') + Real.log (1 / ε') + 2))) * 2 ^ 10 *
-      Real.exp (10 * (Real.log (K' / ε') + Real.log (1 / ε') + 2) + 10) < 1) :
-    Tame (2 * (Real.log (K' / ε') + Real.log (1 / ε') + 2) + 2) y := by
-  sorry
+/-! TAME-λ (II.4) is proved in `Analysis/TameLambda.lean`. -/
 
 /-- **SWAP (i) (II.5), the exact identity.** For `x′ = x + e_a − e_b` (`x_b ≥ 1`), double counting the switchings
 `G ↦ G − bv + av` gives `N(x) E_x[x_b − codeg(a, b) − 1{ab}] = N(x′) E_{x′}[x′_a − codeg(a, b) − 1{ab}]`. -/
