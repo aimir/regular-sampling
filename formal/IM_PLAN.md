@@ -105,3 +105,16 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   dependency graph): `exists_goodT` (Theorem A.1 / `quadform` (c)), `covbounds_Qw` (`quadform` (d)), `maxcumcor`,
   `cumdiff_coef` (L4), `box_change`, `gauss_box`, `applydaughter` (daughter theorem + `Deltabound`), `truncatedsum`
   ([mother, Lemma 4.1]), `boxing` (`boxingOK`, §4 and Appendix B).
+- `applydaughter` is proved (`IMProof/ApplyDaughter.lean`) from the L5 leaves (`IMProof/Daughter.lean`):
+  - `daughterthm` = [Isaev, arXiv:2508.16952, Theorem 1.2], for product probability measures on `ℝ^n`, with the
+    deterministic `Δ_V` bounds (`DeltaBounds`, `DhatBounds`, `AlphaNeed`; cumulants `cumMeasure`);
+  - `deltabound` = [IM] Lemma `Deltabound` for `g = f ∘ T` on a box (row sums `≤ b_∞`, column sums `≤ b₁`, partial
+    derivatives `pderiv` via `iteratedFDeriv`);
+  and three L6 inputs: `truncGauss_facts` (the truncated Gaussian `X̂` is a product measure; `Ehat` is its integral),
+  `rfull_derivs` ([IM] (diff1), (diff2) with `ckbound`: smoothness of `R` on `|θ_j| < 1/4` and the derivative sums
+  `≤ MR t X`), `alpha_check` (the arithmetic of Lemma AD: (alphaneed) with `α = m^{−σ/2+4ε}`, `s = r₁`, and
+  `(1 + K)^m = 1 + O(m^{−p})`). `GoodT` now also records the column sums (`‖T‖₁ ≤ K`), as [IM] uses
+  `b = max(‖T‖₁, ‖T‖_∞)`. Measurability of `R ∘ T` is by `fun_prop`; boundedness on the cube by compactness.
+- **Leaves now (13)**, exactly those `IM.count_formula` and `IM.edge_probability` depend on: `exists_goodT`,
+  `covbounds_Qw`, `maxcumcor`, `cumdiff_coef`, `daughterthm`, `deltabound`, `truncGauss_facts`, `rfull_derivs`,
+  `alpha_check`, `box_change`, `gauss_box`, `truncatedsum`, `boxing`.

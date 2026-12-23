@@ -42,6 +42,9 @@ import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Box
 import RegularSampling.Analysis.IMProof.Cumulants
 import RegularSampling.Analysis.IMProof.CumBounds
+import RegularSampling.Analysis.IMProof.InboxDefs
+import RegularSampling.Analysis.IMProof.Daughter
+import RegularSampling.Analysis.IMProof.ApplyDaughter
 import RegularSampling.Analysis.IMProof.Inbox
 import RegularSampling.Analysis.IMProof.Remove
 import RegularSampling.Analysis.IMProof.CumDiff

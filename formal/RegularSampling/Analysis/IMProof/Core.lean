@@ -49,10 +49,11 @@ noncomputable def rho (G : Host m) (y : Fin m → ℕ) (ε : ℝ) : ℝ :=
   bigLambda G y ^ (-(1 : ℝ) / 2) * (m : ℝ) ^ (-(1 : ℝ) / 2 + ε)
 
 /-- [IM] Lemma `quadform` (c) for `Ã = Q/s` (with `s = Λm`, so `Ã` is [IM]'s `A`) and `D = diag(Ã)`:
-`Tᵀ Ã T = I`, `‖T‖_∞, ‖T⁻¹‖_∞ ≤ K`, and `T`, `T⁻¹` are within `K/m` of `D^{−1/2}`, `D^{1/2}` entrywise. -/
+`Tᵀ Ã T = I`, `‖T‖_∞, ‖T‖₁, ‖T⁻¹‖_∞ ≤ K` (row and column sums), and `T`, `T⁻¹` are within `K/m` of `D^{−1/2}`, `D^{1/2}` entrywise. -/
 structure GoodT (Q : Matrix (Fin m) (Fin m) ℝ) (s K : ℝ) (T : Matrix (Fin m) (Fin m) ℝ) : Prop where
   diag : T.transpose * (s⁻¹ • Q) * T = 1
   row : ∀ j, ∑ k, |T j k| ≤ K
+  col : ∀ k, ∑ j, |T j k| ≤ K
   rowInv : ∀ j, ∑ k, |T⁻¹ j k| ≤ K
   near : ∀ j k, |T j k - (if j = k then (Q j j / s) ^ (-(1 : ℝ) / 2) else 0)| ≤ K / m
   nearInv : ∀ j k, |T⁻¹ j k - (if j = k then (Q j j / s) ^ ((1 : ℝ) / 2) else 0)| ≤ K / m
