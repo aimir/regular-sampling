@@ -2,14 +2,14 @@
   [IM] Lemma `applydaughter` (§3), from the daughter theorem and Lemma `Deltabound` (layer L5). With `τ = Λm`,
   `X̂` the Gaussian with density `∝ e^{−τ|φ|²/2}` truncated to `U_m(ρ)` (a product measure, `truncGauss_facts`), and
   `g(φ) = R(Tφ)`:
-  * `deltabound` bounds `Δ̂_t(g)` by `‖T‖_∞^{t−1} ‖T‖₁ (2ρ)^t/(t−1)! · max_{u₁} Σ_{u₂,…} sup |∂^t R|`;
+  * `deltabound` (`DeltaBound.lean`) bounds `Δ̂_t(g)` by `‖T‖_∞^{t−1} ‖T‖₁ (2ρ)^t/(t−1)! · max_{u₁} Σ_{u₂,…} sup |∂^t R|`;
   * `rfull_derivs` ([IM] (diff1), (diff2) with `ckbound`) bounds the derivative sums by `MR t (Kρ)`;
   * `alpha_check` (arithmetic; notes/im_explicit.md, Lemma AD) verifies (alphaneed) with `α = m^{−σ/2+4ε}`,
     `s = r₁`, and `(1 + K)^m = 1 + O(m^{−p})`;
   * `daughterthm` then gives `E e^{g(X̂)} = (1 + K)^m exp(Σ_{r≤r₁} κ_r(g(X̂))/r!)`.
 -/
 import RegularSampling.Analysis.IMProof.InboxDefs
-import RegularSampling.Analysis.IMProof.Daughter
+import RegularSampling.Analysis.IMProof.DeltaBound
 import RegularSampling.Analysis.IMProof.Asymp
 import RegularSampling.Analysis.IMProof.F3Deriv
 
@@ -373,6 +373,7 @@ theorem rfull_derivs (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 
       ContDiffOn ℝ (⊤ : ℕ∞) (Rfull G y β) (U0 m) ∧
         ∀ X : ℝ, 0 ≤ X → X ≤ 1 / 8 → ∀ t : ℕ, ∃ dB : (Fin (t + 1) → Fin m) → ℝ,
           (∀ u θ, (∀ j, |θ j| ≤ X) → ‖pderiv (Rfull G y β) θ u‖ ≤ dB u) ∧
+            (∀ u (π : Equiv.Perm (Fin (t + 1))), dB (u ∘ π) = dB u) ∧
             ∀ u₁, ∑ u ∈ univ.filter (fun u : Fin (t + 1) → Fin m => u 0 = u₁), dB u ≤
               MR m a C (bigLambda G y) X (t + 1) := by
   obtain ⟨m₂, hpb⟩ := param_bounds a b σ B C hσ0 hB hC
@@ -439,7 +440,7 @@ theorem rfull_derivs (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 
     with hind
   have hind0 : ∀ q v, 0 ≤ ind q v := fun q v => by simp only [hind]; split_ifs <;> norm_num
   refine ⟨fun u => (if t = 0 then a else 0) + ∑ q ∈ FourierAux.edges G, (∏ i, ind q (u i)) * (cL * F),
-    fun u θ hθ => ?_, fun u₁ => ?_⟩
+    fun u θ hθ => ?_, fun u π => ?_, fun u₁ => ?_⟩
   · have hθ' : ∀ j, |θ j| < 1 / 2 := fun j => (hθ j).trans_lt (by linarith)
     unfold pderiv
     rw [hiter (t + 1) θ hθ' _]
@@ -463,6 +464,9 @@ theorem rfull_derivs (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 
         rw [hEapp]; exact (abs_add_le _ _).trans (by linarith [hθ q.1, hθ q.2])
       exact f3_iteratedDeriv_le (lam_mem β q.1 q.2).1 (lam_mem β q.1 q.2).2 (hc3 q) hcL0 (by linarith) hx
         (t + 1) (by omega)
+  · simp only [Function.comp_apply]
+    congr 1
+    exact sum_congr rfl fun q _ => by rw [Equiv.prod_comp π (fun i => ind q (u i))]
   · rw [sum_filter_head u₁, sum_add_distrib, sum_const, card_univ, Fintype.card_fun, Fintype.card_fin,
       Fintype.card_fin, nsmul_eq_mul, sum_comm]
     have hprod : ∀ q, ∑ w : Fin t → Fin m, (∏ i, ind q ((Fin.cons u₁ w : Fin (t + 1) → Fin m) i)) * (cL * F) =
@@ -678,8 +682,8 @@ theorem applydaughter_proof (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 :
   obtain ⟨D, hD, hDh⟩ := deltabound (fun _ : Fin m => -ρ) (fun _ => ρ) (2 * ρ) (fun _ => by linarith)
     (fun _ => by linarith) T K K hT.row hT.col (Rfull G y β) (U0 m) (isOpen_U0 m) hTU hsmooth
     (MR m a C (bigLambda G y) (K * ρ)) (fun t => by
-      obtain ⟨dB, h1, h2⟩ := hder (K * ρ) (mul_nonneg hK hρ.le) hKρ t
-      exact ⟨dB, fun u φ hφ => h1 u _ (hTX φ hφ), h2⟩)
+      obtain ⟨dB, h1, h2, h3⟩ := hder (K * ρ) (mul_nonneg hK hρ.le) hKρ t
+      exact ⟨dB, fun u φ hφ => h1 u _ (hTX φ hφ), h2, h3⟩)
   -- `X̂` is a product of truncated Gaussians
   obtain ⟨hprob, hsupp, hE⟩ := truncGauss_facts (m := m) hτ hρ
   have := hprob

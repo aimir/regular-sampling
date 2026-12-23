@@ -207,3 +207,12 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   (`sum_filter_head`, `edges_deg_le`).
 - **Leaves now (12)**: `exists_goodT`, `covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound`
   (L5); `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
+- `deltabound` is proved (`IMProof/DeltaBound.lean`). `Δ_{insert w V'}(g)(x, y) = Δ_{V'}(g)(x, y) − Δ_{V'}(g)(x[w := y_w], y)`
+  (`altSum_insert`), and `s ↦ Δ_{V'}(g)(x[w := s], y)` has derivative `Δ_{V'}(∂_w g)(x[w := s], y)`, so the mean value
+  theorem and induction give `|Δ_V(g)| ≤ z^t sup_box |∂_{v_1} ⋯ ∂_{v_t} g|` for every ordering `v` of `V`
+  (`altSum_le_of_deriv`; `∂^{k+1}g(snoc m w) = ∂^k(∂_w g)(m)`). With the chain rule through `T`, `D_V` is `z^t/t!` times
+  the sum over the (at least `t!`) orderings of `Σ_u Π_i |T_{u_i v_i}| dB(u)`; summing over `V ∋ j` regroups by the
+  position `p` with `v_p = j`, and each position costs `‖T‖_∞^{t−1}‖T‖₁ M_t`. The statement now asks `dB` to be
+  symmetric (`dB(u ∘ π) = dB(u)`, true for `rfull_derivs`' bound), which moves the sum over `u_p = u₁` to `u_0 = u₁`.
+- **Leaves now (11)**: `exists_goodT`, `covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5);
+  `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.

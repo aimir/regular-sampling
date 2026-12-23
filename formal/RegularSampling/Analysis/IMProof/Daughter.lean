@@ -59,20 +59,6 @@ theorem daughterthm (μ : Fin n → Measure ℝ) [∀ i, IsProbabilityMeasure (�
         (1 + K) ^ n * Complex.exp (∑ r ∈ Icc 1 s, cumMeasure (Measure.pi μ) g r / r.factorial) := by
   sorry
 
-/-- **[IM] Lemma `Deltabound`** (Isaev–McKay–Zhang, JCTB 172 (2025)). For `g = f ∘ T` on a box with sides `≤ z`,
-`f` smooth on an open set containing `T(box)`, and derivative bounds `dB` with
-`max_{u₁} Σ_{u₂,…,u_t} dB(u) ≤ M_t`: `Δ̂_t(g) ≤ ‖T‖_∞^{t−1} ‖T‖₁ z^t/(t−1)! · M_t` (row sums `≤ b_∞`, column sums `≤ b₁`). -/
-theorem deltabound (lo hi : Fin n → ℝ) (z : ℝ) (hlh : ∀ j, lo j ≤ hi j) (hz : ∀ j, hi j - lo j ≤ z)
-    (T : Matrix (Fin n) (Fin n) ℝ) (bInf b1 : ℝ) (hrow : ∀ j, ∑ k, |T j k| ≤ bInf) (hcol : ∀ k, ∑ j, |T j k| ≤ b1)
-    (f : (Fin n → ℝ) → ℂ) (U : Set (Fin n → ℝ)) (hU : IsOpen U) (hTU : ∀ φ ∈ box lo hi, T.mulVec φ ∈ U)
-    (hf : ContDiffOn ℝ (⊤ : ℕ∞) f U) (Mt : ℕ → ℝ)
-    (hM : ∀ t : ℕ, ∃ dB : (Fin (t + 1) → Fin n) → ℝ,
-      (∀ u, ∀ φ ∈ box lo hi, ‖pderiv f (T.mulVec φ) u‖ ≤ dB u) ∧
-        ∀ u₁ : Fin n, ∑ u ∈ univ.filter (fun u : Fin (t + 1) → Fin n => u 0 = u₁), dB u ≤ Mt (t + 1)) :
-    ∃ D, DeltaBounds (fun φ => f (T.mulVec φ)) (box lo hi) D ∧
-      DhatBounds D fun t => bInf ^ (t - 1) * b1 * z ^ t / (t - 1).factorial * Mt t := by
-  sorry
-
 end DaughterAux
 
 end RegularSampling.IM
