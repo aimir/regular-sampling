@@ -1,0 +1,50 @@
+# M4: formalizing [IM] Theorems 1.2 and 1.4
+
+[IM] = M. Isaev and B. D. McKay, *Asymptotic enumeration of graph factors by cumulant expansion*,
+[arXiv:2508.18731](https://arxiv.org/abs/2508.18731) (v1, 3918 lines of TeX).
+
+**Goal.** Prove the two leaves of `Analysis/IM.lean`: `count_formula` (Thm 1.2) and `edge_probability` (Thm 1.4). Part IV
+and the node lemmas (TILT, RD, SWAP (ii)) now depend on `edge_probability` alone; II.1 (`im1_tame`) and the `Split`
+leaves need `count_formula`.
+
+**Scope (what we can specialise).**
+- Hosts are near-complete: `K_m` minus at most 2 edges (`IMHyp e` with `e ≤ 2`).
+  - Appendix A's path lemmas (`oddpaths`, `shortpaths`, `l:edges_sub`) become direct constructions.
+  - Assumption (d) of [IM] (Cheeger constant and algebraic bipartiteness) holds for `m` large.
+- The matrix bounds of Theorem A.1 (`matrixthm1`) come from QINV and the signless Laplacian of `K_m`.
+- `β` is `C`-tame, `‖δ‖_∞ ≤ a`, `‖δ‖₁ ≤ b`, density `≤ 3/5`, and `Λ ≥ B m^{σ−1}`.
+
+## External results that must also be formalized
+
+| Source | Result used | Where |
+|---|---|---|
+| [daughter] M. Isaev, [arXiv:2508.16952](https://arxiv.org/abs/2508.16952) | `daughterthm`: `E e^{g(X)} = (1+K)^n exp(Σ_{r≤s} κ_r/r!)` for independent `X` under the `Δ̂_t` condition | box integrals (§3) |
+| [eulerian] Isaev–McKay–Zhang, JCTB 172 (2025) | `Deltabound`: `Δ̂_t(g)` from derivative bounds under a linear change of variables | §3 |
+| [mother] Isaev–McKay, RSA 52 (2018), Lemma 4.1 | moments of a truncated Gaussian | `truncatedsum` |
+
+## Layers (Lean files under `Analysis/IMProof/`)
+
+| Layer | File | [IM] results | Notes |
+|---|---|---|---|
+| L1 | `Fourier.lean` | Cauchy/Fourier representation `N = (2π)^{−m} M ∫ F_β`; invariance under `θ ↦ θ + π·1` | exact; no estimates |
+| L2 | `Elementary.lean` | `lambdarange`, `ckbound`, `boring` | `ckbound` needs Cauchy estimates for `log(1 + λ(e^{iz} − 1))` |
+| L3 | `Gauss.lean` | Gaussian integral `∫ e^{−xᵀAx/2}`, Isserlis (`wick` = Gaussian moments) | ties `formulaF` to probability |
+| L4 | `Cumulants.lean` | `cums`, `exactcum`, `maxcumcor`, `cumdiff` | combinatorics of pairings |
+| L5 | `Daughter.lean` | `daughterthm`, `Deltabound` | external papers |
+| L6 | `Box.lean` | `quadform`, `applydaughter`, `truncatedsum`, `better`, `genbox`, `inbox` | §3 and §4.1 |
+| L7 | `Outside1.lean` | `firstcut`, `secondcut`, `thirdcut`, `goodplaces` | §4.2 |
+| L8 | `Outside2.lean` | `redistribution`, `fewcumulants`, `cumdifference`, `Ibound` | §4.3 |
+| L9 | `Tiling.lean` | Appendix B: `MishaMagic` and its six lemmas | geometric |
+| L10 | `Main.lean` | `F*lemma`, `boxingOK`, `mainthm`; §6 `edgeprob` | assembly |
+
+The corrections recorded in `notes/im_explicit.md` (Corrections 1–10) apply. In particular Corrections 8–10 close gaps
+in [IM]'s Appendix B and must be followed, not the paper's text.
+
+## Order
+1. L1 (exact identity), L2, L3: foundations, with no dependence on the external papers.
+2. State L4–L10 as a typechecked tree of sorry'd lemmas, specialised to near-complete hosts. Check the
+   statements against the paper before proving anything.
+3. Prove bottom-up: L4, L5 (fetch and read [daughter] first), L6, L7, L9, L8, L10.
+
+## Status
+- L1: the representation `∫_{[−π,π]^m} M F_β = (2π)^m N(G, y)` is proved (`integral_bigM_Fbeta`).
