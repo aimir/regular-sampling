@@ -24,6 +24,7 @@ import RegularSampling.Graph.Success
 import RegularSampling.Graph.Init
 import RegularSampling.Graph.SuccNumerics
 import RegularSampling.Graph.FBSucc
+import RegularSampling.Graph.FBCost
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Graph.NbhdSymm
 import RegularSampling.Analysis.BetaModel
