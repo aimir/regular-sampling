@@ -225,3 +225,12 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `A = 8e^{12C}c₀`.
 - **Leaves now (10)**: `exists_goodT`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `firstcut`,
   `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
+- `exists_goodT` is proved (`IMProof/SqrtBounds.lean`, `IMProof/GoodT.lean`), re-deriving [IM] Theorem A.1's case
+  `n_⊥ = 0`: `T = A^{−1/2}` for `A = Q_w/(Λm)`, built from the spectral theorem as `U diag(λ_i^{−1/2}) Uᵀ`
+  (`fm`), so `T` is symmetric with `TᵀAT = 1`. Since `∫_0^∞ (t² + λ)⁻¹ dt = (π/2)λ^{−1/2}` (from
+  `integral_Ioi_inv_one_add_sq`), `T_jk = (2/π)∫_0^∞ ((t² + A)⁻¹)_jk dt`, and `InvAux.inv_bounds` for `t² + A`
+  (`μ + t²`, diagonal `≥ d + t²`, off-diagonal `≤ ω'/m`) gives `|((t² + A)⁻¹)_jk − δ_jk/(t² + A_jj)| ≤
+  (ω'γ/(md))(t² + d)⁻¹`; integrating, `|T_jk − δ_jk A_jj^{−1/2}| ≤ ω'(1 + ω'/μ) d^{−3/2}/m`. Then `T⁻¹ = AT`, row sums
+  `≤ d^{−1/2} + ε`, and `|(AT)_jk − δ_jk A_jj^{1/2}| ≤ (e^{6C}ε + e^{6C}K₁)/m`.
+- **Leaves now (9)**: `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `firstcut`, `secondcut`,
+  `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.

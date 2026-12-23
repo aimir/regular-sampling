@@ -1,7 +1,7 @@
 /-
   [IM] layer L6 (§3 and §5.1): the integral inside the parallelepiped `𝓑₀ = T U_m(ρ)`.
-  Proved: `Qw_posDef` (`xᵀQ_wx ≥ w_min (m − 6)|x|²`). Leaf: `exists_goodT` ([IM] Lemma `quadform`, from Theorem A.1 =
-  [mother, Lemma 4.9]). `inbox` is in `Inbox.lean`.
+  Proved: `Qw_posDef` (`xᵀQ_wx ≥ w_min (m − 6)|x|²`). `exists_goodT` ([IM] Lemma `quadform`, from Theorem A.1 =
+  [mother, Lemma 4.9]) is proved in `GoodT.lean`. `inbox` is in `Inbox.lean`.
 -/
 import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Fourier
@@ -128,13 +128,6 @@ theorem Qw_posDef (G : Host m) (β : Fin m → ℝ) (hm : 7 ≤ m) (hG : G.IsNea
     have := sq_nonneg (∑ j, x j)
     nlinarith [mul_pos hw0 hS2]
   linarith
-
-/-- **[IM] Lemma `quadform` (c)** (from Theorem A.1): for `m ≥ m₀` there is a good `T` with a constant `K`
-depending only on the parameters. -/
-theorem exists_goodT (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
-    ∃ m₀ : ℕ, ∃ K : ℝ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
-      ∃ T, GoodT (Qw G β) (bigLambda G y * m) K T := by
-  sorry
 
 end MainAux
 

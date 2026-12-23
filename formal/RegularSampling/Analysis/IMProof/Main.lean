@@ -4,7 +4,7 @@
   * `IMCore`: [IM] Assumptions 1.1 for these hosts. It is `IMHyp` without the density cap `λ ≤ 3/5`, which is
     SAR-FULL's restriction, not [IM]'s; dropping it lets §6 apply Theorem 1.2 to `G − uw`.
   * Leaf here: `boxing` ([IM] Theorem `boxingOK`, layers L7–L9). `cum_diff` (the cumulant sums for `y` and
-    `y − e_u − e_w` differ by `O(1/(Λm))`, [IM] §6) is proved in `CumDiff.lean` from L4's `cumdiff`. `exists_goodT` is a leaf in `Box.lean`; `inbox`
+    `y − e_u − e_w` differ by `O(1/(Λm))`, [IM] §6) is proved in `CumDiff.lean` from L4's `cumdiff`. `exists_goodT` is proved in `GoodT.lean`; `inbox`
     is proved in `Inbox.lean` from the six steps of [IM] §3.
   * `integral_F_asymp` (`∫_{[−π,π]^m} F_β = 2 ∫ e^{−θᵀQ_wθ/2} · exp(Σ_{r≤r₀} κ_r/r!) · e^θ`, `|θ| = O(m^{−p})`) is
     proved from `exists_goodT`, `inbox` and `boxing`.
@@ -16,6 +16,7 @@
 -/
 import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Box
+import RegularSampling.Analysis.IMProof.GoodT
 import RegularSampling.Analysis.IMProof.Inbox
 import RegularSampling.Analysis.IMProof.Boxing
 import RegularSampling.Analysis.IMProof.CumDiff
