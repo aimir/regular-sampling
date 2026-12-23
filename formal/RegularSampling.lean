@@ -25,8 +25,11 @@ import RegularSampling.Graph.FBSucc
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
+import RegularSampling.Analysis.Tame
 import RegularSampling.Full.Algorithm
 import RegularSampling.Full.Exact
 import RegularSampling.Full.Split
+import RegularSampling.Full.Tilt
+import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Main

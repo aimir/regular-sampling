@@ -104,4 +104,9 @@ The target is the complete proof, with no axioms beyond Lean's standard three (`
 M2 is done. In M3, the exposure-tree leaves, every CPROB hypothesis of FB and FB′ (switching moves, slot counts,
 FB-B, FB-L, and the `Π y_j!` count of simple pairings) and FB-SUCC′ (`fb_succ`, `fbp_succ`, through the Lu–Székely
 local lemma for canonical matching events, [LS], [arXiv:0905.3983](https://arxiv.org/abs/0905.3983), Theorems 1 and 3)
-are proved. M3 continues with Part IV (running time) inside `exists_params`.
+are proved.
+
+M3.4 has started with statements: `exists_params` is proved from three Part V leaves (`Full/Split.lean`: V.3
+exactness, the visit bound `U ≤ A·N`, V.5 path costs), and the Part II and Part IV lemmas they rest on are stated
+(`Analysis/Tame.lean`, `Full/Tilt.lean`, `Full/Rare.lean`). These statements are awaiting review. After that: prove
+the leaves that need no [IM] (QINV, SWAP (i), `pb_mode`, HYP, QUEUE), then V.5 from Part IV, V.3 from Part II.

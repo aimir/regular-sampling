@@ -13,8 +13,13 @@ CPROB's hypotheses for FB and FB′ are proved (`Graph/Exposure.lean`, `Graph/Pa
 `fbGraph_dist`, `fbpGraph_dist`, `fbGraph_mass` and `fbpGraph_mass` are sorry-free. FB-SUCC′ (`fb_succ`, `fbp_succ`)
 is proved too, through the Lu–Székely local lemma for canonical matching events ([LS],
 [arXiv:0905.3983](https://arxiv.org/abs/0905.3983), Theorems 1 and 3). `#print axioms` on each of these gives only
-`propext`, `Classical.choice` and `Quot.sound`. 4 leaves remain (`lake build` reports 4 `declaration uses sorry`):
-`count_formula`, `edge_probability` ([IM]), `exists_params` and `exists_machine`.
+`propext`, `Classical.choice` and `Quot.sound`.
+
+**M3.4 split (statements only, not yet proved).** `exists_params` is now proved, with no `sorry` of its own, from
+three leaves in `Full/Split.lean` (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design`
+(proved) and `Sampler/PathCost.lean` (proved). Below those, the Part II and Part IV lemmas are stated as leaves
+(`Analysis/Tame.lean`, `Full/Tilt.lean`, `Full/Rare.lean`); the three `Split` leaves will be proved from them. `lake
+build` reports 23 `declaration uses sorry`: 2 [IM], 8 Part II, 2 TILT/RD, 7 Part IV, 3 `Split`, and `exists_machine`.
 
 - **Cost model** (`Prob/Rand.lean`):
   - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
@@ -34,13 +39,23 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 | Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
 | FB-SUCC′ | `Graph/FBSucc.lean`; uses `Prob/LocalLemma.lean` ([LS] Thm 1), `Graph/Canonical.lean` ([LS] Thm 3), `Graph/Init.lean` (FB-INIT), `Graph/SuccCount.lean` and `Graph/Success.lean` (FB-F, FB-L forward, `σ` recursion), `Sampler/SwitchingBounds.lean`, `Graph/SuccNumerics.lean` (real estimates) | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3, **proved** |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
-| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean` from the M3 leaves above), `exists_params` (D9 and Part IV), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
+| Part II, sequences | `Analysis/Tame.lean` | `im1_tame` (II.1), `qinv` (QINV), `mv` (MV), `sol_unique`, `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i)), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD) | M4 (QINV, SWAP (i), `pb_mode` need no [IM]) |
+| Part II, nodes | `Full/Tilt.lean` | `tilt` (TILT), `rd_step` (RD (ii), one step) | M4 |
+| Part IV | `Full/Rare.lean` | `hyp_dev`, `hyp_rate` (HYP), `kfold` (KFOLD-λ), `joint` (JOINT-λ), `queue` (QUEUE, deterministic), `order` (ORDER), `near_rare` ((Q) and (Z)) | M3.4 |
+| Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
+| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
-`Sampler/PathCost.lean` (proved) reduces the cost half of `exists_params` to path costs: if `U ≤ A·N` at every visitable node, the weighted cost is at most `A·Σ_G pathCost(G)`, i.e. `A·N` times the expected path cost of a uniform graph (V.5).
+**How `exists_params` is assembled.** The constants are chosen in the order of V.1. Design constants
+`(ε, K, η_Z, δ_Z, B)` satisfy `Design` (V.1 (1)–(2), TAME-λ's conditions at `(ε/4, 4K)`); `exists_design` gives
+`ε = 1/8`, `K = 2`, `η_Z = δ_Z = 10⁻⁸⁰`, `B = 1`. `pathCost_of_design e` gives the fallback split `C_*` (it depends
+on `e` because BASE costs `8^{m(e+1)}`). `exact_of_design` and `visit_of_design` then give lower thresholds for
+`(c_p, B*, C_env, m₁)` (with `Γ ≥ 3` and `2c_p ≤ m₁³`). By V.5′ raising these only weakens (E1)–(E4), so the glue
+takes maxima. `pathCost_of_design` gives the last threshold on `m₁` and assumes the exactness conditions (the
+factory's cost bound needs them). `weightedCost_le_pathCost` combines `U ≤ A·N` with the path costs.
 
-`exists_params` is still coarse. In M3/M4 it is proved from the [IM] leaves, `fb_succ`, `fbp_succ`, and the β-model
-lemmas (TAME-λ, MV, SWAP, TILT) and Part IV lemmas (HYP, RD, KFOLD-λ, JOINT-λ, QUEUE, ORDER), which get their own
-statements when that work starts.
+`Sampler/PathCost.lean` (proved) reduces the cost half of `exists_params` to path costs: if `U ≤ A·N` at every
+visitable node, the weighted cost is at most `A·Σ_G pathCost(G)`, i.e. `A·N` times the expected path cost of a
+uniform graph (V.5).
 
 ## Leaf changes made during M2
 
@@ -54,6 +69,11 @@ statements when that work starts.
 
 ## Leaf changes made during M3
 
+- **[IM] leaves: `IMHyp` now includes `y_j > 0`, `Σ y_j` even and `y_j ≤ g_j`.** [IM] Assumptions 1.1
+  ([arXiv:2508.18731](https://arxiv.org/abs/2508.18731), §1.1) ask for "a positive integer sequence d … with even sum"
+  and (a) "d_j ⩽ g_j"; Theorems 1.2 and 1.4 adopt them. Without them `count_formula` was false: for an odd sum, or
+  `y_j > g_j`, the count is 0 while `F_p ≠ 0`. All three hold wherever SAR-FULL applies [IM] (tame sequences have
+  `0 < y_j < m − 1`, and residual degree sums are even when `nd` is).
 - **`fb_succ` and `fbp_succ` quantify the vertex count inside the constants.** They read `∃ C m₀, ∀ D : DegSeq n, …`
   with `n` fixed outside, so `m₀ := n + 1` made them vacuous (`|R| ≤ n`). They now read `∃ C m₀, ∀ n (D : DegSeq n), …`,
   which is what `exists_params` needs.
