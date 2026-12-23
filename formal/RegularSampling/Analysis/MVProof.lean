@@ -8,7 +8,7 @@
     Minty's inequality, which with strong monotonicity puts it in the interior, where it solves `F(x₀ + u) = t`.
     Finitely many such steps of size `Δ/N` reach `F(β) + Δ`, and QINV bounds every intermediate solution.
 -/
-import RegularSampling.Analysis.IM
+import RegularSampling.Analysis.IMDefs
 import RegularSampling.Analysis.Qinv
 
 namespace RegularSampling.IM

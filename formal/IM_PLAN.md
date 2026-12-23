@@ -57,3 +57,13 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `isserlis` (`∫ ∏_{a∈l} x_a e^{−xᵀQx/2} = wick Q⁻¹ l · ∫ e^{−xᵀQx/2}`) and
   `gaussExp_mul_integral` (`gaussExp Q⁻¹ P · ∫ e^{−xᵀQx/2} = ∫ P(x) e^{−xᵀQx/2}`), which links `formulaF` to
   analysis. Standard axioms only.
+- L10 spine (`Analysis/IMProof/Main.lean`): `count_formula` and `edge_probability` are proved from four leaves.
+  - `IMCore` is `IMHyp` without the density cap `λ ≤ 3/5`, which is SAR-FULL's restriction and not [IM]'s
+    (Assumptions 1.1 have none). §6 needs Theorem 1.2 on `G − uw`, where the density can exceed 3/5 slightly.
+  - Proved: `count_formula_main` (L1 + L3 + `integral_F_asymp`), `count_split`
+    (`N(G, y) = N(G − uw, y) + N(G − uw, y − e_u − e_w)`), `formulaF_remSeq` (exact ratio of formulas,
+    `M(y − e)/M(y) = e^{β_u+β_w}`), `ratio_bound` (`|P − λ| ≤ 2λ‖ξ‖`), `edge_probability_main`.
+  - Leaves: `Qw_posDef` (L6), `integral_F_asymp` (L4–L9: `boxingOK` + `inbox`), `core_remove` (§6, from
+    `lambdarange`), `cum_diff` (§6, from L4's `cumdiff`).
+  - Edge-removal counting moved to `Analysis/EdgeCount.lean`, and `IMHyp`/`ell0`/`Host.remove` to
+    `Analysis/IMDefs.lean`, so that `IM.lean` can import the proofs without a cycle.
