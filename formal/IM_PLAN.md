@@ -74,4 +74,7 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
     every `ε ∈ (0, ε₀]`.
   - `Qw_posDef` proved for `m ≥ 7`: `xᵀQ_wx ≥ w_min(m − 6)|x|²`, from `Σ_{j≠k}(x_j + x_k)² = 2(m − 2)|x|² + 2(Σx)²`
     (`MVAux.sum_sq_pairs`) minus at most 4 missing ordered pairs, each `≤ 2|x|²`.
-  - Current leaves (5): `exists_goodT`, `inbox` (Box.lean); `boxing`, `core_remove`, `cum_diff` (Main.lean).
+  - `core_remove` proved (`IMProof/Remove.lean`): `lambdarange` under `IMCore 2` for large `m` (edge average within
+    `2b/m²` of `λ`), hence `2 ≤ y_v` and `y_v + 2 ≤ g_v`; `δ' = δ − λ_uw(e_u + e_w)`, `δ'' = δ + (1 − λ_uw)(e_u + e_w)`;
+    the densities move by `≤ 2/(N − 2) ≤ 8/m² ≤ Λ/2`, and `x(1 − x)` is 1-Lipschitz on `[0, 1]`.
+  - Current leaves (4): `exists_goodT`, `inbox` (Box.lean); `boxing`, `cum_diff` (Main.lean).

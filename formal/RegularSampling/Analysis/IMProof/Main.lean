@@ -3,17 +3,20 @@
   two edges.
   * `IMCore`: [IM] Assumptions 1.1 for these hosts. It is `IMHyp` without the density cap `λ ≤ 3/5`, which is
     SAR-FULL's restriction, not [IM]'s; dropping it lets §6 apply Theorem 1.2 to `G − uw`.
-  * Leaves (sorry'd here, proved in the lower layers):
-    - `integral_F_asymp`: `∫_{[−π,π]^m} F_β = 2 ∫ e^{−θᵀQ_wθ/2} · exp(Σ_{r≤r₀} κ_r/r!) · e^θ`, `|θ| = O(m^{−p})`
-      ([IM] Theorems `boxingOK` and `inbox`, layers L4–L9);
-    - `core_remove`: the hypotheses pass to `G − uw` with degrees `y` and `y − e_u − e_w` ([IM] §6);
-    - `cum_diff`: the cumulant sums for `y` and `y − e_u − e_w` differ by `O(1/(Λm))` ([IM] §6, from `cumdiff`).
+  * Leaves here: `boxing` ([IM] Theorem `boxingOK`, layers L7–L9) and `cum_diff` (the cumulant sums for `y` and
+    `y − e_u − e_w` differ by `O(1/(Λm))`, [IM] §6, from L4's `cumdiff`). `exists_goodT` and `inbox` are leaves in
+    `Box.lean`.
+  * `integral_F_asymp` (`∫_{[−π,π]^m} F_β = 2 ∫ e^{−θᵀQ_wθ/2} · exp(Σ_{r≤r₀} κ_r/r!) · e^θ`, `|θ| = O(m^{−p})`) is
+    proved from `exists_goodT`, `inbox` and `boxing`.
+  * `core_remove` (the hypotheses pass to `G − uw` with degrees `y` and `y − e_u − e_w`, [IM] §6) is proved in
+    `Remove.lean`.
   * Proved here: Theorem 1.2 (`count_formula_main`) from L1 (`integral_bigM_Fbeta`), L3 (`integral_gw`) and
     `integral_F_asymp`; Theorem 1.4 (`edge_probability_main`) from Theorem 1.2 at `p = 1` on `G − uw`, the identity
     `N(G, y) = N(G − uw, y) + N(G − uw, y − e_u − e_w)`, and `cum_diff`.
 -/
 import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Box
+import RegularSampling.Analysis.IMProof.Remove
 import RegularSampling.Analysis.EdgeCount
 import RegularSampling.Analysis.IMProof.Fourier
 import RegularSampling.Analysis.IMProof.Gauss
@@ -95,8 +98,8 @@ theorem core_remove (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 <
       ∀ u w : Fin m, G.adj u w = true →
         IMCore 2 (a + 1) (b + 2) σ (B / 2) C (G.remove u w) y β ∧
         IMCore 2 (a + 1) (b + 2) σ (B / 2) C (G.remove u w) (SwapAux.remSeq y u w) β ∧
-        bigLambda G y / 2 ≤ bigLambda (G.remove u w) y := by
-  sorry
+        bigLambda G y / 2 ≤ bigLambda (G.remove u w) y :=
+  core_remove_proof a b σ B C hσ0 hB hC
 
 /-- **[IM] §6, cumulant difference.** Lowering `y_u` and `y_w` by one changes `R_{ℓ₀}` by `i(θ_u + θ_w)`, and the
 cumulant sum by `O(1/(Λm))`. -/

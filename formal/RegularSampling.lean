@@ -40,6 +40,7 @@ import RegularSampling.Analysis.IMProof.Elementary
 import RegularSampling.Analysis.IMProof.Gauss
 import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Box
+import RegularSampling.Analysis.IMProof.Remove
 import RegularSampling.Analysis.IMProof.Main
 import RegularSampling.Full.CondBern
 import RegularSampling.Full.NodeCount
