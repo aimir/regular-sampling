@@ -173,3 +173,19 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `trunc_arith`; `box_change`, `gauss_box`; `integral_Npi`, `firstcut`, `secondcut`, `tie_arith`; `mishaMagic`,
   `mprop_goodT`, `goodplaces_b`, `goodplaces_c`, `fstar_pi`, `fstar_tile`, `tile_sum`, `ibound`, `rho_small`,
   `tiles_sum_small`.
+- **Elementary leaves proved** (this round), with the shared helpers in `IMProof/Asymp.lean` (bounds on `ρ` under
+  `IMCore`, `m^a → 0`, `m^k e^{−cm^ε} → 0`, `log m ≤ m^δ/δ`, `ρ² = Λ^{−1}m^{−1+2ε}`, the change of variables
+  `θ = Tφ`):
+  - arithmetic: `rho_small`, `tiles_sum_small`, `tie_arith`, `trunc_arith` (exponent count `trunc_exponent`),
+    `alpha_check` ((alphaneed) via `C(t−1,u−1) e^{3αt/2} 2^u ≤ 12^t` and `Fser` bounds; `‖(1+κ)^m − 1‖ ≤ (1+‖κ‖)^m − 1`);
+  - counting and matrix entries: `fstar_pi`, `fstar_tile`, `goodplaces_c`, `mprop_goodT` (via `Qw_diag_bounds`:
+    `diag(Q_w)/(Λm) ∈ [e^{−6C}/2, e^{6C}]`);
+  - `cumulant_lip` (induction on the moment–cumulant recursion, `C(r,i) ≤ 2^r`);
+  - `integral_Npi` (`x ↦ x ± π` on the two halves of `(−π, π]` preserves Lebesgue measure; `Measure.pi_map_pi`);
+  - `gaussExp_eq_Efull` (L3 and `θ = Tφ`), `truncGauss_facts` (product of densities via `Measure.pi_eq` on boxes),
+    `box_change` (`F_β = exp(−θᵀQ_wθ/2 + R)` when `|θ_j + θ_k| ≤ 1`: each factor is `exp f_λ`), `gauss_box`
+    (Chernoff for the 1-D tail and a union bound).
+- **Leaves now (15)**, exactly those `IM.count_formula` and `IM.edge_probability` depend on: `exists_goodT`,
+  `covbounds_Qw` (Lemma `quadform`); `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound` (L5);
+  `rfull_derivs`, `rfull_poly_bounds` (derivative and series bounds for `R`); `untrunc_moments`; `firstcut`,
+  `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum` (Correction 8); `ibound`.

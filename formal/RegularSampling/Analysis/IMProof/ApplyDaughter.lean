@@ -10,6 +10,7 @@
 -/
 import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.Daughter
+import RegularSampling.Analysis.IMProof.Asymp
 
 namespace RegularSampling.IM
 
@@ -56,6 +57,168 @@ theorem integral_cube_gwt_pos (τ : ℝ) {ρ : ℝ} (hρ : 0 < ρ) : 0 < ∫ x i
   simp only [hgwt]
   rw [integral_fintype_prod_eq_prod (f := fun _ x => Real.exp (-(τ * x ^ 2) / 2)), prod_const]
   exact pow_pos hZ _
+
+/-! ### Arithmetic for `alpha_check` -/
+
+theorem fser_one_le {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ 1 / 4) : Fser 1 w ≤ 6 * w ^ 2 := by
+  unfold Fser
+  simp only [↓reduceIte]
+  have hw : 0 < 1 - w := by linarith
+  have e : 1 / (1 - w) ^ 2 - 1 - 2 * w = (3 * w ^ 2 - 2 * w ^ 3) / (1 - w) ^ 2 := by field_simp; ring
+  rw [e, div_le_iff₀ (by positivity)]
+  nlinarith [sq_nonneg w, mul_nonneg h0 (sq_nonneg w)]
+
+theorem fser_one_nonneg {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ 1 / 4) : 0 ≤ Fser 1 w := by
+  unfold Fser
+  simp only [↓reduceIte]
+  have hw : 0 < 1 - w := by linarith
+  have e : 1 / (1 - w) ^ 2 - 1 - 2 * w = (3 * w ^ 2 - 2 * w ^ 3) / (1 - w) ^ 2 := by field_simp; ring
+  rw [e]
+  exact div_nonneg (by nlinarith [mul_nonneg h0 (sq_nonneg w)]) (by positivity)
+
+theorem fser_two_le {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ 1 / 4) : Fser 2 w ≤ 15 * w := by
+  unfold Fser
+  simp only [show (2 : ℕ) ≠ 1 by decide, ↓reduceIte]
+  have hw : 0 < 1 - w := by linarith
+  have e : 2 / (1 - w) ^ 3 - 2 = 2 * (3 * w - 3 * w ^ 2 + w ^ 3) / (1 - w) ^ 3 := by field_simp; ring
+  rw [e, div_le_iff₀ (by positivity)]
+  have h3 : (27 : ℝ) / 64 ≤ (1 - w) ^ 3 := by
+    have : (3 : ℝ) / 4 ≤ 1 - w := by linarith
+    calc (27 : ℝ) / 64 = (3 / 4) ^ 3 := by norm_num
+      _ ≤ (1 - w) ^ 3 := pow_le_pow_left₀ (by norm_num) this 3
+  nlinarith [mul_le_mul_of_nonneg_left h3 h0, sq_nonneg w, mul_nonneg h0 (sq_nonneg w)]
+
+theorem fser_two_nonneg {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ 1 / 4) : 0 ≤ Fser 2 w := by
+  unfold Fser
+  simp only [show (2 : ℕ) ≠ 1 by decide, ↓reduceIte]
+  have hw : 0 < 1 - w := by linarith
+  have : (1 - w) ^ 3 ≤ 1 := pow_le_one₀ hw.le (by linarith)
+  rw [sub_nonneg, le_div_iff₀ (by positivity)]
+  linarith
+
+theorem fser_ge3 {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ 1 / 4) {t : ℕ} (ht : 3 ≤ t) :
+    0 ≤ Fser t w ∧ Fser t w ≤ t.factorial * 2 ^ (t + 1) := by
+  unfold Fser
+  simp only [show t ≠ 1 by omega, show t ≠ 2 by omega, ↓reduceIte]
+  have hw : 1 / 2 ≤ 1 - w := by linarith
+  have hp : (1 / 2 : ℝ) ^ (t + 1) ≤ (1 - w) ^ (t + 1) := pow_le_pow_left₀ (by norm_num) hw _
+  refine ⟨by positivity, ?_⟩
+  rw [div_le_iff₀ (by positivity)]
+  have : (t.factorial : ℝ) = t.factorial * 2 ^ (t + 1) * (1 / 2) ^ (t + 1) := by
+    rw [mul_assoc, ← mul_pow]; norm_num
+  calc (t.factorial : ℝ) = t.factorial * 2 ^ (t + 1) * (1 / 2) ^ (t + 1) := this
+    _ ≤ t.factorial * 2 ^ (t + 1) * (1 - w) ^ (t + 1) := by gcongr
+
+/-- `‖(1 + z)^n − 1‖ ≤ (1 + ‖z‖)^n − 1`. -/
+theorem norm_one_add_pow_sub_one_le (z : ℂ) (n : ℕ) : ‖(1 + z) ^ n - 1‖ ≤ (1 + ‖z‖) ^ n - 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have e : (1 + z) ^ (n + 1) - 1 = ((1 + z) ^ n - 1) * (1 + z) + z := by ring
+    rw [e]
+    calc ‖((1 + z) ^ n - 1) * (1 + z) + z‖ ≤ ‖(1 + z) ^ n - 1‖ * (1 + ‖z‖) + ‖z‖ := by
+          refine (norm_add_le _ _).trans ?_
+          rw [norm_mul]
+          gcongr
+          exact (norm_add_le _ _).trans (by rw [norm_one])
+      _ ≤ ((1 + ‖z‖) ^ n - 1) * (1 + ‖z‖) + ‖z‖ := by gcongr
+      _ = (1 + ‖z‖) ^ (n + 1) - 1 := by ring
+
+/-- The (alphaneed) sum, for `0 ≤ w ≤ 1/192`, `0 ≤ α ≤ 1/100` and `Δ̂_t = w^t/(t−1)! · MR_t`:
+`Σ_{t=u}^{n} C(t−1,u−1) e^{3αt/2} 2^u Δ̂_t ≤ 12aw + 2·10⁶ L w³` (crudely, the weight is `≤ 12^t`). -/
+theorem alpha_sum_le {n u : ℕ} (hu : 1 ≤ u) {a L w α : ℝ} (ha : 0 ≤ a) (hL : 0 ≤ L) (hw0 : 0 ≤ w)
+    (hw1 : w ≤ 1 / 192) (hα0 : 0 ≤ α) (hα1 : α ≤ 1 / 100) (Dh : ℕ → ℝ)
+    (hDh : ∀ t, 1 ≤ t → Dh t = w ^ t / (t - 1).factorial * ((if t = 1 then a else 0) + L * 2 ^ (t - 1) * Fser t w)) :
+    ∑ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u * Dh t ≤
+      12 * a * w + 2000000 * L * w ^ 3 := by
+  have hw4 : w ≤ 1 / 4 := by linarith
+  -- bounds on `Δ̂_t`
+  have hD1 : Dh 1 ≤ a * w + 6 * L * w ^ 3 := by
+    rw [hDh 1 le_rfl]
+    simp only [↓reduceIte, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, div_one, pow_one, pow_zero, mul_one]
+    have := fser_one_le hw0 hw4
+    nlinarith [mul_le_mul_of_nonneg_left this (mul_nonneg hL hw0)]
+  have hD2 : Dh 2 ≤ 30 * L * w ^ 3 := by
+    rw [hDh 2 (by norm_num)]
+    simp only [show (2 : ℕ) ≠ 1 by decide, ↓reduceIte, zero_add, show 2 - 1 = 1 from rfl, Nat.factorial_one,
+      Nat.cast_one, div_one, pow_one]
+    have := fser_two_le hw0 hw4
+    nlinarith [mul_le_mul_of_nonneg_left this (mul_nonneg (mul_nonneg hL (sq_nonneg w)) (by norm_num : (0 : ℝ) ≤ 2))]
+  have hD3 : ∀ t, 3 ≤ t → Dh t ≤ L * t * (4 * w) ^ t := fun t ht => by
+    rw [hDh t (by omega)]
+    simp only [show t ≠ 1 by omega, ↓reduceIte, zero_add]
+    obtain ⟨_, hF⟩ := fser_ge3 hw0 hw4 ht
+    have hfac : (t.factorial : ℝ) = t * (t - 1).factorial := by
+      exact_mod_cast (Nat.mul_factorial_pred (by omega : t ≠ 0)).symm
+    have hpos : (0 : ℝ) < (t - 1).factorial := by positivity
+    calc w ^ t / (t - 1).factorial * (L * 2 ^ (t - 1) * Fser t w)
+        ≤ w ^ t / (t - 1).factorial * (L * 2 ^ (t - 1) * (t.factorial * 2 ^ (t + 1))) := by gcongr
+      _ = L * t * (4 * w) ^ t := by
+          have h4 : (4 : ℝ) ^ t = 2 ^ (t - 1) * 2 ^ (t + 1) := by
+            rw [← pow_add, show (4 : ℝ) = 2 ^ 2 by norm_num, ← pow_mul]; congr 1; omega
+          rw [hfac, mul_pow, h4]
+          field_simp
+  have hD0 : ∀ t, 1 ≤ t → 0 ≤ Dh t := fun t ht => by
+    rw [hDh t ht]
+    refine mul_nonneg (by positivity) (add_nonneg (by split_ifs <;> linarith) (mul_nonneg (by positivity) ?_))
+    rcases Nat.lt_or_ge t 3 with h | h
+    · interval_cases t
+      · exact fser_one_nonneg hw0 hw4
+      · exact fser_two_nonneg hw0 hw4
+    · exact (fser_ge3 hw0 hw4 h).1
+  -- the weights
+  have hweight : ∀ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u ≤ 12 ^ t := fun t ht => by
+    have hut : u ≤ t := (mem_Icc.mp ht).1
+    have h1 : ((t - 1).choose (u - 1) : ℝ) ≤ 2 ^ t := by
+      have := Nat.choose_le_two_pow (t - 1) (u - 1)
+      calc ((t - 1).choose (u - 1) : ℝ) ≤ 2 ^ (t - 1) := by exact_mod_cast this
+        _ ≤ 2 ^ t := pow_le_pow_right₀ (by norm_num) (by omega)
+    have h2 : Real.exp (3 * α * t / 2) ≤ 3 ^ t := by
+      calc Real.exp (3 * α * t / 2) ≤ Real.exp (t * 1) :=
+            Real.exp_le_exp.mpr (by nlinarith [(Nat.cast_nonneg t : (0 : ℝ) ≤ t)])
+        _ = Real.exp 1 ^ t := by rw [Real.exp_one_pow, mul_one]
+        _ ≤ 3 ^ t := pow_le_pow_left₀ (Real.exp_pos 1).le
+            (by have := Real.exp_one_lt_d9; norm_num at this ⊢; linarith) t
+    have h3 : (2 : ℝ) ^ u ≤ 2 ^ t := pow_le_pow_right₀ (by norm_num) hut
+    calc ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u ≤ 2 ^ t * 3 ^ t * 2 ^ t := by
+          gcongr
+      _ = 12 ^ t := by rw [← mul_pow, ← mul_pow]; norm_num
+  have hstep1 : ∑ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u * Dh t ≤
+      ∑ t ∈ Icc u n, 12 ^ t * Dh t :=
+    sum_le_sum fun t ht => mul_le_mul_of_nonneg_right (hweight t ht) (hD0 t (hu.trans (mem_Icc.mp ht).1))
+  have hsub : Icc u n ⊆ insert 1 (insert 2 (Icc 3 n)) := fun t ht => by
+    simp only [mem_insert, mem_Icc] at ht ⊢; omega
+  have hnn : ∀ t ∈ insert 1 (insert 2 (Icc 3 n)), t ∉ Icc u n → 0 ≤ (12 : ℝ) ^ t * Dh t := fun t ht _ => by
+    have : 1 ≤ t := by simp only [mem_insert, mem_Icc] at ht; omega
+    exact mul_nonneg (by positivity) (hD0 t this)
+  have hstep2 := sum_le_sum_of_subset_of_nonneg hsub hnn
+  rw [sum_insert (by simp), sum_insert (by simp)] at hstep2
+  -- the tail `t ≥ 3`
+  have hq : 96 * w ≤ 1 / 2 := by linarith
+  have htail : ∑ t ∈ Icc 3 n, (12 : ℝ) ^ t * Dh t ≤ 2 * L * (96 * w) ^ 3 := by
+    have h1 : ∀ t ∈ Icc 3 n, (12 : ℝ) ^ t * Dh t ≤ L * (96 * w) ^ t := fun t ht => by
+      have ht3 : 3 ≤ t := (mem_Icc.mp ht).1
+      have htp : (t : ℝ) ≤ 2 ^ t := by exact_mod_cast Nat.lt_two_pow_self.le
+      calc (12 : ℝ) ^ t * Dh t ≤ 12 ^ t * (L * t * (4 * w) ^ t) := mul_le_mul_of_nonneg_left (hD3 t ht3) (by positivity)
+        _ ≤ 12 ^ t * (L * 2 ^ t * (4 * w) ^ t) := by gcongr
+        _ = L * (96 * w) ^ t := by
+            rw [show (96 : ℝ) * w = 24 * (4 * w) by ring, mul_pow (24 : ℝ) (4 * w),
+              show (24 : ℝ) ^ t = 12 ^ t * 2 ^ t by rw [← mul_pow]; norm_num]
+            ring
+    calc ∑ t ∈ Icc 3 n, (12 : ℝ) ^ t * Dh t ≤ ∑ t ∈ Icc 3 n, L * (96 * w) ^ t := sum_le_sum h1
+      _ = L * ∑ t ∈ Ico 3 (n + 1), (96 * w) ^ t := by rw [← mul_sum, Finset.Ico_add_one_right_eq_Icc]
+      _ ≤ L * ((96 * w) ^ 3 / (1 - 96 * w)) :=
+          mul_le_mul_of_nonneg_left (geom_sum_Ico_le_of_lt_one (by positivity) (by linarith)) hL
+      _ ≤ L * (2 * (96 * w) ^ 3) := by
+          gcongr
+          rw [div_le_iff₀ (by linarith)]
+          nlinarith [pow_nonneg (by positivity : (0 : ℝ) ≤ 96 * w) 3]
+      _ = 2 * L * (96 * w) ^ 3 := by ring
+  calc _ ≤ ∑ t ∈ Icc u n, (12 : ℝ) ^ t * Dh t := hstep1
+    _ ≤ 12 ^ 1 * Dh 1 + (12 ^ 2 * Dh 2 + ∑ t ∈ Icc 3 n, (12 : ℝ) ^ t * Dh t) := hstep2
+    _ ≤ 12 * (a * w + 6 * L * w ^ 3) + (144 * (30 * L * w ^ 3) + 2 * L * (96 * w) ^ 3) := by
+        norm_num; gcongr
+    _ ≤ 12 * a * w + 2000000 * L * w ^ 3 := by nlinarith [mul_nonneg hL (pow_nonneg hw0 3)]
 
 /-! ### Leaves -/
 
@@ -155,7 +318,132 @@ theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
             (t - 1).factorial * MR m a C (bigLambda G y) (K * rho G y ε) t) ∧
           ∀ κ : ℂ, ‖κ‖ ≤ Real.exp ((100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
             ‖(1 + κ) ^ m - 1‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
-  sorry
+  obtain ⟨ε₁, hε₁, hrs⟩ := rho_eventually_le (a := a) (b := b) (C := C) hσ0 hB (1 / (384 * K + 1)) (by positivity)
+  refine ⟨min (σ / 32) ε₁, lt_min (by positivity) hε₁, fun ε hε hεle => ?_⟩
+  have hε32 : ε ≤ σ / 32 := hεle.trans (min_le_left _ _)
+  obtain ⟨m₁, hm₁⟩ := hrs ε hε (hεle.trans (min_le_right _ _))
+  set B' := B ^ (-(1 : ℝ) / 2) with hB'def
+  have hB' : 0 < B' := Real.rpow_pos_of_pos hB _
+  set C4 := 24 * |a| * K + 400000000 * Real.exp (6 * C) * K ^ 3 with hC4
+  have hC40 : 0 ≤ C4 := by positivity
+  obtain ⟨m₂, hm₂⟩ := eventually_rpow_le (a := -σ / 2 + 4 * ε) (by linarith) (by norm_num : (0 : ℝ) < 1 / 100)
+  obtain ⟨m₃, hm₃⟩ := exists_rpow_ge hε (C4 * B')
+  set r₁ := r1 p σ with hr₁def
+  set D := (100 : ℝ) ^ (r₁ + 1) with hD
+  have hDpos : 0 < D := by positivity
+  obtain ⟨m₄, hm₄⟩ := eventually_rpow_le (a := 1 - 3 / 2 * ((p : ℝ) + 1)) (by nlinarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)])
+    (by positivity : (0 : ℝ) < 1 / (4 * D))
+  refine ⟨max (max m₁ m₂) (max (max m₃ m₄) (max r₁ 1)), 4 * D, fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  obtain ⟨hρ, hρle⟩ := hm₁ m (by omega) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hρB : rho G y ε ≤ B' * (m : ℝ) ^ (-σ / 2 + ε) := rho_le_of_core hcore hB hmpos ε
+  have hΛρ : (m : ℝ) * (bigLambda G y * rho G y ε ^ 2) = (m : ℝ) ^ (2 * ε) := by
+    rw [rho_sq hΛ hmpos ε]
+    have e : (m : ℝ) * (m : ℝ) ^ (-1 + 2 * ε) = (m : ℝ) ^ (2 * ε) := by
+      rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
+    rw [← e]; field_simp
+  have ha0 : 0 ≤ a := (abs_nonneg _).trans (hcore.delta_inf ⟨0, hmpos⟩)
+  set ρ := rho G y ε with hρdef
+  set Λ := bigLambda G y with hΛdef
+  set α := (m : ℝ) ^ (-σ / 2 + 4 * ε) with hαdef
+  have hw192 : 2 * (K * ρ) ≤ 1 / 192 := by
+    calc 2 * (K * ρ) ≤ 2 * (K * (1 / (384 * K + 1))) := by gcongr
+      _ ≤ 1 / 192 := by rw [mul_one_div, mul_div_assoc', div_le_iff₀ (by positivity)]; linarith
+  have hX : K * ρ ≤ 1 / 8 := by nlinarith [mul_nonneg hK hρ.le]
+  have hα0 : 0 ≤ α := by positivity
+  have hα1 : α ≤ 1 / 100 := hm₂ m (by omega)
+  refine ⟨hX, by omega, hα0, hα1, ?_, ?_⟩
+  · -- (alphaneed)
+    intro u hu
+    have hu1 : 1 ≤ u := (mem_Icc.mp hu).1
+    set L := (m : ℝ) * (25 * Real.exp (6 * C) * Λ) with hL
+    have hL0 : 0 ≤ L := by positivity
+    refine (alpha_sum_le hu1 ha0 hL0 (by positivity) hw192 hα0 hα1 _ fun t ht => ?_).trans ?_
+    · unfold MR
+      have : K ^ (t - 1) * K * (2 * ρ) ^ t = (2 * (K * ρ)) ^ t := by
+        rw [← pow_succ, show t - 1 + 1 = t by omega, ← mul_pow]; ring
+      rw [this, hL]; ring
+    · -- `12aw + 2·10⁶ L w³ ≤ α`
+      have hLw : L * (2 * (K * ρ)) ^ 3 = 200 * Real.exp (6 * C) * K ^ 3 * (m : ℝ) ^ (2 * ε) * ρ := by
+        rw [hL, ← hΛρ]; ring
+      have hm2ε : (1 : ℝ) ≤ (m : ℝ) ^ (2 * ε) := Real.one_le_rpow hm1 (by positivity)
+      have h1 : 12 * a * (2 * (K * ρ)) + 2000000 * L * (2 * (K * ρ)) ^ 3 ≤ C4 * ((m : ℝ) ^ (2 * ε) * ρ) := by
+        rw [mul_assoc 2000000 L, hLw, hC4]
+        have : a * K * ρ ≤ |a| * K * ρ * (m : ℝ) ^ (2 * ε) := by
+          calc a * K * ρ ≤ |a| * K * ρ := by gcongr; exact le_abs_self a
+            _ ≤ |a| * K * ρ * (m : ℝ) ^ (2 * ε) := le_mul_of_one_le_right (by positivity) hm2ε
+        nlinarith [mul_nonneg (mul_nonneg (pow_nonneg hK 3) (Real.exp_pos (6 * C)).le)
+          (mul_nonneg (by positivity : (0 : ℝ) ≤ (m : ℝ) ^ (2 * ε)) hρ.le)]
+      have h2 : (m : ℝ) ^ (2 * ε) * ρ ≤ B' * (m : ℝ) ^ (-σ / 2 + 3 * ε) := by
+        calc (m : ℝ) ^ (2 * ε) * ρ ≤ (m : ℝ) ^ (2 * ε) * (B' * (m : ℝ) ^ (-σ / 2 + ε)) :=
+              mul_le_mul_of_nonneg_left hρB (by positivity)
+          _ = B' * (m : ℝ) ^ (-σ / 2 + 3 * ε) := by
+              rw [mul_left_comm, ← Real.rpow_add hmr]; congr 2; ring
+      have h3 : C4 * (B' * (m : ℝ) ^ (-σ / 2 + 3 * ε)) ≤ α := by
+        have := hm₃ m (by omega)
+        rw [hαdef, show -σ / 2 + 4 * ε = ε + (-σ / 2 + 3 * ε) by ring, Real.rpow_add hmr ε (-σ / 2 + 3 * ε), ← mul_assoc]
+        exact mul_le_mul_of_nonneg_right this (by positivity)
+      calc _ ≤ C4 * ((m : ℝ) ^ (2 * ε) * ρ) := h1
+        _ ≤ C4 * (B' * (m : ℝ) ^ (-σ / 2 + 3 * ε)) := mul_le_mul_of_nonneg_left h2 hC40
+        _ ≤ α := h3
+  · -- `(1 + κ)^m = 1 + O(m^{−p})`
+    intro κ hκ
+    have hr₁ : (4 * ((p : ℝ) + 1) / σ) - 1 < (r₁ : ℝ) := by
+      have := Nat.lt_floor_add_one (4 * ((p : ℝ) + 1) / σ); rw [hr₁def]; unfold r1; linarith
+    have hαle : α ≤ (m : ℝ) ^ (-(3 * σ / 8)) := Real.rpow_le_rpow_of_exponent_le hm1 (by linarith)
+    set x := (100 * α) ^ (r₁ + 1) with hx
+    have hx0 : 0 ≤ x := by positivity
+    have hxle : x ≤ D * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1))) := by
+      have h1 : x ≤ (100 * (m : ℝ) ^ (-(3 * σ / 8))) ^ (r₁ + 1) := by
+        rw [hx]; exact pow_le_pow_left₀ (by positivity) (by linarith) _
+      have h2 : (100 * (m : ℝ) ^ (-(3 * σ / 8))) ^ (r₁ + 1) = D * (m : ℝ) ^ (-(3 * σ / 8) * ((r₁ : ℝ) + 1)) := by
+        rw [mul_pow, hD, ← Real.rpow_natCast ((m : ℝ) ^ (-(3 * σ / 8))), ← Real.rpow_mul hmr.le]; push_cast; rfl
+      have h3 : -(3 * σ / 8) * ((r₁ : ℝ) + 1) ≤ -(3 / 2 * ((p : ℝ) + 1)) := by
+        have : 4 * ((p : ℝ) + 1) / σ ≤ (r₁ : ℝ) + 1 := by linarith
+        have h4 : 3 * σ / 8 * (4 * ((p : ℝ) + 1) / σ) = 3 / 2 * ((p : ℝ) + 1) := by field_simp; ring
+        nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 3 * σ / 8)]
+      rw [h2] at h1
+      exact h1.trans (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1 h3) hDpos.le)
+    have h4 := hm₄ m (by omega)
+    have hmx : (m : ℝ) * x ≤ 1 / 4 := by
+      have e : (m : ℝ) * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1))) = (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by
+        rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
+      calc (m : ℝ) * x ≤ m * (D * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1)))) := mul_le_mul_of_nonneg_left hxle hmr.le
+        _ = D * (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by rw [← e]; ring
+        _ ≤ D * (1 / (4 * D)) := mul_le_mul_of_nonneg_left h4 hDpos.le
+        _ = 1 / 4 := by field_simp
+    have hx1 : x ≤ 1 := by
+      have : x ≤ (m : ℝ) * x := le_mul_of_one_le_left hx0 hm1
+      linarith
+    have hκx : ‖κ‖ ≤ 2 * x := by
+      have h := Real.abs_exp_sub_one_le (x := x) (by rw [abs_of_nonneg hx0]; exact hx1)
+      rw [abs_of_nonneg hx0] at h
+      exact hκ.trans ((le_abs_self _).trans h)
+    have hmκ : (m : ℝ) * ‖κ‖ ≤ 1 / 2 := by nlinarith [norm_nonneg κ]
+    have hpow : (1 + ‖κ‖) ^ m ≤ Real.exp (m * ‖κ‖) := by
+      calc (1 + ‖κ‖) ^ m ≤ Real.exp ‖κ‖ ^ m := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp ‖κ‖]) _
+        _ = Real.exp (m * ‖κ‖) := (Real.exp_natCast_mul m ‖κ‖).symm
+    have hexp := Real.abs_exp_sub_one_le (x := m * ‖κ‖) (by rw [abs_of_nonneg (by positivity)]; linarith)
+    have hy0 : 0 ≤ (m : ℝ) * ‖κ‖ := mul_nonneg hmr.le (norm_nonneg κ)
+    rw [abs_of_nonneg (by linarith [Real.add_one_le_exp ((m : ℝ) * ‖κ‖)]), abs_of_nonneg hy0] at hexp
+    have hfin : (m : ℝ) * x ≤ D * (m : ℝ) ^ (-(p : ℝ)) := by
+      have e : (m : ℝ) * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1))) = (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by
+        rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
+      calc (m : ℝ) * x ≤ m * (D * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1)))) := mul_le_mul_of_nonneg_left hxle hmr.le
+        _ = D * (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by rw [← e]; ring
+        _ ≤ D * (m : ℝ) ^ (-(p : ℝ)) :=
+            mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1
+              (by linarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)])) hDpos.le
+    calc ‖(1 + κ) ^ m - 1‖ ≤ (1 + ‖κ‖) ^ m - 1 := norm_one_add_pow_sub_one_le κ m
+      _ ≤ Real.exp (m * ‖κ‖) - 1 := by linarith
+      _ ≤ 2 * (m * ‖κ‖) := hexp
+      _ ≤ 2 * (m * (2 * x)) := by gcongr
+      _ = 4 * ((m : ℝ) * x) := by ring
+      _ ≤ 4 * (D * (m : ℝ) ^ (-(p : ℝ))) := by gcongr
+      _ = 4 * D * (m : ℝ) ^ (-(p : ℝ)) := by ring
 
 /-! ### [IM] Lemma `applydaughter` -/
 
