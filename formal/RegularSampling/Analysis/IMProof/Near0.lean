@@ -1,0 +1,595 @@
+/-
+  [IM] (arXiv:2508.18731) §4.2–4.4 and Appendix B: the integral of `F_β` over `N₀ − 𝓑₀` is `O(m^{−p}) |J₀|`
+  (`near0_proof`). In `φ = T⁻¹θ` coordinates, `H(φ) = F*(Tφ)` is periodic for the lattice `M ℤ^m`, `M = 2πT⁻¹`, whose
+  basic cell is `T⁻¹(−π, π]^m`; Theorem `MishaMagic` (`Misha.lean`) bounds `|∫_{B − U(ρ)} H|` by
+  `∫_{B_abs} |H|` (`B_abs = B − 𝓑_φ`, small by Lemma `goodplaces` (b, c)) plus tile integrals (Corollary `Ibound`).
+  * `F*` here is `F_β` where more than half of the coordinates satisfy `cos θ_j > 0`, else `0`. ([IM] §4.4 writes
+    `#{j : |θ_j|_{2π} ≤ π/2} ≤ n/2`; the application to `MishaMagic` needs `F*` to vanish near `π·1`, so the
+    inequality must go the other way. Our split `N₀` already has the right side.)
+  * `𝓑_θ(η)`, `𝓑_θ^π(η)`, `𝓑_φ` are [IM] (bdefs); `𝓑_φ` uses the threshold `ρ/(18κ²)`, half of the threshold that
+    (i) of `MishaMagic` gives (Correction 8 of `notes/im_explicit.md`).
+-/
+import RegularSampling.Analysis.IMProof.BoxingDefs
+import RegularSampling.Analysis.IMProof.Misha
+
+namespace RegularSampling.IM
+
+namespace MainAux
+
+open Finset Matrix MeasureTheory MishaAux
+
+variable {m : ℕ}
+
+/-- `F*(θ)`: `F_β(θ)` if `cos θ_j > 0` for more than half of the `j`, else `0`. -/
+noncomputable def Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) : ℂ :=
+  if m < 2 * (univ.filter fun j => 0 < Real.cos (θ j)).card then FourierAux.Fbeta G y β θ else 0
+
+/-- `Σ_{j ∈ M(x, t)} x_j²`, where `M(x, t) = {j : |x_j| > t}`. -/
+noncomputable def sqOut (t : ℝ) (x : Fin m → ℝ) : ℝ := ∑ j, if t < |x j| then x j ^ 2 else 0
+
+/-- [IM] (bdefs): `𝓑_θ(η) = {θ ∈ [−π, π]^m : Σ_{j ∈ M(θ, ηρ)} θ_j² ≤ cap}` (`t = ηρ`, `cap = b(η) m^{−σ} Λ^{−1}`). -/
+noncomputable def Btheta (m : ℕ) (t cap : ℝ) : Set (Fin m → ℝ) := FourierAux.box ∩ {θ | sqOut t θ ≤ cap}
+
+/-- `𝓑_θ^π(η) = 𝓑_θ(η) + π·1 (mod 2π)`: the same condition for the distances `π − |θ_j|` to `±π`. -/
+noncomputable def BthetaPi (m : ℕ) (t cap : ℝ) : Set (Fin m → ℝ) :=
+  FourierAux.box ∩ {θ | sqOut t (fun j => Real.pi - |θ j|) ≤ cap}
+
+/-- [IM] (bdefs): `𝓑_φ = {φ : Σ_{j ∈ M(φ, r)} φ_j² ≤ cap}` (`cap = m^{−σ+ε} Λ^{−1}`). -/
+def Bphi (m : ℕ) (r cap : ℝ) : Set (Fin m → ℝ) := {φ | sqOut r φ ≤ cap}
+
+/-- The lattice matrix `M = 2πT⁻¹` of `φ ↦ F*(Tφ)`. -/
+noncomputable def Mlat (T : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ := (2 * Real.pi) • T⁻¹
+
+/-! ### Leaves -/
+
+section Leaves
+
+variable (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C)
+include hσ0 hσ1 hB hC
+
+/-- **`2πT⁻¹` satisfies (M_property)** ([IM] proof of `boxingOK`, from Lemma `quadform` (c)): `T` and `T⁻¹` are within
+`K/m` of `D^{∓1/2}`, and `D = diag(Q_w)/(Λm)` has entries in a fixed interval by Lemma `lambdarange`. -/
+theorem mprop_goodT (K : ℝ) : ∃ κ ≥ 1, ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
+    IMCore 2 a b σ B C G y β → ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T → MProp κ (Mlat T) := by
+  sorry
+
+/-- **[IM] Lemma `goodplaces` (b)**: outside `𝓑_θ(η) ∪ 𝓑_θ^π(η)`, `∫ |F_β| = O(m^{−p}) |J₀|` (from Lemmas
+`firstcut`, `secondcut`, `thirdcut`; [IM] has `e^{−Ω(log² m)}`). -/
+theorem goodplaces_b (η : ℝ) (hη : 0 < η) : ∃ b₀ > 0, ∀ bb ≥ b₀, BoxEv p a b σ B C fun {m} G y β T ε e =>
+    ∫ t in FourierAux.box \ (Btheta m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y) ∪
+        BthetaPi m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y)), ‖FourierAux.Fbeta G y β t‖ ≤
+      e * ‖J0 G y β T (rho G y ε)‖ := by
+  sorry
+
+/-- **[IM] Lemma `goodplaces` (c)**: for every threshold `c₀ρ` there is `η > 0` with `T⁻¹ 𝓑_θ(η) ⊆ 𝓑_φ`. -/
+theorem goodplaces_c (K c₀ : ℝ) (hc₀ : 0 < c₀) : ∃ η > 0, ∀ bb > 0, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ →
+    ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
+        ∀ θ ∈ Btheta m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y),
+          T⁻¹ *ᵥ θ ∈ Bphi m (c₀ * rho G y ε) ((m : ℝ) ^ (-σ + ε) / bigLambda G y) := by
+  sorry
+
+/-- `F* = 0` on `𝓑_θ^π(η)`: there `#{j : π − |θ_j| > ηρ} ≤ (b/η²) m^{1−σ−2ε} < m/2`, and the other coordinates
+have `|θ_j| ≥ π − ηρ > π/2`. -/
+theorem fstar_pi (η : ℝ) (hη : 0 < η) (bb : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      ∀ θ ∈ BthetaPi m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y), Fstar G y β θ = 0 := by
+  sorry
+
+/-- **(ii) ⇒ [IM] Assumption `assumeoutside` (b)** (Correction 8 of `notes/im_explicit.md`, the lattice wrap): the
+base point of a tile has `Σ_{j ∈ J} w_j² ≤ 2 m^{−σ+ε} Λ^{−1}`. -/
+theorem tile_sum (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T → MProp κ (Mlat T) →
+        ∀ J lo hi w, Tile (Mlat T) (rho G y ε)
+            (cellB (Mlat T) \ Bphi m (rho G y ε / (18 * κ ^ 2)) ((m : ℝ) ^ (-σ + ε) / bigLambda G y)) J lo hi w →
+          ∑ j ∈ J, w j ^ 2 ≤ 2 * ((m : ℝ) ^ (-σ + ε) / bigLambda G y) := by
+  sorry
+
+/-- On a tile `F*(Tφ) = F_β(Tφ)`: for `j ∉ J`, `|(Tφ)_j| ≤ ‖T‖_∞ (4ρ/3) + (K/m) Σ_{k ∈ J} |φ_k| < π/2`, and
+`|J| ≤ 162κ⁴ m^{1−σ−ε} < m/2`. -/
+theorem fstar_tile (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
+        ∀ (J : Finset (Fin m)) (φ : Fin m → ℝ), (∀ j, j ∉ J → |φ j| ≤ 4 / 3 * rho G y ε) →
+          (∀ j ∈ J, rho G y ε / (9 * κ ^ 2) < |φ j|) →
+          ∑ j ∈ J, φ j ^ 2 ≤ 2 * ((m : ℝ) ^ (-σ + ε) / bigLambda G y) →
+            Fstar G y β (T *ᵥ φ) = FourierAux.Fbeta G y β (T *ᵥ φ) := by
+  sorry
+
+/-- **[IM] Corollary `Ibound`** (§4.3, from Lemmas `redistribution`, `fewcumulants`, `cumdifference` and `boring`):
+under Assumptions `assumeoutside`, `|I(φ_J)| = O(e^{−|J| Ω(m^ε)}) |A|^{1/2} |J₀|`, `|A|^{1/2} = |det T|^{−1}`.
+The base point must lie in `B + U(ρ/3)` (as the tiles of `MishaMagic` do): [IM]'s proof uses `|z_j| ≤ π + O(ρ)`
+for `z = Tw`, and without it `w = (2π/t₁₁) e₁` (so `Tw ≈ 2πe₁`) would give no decay. -/
+theorem ibound (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∃ c > 0, ∃ C' : ℝ,
+    ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
+        ∀ (J : Finset (Fin m)) (lo hi w : Fin m → ℝ), 1 ≤ J.card →
+          (∀ j, j ∉ J → -(4 / 3 * rho G y ε) ≤ lo j ∧ lo j ≤ -(rho G y ε / 3) ∧ rho G y ε / 3 ≤ hi j ∧
+            hi j ≤ 4 / 3 * rho G y ε) →
+          (∃ x ∈ cellB (Mlat T), ∀ j, |w j - x j| ≤ rho G y ε / 3) →
+          (∀ j, j ∉ J → w j = 0) → (∀ j ∈ J, rho G y ε / (9 * κ ^ 2) < |w j|) →
+          ∑ j ∈ J, w j ^ 2 ≤ 2 * ((m : ℝ) ^ (-σ + ε) / bigLambda G y) →
+            ‖sliceInt (fun φ => FourierAux.Fbeta G y β (T *ᵥ φ)) J lo hi w‖ ≤
+              C' * Real.exp (-(c * J.card * (m : ℝ) ^ ε)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) := by
+  sorry
+
+/-- `0 < ρ ≤ r` for large `m`, once `ε < σ/2` (`ρ ≤ B^{−1/2} m^{−σ/2+ε}`). -/
+theorem rho_small (r : ℝ) (hr : 0 < r) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      0 < rho G y ε ∧ rho G y ε ≤ r := by
+  sorry
+
+end Leaves
+
+/-- The tile sum of `MishaMagic` is `O(m^{−p})`: `Σ_{j=1}^m (2κm)^j C e^{−cjm^ε} ≤ m^{−p}` for large `m`. -/
+theorem tiles_sum_small (κ C c ε p : ℝ) (hc : 0 < c) (hε : 0 < ε) : ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * (C * Real.exp (-(c * j * (m : ℝ) ^ ε))) ≤ (m : ℝ) ^ (-p) := by
+  sorry
+
+
+/-! ### Glue: change of variables, `F*`, the cell, `(S_property)` -/
+
+/-- **Change of variables** `θ = Tφ`: `∫_{T⁻¹S} g(Tφ) dφ = |det T|⁻¹ ∫_S g`. -/
+theorem setIntegral_comp_mulVec {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) {S : Set (Fin m → ℝ)} (hS : MeasurableSet S)
+    {g : (Fin m → ℝ) → E} (hg : AEStronglyMeasurable g) :
+    ∫ φ in (fun φ => T *ᵥ φ) ⁻¹' S, g (T *ᵥ φ) = |T.det|⁻¹ • ∫ θ in S, g θ := by
+  have hf : Measurable fun φ : Fin m → ℝ => T *ᵥ φ :=
+    (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+  have hmap : Measure.map (fun φ : Fin m → ℝ => T *ᵥ φ) volume = ENNReal.ofReal |T.det⁻¹| • volume :=
+    Real.map_matrix_volume_pi_eq_smul_volume_pi hT
+  rw [← setIntegral_map hS (by rw [hmap]; exact hg.smul_measure _) hf.aemeasurable, hmap, Measure.restrict_smul,
+    integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), abs_inv]
+
+theorem det_ne_of_goodT {Q : Matrix (Fin m) (Fin m) ℝ} {s K : ℝ} {T : Matrix (Fin m) (Fin m) ℝ}
+    (hT : GoodT Q s K T) : T.det ≠ 0 := by
+  intro h0
+  have h := congrArg Matrix.det hT.diag
+  rw [det_mul, det_mul, det_one, h0, mul_zero] at h
+  exact zero_ne_one h
+
+/-- On `[−π, π]`, `cos x > 0 ↔ |x| < π/2`. -/
+theorem cos_pos_iff_abs {x : ℝ} (hx : |x| ≤ Real.pi) : 0 < Real.cos x ↔ |x| < Real.pi / 2 := by
+  rw [← Real.cos_abs]
+  constructor
+  · intro h
+    by_contra h'
+    exact absurd h (not_lt.mpr (Real.cos_nonpos_of_pi_div_two_le_of_le (not_lt.mp h') (by linarith [Real.pi_pos])))
+  · intro h
+    exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg x, Real.pi_pos], h⟩
+
+theorem norm_Fbeta_le_one (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) :
+    ‖FourierAux.Fbeta G y β θ‖ ≤ 1 := by
+  unfold FourierAux.Fbeta
+  rw [norm_mul, norm_prod]
+  have h2 : ‖Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * θ j))‖ = 1 := by
+    have : -(Complex.I * ∑ j, (y j : ℂ) * θ j) = ((-(∑ j, (y j : ℝ) * θ j) : ℝ) : ℂ) * Complex.I := by
+      push_cast; ring
+    rw [this, Complex.norm_exp_ofReal_mul_I]
+  rw [h2, mul_one]
+  refine Finset.prod_le_one₀ (fun _ _ => norm_nonneg _) fun q _ => ?_
+  have hl := lam_mem β q.1 q.2
+  have h := ElemAux.norm_factor_le hl.1.le hl.2.le (θ q.1 + θ q.2)
+  have hc : (Complex.I * (↑(θ q.1) + ↑(θ q.2)) : ℂ) = Complex.I * ((θ q.1 + θ q.2 : ℝ) : ℂ) := by push_cast; ring
+  rw [hc]
+  refine h.trans (Real.exp_le_one_iff.mpr ?_)
+  have := Real.cos_le_one (θ q.1 + θ q.2)
+  have : 0 ≤ lam β q.1 q.2 * (1 - lam β q.1 q.2) := mul_nonneg hl.1.le (by linarith [hl.2])
+  nlinarith
+
+theorem norm_Fstar_le (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) :
+    ‖Fstar G y β θ‖ ≤ ‖FourierAux.Fbeta G y β θ‖ := by
+  unfold Fstar; split_ifs <;> simp
+
+theorem measurable_Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) : Measurable (Fstar G y β) := by
+  have hc : Measurable fun θ : Fin m → ℝ => (univ.filter fun j => 0 < Real.cos (θ j)).card :=
+    measurable_card_filter _ fun j => measurableSet_lt measurable_const (by fun_prop)
+  exact Measurable.ite (hc (MeasurableSet.of_discrete (s := {k : ℕ | m < 2 * k})))
+    (continuous_Fbeta G y β).measurable measurable_const
+
+theorem Fbeta_add_two_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (k : Fin m → ℤ) :
+    FourierAux.Fbeta G y β (θ + fun j => (k j : ℝ) * (2 * Real.pi)) = FourierAux.Fbeta G y β θ := by
+  have h1 : ∀ q : Fin m × Fin m, Complex.exp (Complex.I * ((((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.1 : ℝ) : ℂ) +
+      (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.2 : ℝ) : ℂ))) = Complex.exp (Complex.I * ((θ q.1 : ℂ) + θ q.2)) := by
+    intro q
+    have : Complex.I * ((((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.1 : ℝ) : ℂ) +
+        (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.2 : ℝ) : ℂ)) =
+        Complex.I * ((θ q.1 : ℂ) + θ q.2) + ((k q.1 + k q.2 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+      simp only [Pi.add_apply]; push_cast; ring
+    rw [this, Complex.exp_periodic.int_mul _ _]
+  have h2 : Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) j : ℝ) : ℂ))) =
+      Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * θ j)) := by
+    have : -(Complex.I * ∑ j, (y j : ℂ) * (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) j : ℝ) : ℂ)) =
+        -(Complex.I * ∑ j, (y j : ℂ) * θ j) + ((-∑ j, (y j : ℤ) * k j : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
+      simp only [Pi.add_apply]; push_cast
+      rw [mul_sum, mul_sum, neg_mul, sum_mul, ← sum_neg_distrib, ← sum_neg_distrib, ← sum_neg_distrib,
+        ← sum_add_distrib]
+      refine sum_congr rfl fun j _ => ?_; ring
+    rw [this, Complex.exp_periodic.int_mul _ _]
+  simp only [FourierAux.Fbeta, h1, h2]
+
+theorem Fstar_add_two_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (k : Fin m → ℤ) :
+    Fstar G y β (θ + fun j => (k j : ℝ) * (2 * Real.pi)) = Fstar G y β θ := by
+  unfold Fstar
+  have hcos : ∀ j, Real.cos ((θ + fun j => (k j : ℝ) * (2 * Real.pi)) j) = Real.cos (θ j) := fun j => by
+    simp only [Pi.add_apply]; exact Real.cos_add_int_mul_two_pi _ _
+  simp only [hcos, Fbeta_add_two_pi]
+
+theorem Mlat_inv {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) : (Mlat T)⁻¹ = (2 * Real.pi)⁻¹ • T := by
+  refine Matrix.inv_eq_left_inv ?_
+  unfold Mlat
+  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ (by positivity),
+    Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hT), one_smul]
+
+/-- `(−π, π]^m`. -/
+noncomputable def boxIoc (m : ℕ) : Set (Fin m → ℝ) := Set.univ.pi fun _ => Set.Ioc (-Real.pi) Real.pi
+
+/-- The cell of `M = 2πT⁻¹` is `T⁻¹(−π, π]^m`. -/
+theorem cellB_Mlat {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) :
+    cellB (Mlat T) = (fun φ => T *ᵥ φ) ⁻¹' boxIoc m := by
+  have h2π : 0 < 2 * Real.pi := by positivity
+  ext φ
+  simp only [cellB, boxIoc, Mlat_inv hT, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_pi, Set.mem_univ,
+    true_implies, Set.mem_Ioc, smul_mulVec, Pi.smul_apply, smul_eq_mul]
+  refine forall_congr' fun j => ?_
+  rw [inv_mul_eq_div, lt_div_iff₀ h2π, div_le_iff₀ h2π]
+  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+
+theorem Ucube_eq {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) (ρ : ℝ) :
+    Ucube m ρ = (fun φ => T *ᵥ φ) ⁻¹' B0 T ρ := by
+  ext φ
+  simp only [Ucube, B0, Set.mem_ofPred_eq, Set.mem_preimage, mulVec_mulVec,
+    Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hT), one_mulVec]
+
+theorem measurable_sqOut (t : ℝ) : Measurable (sqOut t : (Fin m → ℝ) → ℝ) := by
+  unfold sqOut
+  refine Finset.measurable_sum _ fun j _ => ?_
+  exact Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) (by fun_prop) measurable_const
+
+theorem measurableSet_Bphi (r cap : ℝ) : MeasurableSet (Bphi m r cap) :=
+  measurableSet_le (measurable_sqOut r) measurable_const
+
+theorem measurableSet_Btheta (t cap : ℝ) : MeasurableSet (Btheta m t cap) :=
+  measurableSet_box.inter (measurableSet_le (measurable_sqOut t) measurable_const)
+
+theorem measurableSet_BthetaPi (t cap : ℝ) : MeasurableSet (BthetaPi m t cap) := by
+  have h : Measurable fun θ : Fin m → ℝ => fun j => Real.pi - |θ j| := by fun_prop
+  exact measurableSet_box.inter (measurableSet_le ((measurable_sqOut t).comp h) measurable_const)
+
+theorem measurableSet_boxIoc : MeasurableSet (boxIoc m) := MeasurableSet.univ_pi fun _ => measurableSet_Ioc
+
+theorem measurableSet_B0 (T : Matrix (Fin m) (Fin m) ℝ) (ρ : ℝ) : MeasurableSet (B0 T ρ) := by
+  have : B0 T ρ = ⋂ j, {θ | |(T⁻¹ *ᵥ θ) j| ≤ ρ} := by ext θ; simp [B0]
+  rw [this]
+  exact MeasurableSet.iInter fun j => measurableSet_le (by fun_prop) measurable_const
+
+theorem boxIoc_subset_box : boxIoc m ⊆ FourierAux.box :=
+  Set.pi_mono fun _ _ => Set.Ioc_subset_Icc_self
+
+/-- **(S_property)** for `B_abs = B − 𝓑_φ` with `ζ = 9 m^{−σ−ε}`: on `𝓑_φ`,
+`Σ_{|x_j| > ρ/3} |x_j| ≤ (3/ρ) Σ_{|x_j| > ρ/(18κ²)} x_j² ≤ 3 m^{−σ+ε}/(Λρ) = ζmρ/3`, as `ρ² = Λ^{−1} m^{−1+2ε}`. -/
+theorem s_property {Λ σ ε κ : ℝ} (hΛ : 0 < Λ) (hm : 0 < m) (hκ : 1 ≤ κ) {x : Fin m → ℝ}
+    (hx : x ∈ Bphi m (Λ ^ (-(1 : ℝ) / 2) * (m : ℝ) ^ (-(1 : ℝ) / 2 + ε) / (18 * κ ^ 2))
+      ((m : ℝ) ^ (-σ + ε) / Λ)) :
+    (∑ j, if Λ ^ (-(1 : ℝ) / 2) * (m : ℝ) ^ (-(1 : ℝ) / 2 + ε) / 3 < |x j| then |x j| else 0) ≤
+      9 * (m : ℝ) ^ (-σ - ε) * m * (Λ ^ (-(1 : ℝ) / 2) * (m : ℝ) ^ (-(1 : ℝ) / 2 + ε)) / 3 := by
+  set ρ := Λ ^ (-(1 : ℝ) / 2) * (m : ℝ) ^ (-(1 : ℝ) / 2 + ε) with hρdef
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hm
+  have hρ : 0 < ρ := mul_pos (Real.rpow_pos_of_pos hΛ _) (Real.rpow_pos_of_pos hmr _)
+  have hκ2 : ρ / (18 * κ ^ 2) ≤ ρ / 3 := by
+    apply div_le_div_of_nonneg_left hρ.le (by norm_num)
+    nlinarith
+  have hterm : ∀ j, (if ρ / 3 < |x j| then |x j| else 0) ≤
+      3 / ρ * (if ρ / (18 * κ ^ 2) < |x j| then x j ^ 2 else 0) := fun j => by
+    split_ifs with h1 h2
+    · rw [div_mul_eq_mul_div, le_div_iff₀ hρ, ← sq_abs]
+      nlinarith [abs_nonneg (x j)]
+    · exact absurd (lt_of_le_of_lt hκ2 h1) h2
+    · positivity
+    · simp
+  have hsum := Finset.sum_le_sum fun j (_ : j ∈ univ) => hterm j
+  rw [← mul_sum] at hsum
+  have hx' : sqOut (ρ / (18 * κ ^ 2)) x ≤ (m : ℝ) ^ (-σ + ε) / Λ := hx
+  unfold sqOut at hx'
+  have hρ2 : ρ ^ 2 = Λ⁻¹ * (m : ℝ) ^ (-1 + 2 * ε) := by
+    have a1 : (Λ ^ (-(1 : ℝ) / 2)) ^ 2 = Λ⁻¹ := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hΛ.le, ← Real.rpow_neg_one]; norm_num
+    have a2 : ((m : ℝ) ^ (-(1 : ℝ) / 2 + ε)) ^ 2 = (m : ℝ) ^ (-1 + 2 * ε) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hmr.le]; congr 1; push_cast; ring
+    rw [hρdef, mul_pow, a1, a2]
+  have e1 : (m : ℝ) ^ (-σ + ε) = (m : ℝ) ^ (-σ - ε) * m * (m : ℝ) ^ (-1 + 2 * ε) := by
+    rw [show (m : ℝ) ^ (-σ - ε) * m * (m : ℝ) ^ (-1 + 2 * ε) = (m : ℝ) ^ ((-σ - ε) + 1 + (-1 + 2 * ε)) by
+      rw [Real.rpow_add hmr (-σ - ε + 1), Real.rpow_add hmr (-σ - ε) 1, Real.rpow_one]]
+    congr 1; ring
+  have e2 : (m : ℝ) ^ (-1 + 2 * ε) = Λ * ρ ^ 2 := by rw [hρ2]; field_simp
+  have hkey : 3 / ρ * ((m : ℝ) ^ (-σ + ε) / Λ) = 9 * (m : ℝ) ^ (-σ - ε) * m * ρ / 3 := by
+    rw [e1, e2]; field_simp; ring
+  calc _ ≤ 3 / ρ * ∑ j, (if ρ / (18 * κ ^ 2) < |x j| then x j ^ 2 else 0) := hsum
+    _ ≤ 3 / ρ * ((m : ℝ) ^ (-σ + ε) / Λ) := mul_le_mul_of_nonneg_left hx' (by positivity)
+    _ = _ := hkey
+
+
+theorem integrableOn_norm_Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) :
+    IntegrableOn (fun θ => ‖Fstar G y β θ‖) FourierAux.box :=
+  (integrableOn_Fbeta G y β).norm.mono' (measurable_Fstar G y β).norm.aestronglyMeasurable
+    (ae_of_all _ fun θ => by rw [norm_norm]; exact norm_Fstar_le G y β θ)
+
+theorem integrableOn_Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) :
+    IntegrableOn (Fstar G y β) FourierAux.box :=
+  (integrableOn_Fbeta G y β).norm.mono' (measurable_Fstar G y β).aestronglyMeasurable
+    (ae_of_all _ fun θ => norm_Fstar_le G y β θ)
+
+theorem box_ae_eq : (boxIoc m : Set (Fin m → ℝ)) =ᵐ[volume] FourierAux.box := by
+  have h := Measure.univ_pi_Ioc_ae_eq_Icc (μ := fun _ : Fin m => (volume : Measure ℝ))
+    (f := fun _ => -Real.pi) (g := fun _ => Real.pi)
+  rw [← Set.pi_univ_Icc] at h
+  rw [volume_pi]
+  exact h
+
+/-- **The identity behind `near0`**: if `𝓑₀ ⊆ {|θ_j| < π/2 ∀ j}`, then
+`∫_{N₀} F_β − J₀ = |det T| ∫_{B − U(ρ)} F*(Tφ) dφ`, `B = T⁻¹(−π, π]^m` the cell of `M = 2πT⁻¹`. -/
+theorem near0_eq (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0)
+    {ρ : ℝ} (hm : 0 < m) (hB0 : ∀ θ ∈ B0 T ρ, ∀ j, |θ j| < Real.pi / 2) :
+    (∫ t in N0 m, FourierAux.Fbeta G y β t) - J0 G y β T ρ =
+      |T.det| • ∫ φ in cellB (Mlat T) \ Ucube m ρ, Fstar G y β (T *ᵥ φ) := by
+  have hpre : cellB (Mlat T) \ Ucube m ρ = (fun φ => T *ᵥ φ) ⁻¹' (boxIoc m \ B0 T ρ) := by
+    rw [cellB_Mlat hT, Ucube_eq hT]; rfl
+  rw [hpre, setIntegral_comp_mulVec hT (measurableSet_boxIoc.diff (measurableSet_B0 T ρ))
+      (measurable_Fstar G y β).aestronglyMeasurable, smul_smul, mul_inv_cancel₀ (abs_ne_zero.mpr hT), one_smul,
+    setIntegral_congr_set (box_ae_eq.diff Filter.EventuallyEqSet.rfl)]
+  have hB0box : B0 T ρ ⊆ FourierAux.box := fun θ hθ => by
+    simp only [FourierAux.box, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_Icc]
+    intro j
+    have := hB0 θ hθ j
+    constructor <;> linarith [abs_lt.mp (this.trans (by linarith [Real.pi_pos] : Real.pi / 2 < Real.pi))]
+  have hsplit := integral_inter_add_sdiff (measurableSet_B0 T ρ) (integrableOn_Fstar G y β)
+  rw [Set.inter_eq_right.mpr hB0box] at hsplit
+  -- `∫_box F* = ∫_{N₀} F`
+  have hcnt : ∀ θ : Fin m → ℝ, θ ∈ FourierAux.box →
+      (univ.filter fun j => 0 < Real.cos (θ j)).card = cnt0 θ := fun θ hθ => by
+    unfold cnt0
+    congr 1
+    refine filter_congr fun j _ => cos_pos_iff_abs ?_
+    have := hθ j (Set.mem_univ _)
+    exact abs_le.mpr ⟨this.1, this.2⟩
+  have hbox : ∫ θ in FourierAux.box, Fstar G y β θ = ∫ t in N0 m, FourierAux.Fbeta G y β t := by
+    have hS : MeasurableSet {θ : Fin m → ℝ | m < 2 * cnt0 θ} :=
+      measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | m < 2 * k}))
+    rw [setIntegral_congr_fun measurableSet_box (g := {θ : Fin m → ℝ | m < 2 * cnt0 θ}.indicator
+      (FourierAux.Fbeta G y β)) fun θ hθ => ?_, setIntegral_indicator hS]
+    · rfl
+    · simp only [Fstar, hcnt θ hθ, Set.indicator, Set.mem_ofPred_eq]
+      split_ifs <;> rfl
+  -- `∫_{𝓑₀} F* = J₀`
+  have hJ : ∫ θ in B0 T ρ, Fstar G y β θ = J0 G y β T ρ := by
+    refine setIntegral_congr_fun (measurableSet_B0 T ρ) fun θ hθ => ?_
+    have hall : (univ.filter fun j => 0 < Real.cos (θ j)) = univ :=
+      filter_true_of_mem fun j _ => (cos_pos_iff_abs (abs_le.mpr (by
+        have := hB0box hθ j (Set.mem_univ _); exact ⟨this.1, this.2⟩))).mpr (hB0 θ hθ j)
+    simp only [Fstar, hall, card_univ, Fintype.card_fin]
+    simp [show m < 2 * m by omega]
+  rw [← hbox, ← hJ, ← hsplit]; ring
+
+/-- **`∫_{B_abs} |H|` is small** (`B_abs = B − 𝓑_φ`): by `goodplaces` (c) `T(B − 𝓑_φ)` misses `𝓑_θ(η)`, and `F*`
+vanishes on `𝓑_θ^π(η)`, so `|det T| ∫_{B_abs} |F*∘T| ≤ ∫_{box − 𝓑_θ − 𝓑_θ^π} |F_β|`. -/
+theorem babs_bound (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0)
+    {r cap t capθ : ℝ} (hc : ∀ θ ∈ Btheta m t capθ, T⁻¹ *ᵥ θ ∈ Bphi m r cap)
+    (hpi : ∀ θ ∈ BthetaPi m t capθ, Fstar G y β θ = 0) :
+    |T.det| * ∫ φ in cellB (Mlat T) \ Bphi m r cap, ‖Fstar G y β (T *ᵥ φ)‖ ≤
+      ∫ θ in FourierAux.box \ (Btheta m t capθ ∪ BthetaPi m t capθ), ‖FourierAux.Fbeta G y β θ‖ := by
+  have hTi : Measurable fun θ : Fin m → ℝ => T⁻¹ *ᵥ θ :=
+    (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+  set S' := boxIoc m ∩ (fun θ => T⁻¹ *ᵥ θ) ⁻¹' (Bphi m r cap)ᶜ with hS'
+  have hS'meas : MeasurableSet S' := measurableSet_boxIoc.inter ((measurableSet_Bphi r cap).compl.preimage hTi)
+  have hpre : cellB (Mlat T) \ Bphi m r cap = (fun φ => T *ᵥ φ) ⁻¹' S' := by
+    rw [cellB_Mlat hT]
+    ext φ
+    simp only [hS', Set.mem_sdiff, Set.mem_preimage, Set.mem_inter_iff, Set.mem_compl_iff, mulVec_mulVec,
+      Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hT), one_mulVec]
+  rw [hpre, setIntegral_comp_mulVec hT hS'meas (measurable_Fstar G y β).norm.aestronglyMeasurable, smul_eq_mul,
+    ← mul_assoc, mul_inv_cancel₀ (abs_ne_zero.mpr hT), one_mul]
+  set D := FourierAux.box \ (Btheta m t capθ ∪ BthetaPi m t capθ) with hD
+  have hDmeas : MeasurableSet D :=
+    measurableSet_box.diff ((measurableSet_Btheta _ _).union (measurableSet_BthetaPi _ _))
+  have hIF : IntegrableOn (fun θ => ‖FourierAux.Fbeta G y β θ‖) FourierAux.box := (integrableOn_Fbeta G y β).norm
+  have hS'box : S' ⊆ FourierAux.box := fun θ hθ => boxIoc_subset_box hθ.1
+  calc ∫ θ in S', ‖Fstar G y β θ‖ ≤ ∫ θ in S', D.indicator (fun θ => ‖FourierAux.Fbeta G y β θ‖) θ := by
+        refine setIntegral_mono_on ((integrableOn_norm_Fstar G y β).mono_set hS'box)
+          ((hIF.indicator hDmeas).mono_set hS'box) hS'meas fun θ hθ => ?_
+        have hθbox := hS'box hθ
+        have hnot : θ ∉ Btheta m t capθ := fun h => hθ.2 (hc θ h)
+        by_cases hp : θ ∈ BthetaPi m t capθ
+        · rw [hpi θ hp, norm_zero]; exact Set.indicator_nonneg (fun _ _ => norm_nonneg _) _
+        · rw [Set.indicator_of_mem (show θ ∈ D from ⟨hθbox, fun h => h.elim hnot hp⟩)]
+          exact norm_Fstar_le G y β θ
+    _ ≤ ∫ θ in FourierAux.box, D.indicator (fun θ => ‖FourierAux.Fbeta G y β θ‖) θ :=
+        setIntegral_mono_set (hIF.indicator hDmeas)
+          (Filter.Eventually.of_forall fun _ => Set.indicator_nonneg (fun _ _ => norm_nonneg _) _)
+          (Filter.Eventually.of_forall hS'box)
+    _ = ∫ θ in D, ‖FourierAux.Fbeta G y β θ‖ := by
+        rw [setIntegral_indicator hDmeas, Set.inter_eq_right.mpr Set.sdiff_subset]
+
+
+theorem B0_abs_le {Q : Matrix (Fin m) (Fin m) ℝ} {s K ρ : ℝ} {T : Matrix (Fin m) (Fin m) ℝ} (hT : GoodT Q s K T)
+    (hρ : 0 ≤ ρ) {θ : Fin m → ℝ} (hθ : θ ∈ B0 T ρ) (j : Fin m) : |θ j| ≤ K * ρ := by
+  have hdet := det_ne_of_goodT hT
+  have hθ' : θ = T *ᵥ (T⁻¹ *ᵥ θ) := by
+    rw [mulVec_mulVec, Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet), one_mulVec]
+  rw [hθ']
+  show |∑ k, T j k * (T⁻¹ *ᵥ θ) k| ≤ K * ρ
+  calc |∑ k, T j k * (T⁻¹ *ᵥ θ) k| ≤ ∑ k, |T j k| * ρ :=
+        (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => by
+          rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hθ k) (abs_nonneg _))
+    _ = (∑ k, |T j k|) * ρ := by rw [sum_mul]
+    _ ≤ K * ρ := mul_le_mul_of_nonneg_right (hT.row j) hρ
+
+theorem measurableSet_cellB (M : Matrix (Fin m) (Fin m) ℝ) : MeasurableSet (cellB M) := by
+  have : cellB M = (fun x => M⁻¹ *ᵥ x) ⁻¹' Set.univ.pi (fun _ => Set.Ioc (-(1 / 2 : ℝ)) (1 / 2)) := by
+    ext x; simp [cellB]
+  rw [this]
+  exact (MeasurableSet.univ_pi fun _ => measurableSet_Ioc).preimage
+    (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+
+/-- **`near0`** from [IM] Theorem `MishaMagic` (Appendix B), Corollary `Ibound`, Lemma `goodplaces` (b, c), and the
+glue above: `|∫_{N₀} F_β − J₀| = |det T| |∫_{B − U(ρ)} F*∘T| ≤ |det T| ∫_{B_abs} |F*∘T| + Σ_j (2κm)^j L(j)`, with
+`L(j) = C e^{−cjm^ε} |det T|^{−1} |J₀|`. -/
+theorem near0_proof (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    BoxEv p a b σ B C fun {m} G y β T ε e =>
+      ‖(∫ t in N0 m, FourierAux.Fbeta G y β t) - J0 G y β T (rho G y ε)‖ ≤ e * ‖J0 G y β T (rho G y ε)‖ := by
+  intro K
+  obtain ⟨κ, hκ, m₁, hM⟩ := mprop_goodT a b σ B C hσ0 hσ1 hB hC K
+  obtain ⟨ζs, hζs, ρs, hρs, hMM⟩ := mishaMagic κ hκ
+  have hκpos : 0 < κ := by linarith
+  have hc₀ : (0 : ℝ) < 1 / (18 * κ ^ 2) := by positivity
+  obtain ⟨η, hη, hGPc⟩ := goodplaces_c a b σ B C hσ0 hσ1 hB hC K (1 / (18 * κ ^ 2)) hc₀
+  obtain ⟨bb, hbb, hGPb⟩ := goodplaces_b p a b σ B C hσ0 hσ1 hB hC η hη
+  obtain ⟨ε₁, hε₁, hGPb'⟩ := hGPb bb le_rfl K
+  obtain ⟨ε₂, hε₂, hGPc'⟩ := hGPc bb hbb
+  obtain ⟨ε₃, hε₃, hpi⟩ := fstar_pi a b σ B C hσ0 hσ1 hB hC η hη bb
+  obtain ⟨ε₄, hε₄, hts⟩ := tile_sum a b σ B C hσ0 hσ1 hB hC κ hκ K
+  obtain ⟨ε₅, hε₅, hft⟩ := fstar_tile a b σ B C hσ0 hσ1 hB hC κ hκ K
+  obtain ⟨ε₆, hε₆, hib⟩ := ibound a b σ B C hσ0 hσ1 hB hC κ hκ K
+  obtain ⟨ε₇, hε₇, hrs⟩ := rho_small a b σ B C hσ0 hσ1 hB hC (min ρs (1 / (|K| + 1)))
+    (lt_min hρs (by positivity))
+  refine ⟨min (min (min ε₁ ε₂) (min ε₃ ε₄)) (min (min ε₅ ε₆) ε₇),
+    lt_min (lt_min (lt_min hε₁ hε₂) (lt_min hε₃ hε₄)) (lt_min (lt_min hε₅ hε₆) hε₇), fun ε hε hεle => ?_⟩
+  simp only [le_min_iff] at hεle
+  obtain ⟨⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩, ⟨⟨h5, h6⟩, h7⟩⟩ := hεle
+  obtain ⟨m₂, c₂, hGPb''⟩ := hGPb' ε hε h1
+  obtain ⟨m₃, hGPc''⟩ := hGPc' ε hε h2
+  obtain ⟨m₄, hpi'⟩ := hpi ε hε h3
+  obtain ⟨m₅, hts'⟩ := hts ε hε h4
+  obtain ⟨m₆, hft'⟩ := hft ε hε h5
+  obtain ⟨m₇, c, hc, C', hib'⟩ := hib ε hε h6
+  obtain ⟨m₈, hrs'⟩ := hrs ε hε h7
+  obtain ⟨m₉, hm₉⟩ := tiles_sum_small κ (max C' 0) c ε p hc hε
+  obtain ⟨m₁₀, hm₁₀⟩ := exists_rpow_ge (by linarith : 0 < σ + ε) (9 / ζs)
+  refine ⟨max (max (max m₁ m₂) (max m₃ m₄)) (max (max m₅ m₆) (max (max m₇ m₈) (max m₉ (max m₁₀ 1)))),
+    max c₂ 0 + 1, fun m hm G y β hcore T hT => ?_⟩
+  have hm1 : m₁ ≤ m := by omega
+  have hm2 : m₂ ≤ m := by omega
+  have hm3 : m₃ ≤ m := by omega
+  have hm4 : m₄ ≤ m := by omega
+  have hm5 : m₅ ≤ m := by omega
+  have hm6 : m₆ ≤ m := by omega
+  have hm7 : m₇ ≤ m := by omega
+  have hm8 : m₈ ≤ m := by omega
+  have hm9 : m₉ ≤ m := by omega
+  have hm10 : m₁₀ ≤ m := by omega
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have : Nonempty (Fin m) := ⟨⟨0, hmpos⟩⟩
+  have hMP := hM m hm1 G y β hcore T hT
+  have hdet := det_ne_of_goodT hT
+  have hΛ : 0 < bigLambda G y := lt_of_lt_of_le (mul_pos hB (Real.rpow_pos_of_pos hmr _)) hcore.lam
+  obtain ⟨hρpos, hρle⟩ := hrs' m hm8 G y β hcore
+  have hρs' : rho G y ε ≤ ρs := hρle.trans (min_le_left _ _)
+  have hρK : rho G y ε ≤ 1 / (|K| + 1) := hρle.trans (min_le_right _ _)
+  have hB0 : ∀ θ ∈ B0 T (rho G y ε), ∀ j, |θ j| < Real.pi / 2 := fun θ hθ j => by
+    have hb := B0_abs_le hT hρpos.le hθ j
+    have : K * rho G y ε < 1 := by
+      calc K * rho G y ε ≤ |K| * rho G y ε := mul_le_mul_of_nonneg_right (le_abs_self K) hρpos.le
+        _ ≤ |K| * (1 / (|K| + 1)) := mul_le_mul_of_nonneg_left hρK (abs_nonneg K)
+        _ < 1 := by rw [mul_one_div, div_lt_one (by positivity)]; linarith
+    linarith [Real.pi_gt_three]
+  -- `ζ = 9 m^{−σ−ε}`
+  have hζpos : 0 < 9 * (m : ℝ) ^ (-σ - ε) := by positivity
+  have hζle : 9 * (m : ℝ) ^ (-σ - ε) ≤ ζs := by
+    have h := hm₁₀ m hm10
+    rw [show -σ - ε = -(σ + ε) by ring, Real.rpow_neg hmr.le, ← div_eq_mul_inv,
+      div_le_iff₀ (Real.rpow_pos_of_pos hmr _)]
+    rw [div_le_iff₀ hζs] at h
+    linarith
+  -- the data of `MishaMagic`
+  set M := Mlat T with hMdef
+  set H : (Fin m → ℝ) → ℂ := fun φ => Fstar G y β (T *ᵥ φ) with hHdef
+  set Babs := cellB M \ Bphi m (rho G y ε / (18 * κ ^ 2)) ((m : ℝ) ^ (-σ + ε) / bigLambda G y) with hBabs
+  set L : ℕ → ℝ := fun j => max C' 0 * Real.exp (-(c * j * (m : ℝ) ^ ε)) *
+    (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) with hL
+  have hX : 0 ≤ |T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖ := mul_nonneg (inv_nonneg.mpr (abs_nonneg _)) (norm_nonneg _)
+  have hHmeas : Measurable H :=
+    (measurable_Fstar G y β).comp (Continuous.matrix_mulVec continuous_const continuous_id).measurable
+  have hHbdd : ∃ C, ∀ x, ‖H x‖ ≤ C := ⟨1, fun x => (norm_Fstar_le G y β _).trans (norm_Fbeta_le_one G y β _)⟩
+  have hHper : ∀ x (k : Fin m → ℤ), H (x + M *ᵥ fun j => (k j : ℝ)) = H x := by
+    intro x k
+    have : T *ᵥ (x + M *ᵥ fun j => (k j : ℝ)) = T *ᵥ x + fun j => (k j : ℝ) * (2 * Real.pi) := by
+      rw [mulVec_add, mulVec_mulVec, hMdef, Mlat, Matrix.mul_smul,
+        Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hdet), smul_mulVec, one_mulVec]
+      congr 1
+      funext j
+      simp [mul_comm]
+    simp only [hHdef, this, Fstar_add_two_pi]
+  have hBabsMeas : MeasurableSet Babs := (measurableSet_cellB M).diff (measurableSet_Bphi _ _)
+  have hS : {x | x ∈ cellB M ∧ 9 * (m : ℝ) ^ (-σ - ε) * m * rho G y ε / 3 <
+      ∑ j, if rho G y ε / 3 < |x j| then |x j| else 0} ⊆ Babs := fun x ⟨hx, hlt⟩ =>
+    ⟨hx, fun hphi => absurd (s_property (σ := σ) hΛ hmpos hκ hphi) (not_le.mpr hlt)⟩
+  have hLnn : ∀ j, 0 ≤ L j := fun j =>
+    mul_nonneg (mul_nonneg (le_max_right _ _) (Real.exp_pos _).le) hX
+  have hTile : ∀ J lo hi w, 1 ≤ J.card → Tile M (rho G y ε) Babs J lo hi w →
+      ‖sliceInt H J lo hi w‖ ≤ L J.card := by
+    intro J lo hi w hJ htile
+    have hsum := hts' m hm5 G y β hcore T hT hMP J lo hi w htile
+    have hbig : ∀ j ∈ J, rho G y ε / (9 * κ ^ 2) < |w j| := fun j hj => by
+      have h := htile.big j hj
+      have hsup : (⨆ i, M i i) ≤ κ := ciSup_le fun i => (hMP.diag i).2
+      have hsupge : M j j ≤ ⨆ i, M i i := le_ciSup (f := fun i => M i i) (Set.finite_range _).bddAbove j
+      have hMjj := (hMP.diag j).1
+      have hMjjpos : 0 < M j j := lt_of_lt_of_le (inv_pos.mpr hκpos) hMjj
+      have hsuppos : 0 < ⨆ i, M i i := lt_of_lt_of_le hMjjpos hsupge
+      calc rho G y ε / (9 * κ ^ 2) = rho G y ε * κ⁻¹ / (9 * κ) := by field_simp
+        _ ≤ rho G y ε * M j j / (9 * ⨆ i, M i i) :=
+            div_le_div₀ (by positivity) (mul_le_mul_of_nonneg_left hMjj hρpos.le) (by positivity) (by linarith)
+        _ < |w j| := h
+    have hslice : sliceInt H J lo hi w = sliceInt (fun φ => FourierAux.Fbeta G y β (T *ᵥ φ)) J lo hi w := by
+      unfold sliceInt
+      refine setIntegral_congr_fun (MeasurableSet.univ_pi fun _ => measurableSet_Icc) fun z hz => ?_
+      have hw : ∀ j ∈ J, (w + extJ J z) j = w j := fun j hj => by simp [extJ, hj]
+      refine hft' m hm6 G y β hcore T hT J (w + extJ J z) (fun j hj => ?_) (fun j hj => ?_) ?_
+      · have hz' := hz ⟨j, hj⟩ (Set.mem_univ _)
+        have hcb := htile.cuboid j hj
+        simp only [Pi.add_apply, extJ, hj, ↓reduceDIte, htile.supp j hj, zero_add]
+        rw [abs_le]
+        constructor <;> linarith [hz'.1, hz'.2]
+      · rw [hw j hj]; exact hbig j hj
+      · rw [sum_congr rfl fun j hj => by rw [hw j hj]]; exact hsum
+    rw [hslice]
+    refine (hib' m hm7 G y β hcore T hT J lo hi w hJ htile.cuboid htile.near htile.supp hbig hsum).trans ?_
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le) hX
+  have hmain := hMM m M hMP _ _ hζpos hζle hρpos hρs' H hHmeas hHbdd hHper Babs hBabsMeas Set.sdiff_subset hS L
+    hLnn hTile
+  have heq := near0_eq G y β hdet hmpos hB0
+  have hcθ := hGPc'' m hm3 G y β hcore T hT
+  rw [show 1 / (18 * κ ^ 2) * rho G y ε = rho G y ε / (18 * κ ^ 2) by ring] at hcθ
+  have hbabs := babs_bound G y β hdet hcθ (hpi' m hm4 G y β hcore)
+  have hgpb := hGPb'' m hm2 G y β hcore T hT
+  have htiles : ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * L j ≤
+      (m : ℝ) ^ (-(p : ℝ)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) := by
+    have h := hm₉ m hm9
+    have hs : ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * L j = (∑ j ∈ Icc 1 m, (2 * κ * m) ^ j *
+        (max C' 0 * Real.exp (-(c * j * (m : ℝ) ^ ε)))) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) := by
+      rw [sum_mul]; refine sum_congr rfl fun j _ => ?_; simp only [hL]; ring
+    rw [hs]
+    exact mul_le_mul_of_nonneg_right h hX
+  have hdpos : 0 < |T.det| := abs_pos.mpr hdet
+  have hmp : 0 ≤ (m : ℝ) ^ (-(p : ℝ)) := Real.rpow_nonneg hmr.le _
+  beta_reduce
+  rw [heq, norm_smul, Real.norm_eq_abs, abs_abs]
+  calc |T.det| * ‖∫ φ in cellB M \ Ucube m (rho G y ε), H φ‖
+      ≤ |T.det| * ((∫ x in Babs, ‖H x‖) + ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * L j) :=
+        mul_le_mul_of_nonneg_left hmain hdpos.le
+    _ = |T.det| * (∫ x in Babs, ‖H x‖) + |T.det| * ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * L j := by ring
+    _ ≤ c₂ * (m : ℝ) ^ (-(p : ℝ)) * ‖J0 G y β T (rho G y ε)‖ +
+          |T.det| * ((m : ℝ) ^ (-(p : ℝ)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖)) :=
+        add_le_add (hbabs.trans hgpb) (mul_le_mul_of_nonneg_left htiles hdpos.le)
+    _ = c₂ * (m : ℝ) ^ (-(p : ℝ)) * ‖J0 G y β T (rho G y ε)‖ +
+          (m : ℝ) ^ (-(p : ℝ)) * ‖J0 G y β T (rho G y ε)‖ := by
+        field_simp
+    _ ≤ max c₂ 0 * (m : ℝ) ^ (-(p : ℝ)) * ‖J0 G y β T (rho G y ε)‖ +
+          (m : ℝ) ^ (-(p : ℝ)) * ‖J0 G y β T (rho G y ε)‖ := by
+        gcongr; exact le_max_left _ _
+    _ = (max c₂ 0 + 1) * (m : ℝ) ^ (-(p : ℝ)) * ‖J0 G y β T (rho G y ε)‖ := by ring
+
+end MainAux
+
+end RegularSampling.IM

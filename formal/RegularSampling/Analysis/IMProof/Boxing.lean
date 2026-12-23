@@ -4,12 +4,13 @@
   `N₀ = {2c > m}` (near `0`), `N_π = {2c < m}` (near `π·1`), `N_tie = {2c = m}`.
   * `integral_Npi`: `∫_{N_π} F = ∫_{N₀} F`, since `F(θ + π·1) = F(θ)` (`Σ y_j` is even) and `F` is `2π`-periodic;
   * `tie_small`: `∫_{N_tie} |F| = O(m^{−p}) |J₀|`, because `N_tie ⊆ 𝓑′ ∪ 𝓑″` ([IM] Lemmas `firstcut`, `secondcut`);
-  * `near0`: `∫_{N₀} F = J₀ + O(m^{−p}) |J₀|` (the tiling argument: [IM] Theorem `MishaMagic` of Appendix B applied to
-    `φ ↦ F*(Tφ)`, with Corollary `Ibound` (§4.3) for the tiles and Lemmas `goodplaces`, `thirdcut` for the rest).
+  * `near0_proof` (`Near0.lean`): `∫_{N₀} F = J₀ + O(m^{−p}) |J₀|` (the tiling argument: [IM] Theorem `MishaMagic` of
+    Appendix B applied to `φ ↦ F*(Tφ)`, with Corollary `Ibound` (§4.3) for the tiles and Lemma `goodplaces` for the
+    rest).
   Note: [IM]'s correspondence table pairs `MishaMagic`'s `M` with `2πT`; since `B = T⁻¹[−π, π]^n`, the lattice basis
   is the columns of `2πT⁻¹`. Both satisfy (M_property), so nothing changes.
 -/
-import RegularSampling.Analysis.IMProof.InboxDefs
+import RegularSampling.Analysis.IMProof.Near0
 
 namespace RegularSampling.IM
 
@@ -18,36 +19,6 @@ namespace MainAux
 open Finset Matrix MeasureTheory
 
 variable {m : ℕ}
-
-/-- `J₀ = ∫_{𝓑₀} F_β`. -/
-noncomputable def J0 (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (T : Matrix (Fin m) (Fin m) ℝ) (ρ : ℝ) : ℂ :=
-  ∫ t in B0 T ρ, FourierAux.Fbeta G y β t
-
-/-- The number of coordinates with `|θ_j| < π/2`. -/
-noncomputable def cnt0 (θ : Fin m → ℝ) : ℕ := (univ.filter fun j => |θ j| < Real.pi / 2).card
-
-/-- Near `0`: more than half of the coordinates satisfy `|θ_j| < π/2`. -/
-noncomputable def N0 (m : ℕ) : Set (Fin m → ℝ) := FourierAux.box ∩ {θ | m < 2 * cnt0 θ}
-
-/-- Near `π·1`. -/
-noncomputable def Npi (m : ℕ) : Set (Fin m → ℝ) := FourierAux.box ∩ {θ | 2 * cnt0 θ < m}
-
-/-- Exactly half. -/
-noncomputable def Ntie (m : ℕ) : Set (Fin m → ℝ) := FourierAux.box ∩ {θ | 2 * cnt0 θ = m}
-
-/-- The number of coordinates in the middle ranges `ηρ ≤ |θ_j| ≤ π − ηρ`. -/
-noncomputable def cntMid (t : ℝ) (θ : Fin m → ℝ) : ℕ := (univ.filter fun j => t ≤ |θ j| ∧ |θ j| ≤ Real.pi - t).card
-
-/-- [IM] Lemma `firstcut`'s region `𝓑′(η)`: more than `½ m^{1−ε/2}` coordinates in the middle ranges (`t = ηρ`). -/
-noncomputable def Bcut1 (m : ℕ) (t ε : ℝ) : Set (Fin m → ℝ) :=
-  FourierAux.box ∩ {θ | (m : ℝ) ^ (1 - ε / 2) < 2 * cntMid t θ}
-
-/-- [IM] Lemma `secondcut`'s region `𝓑″(η)`: at most `½ m^{1−ε/2}` coordinates in the middle ranges, and each of
-`[−ηρ, ηρ]` and `π + [−ηρ, ηρ]` contains at least `Λ^{−1} log² m` coordinates. -/
-noncomputable def Bcut2 (m : ℕ) (t ε Λ : ℝ) : Set (Fin m → ℝ) :=
-  FourierAux.box ∩ {θ | 2 * (cntMid t θ : ℝ) ≤ (m : ℝ) ^ (1 - ε / 2) ∧
-    Λ⁻¹ * Real.log m ^ 2 ≤ (univ.filter fun j => |θ j| ≤ t).card ∧
-    Λ⁻¹ * Real.log m ^ 2 ≤ (univ.filter fun j => Real.pi - t ≤ |θ j|).card}
 
 /-! ### Leaves -/
 
@@ -74,12 +45,6 @@ theorem secondcut (η : ℝ) (hη : 0 < η) : BoxEv p a b σ B C fun {m} G y β 
       e * ‖J0 G y β T (rho G y ε)‖ := by
   sorry
 
-/-- **Near `0`** ([IM] Theorem `MishaMagic` with Corollary `Ibound`, Lemmas `goodplaces`, `thirdcut`, and Lemma
-`F*lemma`): `|∫_{N₀ − 𝓑₀} F_β| = O(m^{−p}) |J₀|`. -/
-theorem near0 : BoxEv p a b σ B C fun {m} G y β T ε e =>
-    ‖(∫ t in N0 m, FourierAux.Fbeta G y β t) - J0 G y β T (rho G y ε)‖ ≤ e * ‖J0 G y β T (rho G y ε)‖ := by
-  sorry
-
 /-- The arithmetic for `N_tie ⊆ 𝓑′(1) ∪ 𝓑″(1)`: `ρ ≤ π/2` and `Λ^{−1} log² m ≤ m/2 − ½ m^{1−ε/2}` for large `m`
 (from `Λ ≥ B m^{σ−1}`, once `ε < σ/2`). -/
 theorem tie_arith : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ)
@@ -88,50 +53,6 @@ theorem tie_arith : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ 
   sorry
 
 end Leaves
-
-/-! ### Measurability and integrability -/
-
-theorem measurable_card_filter (P : Fin m → (Fin m → ℝ) → Prop) [∀ j θ, Decidable (P j θ)]
-    (hP : ∀ j, MeasurableSet {θ | P j θ}) : Measurable fun θ => (univ.filter fun j => P j θ).card := by
-  have h : (fun θ => (univ.filter fun j => P j θ).card) = fun θ => ∑ j, if P j θ then 1 else 0 := by
-    funext θ; rw [card_filter]
-  rw [h]
-  exact Finset.measurable_sum _ fun j _ => Measurable.ite (hP j) measurable_const measurable_const
-
-theorem measurable_cnt0 : Measurable (cnt0 : (Fin m → ℝ) → ℕ) :=
-  measurable_card_filter _ fun j => measurableSet_lt (by fun_prop) measurable_const
-
-theorem measurable_cntMid (t : ℝ) : Measurable (cntMid t : (Fin m → ℝ) → ℕ) :=
-  measurable_card_filter _ fun j => by
-    have h1 : MeasurableSet {θ : Fin m → ℝ | t ≤ |θ j|} := measurableSet_le measurable_const (by fun_prop)
-    have h2 : MeasurableSet {θ : Fin m → ℝ | |θ j| ≤ Real.pi - t} := measurableSet_le (by fun_prop) measurable_const
-    exact h1.inter h2
-
-theorem measurableSet_box : MeasurableSet (FourierAux.box : Set (Fin m → ℝ)) :=
-  MeasurableSet.univ_pi fun _ => measurableSet_Icc
-
-theorem measurableSet_N0 : MeasurableSet (N0 m) :=
-  measurableSet_box.inter (measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | m < 2 * k})))
-
-theorem measurableSet_Npi : MeasurableSet (Npi m) :=
-  measurableSet_box.inter (measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | 2 * k < m})))
-
-theorem measurableSet_Ntie : MeasurableSet (Ntie m) :=
-  measurableSet_box.inter (measurable_cnt0 (MeasurableSet.of_discrete (s := {k : ℕ | 2 * k = m})))
-
-theorem measurableSet_Bcut1 (t ε : ℝ) : MeasurableSet (Bcut1 m t ε) := by
-  have h0 : Measurable fun θ : Fin m → ℝ => (cntMid t θ : ℝ) :=
-    (measurable_from_nat (f := fun k : ℕ => (k : ℝ))).comp (measurable_cntMid t)
-  have h : Measurable fun θ : Fin m → ℝ => 2 * (cntMid t θ : ℝ) := measurable_const.mul h0
-  exact measurableSet_box.inter (measurableSet_lt measurable_const h)
-
-theorem continuous_Fbeta (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) : Continuous (FourierAux.Fbeta G y β) := by
-  unfold FourierAux.Fbeta
-  fun_prop
-
-theorem integrableOn_Fbeta (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) :
-    IntegrableOn (FourierAux.Fbeta G y β) FourierAux.box :=
-  (continuous_Fbeta G y β).continuousOn.integrableOn_compact (isCompact_univ_pi fun _ => isCompact_Icc)
 
 /-! ### The split of the box -/
 
@@ -238,7 +159,7 @@ theorem boxing_proof (p : ℕ) (_hp : 1 ≤ p) (a b σ B C K : ℝ) (hσ0 : 0 < 
             (2 + η) * ∫ t in B0 T (rho G y ε), FourierAux.Fbeta G y β t := by
   obtain ⟨ε₁, hε₁, h1⟩ := firstcut p a b σ B C hσ0 hσ1 hB hC 1 one_pos K
   obtain ⟨ε₂, hε₂, h2⟩ := secondcut p a b σ B C hσ0 hσ1 hB hC 1 one_pos K
-  obtain ⟨ε₃, hε₃, h3⟩ := near0 p a b σ B C hσ0 hσ1 hB hC K
+  obtain ⟨ε₃, hε₃, h3⟩ := near0_proof p a b σ B C hσ0 hσ1 hB hC K
   obtain ⟨ε₄, hε₄, h4⟩ := tie_arith a b σ B C hσ0 hσ1 hB hC
   refine ⟨min (min ε₁ ε₂) (min ε₃ ε₄), lt_min (lt_min hε₁ hε₂) (lt_min hε₃ hε₄), fun ε hε hεle => ?_⟩
   obtain ⟨m₁, c₁, h1'⟩ := h1 ε hε (hεle.trans ((min_le_left _ _).trans (min_le_left _ _)))

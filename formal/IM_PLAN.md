@@ -147,3 +147,29 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
   `truncGauss_facts`, `rfull_derivs`, `alpha_check`; `rfull_poly_bounds`, `gaussExp_eq_Efull`, `untrunc_moments`,
   `trunc_arith`; `box_change`, `gauss_box`; `integral_Npi`, `firstcut`, `secondcut`, `near0`, `tie_arith`.
+- `near0` is proved (`IMProof/Near0.lean`, `near0_proof`) from [IM] Appendix B and §4.2–4.4. In `φ = T⁻¹θ`
+  coordinates `H(φ) = F*(Tφ)` is periodic for the lattice `M ℤ^m`, `M = 2πT⁻¹`, whose cell is `B = T⁻¹(−π, π]^m`
+  (`cellB_Mlat`). Proved glue: the change of variables `∫_{T⁻¹S} g(Tφ) = |det T|^{−1} ∫_S g`
+  (`setIntegral_comp_mulVec`, from `Real.map_matrix_volume_pi_eq_smul_volume_pi`); `∫_{N₀} F − J₀ = |det T| ∫_{B − U(ρ)} H`
+  (`near0_eq`; `(−π, π]^m =ᵐ [−π, π]^m`, and `cos θ_j > 0 ↔ |θ_j| < π/2` on the box); periodicity, measurability and
+  `|F*| ≤ |F| ≤ 1`; `(S_property)` with `ζ = 9 m^{−σ−ε}` (`s_property`, exact: `ρ² = Λ^{−1} m^{−1+2ε}`); the bound
+  `|det T| ∫_{B_abs} |H| ≤ ∫_{box − 𝓑_θ − 𝓑_θ^π} |F|` (`babs_bound`); and (i) `⇒ |w_j| > ρ/(9κ²)`. New leaves:
+  - `mishaMagic` (`IMProof/Misha.lean`): [IM] Theorem `MishaMagic` in the appendix's own notation (`MProp κ M` for
+    (M_property), `cellB`, `wrapB` = `τ_B`, `UJ`, tiles `Tile` with slice integrals `sliceInt` over the coordinates
+    outside `J`); the sum is `Σ_j (2κn)^j L(j)` (`‖M‖_∞ ≤ 2κ`);
+  - `mprop_goodT`: `2πT⁻¹` satisfies (M_property);
+  - `goodplaces_b`, `goodplaces_c`: [IM] Lemma `goodplaces` (b), (c) (`𝓑_θ(η)`, `𝓑_θ^π(η)`, `𝓑_φ` as `Btheta`,
+    `BthetaPi`, `Bphi`; `𝓑_φ` with threshold `ρ/(18κ²)`, half of what (i) gives, per Correction 8);
+  - `fstar_pi` (`F* = 0` on `𝓑_θ^π(η)`), `fstar_tile` (`F* = F` on tiles);
+  - `tile_sum`: (ii) `⇒ Σ_{j∈J} w_j² ≤ 2 m^{−σ+ε} Λ^{−1}` (Correction 8, the lattice wrap);
+  - `ibound`: [IM] Corollary `Ibound`. It needs the base point in `B + U(ρ/3)` (as tiles are): [IM]'s proof uses
+    `|z_j| ≤ π + O(ρ)`, and without it `w = (2π/t₁₁) e₁` is a counterexample;
+  - `rho_small`, `tiles_sum_small` (arithmetic).
+  Note: [IM] §4.4 defines `F*` by `#{j : |θ_j|_{2π} ≤ π/2} ≤ n/2`; for `MishaMagic` to apply `F*` must vanish near
+  `π·1`, so the inequality must be reversed (`> n/2`). Our `Fstar` uses `> m/2` (via `cos θ_j > 0`), matching `N₀`.
+- **Leaves now (30)**, exactly those `IM.count_formula` and `IM.edge_probability` depend on: `exists_goodT`,
+  `covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
+  `truncGauss_facts`, `rfull_derivs`, `alpha_check`; `rfull_poly_bounds`, `gaussExp_eq_Efull`, `untrunc_moments`,
+  `trunc_arith`; `box_change`, `gauss_box`; `integral_Npi`, `firstcut`, `secondcut`, `tie_arith`; `mishaMagic`,
+  `mprop_goodT`, `goodplaces_b`, `goodplaces_c`, `fstar_pi`, `fstar_tile`, `tile_sum`, `ibound`, `rho_small`,
+  `tiles_sum_small`.
