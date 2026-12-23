@@ -11,6 +11,7 @@
 -/
 import RegularSampling.Analysis.IMProof.BoxingDefs
 import RegularSampling.Analysis.IMProof.Misha
+import RegularSampling.Analysis.IMProof.Asymp
 
 namespace RegularSampling.IM
 
@@ -114,18 +115,85 @@ theorem ibound (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 
               C' * Real.exp (-(c * J.card * (m : ℝ) ^ ε)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) := by
   sorry
 
+set_option linter.unusedSectionVars false in
 /-- `0 < ρ ≤ r` for large `m`, once `ε < σ/2` (`ρ ≤ B^{−1/2} m^{−σ/2+ε}`). -/
 theorem rho_small (r : ℝ) (hr : 0 < r) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
     ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
       0 < rho G y ε ∧ rho G y ε ≤ r := by
-  sorry
+  refine ⟨σ / 4, by positivity, fun ε hε hεle => ?_⟩
+  have hB' : 0 < B ^ (-(1 : ℝ) / 2) := Real.rpow_pos_of_pos hB _
+  obtain ⟨m₀, hm₀⟩ := eventually_rpow_le (a := -σ / 2 + ε) (by linarith) (div_pos hr hB')
+  refine ⟨max m₀ 1, fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  refine ⟨rho_pos_of_core hcore hB hmpos ε, (rho_le_of_core hcore hB hmpos ε).trans ?_⟩
+  have := hm₀ m (by omega)
+  rw [le_div_iff₀ hB'] at this
+  linarith
 
 end Leaves
 
 /-- The tile sum of `MishaMagic` is `O(m^{−p})`: `Σ_{j=1}^m (2κm)^j C e^{−cjm^ε} ≤ m^{−p}` for large `m`. -/
 theorem tiles_sum_small (κ C c ε p : ℝ) (hc : 0 < c) (hε : 0 < ε) : ∃ m₀ : ℕ, ∀ m ≥ m₀,
     ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * (C * Real.exp (-(c * j * (m : ℝ) ^ ε))) ≤ (m : ℝ) ^ (-p) := by
-  sorry
+  set δ := 1 / (4 * (|C| + 1) * (|κ| + 1)) with hδ
+  have hδpos : 0 < δ := by positivity
+  obtain ⟨m₀, hm₀⟩ := eventually_rpow_mul_exp_le (1 + |p|) hc hε hδpos
+  refine ⟨max m₀ 1, fun m hm => ?_⟩
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast (by omega : 1 ≤ m)
+  have hmr : (0 : ℝ) < m := by linarith
+  set E := Real.exp (-(c * (m : ℝ) ^ ε)) with hEdef
+  have hE : 0 < E := Real.exp_pos _
+  have hA := hm₀ m (by omega)
+  have hmp : (m : ℝ) ^ (1 + |p|) = m * (m : ℝ) ^ |p| := by rw [Real.rpow_add hmr, Real.rpow_one]
+  have hmE : (m : ℝ) * E ≤ δ * (m : ℝ) ^ (-|p|) := by
+    rw [Real.rpow_neg hmr.le, ← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+    calc (m : ℝ) * E * (m : ℝ) ^ |p| = (m : ℝ) ^ (1 + |p|) * E := by rw [hmp]; ring
+      _ ≤ δ := hA
+  have hm_le : (m : ℝ) ^ (-|p|) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hm1 (by linarith [abs_nonneg p])
+  set q := 2 * |κ| * m * E with hqdef
+  have hq0 : 0 ≤ q := by positivity
+  have hδκ : 2 * |κ| * δ ≤ 1 / 2 := by
+    rw [hδ, mul_one_div, div_le_iff₀ (by positivity)]
+    nlinarith [abs_nonneg C, abs_nonneg κ, mul_nonneg (abs_nonneg C) (abs_nonneg κ)]
+  have hq : q ≤ 1 / 2 := by
+    calc q = 2 * |κ| * (m * E) := by rw [hqdef]; ring
+      _ ≤ 2 * |κ| * (δ * (m : ℝ) ^ (-|p|)) := mul_le_mul_of_nonneg_left hmE (by positivity)
+      _ ≤ 2 * |κ| * (δ * 1) := by gcongr
+      _ ≤ 1 / 2 := by linarith
+  have hterm : ∀ j : ℕ, (2 * κ * m) ^ j * (C * Real.exp (-(c * j * (m : ℝ) ^ ε))) ≤ |C| * q ^ j := fun j => by
+    have hexp : Real.exp (-(c * j * (m : ℝ) ^ ε)) = E ^ j := by
+      rw [hEdef, ← Real.exp_natCast_mul]; congr 1; ring
+    calc _ ≤ |(2 * κ * m) ^ j * (C * Real.exp (-(c * j * (m : ℝ) ^ ε)))| := le_abs_self _
+      _ = |C| * q ^ j := by
+        rw [hexp, abs_mul, abs_mul, abs_pow, abs_pow, abs_of_pos hE, hqdef, abs_mul, abs_mul,
+          abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_of_pos hmr]
+        ring
+  have hgeo : ∑ j ∈ Icc 1 m, q ^ j ≤ 2 * q := by
+    have h1 : ∀ j ∈ Icc 1 m, q ^ j ≤ q * (1 / 2 : ℝ) ^ (j - 1) := fun j hj => by
+      have hj1 : 1 ≤ j := (mem_Icc.mp hj).1
+      rw [show q ^ j = q * q ^ (j - 1) by rw [← pow_succ']; congr 1; omega]
+      exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hq0 hq _) hq0
+    have h2 : ∑ j ∈ Icc 1 m, (1 / 2 : ℝ) ^ (j - 1) = ∑ i ∈ range m, (1 / 2 : ℝ) ^ i := by
+      rw [← Finset.Ico_succ_right_eq_Icc, Order.succ_eq_add_one, sum_Ico_eq_sum_range]
+      refine sum_congr (by simp) fun i _ => ?_
+      congr 1; omega
+    calc ∑ j ∈ Icc 1 m, q ^ j ≤ ∑ j ∈ Icc 1 m, q * (1 / 2 : ℝ) ^ (j - 1) := sum_le_sum h1
+      _ = q * ∑ i ∈ range m, (1 / 2 : ℝ) ^ i := by rw [← mul_sum, h2]
+      _ ≤ q * 2 := mul_le_mul_of_nonneg_left (sum_geometric_two_le m) hq0
+      _ = 2 * q := by ring
+  have hCκ : 4 * |C| * |κ| * δ ≤ 1 := by
+    rw [hδ, mul_one_div, div_le_one (by positivity)]
+    nlinarith [abs_nonneg C, abs_nonneg κ, mul_nonneg (abs_nonneg C) (abs_nonneg κ)]
+  calc ∑ j ∈ Icc 1 m, (2 * κ * m) ^ j * (C * Real.exp (-(c * j * (m : ℝ) ^ ε)))
+      ≤ ∑ j ∈ Icc 1 m, |C| * q ^ j := sum_le_sum fun j _ => hterm j
+    _ = |C| * ∑ j ∈ Icc 1 m, q ^ j := by rw [mul_sum]
+    _ ≤ |C| * (2 * q) := mul_le_mul_of_nonneg_left hgeo (abs_nonneg _)
+    _ = 4 * |C| * |κ| * (m * E) := by rw [hqdef]; ring
+    _ ≤ 4 * |C| * |κ| * (δ * (m : ℝ) ^ (-|p|)) := mul_le_mul_of_nonneg_left hmE (by positivity)
+    _ = (4 * |C| * |κ| * δ) * (m : ℝ) ^ (-|p|) := by ring
+    _ ≤ 1 * (m : ℝ) ^ (-|p|) := mul_le_mul_of_nonneg_right hCκ (by positivity)
+    _ ≤ (m : ℝ) ^ (-p) := by
+        rw [one_mul]; exact Real.rpow_le_rpow_of_exponent_le hm1 (by linarith [le_abs_self p])
 
 
 /-! ### Glue: change of variables, `F*`, the cell, `(S_property)` -/

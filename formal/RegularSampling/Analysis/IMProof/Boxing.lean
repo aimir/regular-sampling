@@ -45,12 +45,49 @@ theorem secondcut (η : ℝ) (hη : 0 < η) : BoxEv p a b σ B C fun {m} G y β 
       e * ‖J0 G y β T (rho G y ε)‖ := by
   sorry
 
+set_option linter.unusedSectionVars false in
 /-- The arithmetic for `N_tie ⊆ 𝓑′(1) ∪ 𝓑″(1)`: `ρ ≤ π/2` and `Λ^{−1} log² m ≤ m/2 − ½ m^{1−ε/2}` for large `m`
 (from `Λ ≥ B m^{σ−1}`, once `ε < σ/2`). -/
 theorem tie_arith : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ)
     (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
       rho G y ε ≤ Real.pi / 2 ∧ (bigLambda G y)⁻¹ * Real.log m ^ 2 ≤ (m : ℝ) / 2 - (m : ℝ) ^ (1 - ε / 2) / 2 := by
-  sorry
+  obtain ⟨ε₁, hε₁, hrs⟩ := rho_small a b σ B C hσ0 hσ1 hB hC (Real.pi / 2) (by positivity)
+  refine ⟨min ε₁ σ, lt_min hε₁ hσ0, fun ε hε hεle => ?_⟩
+  obtain ⟨m₁, hm₁⟩ := hrs ε hε (hεle.trans (min_le_left _ _))
+  have hεσ : ε ≤ σ := hεle.trans (min_le_right _ _)
+  set c₀ := 16 / (B * σ ^ 2) with hc₀
+  have hc₀pos : 0 < c₀ := by positivity
+  obtain ⟨m₂, hm₂⟩ := exists_rpow_ge (half_pos hε) (2 * c₀ + 1)
+  refine ⟨max (max m₁ m₂) 1, fun m hm G y β hcore => ⟨(hm₁ m (by omega) G y β hcore).2, ?_⟩⟩
+  have hmpos : 0 < m := by omega
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  have hmr : (0 : ℝ) < m := by linarith
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hΛinv : (bigLambda G y)⁻¹ ≤ (m : ℝ) ^ (1 - σ) / B := by
+    rw [inv_le_comm₀ hΛ (by positivity), inv_div, div_eq_mul_inv, ← Real.rpow_neg hmr.le, neg_sub]
+    exact hcore.lam
+  have hlog0 : 0 ≤ Real.log m := Real.log_nonneg hm1
+  have hlog2 : Real.log m ^ 2 ≤ 16 / σ ^ 2 * (m : ℝ) ^ (σ / 2) := by
+    have h := pow_le_pow_left₀ hlog0 (log_le_rpow m (by positivity : 0 < σ / 4)) 2
+    have hsq : ((m : ℝ) ^ (σ / 4)) ^ 2 = (m : ℝ) ^ (σ / 2) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hmr.le]; congr 1; push_cast; ring
+    calc Real.log m ^ 2 ≤ ((m : ℝ) ^ (σ / 4) / (σ / 4)) ^ 2 := h
+      _ = 16 / σ ^ 2 * (m : ℝ) ^ (σ / 2) := by rw [div_pow, hsq]; field_simp; ring
+  have hmain : (bigLambda G y)⁻¹ * Real.log m ^ 2 ≤ c₀ * (m : ℝ) ^ (1 - σ / 2) := by
+    calc (bigLambda G y)⁻¹ * Real.log m ^ 2 ≤ (m : ℝ) ^ (1 - σ) / B * (16 / σ ^ 2 * (m : ℝ) ^ (σ / 2)) :=
+          mul_le_mul hΛinv hlog2 (sq_nonneg _) (by positivity)
+      _ = c₀ * ((m : ℝ) ^ (1 - σ) * (m : ℝ) ^ (σ / 2)) := by rw [hc₀]; field_simp
+      _ = c₀ * (m : ℝ) ^ (1 - σ / 2) := by rw [← Real.rpow_add hmr]; congr 2; ring
+  have hmono : c₀ * (m : ℝ) ^ (1 - σ / 2) ≤ c₀ * (m : ℝ) ^ (1 - ε / 2) :=
+    mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1 (by linarith)) hc₀pos.le
+  have hX : 0 ≤ (m : ℝ) ^ (1 - ε / 2) := by positivity
+  have hsplit : (m : ℝ) ^ (1 - ε / 2) * (m : ℝ) ^ (ε / 2) = m := by rw [← Real.rpow_add hmr]; norm_num
+  have hbig : 2 * (c₀ * (m : ℝ) ^ (1 - ε / 2)) + (m : ℝ) ^ (1 - ε / 2) ≤ m := by
+    calc 2 * (c₀ * (m : ℝ) ^ (1 - ε / 2)) + (m : ℝ) ^ (1 - ε / 2) = (m : ℝ) ^ (1 - ε / 2) * (2 * c₀ + 1) := by
+          ring
+      _ ≤ (m : ℝ) ^ (1 - ε / 2) * (m : ℝ) ^ (ε / 2) := mul_le_mul_of_nonneg_left (hm₂ m (by omega)) hX
+      _ = m := hsplit
+  linarith
 
 end Leaves
 
