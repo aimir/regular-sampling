@@ -48,3 +48,6 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
 
 ## Status
 - L1: the representation `∫_{[−π,π]^m} M F_β = (2π)^m N(G, y)` is proved (`integral_bigM_Fbeta`).
+- L2: proved (`Analysis/IMProof/Elementary.lean`): `boring` (a) with constant `2/π²` and (b); `ckbound` as
+  `|c_ℓ(λ)| ≤ 25 λ(1 − λ)` for all `ℓ ≥ 2` (Cauchy estimate on the unit circle; for `λ > 1/2` via
+  `f_λ(z) − iz = f_{1−λ}(−z)`); `lambdarange` (all three parts) from the edge average `λ + Σδ/(2|E|)`.

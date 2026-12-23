@@ -34,6 +34,7 @@ import RegularSampling.Analysis.TameDefs
 import RegularSampling.Analysis.TamePair
 import RegularSampling.Analysis.SwapProof
 import RegularSampling.Analysis.IMProof.Fourier
+import RegularSampling.Analysis.IMProof.Elementary
 import RegularSampling.Full.CondBern
 import RegularSampling.Full.NodeCount
 import RegularSampling.Full.TiltProof
