@@ -73,6 +73,8 @@ import RegularSampling.Analysis.TameLambda
 import RegularSampling.Analysis.IM1Tame
 import RegularSampling.Full.Algorithm
 import RegularSampling.Full.Exact
+import RegularSampling.Full.Design
+import RegularSampling.Full.FormulaNode
 import RegularSampling.Full.Split
 import RegularSampling.Full.Tilt
 import RegularSampling.Full.Queue

@@ -2,7 +2,8 @@
   Definitions for Part IV of full_proof.md (rare events of the exposure process), and the basic facts about them used
   by HYP and RD: fixed suffixes `R_k`, `y_j(k)`, `D_k`, typicality, extreme vertices, counts of graphs.
 -/
-import RegularSampling.Full.Split
+import RegularSampling.Full.Design
+import RegularSampling.Full.Exact
 import RegularSampling.Full.Tilt
 import RegularSampling.Full.Queue
 import RegularSampling.Graph.NbhdSymm
