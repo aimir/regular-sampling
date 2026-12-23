@@ -10,7 +10,7 @@
     to beat BASE's `8^{m(e+1)}`.
 -/
 import RegularSampling.Full.RareDefs
-import RegularSampling.Full.KFold
+import RegularSampling.Full.Joint
 import RegularSampling.Prob.Hypergeom
 
 namespace RegularSampling
@@ -154,8 +154,8 @@ theorem joint (σ B η δ : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (h
             δ * m / 4 ≤ (((suffix n m).filter fun j => η * Dk n d m < |(yk A j m : ℝ) - Dk n d m|).card : ℝ)) : ℝ) ≤
           2 * (Real.exp 1 * m / (min ⌈δ * m / 8⌉₊ ⌊η₁ * Dk n d s⌋₊ : ℕ)) ^ (min ⌈δ * m / 8⌉₊ ⌊η₁ * Dk n d s⌋₊) *
             (2 * Real.exp K₃ * (4 * Real.sqrt (Dk n d s) + 1)) ^ (min ⌈δ * m / 8⌉₊ ⌊η₁ * Dk n d s⌋₊) *
-            Real.exp (-((min ⌈δ * m / 8⌉₊ ⌊η₁ * Dk n d s⌋₊ : ℕ) * η ^ 2 * Dk n d m / 40)) * (regAdj n d).card := by
-  sorry
+            Real.exp (-((min ⌈δ * m / 8⌉₊ ⌊η₁ * Dk n d s⌋₊ : ℕ) * η ^ 2 * Dk n d m / 40)) * (regAdj n d).card :=
+  joint_main σ B η δ hσ0 hσ1 hB hη0 hη1 hδ
 
 /-! ### IV.5 QUEUE -/
 

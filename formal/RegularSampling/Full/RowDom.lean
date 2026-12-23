@@ -579,6 +579,47 @@ theorem prodE_compl {C T : Finset (Fin n)} (hT : T ⊆ C) {p : Fin n → ℝ} (h
         mul_le_mul_of_nonneg_left hprod (Real.exp_pos _).le
     _ = _ := by rw [← Real.exp_add]; ring_nf
 
+/-- MGF of a two-weight count under the product law, for disjoint `T₁, T₂ ⊆ C`. -/
+theorem prodE_two {C T₁ T₂ : Finset (Fin n)} (h₁ : T₁ ⊆ C) (h₂ : T₂ ⊆ C) (hd : Disjoint T₁ T₂) {p : Fin n → ℝ}
+    (hp : ∀ i ∈ C, 0 ≤ p i ∧ p i ≤ 1) (a₁ a₂ : ℝ) :
+    prodE C p (fun S => Real.exp (a₁ * (S ∩ T₁).card + a₂ * (S ∩ T₂).card)) ≤
+      Real.exp (∑ i ∈ T₁, p i * (Real.exp a₁ - 1) + ∑ i ∈ T₂, p i * (Real.exp a₂ - 1)) := by
+  classical
+  set c : Fin n → ℝ := fun i => (if i ∈ T₁ then a₁ else 0) + (if i ∈ T₂ then a₂ else 0) with hc
+  have h := prodE_exp_le hp c
+  have e1 : (fun S : Finset (Fin n) => Real.exp (∑ i ∈ S, c i)) =
+      fun S => Real.exp (a₁ * (S ∩ T₁).card + a₂ * (S ∩ T₂).card) := by
+    funext S; rw [hc]; simp only; rw [sum_add_distrib, sum_ite_card, sum_ite_card]
+  have e2 : ∑ i ∈ C, p i * (Real.exp (c i) - 1) =
+      ∑ i ∈ T₁, p i * (Real.exp a₁ - 1) + ∑ i ∈ T₂, p i * (Real.exp a₂ - 1) := by
+    have hterm : ∀ i ∈ C, p i * (Real.exp (c i) - 1) =
+        (if i ∈ T₁ then p i * (Real.exp a₁ - 1) else 0) + (if i ∈ T₂ then p i * (Real.exp a₂ - 1) else 0) := by
+      intro i _
+      rw [hc]
+      by_cases i1 : i ∈ T₁
+      · have i2 : i ∉ T₂ := disjoint_left.1 hd i1
+        simp [i1, i2]
+      · by_cases i2 : i ∈ T₂ <;> simp [i1, i2]
+    rw [sum_congr rfl hterm, sum_add_distrib, sum_ite_mem, sum_ite_mem, inter_eq_right.2 h₁,
+      inter_eq_right.2 h₂]
+  rw [e1, e2] at h; exact h
+
+/-- `Σ_{i ∈ T} p_i (e^a − 1) ≤ p₊ |T| (e^a − 1)` for `a ≥ 0`, `p ≤ p₊` on `T`. -/
+theorem sum_exp_upper {T : Finset (Fin n)} {p : Fin n → ℝ} {phi a : ℝ} (hphi : ∀ i ∈ T, p i ≤ phi) (ha : 0 ≤ a) :
+    ∑ i ∈ T, p i * (Real.exp a - 1) ≤ phi * T.card * (Real.exp a - 1) := by
+  have h : 0 ≤ Real.exp a - 1 := by linarith [Real.one_le_exp ha]
+  calc ∑ i ∈ T, p i * (Real.exp a - 1) ≤ ∑ i ∈ T, phi * (Real.exp a - 1) :=
+        sum_le_sum fun i hi => mul_le_mul_of_nonneg_right (hphi i hi) h
+    _ = _ := by rw [sum_const, nsmul_eq_mul]; ring
+
+/-- `Σ_{i ∈ T} p_i (e^a − 1) ≤ p₋ |T| (e^a − 1)` for `a ≤ 0`, `p ≥ p₋` on `T`. -/
+theorem sum_exp_lower {T : Finset (Fin n)} {p : Fin n → ℝ} {plo a : ℝ} (hplo : ∀ i ∈ T, plo ≤ p i) (ha : a ≤ 0) :
+    ∑ i ∈ T, p i * (Real.exp a - 1) ≤ plo * T.card * (Real.exp a - 1) := by
+  have h : Real.exp a - 1 ≤ 0 := by linarith [Real.exp_le_one_iff.2 ha]
+  calc ∑ i ∈ T, p i * (Real.exp a - 1) ≤ ∑ i ∈ T, plo * (Real.exp a - 1) :=
+        sum_le_sum fun i hi => mul_le_mul_of_nonpos_right (hplo i hi) h
+    _ = _ := by rw [sum_const, nsmul_eq_mul]; ring
+
 end RowDom
 
 end RegularSampling

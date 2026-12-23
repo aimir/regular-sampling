@@ -39,6 +39,7 @@ import RegularSampling.Full.Queue
 import RegularSampling.Full.RowDom
 import RegularSampling.Full.RareDefs
 import RegularSampling.Full.KFold
+import RegularSampling.Full.Joint
 import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Main

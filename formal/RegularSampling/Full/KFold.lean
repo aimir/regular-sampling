@@ -421,17 +421,21 @@ theorem prod_sort_eq {M : Type*} [CommMonoid M] (J : Finset (Fin n)) (g : Fin n 
   rw [Finset.prod_eq_multiset_prod, ← Finset.sort_eq J (· ≤ ·), Multiset.map_coe, Multiset.prod_coe]
 
 open Classical in
+/-- The conclusion of RD for given constants: per-row product-law bounds give a bound for the uniform graph. -/
+def RDConcl (σ B K₃ ε η₁ : ℝ) (m₀ : ℕ) : Prop :=
+  ∀ n d, 2 * d ≤ n - 1 → ∀ m s, m₀ ≤ m → m ≤ s → s ≤ n → B * (m : ℝ) ^ σ ≤ Dk n d m →
+    ∀ J : Finset (Fin n), J ⊆ suffix n s → (J.card : ℝ) ≤ η₁ * Dk n d s →
+      ∀ (f : Fin n → Finset (Fin n) → ℝ) (b : Fin n → ℝ), (∀ u N, 0 ≤ f u N) → (∀ u, 0 ≤ b u) →
+        (∀ j ∈ J, RowOK d s J ε (2 * Real.exp K₃ * (4 * Real.sqrt (Dk n d s) + 1)) f b j) →
+        ∑ G ∈ regAdj n d, (if Typ d η₁ s G then ∏ j ∈ J, f j (nbhd G j) else 0) ≤
+          (∏ j ∈ J, b j) * (regAdj n d).card
+
 /-- **RD (IV.2), assembled.** There is `K₃` such that for every `ε > 0` there is `η₁* > 0` such that for `η₁ ≤ η₁*`
 (and `m` large, `D_m ≥ B m^σ`): for `J ⊆ R_s` with `|J| ≤ η₁ D_s`, if every row satisfies the per-row product-law
 bound `RowOK` with `C_s = 2e^{K₃}(4√D_s + 1)`, then `E[1_{Typ_s} Π_{j ∈ J} f_j(N(j))] ≤ Π_j b_j`. -/
 theorem rd_main (σ B : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) :
     ∃ K₃ : ℝ, ∀ ε : ℝ, 0 < ε → ∃ η₁s : ℝ, 0 < η₁s ∧ ∀ η₁ : ℝ, 0 < η₁ → η₁ ≤ η₁s → ∃ m₀ : ℕ,
-      ∀ n d, 2 * d ≤ n - 1 → ∀ m s, m₀ ≤ m → m ≤ s → s ≤ n → B * (m : ℝ) ^ σ ≤ Dk n d m →
-        ∀ J : Finset (Fin n), J ⊆ suffix n s → (J.card : ℝ) ≤ η₁ * Dk n d s →
-          ∀ (f : Fin n → Finset (Fin n) → ℝ) (b : Fin n → ℝ), (∀ u N, 0 ≤ f u N) → (∀ u, 0 ≤ b u) →
-            (∀ j ∈ J, RowOK d s J ε (2 * Real.exp K₃ * (4 * Real.sqrt (Dk n d s) + 1)) f b j) →
-            ∑ G ∈ regAdj n d, (if Typ d η₁ s G then ∏ j ∈ J, f j (nbhd G j) else 0) ≤
-              (∏ j ∈ J, b j) * (regAdj n d).card := by
+      RDConcl σ B K₃ ε η₁ m₀ := by
   obtain ⟨m₀r, K₃', hrd⟩ := FullParams.rd_step σ (B / 8) 1 hσ0 hσ1 (by positivity) one_pos
   have hrd' : RDStep σ (B / 8) m₀r K₃' := hrd
   refine ⟨K₃' + Real.log 2, fun ε hε => ⟨min (1 / 30) (min (1 / (2 * kappa)) (ε / (4 * kappa))),
