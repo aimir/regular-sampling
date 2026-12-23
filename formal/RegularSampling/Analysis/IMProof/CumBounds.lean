@@ -10,6 +10,8 @@ import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Fourier
 import RegularSampling.Analysis.IMProof.Remove
 import RegularSampling.Analysis.IMProof.Box
+import RegularSampling.Analysis.IMProof.QwBounds
+import RegularSampling.Analysis.IMProof.InvBounds
 
 namespace RegularSampling.IM
 namespace MainAux
@@ -83,11 +85,6 @@ theorem polyR_eq_pairPoly (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) 
     have : ¬ ℓ ≤ ℓ₀ := fun h => hnot (mem_Icc.2 ⟨h3, h⟩)
     refine sum_eq_zero fun j _ => sum_eq_zero fun k _ => ?_
     simp [coefR_high G y β τ ℓ₀ h3, this]
-
-theorem lam_mem (β : Fin m → ℝ) (j k : Fin m) : 0 < lam β j k ∧ lam β j k < 1 := by
-  unfold lam logistic
-  have := Real.exp_pos (β j + β k)
-  exact ⟨div_pos this (by positivity), by rw [div_lt_one (by positivity)]; linarith⟩
 
 /-- Under `IMCore 2`, for `m ≥ m₀`: `τ = Λm ≥ 1`, `τ ≥ B m^σ`, and `|c_ℓ(λ_jk)| ≤ 25 e^{6C} Λ` for `ℓ ≥ 2`
 (`ckbound` with `lambdarange`). -/
@@ -283,7 +280,103 @@ theorem CbR_factor {m : ℕ} {τ a B σ c₀ : ℝ} (hm : 1 ≤ m) (ha : 0 ≤ a
 theorem covbounds_Qw (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
     ∃ m₀ : ℕ, ∃ A : ℝ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
       CovBounds (Qw G β)⁻¹ (bigLambda G y * m) A := by
-  sorry
+  obtain ⟨m₁, hwb⟩ := Qw_weight_bounds a b σ B C hσ0 hB hC
+  obtain ⟨m₂, hdb⟩ := Qw_diag_bounds a b σ B C hσ0 hB hC
+  set e6 := Real.exp (6 * C) with he6
+  set c₀ := 2 * e6 * (1 + 2 * e6 * e6) with hc₀
+  have he6p : 0 < e6 := Real.exp_pos _
+  have he6m : Real.exp (-(6 * C)) = e6⁻¹ := by rw [he6, Real.exp_neg]
+  have he1 : 1 ≤ e6 := Real.one_le_exp (by linarith)
+  refine ⟨max (max m₁ m₂) 12, 8 * e6 * e6 * c₀, fun m hm G y β hcore => ?_⟩
+  have hm12 : (12 : ℝ) ≤ m := by exact_mod_cast (le_of_max_le_right hm)
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by linarith
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  set Λ := bigLambda G y with hΛdef
+  set Q := Qw G β with hQ
+  have hw := hwb m (by omega) G y β hcore
+  have hd := hdb m (by omega) G y β hcore
+  have hs : 0 < Λ * m := mul_pos hΛ hmr
+  set wlo := e6⁻¹ * Λ with hwlo
+  set ω := e6 * Λ with hω
+  set μ := wlo * ((m : ℝ) - 6) with hμ
+  have hwlo0 : 0 < wlo := by positivity
+  have hμ0 : 0 < μ := mul_pos hwlo0 (by linarith)
+  have hquad : ∀ x : Fin m → ℝ, μ * ∑ j, x j ^ 2 ≤ ∑ j, x j * (Q.mulVec x) j := fun x =>
+    Qw_quad_ge G β (by omega) hcore.host hwlo0.le (fun j k => by rw [hwlo, ← he6m]; exact (hw j k).1) x
+  have hdiagpos : ∀ j, 0 < Q j j := fun j => by
+    have h1 := (hd j).1
+    rw [le_div_iff₀ hs] at h1
+    have : 0 < Real.exp (-(6 * C)) / 2 * (Λ * m) := by positivity
+    linarith
+  have hoff : ∀ j k, j ≠ k → |Q j k| ≤ ω := fun j k hjk => by
+    simp only [hQ, Qw, hjk, ↓reduceIte]
+    split_ifs
+    · rw [abs_of_pos (mul_pos (lam_mem β j k).1 (by linarith [(lam_mem β j k).2]))]
+      exact (hw j k).2
+    · simp only [abs_zero]; positivity
+  have hω0 : 0 ≤ ω := (mul_pos he6p hΛ).le
+  have hnum : 0 ≤ 1 + (m : ℝ) * ω / μ := by
+    have : 0 ≤ (m : ℝ) * ω / μ := div_nonneg (mul_nonneg hmr.le hω0) hμ0.le
+    linarith
+  obtain ⟨-, hcol, hoffb, -⟩ := InvAux.inv_bounds Q hμ0 hω0 hquad hdiagpos hoff
+  -- `1/Q_kk ≤ 2e^{6C}/(Λm)` and `mω/μ ≤ 2e^{12C}`
+  have hinvd : ∀ k, 1 / Q k k ≤ 2 * e6 / (Λ * m) := fun k => by
+    have h1 := (hd k).1
+    rw [le_div_iff₀ hs, he6m] at h1
+    rw [div_le_div_iff₀ (hdiagpos k) hs]
+    have : (Λ * m) = e6 * (e6⁻¹ / 2 * (Λ * m)) * 2 := by field_simp
+    nlinarith
+  have hmω : (m : ℝ) * ω / μ ≤ 2 * e6 * e6 := by
+    rw [hμ, hω, hwlo, div_le_iff₀ (by positivity)]
+    have : (m : ℝ) ≤ 2 * ((m : ℝ) - 6) := by linarith
+    have h2 : (m : ℝ) * (e6 * Λ) = e6 * e6 * Λ * e6⁻¹ * m := by field_simp
+    rw [h2]
+    have h3 : 2 * e6 * e6 * (e6⁻¹ * Λ * ((m : ℝ) - 6)) = e6 * e6 * Λ * e6⁻¹ * (2 * ((m : ℝ) - 6)) := by ring
+    rw [h3]
+    exact mul_le_mul_of_nonneg_left this (by positivity)
+  have hcolb : ∀ k, ∑ l, |Q⁻¹ l k| ≤ c₀ / (Λ * m) := fun k => by
+    refine (hcol k).trans ?_
+    rw [div_eq_mul_one_div (1 + _)]
+    calc (1 + (m : ℝ) * ω / μ) * (1 / Q k k) ≤ (1 + 2 * e6 * e6) * (2 * e6 / (Λ * m)) :=
+          mul_le_mul (by linarith) (hinvd k) (one_div_pos.mpr (hdiagpos k)).le (by positivity)
+      _ = c₀ / (Λ * m) := by rw [hc₀]; ring
+  have hentry : ∀ j k, |Q⁻¹ j k| ≤ c₀ / (Λ * m) := fun j k =>
+    (single_le_sum (f := fun l => |Q⁻¹ l k|) (fun l _ => abs_nonneg _) (mem_univ j)).trans (hcolb k)
+  have hoffe : ∀ j k, j ≠ k → |Q⁻¹ j k| ≤ 2 * e6 * e6 / m * (c₀ / (Λ * m)) := fun j k hjk => by
+    refine (hoffb j k hjk).trans ?_
+    have hωQ : ω / Q j j ≤ 2 * e6 * e6 / m := by
+      rw [div_eq_mul_one_div ω]
+      calc ω * (1 / Q j j) ≤ (e6 * Λ) * (2 * e6 / (Λ * m)) := mul_le_mul_of_nonneg_left (hinvd j) hω0
+        _ = 2 * e6 * e6 / m := by field_simp
+    refine mul_le_mul hωQ ?_ (div_nonneg hnum (hdiagpos k).le) (by positivity)
+    calc (1 + (m : ℝ) * ω / μ) / Q k k = (1 + (m : ℝ) * ω / μ) * (1 / Q k k) := by ring
+      _ ≤ (1 + 2 * e6 * e6) * (2 * e6 / (Λ * m)) :=
+          mul_le_mul (by linarith) (hinvd k) (one_div_pos.mpr (hdiagpos k)).le (by positivity)
+      _ = c₀ / (Λ * m) := by rw [hc₀]; ring
+  intro j k u v
+  have hsum4 : ∀ M : ℝ, (|Q⁻¹ j u| ≤ M) → (|Q⁻¹ j v| ≤ M) → (|Q⁻¹ k u| ≤ M) → (|Q⁻¹ k v| ≤ M) →
+      |Λ * m * (Q⁻¹ j u + Q⁻¹ j v + Q⁻¹ k u + Q⁻¹ k v)| ≤ Λ * m * (4 * M) := fun M h1 h2 h3 h4 => by
+    rw [abs_mul, abs_of_pos hs]
+    refine mul_le_mul_of_nonneg_left ?_ hs.le
+    calc |Q⁻¹ j u + Q⁻¹ j v + Q⁻¹ k u + Q⁻¹ k v| ≤ |Q⁻¹ j u| + |Q⁻¹ j v| + |Q⁻¹ k u| + |Q⁻¹ k v| := by
+          have := abs_add_le (Q⁻¹ j u + Q⁻¹ j v + Q⁻¹ k u) (Q⁻¹ k v)
+          have := abs_add_le (Q⁻¹ j u + Q⁻¹ j v) (Q⁻¹ k u)
+          have := abs_add_le (Q⁻¹ j u) (Q⁻¹ j v)
+          linarith
+      _ ≤ 4 * M := by linarith
+  have hc₀0 : 0 < c₀ := by positivity
+  split_ifs with hmeet
+  · refine (hsum4 _ (hentry j u) (hentry j v) (hentry k u) (hentry k v)).trans ?_
+    have e1 : Λ * m * (4 * (c₀ / (Λ * m))) = 4 * c₀ := by field_simp
+    rw [e1]
+    have h11 : 1 ≤ e6 * e6 := by nlinarith
+    nlinarith
+  · push Not at hmeet
+    obtain ⟨h1, h2, h3, h4⟩ := hmeet
+    refine (hsum4 _ (hoffe j u h1) (hoffe j v h2) (hoffe k u h3) (hoffe k v h4)).trans (le_of_eq ?_)
+    field_simp
+    ring
 
 theorem Qw_inv_symm (G : Host m) (β : Fin m → ℝ) : ((Qw G β)⁻¹).IsSymm := by
   have h : (Qw G β).IsSymm := by

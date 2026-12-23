@@ -55,58 +55,6 @@ theorem Mlat_inv {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) : (Mlat T)�
   rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ (by positivity),
     Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hT), one_smul]
 
-/-- The diagonal of `Q_w/(Λm)` lies in `[e^{−6C}/2, e^{6C}]` (from `lambdarange` and `m − 3 ≤ g_j ≤ m`). -/
-theorem Qw_diag_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hB : 0 < B) (hC : 0 < C) :
-    ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β → ∀ j,
-      Real.exp (-(6 * C)) / 2 ≤ Qw G β j j / (bigLambda G y * m) ∧
-        Qw G β j j / (bigLambda G y * m) ≤ Real.exp (6 * C) := by
-  obtain ⟨m₁, hlb⟩ := lam_bounds a b σ B C hσ0 hB hC
-  refine ⟨max m₁ 6, fun m hm G y β hcore j => ?_⟩
-  have hmpos : 0 < m := by omega
-  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
-  have hm6 : (6 : ℝ) ≤ m := by exact_mod_cast (by omega : 6 ≤ m)
-  have hΛ := bigLambda_pos_of_core hcore hB hmpos
-  have hd0 := density_nonneg G y
-  have hd1 := density_le_one G y hcore.le_host
-  have hterm : ∀ l, Real.exp (-(6 * C)) * bigLambda G y ≤ lam β j l * (1 - lam β j l) ∧
-      lam β j l * (1 - lam β j l) ≤ Real.exp (6 * C) * bigLambda G y := fun l => by
-    obtain ⟨h1, h2, h3, h4⟩ := hlb m (by omega) G y β hcore j l
-    have hl := lam_mem β j l
-    unfold bigLambda
-    have e6 : Real.exp (-(6 * C)) = Real.exp (-(3 * C)) * Real.exp (-(3 * C)) := by
-      rw [← Real.exp_add]; ring_nf
-    have e6' : Real.exp (6 * C) = Real.exp (3 * C) * Real.exp (3 * C) := by rw [← Real.exp_add]; ring_nf
-    constructor
-    · calc Real.exp (-(6 * C)) * (density G y * (1 - density G y))
-          = (Real.exp (-(3 * C)) * density G y) * (Real.exp (-(3 * C)) * (1 - density G y)) := by rw [e6]; ring
-        _ ≤ lam β j l * (1 - lam β j l) := mul_le_mul h1 h3 (by positivity) hl.1.le
-    · calc lam β j l * (1 - lam β j l)
-          ≤ (Real.exp (3 * C) * density G y) * (Real.exp (3 * C) * (1 - density G y)) :=
-            mul_le_mul h2 h4 (by linarith [hl.2]) (by positivity)
-        _ = Real.exp (6 * C) * (density G y * (1 - density G y)) := by rw [e6']; ring
-  have hQ : Qw G β j j = ∑ l ∈ univ.filter (fun l => G.adj j l = true), lam β j l * (1 - lam β j l) := by
-    simp [Qw]
-  have hcard : ((univ.filter fun l => G.adj j l = true).card : ℝ) = hostDeg G j := rfl
-  have hdeg1 : (m : ℝ) - 3 ≤ hostDeg G j := by
-    have := hostDeg_ge G hcore.host j
-    have : (m : ℝ) ≤ hostDeg G j + 3 := by exact_mod_cast this
-    linarith
-  have hdeg2 : (hostDeg G j : ℝ) ≤ m := by
-    have : hostDeg G j ≤ m := (card_le_univ _).trans (by simp)
-    exact_mod_cast this
-  have hlo : (hostDeg G j : ℝ) * (Real.exp (-(6 * C)) * bigLambda G y) ≤ Qw G β j j := by
-    rw [hQ, ← hcard, ← nsmul_eq_mul, ← sum_const]; exact sum_le_sum fun l _ => (hterm l).1
-  have hhi : Qw G β j j ≤ (hostDeg G j : ℝ) * (Real.exp (6 * C) * bigLambda G y) := by
-    rw [hQ, ← hcard, ← nsmul_eq_mul, ← sum_const]; exact sum_le_sum fun l _ => (hterm l).2
-  have hs : 0 < bigLambda G y * m := mul_pos hΛ hmr
-  have he : 0 < Real.exp (-(6 * C)) := Real.exp_pos _
-  constructor
-  · rw [le_div_iff₀ hs]
-    have : (m : ℝ) / 2 ≤ hostDeg G j := by linarith
-    nlinarith [mul_le_mul_of_nonneg_right this (mul_pos he hΛ).le]
-  · rw [div_le_iff₀ hs]
-    nlinarith [mul_le_mul_of_nonneg_right hdeg2 (mul_pos (Real.exp_pos (6 * C)) hΛ).le]
-
 /-! ### Leaves -/
 
 section Leaves

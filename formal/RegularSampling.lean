@@ -53,6 +53,8 @@ import RegularSampling.Analysis.IMProof.Taylor
 import RegularSampling.Analysis.IMProof.GaussTail
 import RegularSampling.Analysis.IMProof.F3Deriv
 import RegularSampling.Analysis.IMProof.DeltaBound
+import RegularSampling.Analysis.IMProof.InvBounds
+import RegularSampling.Analysis.IMProof.QwBounds
 import RegularSampling.Analysis.IMProof.BoxingDefs
 import RegularSampling.Analysis.IMProof.Near0
 import RegularSampling.Analysis.IMProof.Boxing

@@ -17,11 +17,11 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 
 **M3.4 status.** `exists_params` is proved, with no `sorry` of its own, from three leaves in `Full/Split.lean`
 (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved) and `Sampler/PathCost.lean`
-(proved). `lake build` reports 17 `declaration uses sorry`: 11 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`,
-`covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `firstcut`, `secondcut`, `goodplaces_b`;
-`mishaMagic`; `tile_sum`; `ibound`),
+(proved). `lake build` reports 16 `declaration uses sorry`: 10 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`;
+`maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`;
+`tile_sum`; `ibound`),
 2 Part II (`im1_tame`, `tame_lambda`), 3 `Split`, and `exists_machine`. `IM.count_formula` and `IM.edge_probability`
-are proved from those eleven leaves (walking the dependency graph
+are proved from those ten leaves (walking the dependency graph
 confirms exactly these) (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`

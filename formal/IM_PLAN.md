@@ -216,3 +216,12 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   symmetric (`dB(u ∘ π) = dB(u)`, true for `rfull_derivs`' bound), which moves the sum over `u_p = u₁` to `u_0 = u₁`.
 - **Leaves now (11)**: `exists_goodT`, `covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5);
   `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
+- `covbounds_Qw` is proved (`IMProof/InvBounds.lean`, `IMProof/QwBounds.lean`), without QINV′. For symmetric `A` with
+  `xᵀAx ≥ μ|x|²`, `A_jj > 0` and `|A_jk| ≤ ω` (`InvAux.inv_bounds`): `Ay = b` gives `μ²|y|² ≤ |b|²`; column `k` of
+  `A⁻¹` minus `e_k/A_kk` solves `Ay = e_k − Ae_k/A_kk` with `|b|² ≤ mω²/A_kk²`, so by Cauchy–Schwarz
+  `Σ_l |A⁻¹_lk| ≤ (1 + mω/μ)/A_kk`; row `j` of `AA⁻¹ = I` then gives `|A⁻¹_jk| ≤ (ω/A_jj)Σ_l |A⁻¹_lk|` for `j ≠ k`.
+  For `Q_w`: `μ = e^{−6C}Λ(m − 6)` (`Qw_quad_ge`, the quantitative form of `Qw_posDef`), `ω = e^{6C}Λ`,
+  `A_jj ≥ e^{−6C}Λm/2`, so `Λm|S_{··}| ≤ c₀ = 2e^{6C}(1 + 2e^{12C})` and off-diagonal `Λm|S_jk| ≤ 2e^{12C}c₀/m`;
+  `A = 8e^{12C}c₀`.
+- **Leaves now (10)**: `exists_goodT`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `firstcut`,
+  `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
