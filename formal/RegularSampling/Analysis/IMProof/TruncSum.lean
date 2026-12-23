@@ -13,6 +13,7 @@ import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.ApplyDaughter
 import RegularSampling.Analysis.IMProof.Asymp
 import RegularSampling.Analysis.IMProof.Taylor
+import RegularSampling.Analysis.IMProof.GaussTail
 
 namespace RegularSampling.IM
 
@@ -66,6 +67,312 @@ theorem norm_f3_sub_le {lam : ℝ} (hl0 : 0 < lam) (hl1 : lam < 1) {z : ℂ} (hz
   refine (f3_sub_hasSum hl0 hl1 hz ℓ hℓ).norm_le_of_bounded hg fun k => ?_
   rw [norm_mul, norm_pow, show M * ‖z‖ ^ (ℓ + 1) * ‖z‖ ^ k = M * ‖z‖ ^ (k + (ℓ + 1)) by ring]
   exact mul_le_mul_of_nonneg_right (hM _ (by omega)) (pow_nonneg (norm_nonneg _) _)
+
+/-! ### Polynomial growth of `R_ℓ(Tφ)` -/
+
+theorem evalR_polyR (G : Host m) (y : Fin m → ℕ) (β θ : Fin m → ℝ) (ℓ : ℕ) :
+    evalR θ (polyR G y β ℓ) = Complex.I * ∑ j, (delta G y β j : ℂ) * θ j +
+      ∑ q ∈ FourierAux.edges G, ∑ k ∈ Icc 3 ℓ, taylorCoeff k (lam β q.1 q.2) * ((θ q.1 : ℂ) + θ q.2) ^ k := by
+  unfold evalR polyR
+  simp only [map_add, map_sum, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X]
+  rw [mul_sum, sum_comm]
+  congr 1
+  exact sum_congr rfl fun j _ => by ring
+
+/-- `e^{‖φ‖_∞} ≤ Σ_j (e^{φ_j} + e^{−φ_j})`. -/
+theorem exp_norm_le_sum (hm : 0 < m) (φ : Fin m → ℝ) :
+    Real.exp ‖φ‖ ≤ ∑ j, (Real.exp (φ j) + Real.exp (-φ j)) := by
+  have hne : (univ : Finset (Fin m)).Nonempty := ⟨⟨0, hm⟩, mem_univ _⟩
+  obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_sup univ hne (fun b => ‖φ b‖₊)
+  have hn : ‖φ‖ = |φ j| := by
+    rw [Pi.norm_def, hj, coe_nnNorm, Real.norm_eq_abs]
+  rw [hn]
+  have h1 : Real.exp |φ j| ≤ Real.exp (φ j) + Real.exp (-φ j) := by
+    rcases abs_cases (φ j) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith [Real.exp_pos (φ j), Real.exp_pos (-φ j)]
+  exact h1.trans (single_le_sum (f := fun j => Real.exp (φ j) + Real.exp (-φ j))
+    (fun i _ => by positivity) (mem_univ j))
+
+/-- `|R_ℓ(Tφ)| ≤ m² (aK + c ℓ (2K+1)^ℓ + 1)(1 + ‖φ‖_∞)^ℓ`. -/
+theorem evalR_polyR_le (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) {T : Matrix (Fin m) (Fin m) ℝ} {K a cL : ℝ}
+    (hm : 0 < m) (hK : 0 ≤ K) (hrow : ∀ j, ∑ k, |T j k| ≤ K) (ha : ∀ j, |delta G y β j| ≤ a)
+    (hc : ∀ k, 3 ≤ k → ∀ j l, ‖taylorCoeff k (lam β j l)‖ ≤ cL) (hcL : 0 ≤ cL) (ℓ : ℕ) (hℓ : 1 ≤ ℓ)
+    (φ : Fin m → ℝ) :
+    ‖evalR (T *ᵥ φ) (polyR G y β ℓ)‖ ≤
+      (m : ℝ) ^ 2 * (a * K + cL * ℓ * (2 * K + 1) ^ ℓ + 1) * (1 + ‖φ‖) ^ ℓ := by
+  set M := ‖φ‖ with hM
+  have hM0 : 0 ≤ M := norm_nonneg _
+  have ha0 : 0 ≤ a := (abs_nonneg _).trans (ha ⟨0, hm⟩)
+  have hmr : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hθ : ∀ j, |(T *ᵥ φ) j| ≤ K * M := fun j => by
+    calc |(T *ᵥ φ) j| = |∑ k, T j k * φ k| := rfl
+      _ ≤ ∑ k, |T j k| * M := (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k _ => by
+          rw [abs_mul]; exact mul_le_mul_of_nonneg_left (by simpa using norm_le_pi_norm φ k) (abs_nonneg _))
+      _ = (∑ k, |T j k|) * M := by rw [sum_mul]
+      _ ≤ K * M := mul_le_mul_of_nonneg_right (hrow j) hM0
+  have hbase : 1 ≤ (2 * K + 1) * (1 + M) := by nlinarith
+  have hpowM : (1 + M) ≤ (1 + M) ^ ℓ := le_self_pow₀ (by linarith) (by omega)
+  rw [evalR_polyR]
+  have hlin : ‖Complex.I * ∑ j, (delta G y β j : ℂ) * (T *ᵥ φ) j‖ ≤ m * (a * (K * M)) := by
+    rw [norm_mul, Complex.norm_I, one_mul]
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ j, ‖(delta G y β j : ℂ) * (T *ᵥ φ) j‖ ≤ ∑ _j : Fin m, a * (K * M) := sum_le_sum fun j _ => by
+          rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs]
+          exact mul_le_mul (ha j) (hθ j) (abs_nonneg _) ha0
+      _ = m * (a * (K * M)) := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+  have hterm : ∀ q : Fin m × Fin m, ∀ k ∈ Icc 3 ℓ,
+      ‖taylorCoeff k (lam β q.1 q.2) * (((T *ᵥ φ) q.1 : ℂ) + (T *ᵥ φ) q.2) ^ k‖ ≤
+        cL * ((2 * K + 1) ^ ℓ * (1 + M) ^ ℓ) := fun q k hk => by
+    have hk := mem_Icc.mp hk
+    rw [norm_mul, norm_pow]
+    have hz : ‖(((T *ᵥ φ) q.1 : ℂ) + (T *ᵥ φ) q.2)‖ ≤ (2 * K + 1) * (1 + M) := by
+      rw [show (((T *ᵥ φ) q.1 : ℂ) + (T *ᵥ φ) q.2) = (((T *ᵥ φ) q.1 + (T *ᵥ φ) q.2 : ℝ) : ℂ) by push_cast; ring,
+        Complex.norm_real, Real.norm_eq_abs]
+      calc |(T *ᵥ φ) q.1 + (T *ᵥ φ) q.2| ≤ K * M + K * M := (abs_add_le _ _).trans (add_le_add (hθ _) (hθ _))
+        _ ≤ (2 * K + 1) * (1 + M) := by nlinarith
+    calc ‖taylorCoeff k (lam β q.1 q.2)‖ * ‖(((T *ᵥ φ) q.1 : ℂ) + (T *ᵥ φ) q.2)‖ ^ k
+        ≤ cL * ((2 * K + 1) * (1 + M)) ^ k := mul_le_mul (hc k hk.1 _ _) (pow_le_pow_left₀ (norm_nonneg _) hz _)
+          (by positivity) hcL
+      _ ≤ cL * ((2 * K + 1) * (1 + M)) ^ ℓ := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hbase hk.2) hcL
+      _ = cL * ((2 * K + 1) ^ ℓ * (1 + M) ^ ℓ) := by rw [mul_pow]
+  have hcardI : ((Icc 3 ℓ).card : ℝ) ≤ ℓ := by
+    have : (Icc 3 ℓ).card ≤ ℓ := by rw [Nat.card_Icc]; omega
+    exact_mod_cast this
+  have hcardE : ((FourierAux.edges G).card : ℝ) ≤ (m : ℝ) ^ 2 := by
+    have : (FourierAux.edges G).card ≤ m ^ 2 := by
+      calc (FourierAux.edges G).card ≤ (univ : Finset (Fin m × Fin m)).card := card_le_univ _
+        _ = m ^ 2 := by simp [sq]
+    exact_mod_cast this
+  have hedges : ‖∑ q ∈ FourierAux.edges G, ∑ k ∈ Icc 3 ℓ, taylorCoeff k (lam β q.1 q.2) *
+      (((T *ᵥ φ) q.1 : ℂ) + (T *ᵥ φ) q.2) ^ k‖ ≤ (m : ℝ) ^ 2 * (ℓ * (cL * ((2 * K + 1) ^ ℓ * (1 + M) ^ ℓ))) := by
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ q ∈ FourierAux.edges G, ‖∑ k ∈ Icc 3 ℓ, taylorCoeff k (lam β q.1 q.2) *
+          (((T *ᵥ φ) q.1 : ℂ) + (T *ᵥ φ) q.2) ^ k‖
+        ≤ ∑ _q ∈ FourierAux.edges G, (ℓ * (cL * ((2 * K + 1) ^ ℓ * (1 + M) ^ ℓ))) := sum_le_sum fun q _ => by
+          refine (norm_sum_le _ _).trans ?_
+          refine (sum_le_sum fun k hk => hterm q k hk).trans ?_
+          rw [sum_const, nsmul_eq_mul]
+          exact mul_le_mul_of_nonneg_right hcardI (by positivity)
+      _ ≤ (m : ℝ) ^ 2 * (ℓ * (cL * ((2 * K + 1) ^ ℓ * (1 + M) ^ ℓ))) := by
+          rw [sum_const, nsmul_eq_mul]; exact mul_le_mul_of_nonneg_right hcardE (by positivity)
+  have hm2 : (m : ℝ) ≤ (m : ℝ) ^ 2 := by nlinarith
+  refine (norm_add_le _ _).trans ((add_le_add hlin hedges).trans ?_)
+  have h1 : (m : ℝ) * (a * (K * M)) ≤ (m : ℝ) ^ 2 * (a * K) * (1 + M) ^ ℓ := by
+    have : a * (K * M) ≤ a * K * (1 + M) ^ ℓ := by
+      rw [← mul_assoc]; exact mul_le_mul_of_nonneg_left (by linarith) (mul_nonneg ha0 hK)
+    calc (m : ℝ) * (a * (K * M)) ≤ (m : ℝ) ^ 2 * (a * (K * M)) :=
+          mul_le_mul_of_nonneg_right hm2 (by positivity)
+      _ ≤ (m : ℝ) ^ 2 * (a * K * (1 + M) ^ ℓ) := mul_le_mul_of_nonneg_left this (by positivity)
+      _ = _ := by ring
+  nlinarith [pow_nonneg (by linarith : (0 : ℝ) ≤ 1 + M) ℓ, sq_nonneg (m : ℝ)]
+
+/-! ### Untruncation of a Gaussian expectation -/
+
+theorem gauss1_pos {τ : ℝ} (hτ : 0 < τ) : 0 < ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) := by
+  have he : (fun t : ℝ => Real.exp (-(τ * t ^ 2) / 2)) = fun t => Real.exp (-(τ / 2) * t ^ 2) := by
+    funext t; congr 1; ring
+  rw [he, integral_gaussian]
+  exact Real.sqrt_pos.mpr (div_pos Real.pi_pos (by positivity))
+
+theorem integrable_gwt_exp_ite {τ : ℝ} (hτ : 0 < τ) (ρ c : ℝ) (j k : Fin m) :
+    Integrable fun x : Fin m → ℝ => gwt τ x * (Real.exp (c * x j) * (if ρ < |x k| then 1 else 0)) := by
+  refine (integrable_gwt_exp hτ c j).mono ?_ (Filter.Eventually.of_forall fun x => ?_)
+  · have hg : Continuous (gwt (m := m) τ) := by unfold gwt; fun_prop
+    have hi : Measurable fun x : Fin m → ℝ => (if ρ < |x k| then (1 : ℝ) else 0) :=
+      Measurable.ite (measurableSet_lt measurable_const ((continuous_abs.comp (continuous_apply k)).measurable))
+        measurable_const measurable_const
+    exact (hg.measurable.mul ((Real.continuous_exp.comp (continuous_const.mul (continuous_apply j))).measurable.mul
+      hi)).aestronglyMeasurable
+  · simp only [norm_mul]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    split_ifs <;> simp [Real.exp_nonneg]
+
+/-- **Untruncation**: if `‖h(φ)‖ ≤ W Σ_j (e^{φ_j} + e^{−φ_j})`, then `|E h(X̂) − E h(X)| ≤ 60 W m² e^{−τρ²/2}`, once
+`τ ≥ 1`, `ρ ≤ 1` and `4m e^{−τρ²/2} ≤ 1` (the Gaussian mass and the `h`-mass outside the cube `U(ρ)`). -/
+theorem ehat_sub_efull_le {τ ρ W : ℝ} (hm : 0 < m) (hτ : 1 ≤ τ) (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hW : 0 ≤ W)
+    (hsmall : 4 * m * Real.exp (-(τ * ρ ^ 2) / 2) ≤ 1) {h : (Fin m → ℝ) → ℂ} (hh : Measurable h)
+    (hbd : ∀ φ, ‖h φ‖ ≤ W * ∑ j, (Real.exp (φ j) + Real.exp (-φ j))) :
+    ‖Ehat τ ρ h - Efull τ h‖ ≤ 60 * W * (m : ℝ) ^ 2 * Real.exp (-(τ * ρ ^ 2) / 2) := by
+  have hτ0 : 0 < τ := by linarith
+  set E := Real.exp (-(τ * ρ ^ 2) / 2) with hE
+  have hE0 : 0 < E := Real.exp_pos _
+  set G1 := ∫ t : ℝ, Real.exp (-(τ * t ^ 2) / 2) with hG1
+  have hG1p : 0 < G1 := gauss1_pos hτ0
+  have hZp : 0 < G1 ^ m := pow_pos hG1p m
+  have hSm : MeasurableSet (cube m ρ) := MeasurableSet.univ_pi fun _ => measurableSet_Icc
+  have hmr : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have hexp3 : Real.exp 1 ≤ 3 := (Real.exp_one_lt_d9).le.trans (by norm_num)
+  have hgc : Continuous (gwt (m := m) τ) := by unfold gwt; fun_prop
+  have hgwt0 : ∀ x : Fin m → ℝ, 0 ≤ gwt τ x := fun x => (Real.exp_pos _).le
+  -- the Gaussian mass
+  have hgi : Integrable (gwt (m := m) τ) := by
+    have := integrable_gwt_exp hτ0 0 ⟨0, hm⟩
+    simp only [zero_mul, Real.exp_zero, mul_one] at this
+    exact this
+  have hZ : ∫ x : Fin m → ℝ, gwt τ x = G1 ^ m := by
+    have := integral_gwt_exp hτ0 0 ⟨0, hm⟩
+    simp only [zero_mul, Real.exp_zero, mul_one, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      zero_div, one_mul] at this
+    rw [this]
+  have hZo : ∫ x in (cube m ρ)ᶜ, gwt τ x ≤ m * (2 * E) * G1 ^ m := gauss_tail_cube hτ0 hρ0
+  have hZo0 : 0 ≤ ∫ x in (cube m ρ)ᶜ, gwt τ x := setIntegral_nonneg hSm.compl fun x _ => hgwt0 x
+  have hZsplit := integral_add_compl hSm hgi
+  rw [hZ] at hZsplit
+  -- the dominating functions
+  set gfull : (Fin m → ℝ) → ℝ := fun x =>
+    W * ∑ j, (gwt τ x * Real.exp (1 * x j) + gwt τ x * Real.exp (-1 * x j)) with hgfull
+  have hint1 : ∀ j : Fin m, Integrable fun x : Fin m → ℝ =>
+      gwt τ x * Real.exp (1 * x j) + gwt τ x * Real.exp (-1 * x j) := fun j =>
+    (integrable_gwt_exp hτ0 1 j).add (integrable_gwt_exp hτ0 (-1) j)
+  have hgfi : Integrable gfull :=
+    (integrable_finsetSum _ fun j _ => hint1 j).const_mul W
+  have hgf0 : ∀ x, 0 ≤ gfull x := fun x => mul_nonneg hW (sum_nonneg fun j _ => by
+    have := hgwt0 x; positivity)
+  have hpt : ∀ x, ‖h x * (gwt τ x : ℂ)‖ ≤ gfull x := fun x => by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hgwt0 x)]
+    calc ‖h x‖ * gwt τ x ≤ (W * ∑ j, (Real.exp (x j) + Real.exp (-x j))) * gwt τ x :=
+          mul_le_mul_of_nonneg_right (hbd x) (hgwt0 x)
+      _ = gfull x := by
+          simp only [hgfull, one_mul, neg_one_mul, mul_assoc, sum_mul]
+          congr 1; refine sum_congr rfl fun j _ => by ring
+  have hmeas : AEStronglyMeasurable (fun x => h x * (gwt τ x : ℂ)) :=
+    (hh.mul (Complex.measurable_ofReal.comp hgc.measurable)).aestronglyMeasurable
+  have hhi : Integrable fun x => h x * (gwt τ x : ℂ) :=
+    Integrable.mono' hgfi hmeas (Filter.Eventually.of_forall hpt)
+  have hc3 : ∀ c : ℝ, c ^ 2 = 1 → Real.exp (c ^ 2 / (2 * τ)) ≤ 3 := fun c hc => by
+    rw [hc]
+    refine (Real.exp_le_exp.mpr ?_).trans hexp3
+    rw [div_le_one (by positivity)]; linarith
+  have hgfint : ∫ x, gfull x ≤ 6 * W * m * G1 ^ m := by
+    simp only [hgfull]
+    rw [integral_const_mul, integral_finsetSum _ fun j _ => hint1 j]
+    have hb : ∀ j : Fin m, ∫ x, (gwt τ x * Real.exp (1 * x j) + gwt τ x * Real.exp (-1 * x j)) ≤
+        6 * G1 ^ m := fun j => by
+      rw [integral_add (integrable_gwt_exp hτ0 1 j) (integrable_gwt_exp hτ0 (-1) j),
+        integral_gwt_exp hτ0 1 j, integral_gwt_exp hτ0 (-1) j, ← hG1]
+      have h1 := mul_le_mul_of_nonneg_right (hc3 1 (by norm_num)) hZp.le
+      have h2 := mul_le_mul_of_nonneg_right (hc3 (-1) (by norm_num)) hZp.le
+      linarith
+    calc W * ∑ j, ∫ x, (gwt τ x * Real.exp (1 * x j) + gwt τ x * Real.exp (-1 * x j))
+        ≤ W * ∑ _j : Fin m, 6 * G1 ^ m := mul_le_mul_of_nonneg_left (sum_le_sum fun j _ => hb j) hW
+      _ = 6 * W * m * G1 ^ m := by
+          rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+  -- the inner integral
+  have hIc : ‖∫ x in cube m ρ, h x * (gwt τ x : ℂ)‖ ≤ 6 * W * m * G1 ^ m :=
+    (norm_integral_le_of_norm_le hgfi.integrableOn (Filter.Eventually.of_forall hpt)).trans
+      ((setIntegral_le_integral hgfi (Filter.Eventually.of_forall hgf0)).trans hgfint)
+  -- the outer integral
+  set gtail : (Fin m → ℝ) → ℝ := fun x => W * ∑ j, ∑ k,
+    (gwt τ x * (Real.exp (1 * x j) * (if ρ < |x k| then 1 else 0)) +
+      gwt τ x * (Real.exp (-1 * x j) * (if ρ < |x k| then 1 else 0))) with hgtail
+  have hint2 : ∀ j k : Fin m, Integrable fun x : Fin m → ℝ =>
+      gwt τ x * (Real.exp (1 * x j) * (if ρ < |x k| then 1 else 0)) +
+        gwt τ x * (Real.exp (-1 * x j) * (if ρ < |x k| then 1 else 0)) := fun j k =>
+    (integrable_gwt_exp_ite hτ0 ρ 1 j k).add (integrable_gwt_exp_ite hτ0 ρ (-1) j k)
+  have hgti : Integrable gtail :=
+    (integrable_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hint2 j k).const_mul W
+  have hgt0 : ∀ x, 0 ≤ gtail x := fun x => mul_nonneg hW (sum_nonneg fun j _ => sum_nonneg fun k _ => by
+    have := hgwt0 x; split_ifs <;> positivity)
+  have hpt2 : ∀ x ∈ (cube m ρ)ᶜ, ‖h x * (gwt τ x : ℂ)‖ ≤ gtail x := fun x hx => by
+    obtain ⟨k₀, hk₀⟩ : ∃ k, ρ < |x k| := by
+      by_contra hne
+      push_neg at hne
+      exact hx (Set.mem_univ_pi.mpr fun k => Set.mem_Icc.mpr (abs_le.mp (hne k)))
+    have hsum1 : 1 ≤ ∑ k, (if ρ < |x k| then (1 : ℝ) else 0) := by
+      have := single_le_sum (f := fun k => if ρ < |x k| then (1 : ℝ) else 0)
+        (fun k _ => by split_ifs <;> norm_num) (mem_univ k₀)
+      simp only [hk₀, ↓reduceIte] at this
+      exact this
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hgwt0 x)]
+    have hS0 : 0 ≤ (W * ∑ j, (Real.exp (x j) + Real.exp (-x j))) * gwt τ x :=
+      mul_nonneg (mul_nonneg hW (sum_nonneg fun j _ => by positivity)) (hgwt0 x)
+    calc ‖h x‖ * gwt τ x ≤ (W * ∑ j, (Real.exp (x j) + Real.exp (-x j))) * gwt τ x :=
+          mul_le_mul_of_nonneg_right (hbd x) (hgwt0 x)
+      _ ≤ (W * ∑ j, (Real.exp (x j) + Real.exp (-x j))) * gwt τ x *
+            ∑ k, (if ρ < |x k| then (1 : ℝ) else 0) := le_mul_of_one_le_right hS0 hsum1
+      _ = W * ((∑ j, (Real.exp (x j) + Real.exp (-x j)) * gwt τ x) *
+            ∑ k, (if ρ < |x k| then (1 : ℝ) else 0)) := by rw [← sum_mul]; ring
+      _ = gtail x := by
+          rw [sum_mul_sum]
+          simp only [hgtail]
+          congr 1
+          refine sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
+          simp only [one_mul, neg_one_mul]; ring
+  have hexp9 : ∀ c : ℝ, |c| = 1 → c ^ 2 = 1 →
+      Real.exp (-(τ * ρ ^ 2) / 2 + |c| * ρ + c ^ 2 / (2 * τ)) ≤ 9 * E := fun c ha hc => by
+    rw [ha, hc, one_mul, Real.exp_add, Real.exp_add, ← hE]
+    have e1 : Real.exp ρ ≤ 3 := (Real.exp_le_exp.mpr hρ1).trans hexp3
+    have e2 : Real.exp (1 / (2 * τ)) ≤ 3 := by
+      refine (Real.exp_le_exp.mpr ?_).trans hexp3
+      rw [div_le_one (by positivity)]; linarith
+    have e3 : Real.exp ρ * Real.exp (1 / (2 * τ)) ≤ 9 :=
+      (mul_le_mul e1 e2 (Real.exp_pos _).le (by norm_num)).trans (by norm_num)
+    nlinarith [Real.exp_pos ρ, Real.exp_pos (1 / (2 * τ))]
+  have hgtint : ∫ x, gtail x ≤ 36 * W * (m : ℝ) ^ 2 * E * G1 ^ m := by
+    simp only [hgtail]
+    rw [integral_const_mul, integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hint2 j k]
+    have hb : ∀ j k : Fin m, ∫ x, (gwt τ x * (Real.exp (1 * x j) * (if ρ < |x k| then 1 else 0)) +
+        gwt τ x * (Real.exp (-1 * x j) * (if ρ < |x k| then 1 else 0))) ≤ 36 * E * G1 ^ m := fun j k => by
+      rw [integral_add (integrable_gwt_exp_ite hτ0 ρ 1 j k) (integrable_gwt_exp_ite hτ0 ρ (-1) j k)]
+      have h1 := integral_gwt_exp_tail hτ0 hρ0 1 j k
+      have h2 := integral_gwt_exp_tail hτ0 hρ0 (-1) j k
+      rw [← hG1] at h1 h2
+      have e1 := mul_le_mul_of_nonneg_right (hexp9 1 (by norm_num) (by norm_num)) hZp.le
+      have e2 := mul_le_mul_of_nonneg_right (hexp9 (-1) (by norm_num) (by norm_num)) hZp.le
+      linarith
+    calc W * ∑ j, ∫ x, ∑ k, (gwt τ x * (Real.exp (1 * x j) * (if ρ < |x k| then 1 else 0)) +
+          gwt τ x * (Real.exp (-1 * x j) * (if ρ < |x k| then 1 else 0)))
+        = W * ∑ j : Fin m, ∑ k : Fin m, ∫ x, (gwt τ x * (Real.exp (1 * x j) * (if ρ < |x k| then 1 else 0)) +
+          gwt τ x * (Real.exp (-1 * x j) * (if ρ < |x k| then 1 else 0))) := by
+          congr 1
+          exact sum_congr rfl fun j _ => integral_finsetSum _ fun k _ => hint2 j k
+      _ ≤ W * ∑ _j : Fin m, ∑ _k : Fin m, 36 * E * G1 ^ m :=
+          mul_le_mul_of_nonneg_left (sum_le_sum fun j _ => sum_le_sum fun k _ => hb j k) hW
+      _ = 36 * W * (m : ℝ) ^ 2 * E * G1 ^ m := by
+          simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+  have hIo : ‖∫ x in (cube m ρ)ᶜ, h x * (gwt τ x : ℂ)‖ ≤ 36 * W * (m : ℝ) ^ 2 * E * G1 ^ m :=
+    (norm_integral_le_of_norm_le hgti.integrableOn
+      ((ae_restrict_iff' hSm.compl).2 (Filter.Eventually.of_forall hpt2))).trans
+      ((setIntegral_le_integral hgti (Filter.Eventually.of_forall hgt0)).trans hgtint)
+  have hIsplit := integral_add_compl hSm hhi
+  -- the algebra
+  set Ic := ∫ x in cube m ρ, h x * (gwt τ x : ℂ) with hIcdef
+  set Io := ∫ x in (cube m ρ)ᶜ, h x * (gwt τ x : ℂ) with hIodef
+  set Zc := ∫ x in cube m ρ, gwt τ x with hZcdef
+  set Zo := ∫ x in (cube m ρ)ᶜ, gwt τ x with hZodef
+  set Z := G1 ^ m with hZdef
+  have hZo2 : Zo ≤ Z / 2 := by
+    have : (m : ℝ) * (2 * E) * Z ≤ Z / 2 := by nlinarith
+    linarith
+  have hZc : Z / 2 ≤ Zc := by linarith
+  have hZcp : 0 < Zc := by linarith
+  have hEh : Ehat τ ρ h = Ic / (Zc : ℂ) := rfl
+  have hEf : Efull τ h = (Ic + Io) / ((Zc + Zo : ℝ) : ℂ) := by
+    unfold Efull; rw [← hIsplit, hZ, ← hZsplit]
+  have hZc' : (Zc : ℂ) ≠ 0 := by exact_mod_cast hZcp.ne'
+  have hZ' : ((Zc : ℂ) + Zo) ≠ 0 := by exact_mod_cast (show Zc + Zo ≠ 0 by linarith)
+  have hkey : Ehat τ ρ h - Efull τ h = (Ic * (Zo : ℂ) - Io * (Zc : ℂ)) / ((Zc * (Zc + Zo) : ℝ) : ℂ) := by
+    rw [hEh, hEf]
+    push_cast
+    field_simp
+    ring
+  rw [hkey, norm_div, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    div_le_iff₀ (by nlinarith)]
+  have hnum : ‖Ic * (Zo : ℂ) - Io * (Zc : ℂ)‖ ≤ ‖Ic‖ * Zo + ‖Io‖ * Zc := by
+    refine (norm_sub_le _ _).trans (le_of_eq ?_)
+    rw [norm_mul, norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_of_nonneg hZo0,
+      Real.norm_of_nonneg hZcp.le]
+  have hV : 0 ≤ W * (m : ℝ) ^ 2 * E := by positivity
+  have t1 : ‖Ic‖ * Zo ≤ (6 * W * m * Z) * (m * (2 * E) * Z) :=
+    mul_le_mul hIc hZo hZo0 (by positivity)
+  have t1' : (6 * W * m * Z) * (m * (2 * E) * Z) = 12 * (W * (m : ℝ) ^ 2 * E) * Z * Z := by ring
+  have t2 : 12 * (W * (m : ℝ) ^ 2 * E) * Z * Z ≤ 24 * (W * (m : ℝ) ^ 2 * E) * Z * Zc := by
+    have := mul_le_mul_of_nonneg_left hZc (by positivity : 0 ≤ 24 * (W * (m : ℝ) ^ 2 * E) * Z)
+    nlinarith
+  have t3 : ‖Io‖ * Zc ≤ (36 * W * (m : ℝ) ^ 2 * E * Z) * Zc := mul_le_mul_of_nonneg_right hIo hZcp.le
+  have hfin : 60 * W * (m : ℝ) ^ 2 * E * (Zc * (Zc + Zo)) = 60 * (W * (m : ℝ) ^ 2 * E) * Z * Zc := by
+    rw [hZsplit]; ring
+  rw [hfin]
+  nlinarith
 
 /-! ### Leaves -/
 
@@ -194,14 +501,6 @@ theorem gaussExp_eq_Efull {Q T : Matrix (Fin m) (Fin m) ℝ} (hQ : Q.PosDef) {τ
   rw [Complex.real_smul]
   push_cast
   field_simp
-
-/-- **Untruncation** ([mother, Lemma 4.1]): for every `q`, the moments of `R_{ℓ₁}(TX̂)` and `R_{ℓ₁}(TX)` of order
-`s ≤ r₁` differ by `O(m^{−q})`, uniformly (the Gaussian tail outside `U(ρ)` is `e^{−Ω(m^{2ε})}`). -/
-theorem untrunc_moments (p q : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
-    BoxEv q a b σ B C fun {m} G y β T ε e => ∀ s ≤ r1 p σ,
-      ‖Ehat (bigLambda G y * m) (rho G y ε) (fun φ => evalR (T *ᵥ φ) (polyR G y β (ell1 p σ)) ^ s) -
-        Efull (bigLambda G y * m) (fun φ => evalR (T *ᵥ φ) (polyR G y β (ell1 p σ)) ^ s)‖ ≤ e := by
-  sorry
 
 /-! ### Moments under `X̂` -/
 
@@ -469,6 +768,109 @@ theorem trunc_arith (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
     _ = (Cst * (m : ℝ) ^ (-δ)) * (m : ℝ) ^ (-(p : ℝ)) := by ring
     _ ≤ 1 * (m : ℝ) ^ (-(p : ℝ)) := mul_le_mul_of_nonneg_right hCm (by positivity)
     _ = (m : ℝ) ^ (-(p : ℝ)) := one_mul _
+
+/-- **Untruncation** ([mother, Lemma 4.1]): for every `q`, the moments of `R_{ℓ₁}(TX̂)` and `R_{ℓ₁}(TX)` of order
+`s ≤ r₁` differ by `O(m^{−q})`, uniformly (the Gaussian tail outside `U(ρ)` is `e^{−Ω(m^{2ε})}`). -/
+theorem untrunc_moments (p q : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    BoxEv q a b σ B C fun {m} G y β T ε e => ∀ s ≤ r1 p σ,
+      ‖Ehat (bigLambda G y * m) (rho G y ε) (fun φ => evalR (T *ᵥ φ) (polyR G y β (ell1 p σ)) ^ s) -
+        Efull (bigLambda G y * m) (fun φ => evalR (T *ᵥ φ) (polyR G y β (ell1 p σ)) ^ s)‖ ≤ e := by
+  intro K
+  obtain ⟨ε₀, hε₀, hρev⟩ := rho_eventually_le (a := a) (b := b) (C := C) hσ0 hB 1 one_pos
+  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
+  obtain ⟨m₁, hm₁⟩ := hρev ε hε hεle
+  obtain ⟨m₂, hpb⟩ := param_bounds a b σ B C hσ0 hB hC
+  have hℓ1 : 1 ≤ ell1 p σ := le_trans (by norm_num) (ell1_ge_three p hσ0 hσ1)
+  set ℓ := ell1 p σ with hℓ
+  set r := r1 p σ with hr
+  set A : ℝ := |a| * |K| + 25 * Real.exp (6 * C) * ℓ * (2 * |K| + 1) ^ ℓ + 1 with hA
+  have hA1 : 1 ≤ A := by
+    have : 0 ≤ |a| * |K| + 25 * Real.exp (6 * C) * ℓ * (2 * |K| + 1) ^ ℓ := by positivity
+    linarith
+  set W0 : ℝ := A ^ r * ((ℓ * r).factorial : ℝ) * Real.exp 1 with hW0
+  have hW0p : 0 < W0 := by positivity
+  obtain ⟨m₃, hm₃⟩ := eventually_rpow_mul_exp_le ((2 * r + 2 + q : ℕ) : ℝ) (c := 1 / 2) (ε := 2 * ε)
+    (δ := 1 / (60 * W0)) (by norm_num) (by linarith) (by positivity)
+  obtain ⟨m₄, hm₄⟩ := eventually_rpow_mul_exp_le 1 (c := 1 / 2) (ε := 2 * ε) (δ := 1 / 4)
+    (by norm_num) (by linarith) (by norm_num)
+  refine ⟨max (max m₁ m₂) (max (max m₃ m₄) 1), 1, fun m hm G y β hcore T hT s hs => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hmr1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  obtain ⟨hρ0, hρ1⟩ := hm₁ m (by omega) G y β hcore
+  obtain ⟨hτ1, -, hc⟩ := hpb m (by omega) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hΛ1 : bigLambda G y ≤ 1 := by
+    have h1 := bigLambda_le_density G y hcore.le_host
+    have h2 := density_nonneg G y
+    linarith [h1.2]
+  have hτρ : bigLambda G y * m * rho G y ε ^ 2 = (m : ℝ) ^ (2 * ε) := by
+    rw [rho_sq hΛ hmpos ε]
+    have e := Real.rpow_add hmr 1 (-1 + 2 * ε)
+    rw [Real.rpow_one, show (1 : ℝ) + (-1 + 2 * ε) = 2 * ε by ring] at e
+    rw [e]
+    field_simp
+  have hE : Real.exp (-(bigLambda G y * m * rho G y ε ^ 2) / 2) =
+      Real.exp (-(1 / 2 * (m : ℝ) ^ (2 * ε))) := by
+    rw [hτρ]; congr 1; ring
+  have hsmall : 4 * m * Real.exp (-(bigLambda G y * m * rho G y ε ^ 2) / 2) ≤ 1 := by
+    have := hm₄ m (by omega)
+    rw [Real.rpow_one] at this
+    rw [hE]; linarith
+  -- the pointwise bound `|R_ℓ(Tφ)|^s ≤ m^{2r} W₀ Σ_j (e^{φ_j} + e^{−φ_j})`
+  set P := polyR G y β ℓ with hP
+  have hcL : ∀ k, 3 ≤ k → ∀ j l, ‖taylorCoeff k (lam β j l)‖ ≤ 25 * Real.exp (6 * C) := fun k hk j l =>
+    (hc k (by omega) j l).trans (mul_le_of_le_one_right (by positivity) hΛ1)
+  have hrow : ∀ j, ∑ k, |T j k| ≤ |K| := fun j => (hT.row j).trans (le_abs_self K)
+  have hδ : ∀ j, |delta G y β j| ≤ |a| := fun j => (hcore.delta_inf j).trans (le_abs_self a)
+  have hbd : ∀ φ : Fin m → ℝ, ‖evalR (T *ᵥ φ) P ^ s‖ ≤
+      ((m : ℝ) ^ 2) ^ r * W0 * ∑ j, (Real.exp (φ j) + Real.exp (-φ j)) := fun φ => by
+    have hev := evalR_polyR_le G y β hmpos (abs_nonneg K) hrow hδ hcL (by positivity) ℓ hℓ1 φ
+    set M := ‖φ‖ with hM
+    have hM0 : 0 ≤ M := norm_nonneg _
+    have hbase : 1 ≤ (m : ℝ) ^ 2 * A * (1 + M) ^ ℓ := by
+      have h1 : 1 ≤ (m : ℝ) ^ 2 := by nlinarith
+      have h2 : 1 ≤ (1 + M) ^ ℓ := one_le_pow₀ (by linarith)
+      calc (1 : ℝ) = 1 * 1 * 1 := by ring
+        _ ≤ (m : ℝ) ^ 2 * A * (1 + M) ^ ℓ :=
+            mul_le_mul (mul_le_mul h1 hA1 zero_le_one (by positivity)) h2 zero_le_one (by positivity)
+    have hfact : (1 + M) ^ (ℓ * r) ≤ ((ℓ * r).factorial : ℝ) * (Real.exp 1 * Real.exp M) := by
+      have := Real.pow_div_factorial_le_exp (1 + M) (by linarith) (ℓ * r)
+      rw [div_le_iff₀ (by positivity), Real.exp_add] at this
+      linarith
+    have hexpM : Real.exp M ≤ ∑ j, (Real.exp (φ j) + Real.exp (-φ j)) := exp_norm_le_sum hmpos φ
+    rw [norm_pow]
+    calc ‖evalR (T *ᵥ φ) P‖ ^ s ≤ ((m : ℝ) ^ 2 * A * (1 + M) ^ ℓ) ^ s :=
+          pow_le_pow_left₀ (norm_nonneg _) hev s
+      _ ≤ ((m : ℝ) ^ 2 * A * (1 + M) ^ ℓ) ^ r := pow_le_pow_right₀ hbase hs
+      _ = ((m : ℝ) ^ 2) ^ r * A ^ r * (1 + M) ^ (ℓ * r) := by rw [mul_pow, mul_pow, ← pow_mul (1 + M) ℓ r]
+      _ ≤ ((m : ℝ) ^ 2) ^ r * A ^ r * (((ℓ * r).factorial : ℝ) * (Real.exp 1 * Real.exp M)) :=
+          mul_le_mul_of_nonneg_left hfact (by positivity)
+      _ ≤ ((m : ℝ) ^ 2) ^ r * A ^ r *
+            (((ℓ * r).factorial : ℝ) * (Real.exp 1 * ∑ j, (Real.exp (φ j) + Real.exp (-φ j)))) :=
+          mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
+            (mul_le_mul_of_nonneg_left hexpM (Real.exp_pos 1).le) (by positivity)) (by positivity)
+      _ = ((m : ℝ) ^ 2) ^ r * W0 * ∑ j, (Real.exp (φ j) + Real.exp (-φ j)) := by rw [hW0]; ring
+  have hcont : Continuous fun φ : Fin m → ℝ => evalR (T *ᵥ φ) P ^ s := by
+    unfold evalR
+    refine Continuous.pow ?_ s
+    refine (MvPolynomial.continuous_eval P).comp ?_
+    refine continuous_pi fun j => Complex.continuous_ofReal.comp ?_
+    simp only [mulVec, dotProduct]
+    fun_prop
+  have hmain := ehat_sub_efull_le hmpos hτ1 hρ0.le hρ1 (by positivity) hsmall hcont.measurable hbd
+  refine hmain.trans ?_
+  rw [hE]
+  have h3 := hm₃ m (by omega)
+  rw [Real.rpow_natCast] at h3
+  rw [one_mul, Real.rpow_neg hmr.le, Real.rpow_natCast, ← one_div, le_div_iff₀ (by positivity)]
+  have hpow : ((m : ℝ) ^ 2) ^ r * (m : ℝ) ^ 2 * (m : ℝ) ^ q = (m : ℝ) ^ (2 * r + 2 + q) := by ring
+  have hX := mul_le_mul_of_nonneg_left h3 (by positivity : (0 : ℝ) ≤ 60 * W0)
+  calc 60 * (((m : ℝ) ^ 2) ^ r * W0) * (m : ℝ) ^ 2 * Real.exp (-(1 / 2 * (m : ℝ) ^ (2 * ε))) * (m : ℝ) ^ q
+      = 60 * W0 * ((m : ℝ) ^ (2 * r + 2 + q) * Real.exp (-(1 / 2 * (m : ℝ) ^ (2 * ε)))) := by
+        rw [← hpow]; ring
+    _ ≤ 60 * W0 * (1 / (60 * W0)) := hX
+    _ = 1 := by field_simp
 
 /-- **[IM] Lemma `truncatedsum`** (proof of the leaf of the same name in `Inbox.lean`). -/
 theorem truncatedsum_proof (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :

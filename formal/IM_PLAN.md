@@ -189,3 +189,11 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `covbounds_Qw` (Lemma `quadform`); `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound` (L5);
   `rfull_derivs`, `rfull_poly_bounds` (derivative and series bounds for `R`); `untrunc_moments`; `firstcut`,
   `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum` (Correction 8); `ibound`.
+- **Analytic leaves proved** (this round): `rfull_poly_bounds` (Taylor series of `f₃` with `|c_k| ≤ 25e^{6C}Λ`, in
+  `IMProof/Taylor.lean`) and `untrunc_moments`. The latter goes through `IMProof/GaussTail.lean` (weighted Gaussian
+  integrals `∫ e^{−τ|x|²/2} e^{c x_j} 1_{|x_k|>ρ} ≤ 2e^{−τρ²/2+|c|ρ+c²/(2τ)} G₁^m` as products of 1-D integrals) and the
+  generic `ehat_sub_efull_le`: if `|h(φ)| ≤ W Σ_j (e^{φ_j} + e^{−φ_j})` then `|E h(X̂) − E h(X)| ≤ 60 W m² e^{−τρ²/2}`
+  (for `τ ≥ 1`, `ρ ≤ 1`, `4m e^{−τρ²/2} ≤ 1`). For `h = R_{ℓ₁}(Tφ)^s`: `|R_ℓ(Tφ)| ≤ m² A (1 + ‖φ‖_∞)^ℓ` and
+  `(1+x)^N ≤ N! e^{1+x}`, so `W = m^{2r₁} A^{r₁} N! e`; `τρ² = m^{2ε}` makes the bound `O(m^{−q})` for every `q`.
+- **Leaves now (13)**: `exists_goodT`, `covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound`
+  (L5); `rfull_derivs`; `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
