@@ -12,6 +12,8 @@
 import RegularSampling.Full.Split
 import RegularSampling.Full.Tilt
 import RegularSampling.Full.Queue
+import RegularSampling.Graph.NbhdSymm
+import RegularSampling.Prob.Hypergeom
 
 namespace RegularSampling
 
@@ -66,14 +68,118 @@ def OrderGood (Θ : FullParams) (n d : ℕ) (η₁ : ℝ) (m : ℕ) (A : Fin n �
 
 /-! ### IV.1 HYP -/
 
+section HypAux
+open Finset
+
+theorem yk_eq_nbhd {n : ℕ} (A : Fin n → Fin n → Bool) (j : Fin n) (k : ℕ) :
+    yk A j k = (nbhd A j ∩ (suffix n k).erase j).card := by
+  unfold yk nbhd; congr 1; ext i
+  simp only [mem_filter, mem_inter, mem_erase, mem_univ, true_and]
+  tauto
+
+theorem card_suffix {n k : ℕ} (hk : k ≤ n) : (suffix n k).card = k := by
+  have h : (suffix n k).map Fin.valEmbedding = Finset.Ico (n - k) n := by
+    ext x
+    simp only [suffix, mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
+    constructor
+    · rintro ⟨a, h, rfl⟩; exact ⟨h, a.2⟩
+    · rintro ⟨h1, h2⟩; exact ⟨⟨x, h2⟩, h1, rfl⟩
+  rw [← card_map Fin.valEmbedding, h, Nat.card_Ico]; omega
+
+/-- Transfer a tail bound for a uniform `d`-subset of `V ∖ j` to `y_j(k)` in a uniform d-regular graph. -/
+theorem hyp_transfer (n d k : ℕ) (j : Fin n) (hd : d ≤ n - 1) (Q : ℕ → Prop) [DecidablePred Q] (X : ℝ)
+    (hX : ((((univ.erase j).powersetCard d).filter fun S => Q (S ∩ (suffix n k).erase j).card).card : ℝ) ≤
+      ((n - 1).choose d : ℝ) * X) :
+    (cnt n d (fun A => Q (yk A j k)) : ℝ) ≤ X * (regAdj n d).card := by
+  classical
+  have h := card_nbhd_prop n d j (fun S => Q (S ∩ (suffix n k).erase j).card)
+  have hc : cnt n d (fun A => Q (yk A j k)) =
+      ((regAdj n d).filter fun A => Q (nbhd A j ∩ (suffix n k).erase j).card).card := by
+    unfold cnt; congr 1; ext A; simp only [mem_filter, yk_eq_nbhd]
+  have hC : (0 : ℝ) < (n - 1).choose d := by exact_mod_cast Nat.choose_pos hd
+  rw [hc]
+  have h' : (((regAdj n d).filter fun A => Q (nbhd A j ∩ (suffix n k).erase j).card).card : ℝ) *
+      ((n - 1).choose d) = ((((univ.erase j).powersetCard d).filter fun S => Q (S ∩ (suffix n k).erase j).card).card : ℝ) *
+      (regAdj n d).card := by exact_mod_cast h
+  have hN : (0 : ℝ) ≤ (regAdj n d).card := by positivity
+  rw [← mul_le_mul_iff_of_pos_right hC, h']
+  calc _ ≤ ((n - 1).choose d : ℝ) * X * (regAdj n d).card := mul_le_mul_of_nonneg_right hX hN
+    _ = _ := by ring
+
+/-- The setting of HYP: `U = V ∖ j`, `T = R_k ∖ j`. -/
+theorem hyp_setting (n k : ℕ) (hk : k ≤ n) (j : Fin n) (hj : j ∈ suffix n k) :
+    (univ.erase j).card = n - 1 ∧ ((suffix n k).erase j).card = k - 1 ∧
+      (suffix n k).erase j ⊆ univ.erase j := by
+  refine ⟨?_, ?_, erase_subset_erase _ (subset_univ _)⟩
+  · rw [card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin]
+  · rw [card_erase_of_mem hj, card_suffix hk]
+
+theorem Dk_eq (n d k : ℕ) : Dk n d k = (d : ℝ) / ((n - 1 : ℕ) : ℝ) * ((k - 1 : ℕ) : ℝ) := by
+  unfold Dk FullParams.lam; push_cast; ring
+
+theorem Dbk_eq (n d k : ℕ) (hd : d ≤ n - 1) (hn : 0 < n - 1) :
+    Dbk n d k = ((n - 1 - d : ℕ) : ℝ) / ((n - 1 : ℕ) : ℝ) * ((k - 1 : ℕ) : ℝ) := by
+  unfold Dbk FullParams.lam
+  have : ((n - 1 : ℕ) : ℝ) ≠ 0 := by positivity
+  rw [Nat.cast_sub hd]; push_cast; field_simp
+
+theorem cnt_le (n d : ℕ) (E : (Fin n → Fin n → Bool) → Prop) : (cnt n d E : ℝ) ≤ (regAdj n d).card := by
+  classical
+  unfold cnt; exact_mod_cast card_filter_le _ _
+
+theorem Dk_nonneg (n d k : ℕ) : 0 ≤ Dk n d k := by rw [Dk_eq]; positivity
+
+end HypAux
+
+open Finset in
 /-- **HYP (a).** The neighbourhood of `j` is a uniform `d`-subset, so `y_j(k)` is hypergeometric with mean `D_k`, and
 `P(|y_j(k) − D_k| ≥ t D_k) ≤ 2 e^{−t² D_k/3}` for `0 < t ≤ 1` ([Ho]: binomial Chernoff bounds apply). -/
 theorem hyp_dev (n d k : ℕ) (hk : k ≤ n) (j : Fin n) (hj : j ∈ suffix n k) (h2 : 2 * d ≤ n - 1) (t : ℝ) (ht0 : 0 < t)
     (ht1 : t ≤ 1) :
     (cnt n d (fun A => t * Dk n d k ≤ |(yk A j k : ℝ) - Dk n d k|) : ℝ) ≤
       2 * Real.exp (-(t ^ 2 * Dk n d k / 3)) * (regAdj n d).card := by
-  sorry
+  classical
+  have hd : d ≤ n - 1 := by omega
+  rcases Nat.eq_zero_or_pos (n - 1) with hn | hn
+  · -- `k ≤ 1`, so `D_k = 0` and the bound is trivial
+    have hD : Dk n d k = 0 := by
+      rw [Dk_eq]; have : k - 1 = 0 := by omega
+      rw [this]; simp
+    have hc := cnt_le n d (fun A => t * Dk n d k ≤ |(yk A j k : ℝ) - Dk n d k|)
+    have he : Real.exp (-(t ^ 2 * Dk n d k / 3)) = 1 := by rw [hD]; simp
+    have hN : (0 : ℝ) ≤ (regAdj n d).card := by positivity
+    rw [he]; linarith
+  obtain ⟨hUc, hTc, hT⟩ := hyp_setting n k hk j hj
+  have hU : 0 < (univ.erase j).card := by rw [hUc]; exact hn
+  have hdU : d ≤ (univ.erase j).card := by rw [hUc]; exact hd
+  have hμ : (d : ℝ) / (univ.erase j).card * ((suffix n k).erase j).card = Dk n d k := by rw [Dk_eq, hUc, hTc]
+  refine hyp_transfer n d k j hd (fun y => t * Dk n d k ≤ |(y : ℝ) - Dk n d k|) _ ?_
+  have h1 := Hypergeom.upper_tail_dev (univ.erase j) ((suffix n k).erase j) hT d hdU hU t ht0 ht1
+  have h2 := Hypergeom.lower_tail_dev (univ.erase j) ((suffix n k).erase j) hT d hdU hU t ht0 ht1
+  rw [hμ, hUc] at h1 h2
+  have hsub : (((univ.erase j).powersetCard d).filter fun S =>
+        t * Dk n d k ≤ |(((S ∩ (suffix n k).erase j).card : ℕ) : ℝ) - Dk n d k|) ⊆
+      (((univ.erase j).powersetCard d).filter fun S =>
+        (1 + t) * Dk n d k ≤ (((S ∩ (suffix n k).erase j).card : ℕ) : ℝ)) ∪
+      (((univ.erase j).powersetCard d).filter fun S =>
+        (((S ∩ (suffix n k).erase j).card : ℕ) : ℝ) ≤ (1 - t) * Dk n d k) := by
+    intro S hS
+    rw [mem_filter] at hS
+    rw [mem_union, mem_filter, mem_filter]
+    rcases le_abs'.1 hS.2 with h | h
+    · right; exact ⟨hS.1, by linarith⟩
+    · left; exact ⟨hS.1, by linarith⟩
+  have hc : ((((univ.erase j).powersetCard d).filter fun S =>
+        t * Dk n d k ≤ |(((S ∩ (suffix n k).erase j).card : ℕ) : ℝ) - Dk n d k|).card : ℝ) ≤
+      ((((univ.erase j).powersetCard d).filter fun S =>
+        (1 + t) * Dk n d k ≤ (((S ∩ (suffix n k).erase j).card : ℕ) : ℝ)).card : ℝ) +
+      ((((univ.erase j).powersetCard d).filter fun S =>
+        (((S ∩ (suffix n k).erase j).card : ℕ) : ℝ) ≤ (1 - t) * Dk n d k).card : ℝ) := by
+    exact_mod_cast (card_le_card hsub).trans (card_union_le _ _)
+  refine hc.trans ?_
+  linarith
 
+open Finset in
 /-- **HYP (b).** Poisson-rate tails: `P(r_j(k) ≤ θ) ≤ e^{−D_k h(θ)}` for `θ < 1`, `P(r_j(k) ≥ θ) ≤ e^{−D_k h(θ)}` for
 `θ > 1`, and `P(r̄_j(k) ≤ θ) ≤ e^{−D̄_k h(θ)} ≤ e^{−D_k h(θ)}` for `θ < 1` (as `λ ≤ 1/2`). -/
 theorem hyp_rate (n d k : ℕ) (hk : k ≤ n) (j : Fin n) (hj : j ∈ suffix n k) (h2 : 2 * d ≤ n - 1) :
@@ -83,7 +189,51 @@ theorem hyp_rate (n d k : ℕ) (hk : k ≤ n) (j : Fin n) (hj : j ∈ suffix n k
       (cnt n d (fun A => θ ≤ rk d A j k) : ℝ) ≤ Real.exp (-(Dk n d k * hRate θ)) * (regAdj n d).card) ∧
     (∀ θ, 0 < θ → θ < 1 →
       (cnt n d (fun A => rbk d A j k ≤ θ) : ℝ) ≤ Real.exp (-(Dk n d k * hRate θ)) * (regAdj n d).card) := by
-  sorry
+  classical
+  have hd : d ≤ n - 1 := by omega
+  by_cases hD : Dk n d k = 0
+  · have he : ∀ θ, Real.exp (-(Dk n d k * hRate θ)) = 1 := fun θ => by rw [hD]; simp
+    simp only [he, one_mul]
+    exact ⟨fun θ _ _ => cnt_le _ _ _, fun θ _ => cnt_le _ _ _, fun θ _ _ => cnt_le _ _ _⟩
+  have hDpos : 0 < Dk n d k := lt_of_le_of_ne (Dk_nonneg n d k) (Ne.symm hD)
+  have hn : 0 < n - 1 := by
+    rcases Nat.eq_zero_or_pos (n - 1) with h | h
+    · exact absurd (by rw [Dk_eq, h]; simp) hD
+    · exact h
+  obtain ⟨hUc, hTc, hT⟩ := hyp_setting n k hk j hj
+  have hU : 0 < (univ.erase j).card := by rw [hUc]; exact hn
+  have hdU : d ≤ (univ.erase j).card := by rw [hUc]; exact hd
+  have hμ : (d : ℝ) / (univ.erase j).card * ((suffix n k).erase j).card = Dk n d k := by rw [Dk_eq, hUc, hTc]
+  refine ⟨fun θ hθ0 hθ1 => ?_, fun θ hθ1 => ?_, fun θ hθ0 hθ1 => ?_⟩
+  · refine hyp_transfer n d k j hd (fun y => (y : ℝ) / Dk n d k ≤ θ) _ ?_
+    have h1 := Hypergeom.lower_tail_rate (univ.erase j) ((suffix n k).erase j) hT d hdU hU θ hθ0 hθ1.le
+    rw [hμ, hUc] at h1
+    refine le_trans ?_ h1
+    exact_mod_cast card_le_card fun S hS => by
+      rw [mem_filter] at hS ⊢; exact ⟨hS.1, (div_le_iff₀ hDpos).1 hS.2⟩
+  · refine hyp_transfer n d k j hd (fun y => θ ≤ (y : ℝ) / Dk n d k) _ ?_
+    have h1 := Hypergeom.upper_tail_rate (univ.erase j) ((suffix n k).erase j) hT d hdU hU θ hθ1.le
+    rw [hμ, hUc] at h1
+    refine le_trans ?_ h1
+    exact_mod_cast card_le_card fun S hS => by
+      rw [mem_filter] at hS ⊢; exact ⟨hS.1, (le_div_iff₀ hDpos).1 hS.2⟩
+  · have hDle : Dk n d k ≤ Dbk n d k := by
+      rw [Dk_eq, Dbk_eq n d k hd hn]
+      have : (d : ℝ) ≤ ((n - 1 - d : ℕ) : ℝ) := by exact_mod_cast (by omega : d ≤ n - 1 - d)
+      gcongr
+    have hDbpos : 0 < Dbk n d k := hDpos.trans_le hDle
+    refine hyp_transfer n d k j hd (fun y => (((k - 1 : ℕ) : ℝ) - y) / Dbk n d k ≤ θ) _ ?_
+    have h1 := Hypergeom.compl_lower_tail_rate (univ.erase j) ((suffix n k).erase j) hT d hdU hU θ hθ0 hθ1.le
+    rw [hUc, hTc, ← Dbk_eq n d k hd hn] at h1
+    have hexp : Real.exp (-(Dbk n d k * Hypergeom.hRate θ)) ≤ Real.exp (-(Dk n d k * hRate θ)) := by
+      have hh : 0 ≤ hRate θ := Hypergeom.hRate_nonneg hθ0
+      apply Real.exp_le_exp.2
+      have : Dk n d k * hRate θ ≤ Dbk n d k * hRate θ := mul_le_mul_of_nonneg_right hDle hh
+      exact neg_le_neg this
+    have hC : (0 : ℝ) ≤ (n - 1).choose d := by positivity
+    refine le_trans ?_ (h1.trans (mul_le_mul_of_nonneg_left hexp hC))
+    exact_mod_cast card_le_card fun S hS => by
+      rw [mem_filter] at hS ⊢; exact ⟨hS.1, (div_le_iff₀ hDbpos).1 hS.2⟩
 
 /-! ### IV.3 KFOLD-λ and IV.4 JOINT-λ -/
 

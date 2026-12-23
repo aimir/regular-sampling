@@ -6,6 +6,7 @@ import RegularSampling.Prob.Factory
 import RegularSampling.Prob.RatSize
 import RegularSampling.Prob.FactoryCost
 import RegularSampling.Prob.LocalLemma
+import RegularSampling.Prob.Hypergeom
 import RegularSampling.Machine.Realize
 import RegularSampling.Sampler.SAR
 import RegularSampling.Sampler.Step
@@ -23,6 +24,7 @@ import RegularSampling.Graph.Init
 import RegularSampling.Graph.SuccNumerics
 import RegularSampling.Graph.FBSucc
 import RegularSampling.Graph.SwitchSamplers
+import RegularSampling.Graph.NbhdSymm
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
 import RegularSampling.Analysis.Qinv

@@ -39,9 +39,9 @@ build` reports 23 `declaration uses sorry`: 2 [IM], 8 Part II, 2 TILT/RD, 7 Part
 | Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
 | FB-SUCC′ | `Graph/FBSucc.lean`; uses `Prob/LocalLemma.lean` ([LS] Thm 1), `Graph/Canonical.lean` ([LS] Thm 3), `Graph/Init.lean` (FB-INIT), `Graph/SuccCount.lean` and `Graph/Success.lean` (FB-F, FB-L forward, `σ` recursion), `Sampler/SwitchingBounds.lean`, `Graph/SuccNumerics.lean` (real estimates) | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3, **proved** |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
-| Part II, sequences | `Analysis/Tame.lean` | `im1_tame` (II.1), `qinv` (QINV), `mv` (MV), `sol_unique`, `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i)), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD) | M4 (QINV, SWAP (i), `pb_mode` need no [IM]) |
+| Part II, sequences | `Analysis/Tame.lean`; proofs in `Analysis/Qinv.lean` (QINV) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV), `sol_unique`, `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 (the three [IM]-free leaves are proved) |
 | Part II, nodes | `Full/Tilt.lean` | `tilt` (TILT), `rd_step` (RD (ii), one step) | M4 |
-| Part IV | `Full/Rare.lean` | `hyp_dev`, `hyp_rate` (HYP), `kfold` (KFOLD-λ), `joint` (JOINT-λ), `queue` (QUEUE, deterministic), `order` (ORDER), `near_rare` ((Q) and (Z)) | M3.4 |
+| Part IV | `Full/Rare.lean`; proofs use `Full/Queue.lean` (QUEUE), `Graph/NbhdSymm.lean` (a neighbourhood is a uniform `d`-subset) and `Prob/Hypergeom.lean` (Chernoff tails for uniform subsets) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ), `joint` (JOINT-λ), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER), `near_rare` ((Q) and (Z)) | M3.4 |
 | Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
@@ -87,6 +87,16 @@ uniform graph (V.5).
   old unfolding lemma.
 - The switching leaves of M1 (`fbGraph_dist` etc.) are now proved from finer leaves, all proved: the CPROB hypotheses
   for FB and FB′ (`Graph/Pairing.lean`, `Graph/Inverse.lean`) and the count of simple pairings per graph.
+- **`hyp_dev` and `hyp_rate` assume `k ≤ n`.** For `k > n` the suffix `R_k` is all of `V` (only `n` vertices), so
+  `y_j(k) ≤ n − 1` while `D_k = λ(k − 1)` keeps growing, and the lower tails fail. Part IV only uses stages `k ≤ n`.
+- **`queue` no longer assumes the start node is consistent.** The hypothesis was unused, so the leaf is stronger.
+- **How HYP is proved.** `card_nbhd_prop`: relabelling vertices by a transposition fixing `j` preserves `regAdj`, so
+  every `d`-subset of `V ∖ j` is the neighbourhood of `j` equally often. Then `y_j(k) = |S ∩ T|` for a uniform
+  `d`-subset `S` of `U = V ∖ j` and `T = R_k ∖ j`. Tails come from the MGF bound
+  `Σ_S e^{φ|S∩T|} ≤ C(u, r)(1 + (r/u)(e^φ − 1))^{|T|}` (expand `e^{φ|S∩T|} = Σ_{A⊆S∩T}(e^φ − 1)^{|A|}` and count
+  supersets), Markov, and the complement `U ∖ S` for lower tails and for `r̄`. The right side is the binomial MGF, the
+  bound Hoeffding gets by comparing with sampling with replacement ([Ho] Thm 4,
+  [doi:10.1080/01621459.1963.10500830](https://doi.org/10.1080/01621459.1963.10500830)); the proof here is direct.
 - FB-B and FB-L are proved by the crude counting of III.1: an injection from the good inverse tuples into the forward
   switchings landing on `π′`, and one bound per bad event. FB-B uses `16j′ΔM₂` for the created-double events, inside
   the paper's `24j′ΔM₂`.
