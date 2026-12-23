@@ -1,5 +1,7 @@
 /-
-  Part IV of full_proof.md (rare events of the exposure process), stated as leaves. Probabilities are for the
+  Part IV of full_proof.md (rare events of the exposure process). The statements live here; each proof is in its
+  own file (`Hyp`, `KFold`, `Joint`, `Queue`, `OrderProb`, `NearRare`), and all of them are proved modulo the Part II
+  leaves `rd_step`, `mv` and `sol_unique`. Probabilities are for the
   uniform d-regular graph on `Fin n`, written as counts: `cnt n d E ≤ p · |regAdj n d|` means `P(E) ≤ p`.
   * IV.1 HYP: hypergeometric tails of `y_j(k) = e(j, R_k ∖ j)` (`hyp_dev`, `hyp_rate`);
   * IV.3 KFOLD-λ: `k` vertices extreme at once (`kfold`), via RD (`FullParams.rd_step`);
@@ -13,6 +15,7 @@ import RegularSampling.Full.RareDefs
 import RegularSampling.Full.Joint
 import RegularSampling.Full.Hyp
 import RegularSampling.Full.OrderProb
+import RegularSampling.Full.NearRare
 
 namespace RegularSampling
 
@@ -113,8 +116,8 @@ theorem near_rare (ε K ηZ δZ B : ℚ) (hD : Design ε K ηZ δZ B) (a : ℝ) 
           (cnt n d (fun A => ∃ v, OnPath Θ n d A v ∧ v.m = m ∧ (Θ.nodeType d v).isFormula = true ∧
               ((∃ j ∈ v.residual, Θ.nearSevere d v j = true) ∨ Θ.nearZ2 d v = true)) : ℝ) ≤
             ((m : ℝ) + 1) ^ 2 * (Real.exp (-(a * m)) + n * Real.exp (-(c * Dk n d m ^ 2)) +
-              Real.exp (-(c * m * Dk n d m))) * (regAdj n d).card := by
-  sorry
+              Real.exp (-(c * m * Dk n d m))) * (regAdj n d).card :=
+  near_rare_main ε K ηZ δZ B hD a ha
 
 end Rare
 

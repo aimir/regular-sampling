@@ -19,7 +19,9 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 three leaves in `Full/Split.lean` (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design`
 (proved) and `Sampler/PathCost.lean` (proved). Below those, the Part II and Part IV lemmas are stated as leaves
 (`Analysis/Tame.lean`, `Full/Tilt.lean`, `Full/Rare.lean`); the three `Split` leaves will be proved from them. `lake
-build` reports 23 `declaration uses sorry`: 2 [IM], 8 Part II, 2 TILT/RD, 7 Part IV, 3 `Split`, and `exists_machine`.
+build` reports 13 `declaration uses sorry`: 2 [IM], 5 Part II, 2 TILT/RD, 3 `Split`, and `exists_machine`. Part IV
+is fully proved: every Part IV leaf depends only on the Part II leaves `rd_step`, `mv` and `sol_unique` (checked by
+walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`).
 
 - **Cost model** (`Prob/Rand.lean`):
   - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
@@ -41,7 +43,7 @@ build` reports 23 `declaration uses sorry`: 2 [IM], 8 Part II, 2 TILT/RD, 7 Part
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
 | Part II, sequences | `Analysis/Tame.lean`; proofs in `Analysis/Qinv.lean` (QINV) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV), `sol_unique`, `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 (the three [IM]-free leaves are proved) |
 | Part II, nodes | `Full/Tilt.lean` | `tilt` (TILT), `rd_step` (RD (ii), one step) | M4 |
-| Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z)) | M3.4 |
+| Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER), `Full/NearRare.lean` ((Q) and (Z)) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z), **proved** from QUEUE, ORDER, KFOLD-λ, JOINT-λ) | M3.4 |
 | Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
@@ -100,6 +102,13 @@ uniform graph (V.5).
 - **ORDER (`Full/Order.lean`, `Full/OrderProb.lean`).** The deterministic part (`order_det`) uses no leaf. The union
   bound takes `J ⊆ R_s` directly (`s = min(n, ⌈L m̂/λ⌉)`), which removes the paper's `|X| ≤ x* + 2` bookkeeping.
   Stages above `s` are handled one vertex at a time by HYP (b).
+- **(Q) and (Z) (`Full/NearRare.lean`).** The deterministic part reduces a near-severe (resp. near-Z2) formula node `v`
+  at stage `m` under ORDER's `𝒢_m` to an extreme set (resp. a `J` with a large joint deviation) inside the fixed suffix
+  `R_s`, `s = min(n, ⌈L m/λ⌉)`, at a stage `k ∈ [m, 3m]`. For (Q), QUEUE runs at the ancestor `T′` stages up;
+  `window_fits` shows `m + T′ ≤ n` from the root's degree ratios, and the cap `|X| ≤ η₁ D` relaxes the stage-`k` sets
+  to `R_s`. The probabilistic part is a union bound over `k` and `J` (`nearTerm`), with KFOLD-λ for (Q) and JOINT-λ
+  (at `η_J = η_Z/2`) for (Z); `near_core` takes all numeric facts as hypotheses, so `near_rare_main` only fixes the
+  constants (`η₁` = a min of the three leaves' thresholds and `ε/16, 1/(16K), η_Z/16, 1/64`; `L = max(3, 3(a+3)/η₁²)`).
 - **`queue` no longer assumes the start node is consistent.** The hypothesis was unused, so the leaf is stronger.
 - **How HYP is proved.** `card_nbhd_prop`: relabelling vertices by a transposition fixing `j` preserves `regAdj`, so
   every `d`-subset of `V ∖ j` is the neighbourhood of `j` equally often. Then `y_j(k) = |S ∩ T|` for a uniform
