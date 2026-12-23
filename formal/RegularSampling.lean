@@ -51,6 +51,7 @@ import RegularSampling.Analysis.IMProof.Misha
 import RegularSampling.Analysis.IMProof.Asymp
 import RegularSampling.Analysis.IMProof.Taylor
 import RegularSampling.Analysis.IMProof.GaussTail
+import RegularSampling.Analysis.IMProof.F3Deriv
 import RegularSampling.Analysis.IMProof.BoxingDefs
 import RegularSampling.Analysis.IMProof.Near0
 import RegularSampling.Analysis.IMProof.Boxing

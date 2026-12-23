@@ -197,3 +197,13 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `(1+x)^N ≤ N! e^{1+x}`, so `W = m^{2r₁} A^{r₁} N! e`; `τρ² = m^{2ε}` makes the bound `O(m^{−q})` for every `q`.
 - **Leaves now (13)**: `exists_goodT`, `covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound`
   (L5); `rfull_derivs`; `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.
+- `rfull_derivs` is proved (`IMProof/F3Deriv.lean` and `ApplyDaughter.lean`). One edge: `s ↦ f₃(λ, s)` has the real
+  power series `Σ_{ℓ≥3} c_ℓ s^ℓ` on `|s| < 1` (`f3Series`, `mkPiRing` coefficients); re-expanding at `x`
+  (`HasFPowerSeriesOnBall.changeOrigin`, `nnNorm_changeOrigin_le`) and `factorial_smul` give
+  `|∂^n f₃(λ, x)| ≤ n! Σ_l C(n+l, l)|c_{n+l}||x|^l ≤ c_L Fser n w` (`fser_hasSum`: the sum is `Fser n w / n!`, from
+  `Σ_l C(n+l, l) w^l = (1−w)^{−n−1}`). All of `R`: `R = iD + Σ_q H_q ∘ E_q` with linear forms `D`, `E_q = θ_j + θ_k`,
+  so `∂^{t+1}R(θ)[e_{u_0}, …, e_{u_t}] = [t = 0] i δ_{u_0} + Σ_q Π_i E_q(e_{u_i}) H_q^{(t+1)}(E_q θ)`
+  (`iteratedFDeriv_comp_form_apply`); summing over `u` with `u_0 = u₁` gives `2^t deg(u₁) ≤ 2^t m` per edge
+  (`sum_filter_head`, `edges_deg_le`).
+- **Leaves now (12)**: `exists_goodT`, `covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound`
+  (L5); `firstcut`, `secondcut`, `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`.

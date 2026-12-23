@@ -11,6 +11,7 @@
 import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.Daughter
 import RegularSampling.Analysis.IMProof.Asymp
+import RegularSampling.Analysis.IMProof.F3Deriv
 
 namespace RegularSampling.IM
 
@@ -24,12 +25,6 @@ variable {m : ℕ}
 noncomputable def truncGauss (τ ρ : ℝ) : Measure ℝ :=
   (volume.restrict (Set.Icc (-ρ) ρ)).withDensity fun x =>
     ENNReal.ofReal (Real.exp (-(τ * x ^ 2) / 2) / ∫ t in Set.Icc (-ρ) ρ, Real.exp (-(τ * t ^ 2) / 2))
-
-/-- `Σ_{ℓ≥3} (ℓ)_t w^{ℓ−t}` in closed form, for `0 ≤ w < 1` and `t ≥ 1`. -/
-noncomputable def Fser (t : ℕ) (w : ℝ) : ℝ :=
-  if t = 1 then 1 / (1 - w) ^ 2 - 1 - 2 * w
-  else if t = 2 then 2 / (1 - w) ^ 3 - 2
-  else t.factorial / (1 - w) ^ (t + 1)
 
 /-- [IM] (diff1), (diff2) with `ckbound` (`|c_ℓ(λ_jk)| ≤ 25 e^{6C} Λ`): the bound on
 `max_{u₁} Σ_{u₂,…,u_t} sup_{|θ_j| ≤ X} |∂^t R/∂θ_{u₁} ⋯ ∂θ_{u_t}|` (the term `a` bounds the linear part `i δ_{u₁}`). -/
@@ -293,6 +288,84 @@ theorem truncGauss_facts {τ ρ : ℝ} (_hτ : 0 < τ) (hρ : 0 < ρ) :
   push_cast
   field_simp
 
+/-! ### Derivatives of `R` -/
+
+/-- `∂^n (H ∘ E)(θ)(v) = (Π_i E v_i) H^{(n)}(E θ)` for a linear form `E` and `H` smooth on an open set around
+`E θ`. -/
+theorem iteratedFDeriv_comp_form_apply {H : ℝ → ℂ} {S : Set ℝ} (hS : IsOpen S)
+    (hH : ContDiffOn ℝ (⊤ : ℕ∞) H S) (E : (Fin m → ℝ) →L[ℝ] ℝ) {θ : Fin m → ℝ} (hθ : E θ ∈ S) (n : ℕ)
+    (v : Fin n → (Fin m → ℝ)) :
+    iteratedFDeriv ℝ n (fun φ => H (E φ)) θ v = (∏ i, E (v i)) • iteratedDeriv n H (E θ) := by
+  have hS' : IsOpen (E ⁻¹' S) := hS.preimage E.continuous
+  have h1 := E.iteratedFDerivWithin_comp_right hH hS.uniqueDiffOn hS'.uniqueDiffOn hθ (i := n)
+    (by exact_mod_cast le_top)
+  rw [iteratedFDerivWithin_of_isOpen n hS' (show θ ∈ E ⁻¹' S from hθ),
+    iteratedFDerivWithin_of_isOpen n hS hθ] at h1
+  change iteratedFDeriv ℝ n (H ∘ E) θ v = _
+  rw [h1, ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod]
+
+theorem iteratedDeriv_I_mul (n : ℕ) (x : ℝ) :
+    iteratedDeriv (n + 1) (fun s : ℝ => Complex.I * s) x = if n = 0 then Complex.I else 0 := by
+  have hd : deriv (fun s : ℝ => Complex.I * s) = fun _ => Complex.I := by
+    funext s
+    have := ((hasDerivAt_id s).ofReal_comp).const_mul Complex.I
+    simpa using this.deriv
+  rw [iteratedDeriv_succ', hd, iteratedDeriv_const]
+
+/-- Summing over `u` with `u 0 = u₁` is summing over the tail. -/
+theorem sum_filter_head {M : Type*} [AddCommMonoid M] {t : ℕ} (u₁ : Fin m) (F : (Fin (t + 1) → Fin m) → M) :
+    ∑ u ∈ univ.filter (fun u : Fin (t + 1) → Fin m => u 0 = u₁), F u =
+      ∑ w : Fin t → Fin m, F (Fin.cons u₁ w : Fin (t + 1) → Fin m) := by
+  refine Finset.sum_bij' (fun u _ => Fin.tail u) (fun w _ => (Fin.cons u₁ w : Fin (t + 1) → Fin m))
+    (fun u _ => mem_univ _) (fun w _ => by simp) (fun u hu => ?_) (fun w _ => Fin.tail_cons _ _) (fun u hu => ?_)
+  · simp only [mem_filter, mem_univ, true_and] at hu
+    rw [← hu]; exact Fin.cons_self_tail u
+  · simp only [mem_filter, mem_univ, true_and] at hu
+    rw [← hu, Fin.cons_self_tail]
+
+/-- The number of edges at a vertex is at most `m` (edges are pairs `j < k`). -/
+theorem edges_deg_le (G : Host m) (v : Fin m) :
+    ∑ q ∈ FourierAux.edges G, ((if q.1 = v then (1 : ℝ) else 0) + (if q.2 = v then 1 else 0)) ≤ m := by
+  have hpt : ∀ q ∈ FourierAux.edges G, ((if q.1 = v then (1 : ℝ) else 0) + (if q.2 = v then 1 else 0)) =
+      if q.1 = v ∨ q.2 = v then 1 else 0 := fun q hq => by
+    have hlt := (FourierAux.mem_edges.mp hq).1
+    by_cases h1 : q.1 = v <;> by_cases h2 : q.2 = v
+    · exact absurd (h1.trans h2.symm) hlt.ne
+    · simp [h1, h2]
+    · simp [h1, h2]
+    · simp [h1, h2]
+  rw [sum_congr rfl hpt, ← sum_filter, sum_const, nsmul_eq_mul, mul_one]
+  have hinj : Set.InjOn (fun q : Fin m × Fin m => if q.1 = v then q.2 else q.1)
+      ↑((FourierAux.edges G).filter fun q => q.1 = v ∨ q.2 = v) := by
+    intro q hq q' hq' heq
+    rw [Finset.mem_coe, Finset.mem_filter] at hq hq'
+    have hlt := (FourierAux.mem_edges.mp hq.1).1
+    have hlt' := (FourierAux.mem_edges.mp hq'.1).1
+    simp only at heq
+    by_cases h1 : q.1 = v <;> by_cases h1' : q'.1 = v <;> simp only [h1, h1', ↓reduceIte] at heq
+    · exact Prod.ext (h1.trans h1'.symm) heq
+    · have h2' : q'.2 = v := hq'.2.resolve_left h1'
+      have : q'.1 < q'.1 := calc
+        q'.1 < q'.2 := hlt'
+        _ = q.1 := h2'.trans h1.symm
+        _ < q.2 := hlt
+        _ = q'.1 := heq
+      exact absurd this (lt_irrefl _)
+    · have h2 : q.2 = v := hq.2.resolve_left h1
+      have : q.1 < q.1 := calc
+        q.1 < q.2 := hlt
+        _ = q'.1 := h2.trans h1'.symm
+        _ < q'.2 := hlt'
+        _ = q.1 := heq.symm
+      exact absurd this (lt_irrefl _)
+    · have h2 : q.2 = v := hq.2.resolve_left h1
+      have h2' : q'.2 = v := hq'.2.resolve_left h1'
+      exact Prod.ext heq (h2.trans h2'.symm)
+  have hcard : ((FourierAux.edges G).filter fun q => q.1 = v ∨ q.2 = v).card ≤ (univ : Finset (Fin m)).card :=
+    card_le_card_of_injOn _ (fun q _ => mem_coe.mpr (mem_univ _)) hinj
+  rw [card_univ, Fintype.card_fin] at hcard
+  exact_mod_cast hcard
+
 /-- **[IM] (diff1), (diff2)** with `ckbound`: for `m ≥ m₀`, `R` is smooth on `U₀`, and on `|θ_j| ≤ X ≤ 1/8` its
 partial derivatives obey `max_{u₁} Σ_{u₂,…,u_t} |∂^t R| ≤ MR t X`. -/
 theorem rfull_derivs (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
@@ -302,7 +375,117 @@ theorem rfull_derivs (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 
           (∀ u θ, (∀ j, |θ j| ≤ X) → ‖pderiv (Rfull G y β) θ u‖ ≤ dB u) ∧
             ∀ u₁, ∑ u ∈ univ.filter (fun u : Fin (t + 1) → Fin m => u 0 = u₁), dB u ≤
               MR m a C (bigLambda G y) X (t + 1) := by
-  sorry
+  obtain ⟨m₂, hpb⟩ := param_bounds a b σ B C hσ0 hB hC
+  refine ⟨max m₂ 1, fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  obtain ⟨-, -, hc⟩ := hpb m (le_of_max_le_left hm) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  set cL := 25 * Real.exp (6 * C) * bigLambda G y with hcL
+  have hcL0 : 0 ≤ cL := by positivity
+  have hc3 : ∀ q : Fin m × Fin m, ∀ k, 3 ≤ k → ‖taylorCoeff k (lam β q.1 q.2)‖ ≤ cL := fun q k hk =>
+    hc k (by omega) q.1 q.2
+  -- `R = I·D + Σ_q H_q ∘ E_q`
+  set D : (Fin m → ℝ) →L[ℝ] ℝ := ∑ j, delta G y β j • (ContinuousLinearMap.proj j : (Fin m → ℝ) →L[ℝ] ℝ)
+    with hD
+  set E : Fin m × Fin m → (Fin m → ℝ) →L[ℝ] ℝ := fun q =>
+    (ContinuousLinearMap.proj q.1 : (Fin m → ℝ) →L[ℝ] ℝ) + ContinuousLinearMap.proj q.2 with hE
+  have hDapp : ∀ θ, D θ = ∑ j, delta G y β j * θ j := fun θ => by simp [hD]
+  have hEapp : ∀ q θ, E q θ = θ q.1 + θ q.2 := fun q θ => by simp [hE]
+  set H : Fin m × Fin m → ℝ → ℂ := fun q s => f3 (lam β q.1 q.2) s with hH
+  have hRdec : Rfull G y β = fun θ => (fun s : ℝ => Complex.I * s) (D θ) +
+      ∑ q ∈ FourierAux.edges G, H q (E q θ) := by
+    funext θ
+    simp only [Rfull, hDapp, hEapp, hH]
+    push_cast
+    rfl
+  have hHan : ∀ q x, |x| < 1 → AnalyticAt ℝ (H q) x := fun q x hx =>
+    f3_analyticAt (lam_mem β q.1 q.2).1 (lam_mem β q.1 q.2).2 (hc3 q) hcL0 hx
+  have hHon : ∀ q, ContDiffOn ℝ (⊤ : ℕ∞) (H q) (Metric.ball 0 1) := fun q x hx =>
+    (hHan q x (by simpa [Real.dist_eq] using hx)).contDiffAt.contDiffWithinAt
+  have hIc : ContDiff ℝ (⊤ : ℕ∞) (fun s : ℝ => Complex.I * s) :=
+    contDiff_const.mul Complex.ofRealCLM.contDiff
+  have hEball : ∀ q θ, (∀ j, |θ j| < 1 / 2) → E q θ ∈ Metric.ball (0 : ℝ) 1 := fun q θ hθ => by
+    rw [Metric.mem_ball, Real.dist_eq, sub_zero, hEapp]
+    exact (abs_add_le _ _).trans_lt (by linarith [hθ q.1, hθ q.2])
+  have hlin : ∀ (n : ℕ∞) θ, ContDiffAt ℝ n (fun θ => (fun s : ℝ => Complex.I * s) (D θ)) θ := fun n θ =>
+    ((hIc.of_le (by exact_mod_cast le_top)).comp (D.contDiff.of_le le_top)).contDiffAt
+  have hedge : ∀ (n : ℕ∞) θ, (∀ j, |θ j| < 1 / 2) → ∀ q, ContDiffAt ℝ n (fun θ => H q (E q θ)) θ :=
+    fun n θ hθ q => by
+      have h1 : |E q θ| < 1 := by simpa [Real.dist_eq] using hEball q θ hθ
+      exact (hHan q _ h1).contDiffAt.comp θ ((E q).contDiff.of_le le_top).contDiffAt
+  have hiter : ∀ (n : ℕ) θ, (∀ j, |θ j| < 1 / 2) → ∀ v : Fin n → (Fin m → ℝ),
+      iteratedFDeriv ℝ n (Rfull G y β) θ v =
+        (∏ i, D (v i)) • iteratedDeriv n (fun s : ℝ => Complex.I * s) (D θ) +
+          ∑ q ∈ FourierAux.edges G, (∏ i, E q (v i)) • iteratedDeriv n (H q) (E q θ) := fun n θ hθ v => by
+    rw [hRdec, fun_iteratedFDeriv_add_apply (hlin n θ) (ContDiffAt.sum fun q _ => hedge n θ hθ q),
+      iteratedFDeriv_fun_sum_apply (fun q _ => hedge n θ hθ q), ContinuousMultilinearMap.add_apply, sum_apply]
+    congr 1
+    · exact iteratedFDeriv_comp_form_apply isOpen_univ hIc.contDiffOn D (Set.mem_univ _) n v
+    · exact sum_congr rfl fun q _ =>
+        iteratedFDeriv_comp_form_apply Metric.isOpen_ball (hHon q) (E q) (hEball q θ hθ) n v
+  refine ⟨fun θ hθ => ?_, fun X hX0 hX1 t => ?_⟩
+  · have hθ' : ∀ j, |θ j| < 1 / 2 := fun j => (hθ j).trans (by norm_num)
+    rw [hRdec]
+    exact ((hlin _ θ).add (ContDiffAt.sum fun q _ => hedge _ θ hθ' q)).contDiffWithinAt
+  set F := Fser (t + 1) (2 * X) with hF
+  have hF0 : 0 ≤ F := by
+    have hs := fser_hasSum (t := t + 1) (by omega) (by linarith) (by linarith : 2 * X < 1)
+    have h0 := hs.nonneg fun l => by
+      have : (0 : ℝ) ≤ (if 3 ≤ t + 1 + l then 1 else 0) := by split_ifs <;> norm_num
+      positivity
+    have h1 := mul_nonneg h0 (Nat.cast_nonneg (t + 1).factorial)
+    rwa [div_mul_cancel₀ _ (by positivity)] at h1
+  set ind : Fin m × Fin m → Fin m → ℝ := fun q v => (if q.1 = v then 1 else 0) + (if q.2 = v then 1 else 0)
+    with hind
+  have hind0 : ∀ q v, 0 ≤ ind q v := fun q v => by simp only [hind]; split_ifs <;> norm_num
+  refine ⟨fun u => (if t = 0 then a else 0) + ∑ q ∈ FourierAux.edges G, (∏ i, ind q (u i)) * (cL * F),
+    fun u θ hθ => ?_, fun u₁ => ?_⟩
+  · have hθ' : ∀ j, |θ j| < 1 / 2 := fun j => (hθ j).trans_lt (by linarith)
+    unfold pderiv
+    rw [hiter (t + 1) θ hθ' _]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ((norm_sum_le _ _).trans (sum_le_sum fun q _ => ?_)))
+    · rw [iteratedDeriv_I_mul t (D θ), norm_smul]
+      split_ifs with ht
+      · subst ht
+        rw [Fin.prod_univ_one, hDapp, Complex.norm_I, mul_one]
+        have : ∑ j, delta G y β j * (Pi.single (u 0) (1 : ℝ) : Fin m → ℝ) j = delta G y β (u 0) := by
+          simp [Pi.single_apply]
+        rw [this, Real.norm_eq_abs]
+        exact hcore.delta_inf (u 0)
+      · simp
+    · rw [norm_smul]
+      have hED : ∀ i, E q (Pi.single (u i) 1) = ind q (u i) := fun i => by
+        simp [hEapp, hind, Pi.single_apply]
+      simp only [hED]
+      rw [Real.norm_eq_abs, abs_of_nonneg (prod_nonneg fun i _ => hind0 q (u i))]
+      refine mul_le_mul_of_nonneg_left ?_ (prod_nonneg fun i _ => hind0 q (u i))
+      have hx : |E q θ| ≤ 2 * X := by
+        rw [hEapp]; exact (abs_add_le _ _).trans (by linarith [hθ q.1, hθ q.2])
+      exact f3_iteratedDeriv_le (lam_mem β q.1 q.2).1 (lam_mem β q.1 q.2).2 (hc3 q) hcL0 (by linarith) hx
+        (t + 1) (by omega)
+  · rw [sum_filter_head u₁, sum_add_distrib, sum_const, card_univ, Fintype.card_fun, Fintype.card_fin,
+      Fintype.card_fin, nsmul_eq_mul, sum_comm]
+    have hprod : ∀ q, ∑ w : Fin t → Fin m, (∏ i, ind q ((Fin.cons u₁ w : Fin (t + 1) → Fin m) i)) * (cL * F) =
+        ind q u₁ * 2 ^ t * (cL * F) := fun q => by
+      rw [← sum_mul]
+      congr 1
+      simp only [Fin.prod_univ_succ, Fin.cons_zero, Fin.cons_succ]
+      rw [← mul_sum, ← Fintype.prod_sum (fun (_ : Fin t) v => ind q v)]
+      have h2 : ∑ v, ind q v = 2 := by
+        simp only [hind, sum_add_distrib, sum_ite_eq, mem_univ, ↓reduceIte]; norm_num
+      rw [h2, prod_const, card_univ, Fintype.card_fin]
+    simp only [hprod]
+    rw [← sum_mul, ← sum_mul]
+    have hdeg := edges_deg_le G u₁
+    have hfirst : ((m ^ t : ℕ) : ℝ) * (if t = 0 then a else 0) = if t + 1 = 1 then a else 0 := by
+      rcases Nat.eq_zero_or_pos t with rfl | ht
+      · simp
+      · simp [show t ≠ 0 by omega]
+    unfold MR
+    rw [hfirst, show t + 1 - 1 = t by omega, ← hcL, ← hF]
+    have : (∑ q ∈ FourierAux.edges G, ind q u₁) * 2 ^ t * (cL * F) ≤ (m : ℝ) * 2 ^ t * (cL * F) :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hdeg (by positivity)) (by positivity)
+    linarith
 
 /-- **The check in [IM] Lemma `applydaughter`** (notes/im_explicit.md, Lemma AD): with `X = Kρ`, `z = 2ρ`,
 `Δ̂_t ≤ K^t z^t/(t−1)! · MR t X` and `α = m^{−σ/2+4ε}`: for small `ε` and large `m`, `Kρ ≤ 1/8`, `r₁ ≤ m`,

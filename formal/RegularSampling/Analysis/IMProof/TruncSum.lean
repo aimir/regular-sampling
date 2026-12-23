@@ -41,22 +41,6 @@ noncomputable def Rdelta (m : ℕ) (C Λ X : ℝ) (ℓ : ℕ) : ℝ :=
 
 /-! ### The series of `f3` -/
 
-/-- `f3(λ, z) − Σ_{k=3}^{ℓ} c_k z^k = Σ_{k>ℓ} c_k z^k` for `|z| < 1`, `ℓ ≥ 2`. -/
-theorem f3_sub_hasSum {lam : ℝ} (hl0 : 0 < lam) (hl1 : lam < 1) {z : ℂ} (hz : ‖z‖ < 1) (ℓ : ℕ) (hℓ : 2 ≤ ℓ) :
-    HasSum (fun k : ℕ => taylorCoeff (k + (ℓ + 1)) lam * z ^ (k + (ℓ + 1)))
-      (f3 lam z - ∑ k ∈ Icc 3 ℓ, taylorCoeff k lam * z ^ k) := by
-  have h2 := (hasSum_nat_add_iff' (ℓ + 1)).mpr (ElemAux.fl_hasSum hl0 hl1 hz)
-  convert h2 using 1
-  have hsplit : ∑ k ∈ range (ℓ + 1), taylorCoeff k lam * z ^ k =
-      taylorCoeff 0 lam * z ^ 0 + taylorCoeff 1 lam * z ^ 1 + taylorCoeff 2 lam * z ^ 2 +
-        ∑ k ∈ Icc 3 ℓ, taylorCoeff k lam * z ^ k := by
-    rw [range_eq_Ico, ← sum_Ico_consecutive _ (by omega : 0 ≤ 3) (by omega : 3 ≤ ℓ + 1),
-      Finset.Ico_add_one_right_eq_Icc]
-    simp [Finset.sum_range_succ]
-  rw [hsplit, ElemAux.taylorCoeff_zero, ElemAux.taylorCoeff_one hl0 hl1, ElemAux.taylorCoeff_two hl0 hl1]
-  unfold f3
-  ring
-
 /-- `‖f3(λ, z) − Σ_{k=3}^{ℓ} c_k z^k‖ ≤ M |z|^{ℓ+1}/(1 − |z|)` when `|c_k| ≤ M` for `k ≥ 3`. -/
 theorem norm_f3_sub_le {lam : ℝ} (hl0 : 0 < lam) (hl1 : lam < 1) {z : ℂ} (hz : ‖z‖ < 1) (ℓ : ℕ) (hℓ : 2 ≤ ℓ)
     {M : ℝ} (hM : ∀ k, 3 ≤ k → ‖taylorCoeff k lam‖ ≤ M) :
