@@ -12,6 +12,7 @@
 import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.ApplyDaughter
 import RegularSampling.Analysis.IMProof.Asymp
+import RegularSampling.Analysis.IMProof.Taylor
 
 namespace RegularSampling.IM
 
@@ -37,6 +38,35 @@ noncomputable def Rmax (m : ℕ) (a C Λ X : ℝ) : ℝ :=
 noncomputable def Rdelta (m : ℕ) (C Λ X : ℝ) (ℓ : ℕ) : ℝ :=
   (m : ℝ) ^ 2 * (25 * Real.exp (6 * C) * Λ) * (2 * X) ^ (ℓ + 1) / (1 - 2 * X)
 
+/-! ### The series of `f3` -/
+
+/-- `f3(λ, z) − Σ_{k=3}^{ℓ} c_k z^k = Σ_{k>ℓ} c_k z^k` for `|z| < 1`, `ℓ ≥ 2`. -/
+theorem f3_sub_hasSum {lam : ℝ} (hl0 : 0 < lam) (hl1 : lam < 1) {z : ℂ} (hz : ‖z‖ < 1) (ℓ : ℕ) (hℓ : 2 ≤ ℓ) :
+    HasSum (fun k : ℕ => taylorCoeff (k + (ℓ + 1)) lam * z ^ (k + (ℓ + 1)))
+      (f3 lam z - ∑ k ∈ Icc 3 ℓ, taylorCoeff k lam * z ^ k) := by
+  have h2 := (hasSum_nat_add_iff' (ℓ + 1)).mpr (ElemAux.fl_hasSum hl0 hl1 hz)
+  convert h2 using 1
+  have hsplit : ∑ k ∈ range (ℓ + 1), taylorCoeff k lam * z ^ k =
+      taylorCoeff 0 lam * z ^ 0 + taylorCoeff 1 lam * z ^ 1 + taylorCoeff 2 lam * z ^ 2 +
+        ∑ k ∈ Icc 3 ℓ, taylorCoeff k lam * z ^ k := by
+    rw [range_eq_Ico, ← sum_Ico_consecutive _ (by omega : 0 ≤ 3) (by omega : 3 ≤ ℓ + 1),
+      Finset.Ico_add_one_right_eq_Icc]
+    simp [Finset.sum_range_succ]
+  rw [hsplit, ElemAux.taylorCoeff_zero, ElemAux.taylorCoeff_one hl0 hl1, ElemAux.taylorCoeff_two hl0 hl1]
+  unfold f3
+  ring
+
+/-- `‖f3(λ, z) − Σ_{k=3}^{ℓ} c_k z^k‖ ≤ M |z|^{ℓ+1}/(1 − |z|)` when `|c_k| ≤ M` for `k ≥ 3`. -/
+theorem norm_f3_sub_le {lam : ℝ} (hl0 : 0 < lam) (hl1 : lam < 1) {z : ℂ} (hz : ‖z‖ < 1) (ℓ : ℕ) (hℓ : 2 ≤ ℓ)
+    {M : ℝ} (hM : ∀ k, 3 ≤ k → ‖taylorCoeff k lam‖ ≤ M) :
+    ‖f3 lam z - ∑ k ∈ Icc 3 ℓ, taylorCoeff k lam * z ^ k‖ ≤ M * ‖z‖ ^ (ℓ + 1) / (1 - ‖z‖) := by
+  have hg : HasSum (fun k : ℕ => M * ‖z‖ ^ (ℓ + 1) * ‖z‖ ^ k) (M * ‖z‖ ^ (ℓ + 1) * (1 - ‖z‖)⁻¹) :=
+    (hasSum_geometric_of_lt_one (norm_nonneg _) hz).mul_left _
+  rw [div_eq_mul_inv]
+  refine (f3_sub_hasSum hl0 hl1 hz ℓ hℓ).norm_le_of_bounded hg fun k => ?_
+  rw [norm_mul, norm_pow, show M * ‖z‖ ^ (ℓ + 1) * ‖z‖ ^ k = M * ‖z‖ ^ (k + (ℓ + 1)) by ring]
+  exact mul_le_mul_of_nonneg_right (hM _ (by omega)) (pow_nonneg (norm_nonneg _) _)
+
 /-! ### Leaves -/
 
 /-- **Series truncation**: for `m ≥ m₀` and `|θ_j| ≤ X ≤ 1/8`, `|R(θ)| ≤ R_max(X)` and `|R(θ) − R_ℓ(θ)| ≤ Δ_ℓ(X)` for
@@ -46,7 +76,74 @@ theorem rfull_poly_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB
       ∀ X : ℝ, 0 ≤ X → X ≤ 1 / 8 → ∀ θ : Fin m → ℝ, (∀ j, |θ j| ≤ X) → ∀ ℓ, 3 ≤ ℓ →
         ‖Rfull G y β θ‖ ≤ Rmax m a C (bigLambda G y) X ∧
           ‖Rfull G y β θ - evalR θ (polyR G y β ℓ)‖ ≤ Rdelta m C (bigLambda G y) X ℓ := by
-  sorry
+  obtain ⟨m₁, hpb⟩ := param_bounds a b σ B C hσ0 hB hC
+  refine ⟨max m₁ 1, fun m hm G y β hcore X hX0 hX1 θ hθ ℓ hℓ => ?_⟩
+  obtain ⟨-, -, hc⟩ := hpb m (le_of_max_le_left hm) G y β hcore
+  have hmpos : 0 < m := by omega
+  set cL := 25 * Real.exp (6 * C) * bigLambda G y with hcL
+  have hX2 : 2 * X < 1 := by linarith
+  have hz : ∀ q : Fin m × Fin m, ‖((θ q.1 : ℂ) + θ q.2)‖ ≤ 2 * X := fun q => by
+    rw [show ((θ q.1 : ℂ) + θ q.2) = ((θ q.1 + θ q.2 : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
+      Real.norm_eq_abs]
+    exact (abs_add_le _ _).trans (by linarith [hθ q.1, hθ q.2])
+  have hedge : ∀ q : Fin m × Fin m, ∀ ℓ', 2 ≤ ℓ' →
+      ‖f3 (lam β q.1 q.2) ((θ q.1 : ℂ) + θ q.2) -
+          ∑ k ∈ Icc 3 ℓ', taylorCoeff k (lam β q.1 q.2) * ((θ q.1 : ℂ) + θ q.2) ^ k‖ ≤
+        cL * (2 * X) ^ (ℓ' + 1) / (1 - 2 * X) := fun q ℓ' hℓ' => by
+    have hl := lam_mem β q.1 q.2
+    have hzq := hz q
+    refine (norm_f3_sub_le hl.1 hl.2 (by linarith) ℓ' hℓ' fun k hk => hc k (by omega) q.1 q.2).trans ?_
+    have hcL0 : 0 ≤ cL := le_trans (norm_nonneg _) (hc 2 le_rfl q.1 q.2)
+    have h1 : 0 < 1 - 2 * X := by linarith
+    rw [mul_div_assoc, mul_div_assoc]
+    refine mul_le_mul_of_nonneg_left ?_ hcL0
+    exact div_le_div₀ (by positivity) (pow_le_pow_left₀ (norm_nonneg _) hzq _) h1 (by linarith)
+  have hcard : ((FourierAux.edges G).card : ℝ) ≤ (m : ℝ) ^ 2 := by
+    have : (FourierAux.edges G).card ≤ m ^ 2 := by
+      calc (FourierAux.edges G).card ≤ (univ : Finset (Fin m × Fin m)).card := card_le_univ _
+        _ = m ^ 2 := by simp [sq]
+    exact_mod_cast this
+  have hnn : ∀ ℓ', 0 ≤ cL * (2 * X) ^ (ℓ' + 1) / (1 - 2 * X) := fun ℓ' => by
+    have hcL0 : 0 ≤ cL := le_trans (norm_nonneg _) (hc 2 le_rfl ⟨0, by omega⟩ ⟨0, by omega⟩)
+    exact div_nonneg (mul_nonneg hcL0 (by positivity)) (by linarith)
+  have hsum_edges : ∀ ℓ', 2 ≤ ℓ' →
+      ‖∑ q ∈ FourierAux.edges G, (f3 (lam β q.1 q.2) ((θ q.1 : ℂ) + θ q.2) -
+          ∑ k ∈ Icc 3 ℓ', taylorCoeff k (lam β q.1 q.2) * ((θ q.1 : ℂ) + θ q.2) ^ k)‖ ≤
+        (m : ℝ) ^ 2 * (cL * (2 * X) ^ (ℓ' + 1) / (1 - 2 * X)) := fun ℓ' hℓ' => by
+    refine (norm_sum_le _ _).trans ?_
+    refine (sum_le_sum fun q _ => hedge q ℓ' hℓ').trans ?_
+    rw [sum_const, nsmul_eq_mul]
+    exact mul_le_mul_of_nonneg_right hcard (hnn ℓ')
+  constructor
+  · -- `|R| ≤ R_max`
+    have hlin : ‖Complex.I * ∑ j, (delta G y β j : ℂ) * θ j‖ ≤ m * a * X := by
+      rw [norm_mul, Complex.norm_I, one_mul]
+      refine (norm_sum_le _ _).trans ?_
+      calc ∑ j, ‖(delta G y β j : ℂ) * θ j‖ ≤ ∑ _j : Fin m, a * X := sum_le_sum fun j _ => by
+            rw [norm_mul, Complex.norm_real, Complex.norm_real, Real.norm_eq_abs, Real.norm_eq_abs]
+            exact mul_le_mul (hcore.delta_inf j) (hθ j) (abs_nonneg _) ((abs_nonneg _).trans (hcore.delta_inf j))
+        _ = m * a * X := by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+    have hf3 := hsum_edges 2 le_rfl
+    simp only [show Icc 3 2 = (∅ : Finset ℕ) by rfl, sum_empty, sub_zero] at hf3
+    unfold Rfull Rmax
+    refine (norm_add_le _ _).trans ?_
+    have : (m : ℝ) ^ 2 * (cL * (2 * X) ^ (2 + 1) / (1 - 2 * X)) =
+        (m : ℝ) ^ 2 * (25 * Real.exp (6 * C) * bigLambda G y) * (2 * X) ^ 3 / (1 - 2 * X) := by
+      rw [hcL]; ring
+    linarith
+  · -- `|R − R_ℓ| ≤ Δ_ℓ`
+    have heval : evalR θ (polyR G y β ℓ) = Complex.I * ∑ j, (delta G y β j : ℂ) * θ j +
+        ∑ q ∈ FourierAux.edges G, ∑ k ∈ Icc 3 ℓ, taylorCoeff k (lam β q.1 q.2) * ((θ q.1 : ℂ) + θ q.2) ^ k := by
+      unfold evalR polyR
+      simp only [map_add, map_sum, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X]
+      rw [mul_sum, sum_comm]
+      congr 1
+      exact sum_congr rfl fun j _ => by ring
+    rw [heval]
+    unfold Rfull Rdelta
+    rw [add_sub_add_left_eq_sub, ← sum_sub_distrib]
+    refine (hsum_edges ℓ (by omega)).trans (le_of_eq ?_)
+    rw [hcL]; ring
 
 /-- **`E P(TX) = gaussExp Q⁻¹ P`** for `TᵀQT = τI` (L3, `gaussExp_mul_integral`, with the change of variables
 `θ = Tφ`). -/
