@@ -118,3 +118,16 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
 - **Leaves now (13)**, exactly those `IM.count_formula` and `IM.edge_probability` depend on: `exists_goodT`,
   `covbounds_Qw`, `maxcumcor`, `cumdiff_coef`, `daughterthm`, `deltabound`, `truncGauss_facts`, `rfull_derivs`,
   `alpha_check`, `box_change`, `gauss_box`, `truncatedsum`, `boxing`.
+- `truncatedsum` is proved (`IMProof/TruncSum.lean`) by two cumulant comparisons through the moments, both by the L4
+  leaf `cumulant_lip` (cumulants are Lipschitz in the moments: `|κ_r − κ'_r| ≤ c_r δ M^r` if `|μ_s|, |μ'_s| ≤ M^s`,
+  `|μ_s − μ'_s| ≤ δ M^s`):
+  1. series truncation under `X̂`: `rfull_poly_bounds` (`|R| ≤ R_max`, `|R − R_{ℓ₁}| ≤ Δ` on `|θ_j| ≤ Kρ`) gives moment
+     differences `≤ s M^{s−1} Δ`, so the cumulants move by `O(Δ M^{r₁−1})`; `trunc_arith` checks `Δ M^{r₁−1} ≤ m^{−p}`
+     and `M ≤ m` ([IM]'s exponent count with `ℓ₁ = ⌊11(p+1)/σ²⌋`);
+  2. untruncation `X̂ → X`: `untrunc_moments` ([mother, Lemma 4.1]; uniform `O(m^{−q})` for every `q`, used with
+     `q = p + r₁`) and `gaussExp_eq_Efull` (`E P(TX) = gaussExp Q_w⁻¹ P`, L3 with `θ = Tφ`).
+  Proved helpers: `‖Ehat h‖ ≤ R` from `‖h‖ ≤ R` on the cube, linearity of `Ehat`, `‖aˢ − bˢ‖ ≤ s R^{s−1}‖a − b‖`.
+- **Leaves now (17)**, exactly those `IM.count_formula` and `IM.edge_probability` depend on: `exists_goodT`,
+  `covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
+  `truncGauss_facts`, `rfull_derivs`, `alpha_check`; `rfull_poly_bounds`, `gaussExp_eq_Efull`, `untrunc_moments`,
+  `trunc_arith`; `box_change`, `gauss_box`; `boxing`.

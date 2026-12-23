@@ -12,6 +12,7 @@
 -/
 import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.ApplyDaughter
+import RegularSampling.Analysis.IMProof.TruncSum
 
 namespace RegularSampling.IM
 
@@ -52,12 +53,13 @@ theorem applydaughter : BoxEv p a b σ B C fun {m} G y β T ε e =>
   applydaughter_proof p a b σ B C hσ0 hσ1 hB hC
 
 /-- **Step 4 ([IM] Lemma `truncatedsum`).** Truncate `R` to `R_{ℓ₁}` and replace `TX̂` by `TX ~ N(0, Q_w⁻¹)` (the
-moments of the truncated and full Gaussians differ by `e^{−Ω(m^{2ε})}`, [mother, Lemma 4.1]). -/
+moments of the truncated and full Gaussians differ by `e^{−Ω(m^{2ε})}`, [mother, Lemma 4.1]); proved in
+`TruncSum.lean`. -/
 theorem truncatedsum : BoxEv p a b σ B C fun {m} G y β T ε e =>
     ∃ η : ℂ, ‖η‖ ≤ e ∧
       ∑ r ∈ Icc 1 (r1 p σ), cumHat (bigLambda G y * m) (rho G y ε) (fun φ => Rfull G y β (T *ᵥ φ)) r / r.factorial =
-        ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell1 p σ) r / r.factorial + η := by
-  sorry
+        ∑ r ∈ Icc 1 (r1 p σ), kappa G y β (ell1 p σ) r / r.factorial + η :=
+  truncatedsum_proof p a b σ B C hσ0 hσ1 hB hC
 
 end Leaves
 

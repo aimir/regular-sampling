@@ -17,10 +17,11 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 
 **M3.4 status.** `exists_params` is proved, with no `sorry` of its own, from three leaves in `Full/Split.lean`
 (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved) and `Sampler/PathCost.lean`
-(proved). `lake build` reports 19 `declaration uses sorry`: 13 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`,
-`covbounds_Qw`; `maxcumcor`, `cumdiff_coef` (L4); `daughterthm`, `deltabound` (L5); `truncGauss_facts`,
-`rfull_derivs`, `alpha_check` (inputs of `applydaughter`); `box_change`, `gauss_box`, `truncatedsum`; `boxing`), 2 Part II (`im1_tame`, `tame_lambda`), 3 `Split`, and
-`exists_machine`. `IM.count_formula` and `IM.edge_probability` are proved from those thirteen leaves (walking the dependency graph
+(proved). `lake build` reports 23 `declaration uses sorry`: 17 [IM] leaves in `Analysis/IMProof/` (`exists_goodT`,
+`covbounds_Qw`; `maxcumcor`, `cumdiff_coef`, `cumulant_lip` (L4); `daughterthm`, `deltabound` (L5);
+`truncGauss_facts`, `rfull_derivs`, `alpha_check` (inputs of `applydaughter`); `rfull_poly_bounds`,
+`gaussExp_eq_Efull`, `untrunc_moments`, `trunc_arith` (inputs of `truncatedsum`); `box_change`, `gauss_box`; `boxing`), 2 Part II (`im1_tame`, `tame_lambda`), 3 `Split`, and
+`exists_machine`. `IM.count_formula` and `IM.edge_probability` are proved from those seventeen leaves (walking the dependency graph
 confirms exactly these) (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`
