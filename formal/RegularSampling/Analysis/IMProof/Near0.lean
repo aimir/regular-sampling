@@ -41,6 +41,72 @@ def Bphi (m : ℕ) (r cap : ℝ) : Set (Fin m → ℝ) := {φ | sqOut r φ ≤ c
 /-- The lattice matrix `M = 2πT⁻¹` of `φ ↦ F*(Tφ)`. -/
 noncomputable def Mlat (T : Matrix (Fin m) (Fin m) ℝ) : Matrix (Fin m) (Fin m) ℝ := (2 * Real.pi) • T⁻¹
 
+
+theorem det_ne_of_goodT {Q : Matrix (Fin m) (Fin m) ℝ} {s K : ℝ} {T : Matrix (Fin m) (Fin m) ℝ}
+    (hT : GoodT Q s K T) : T.det ≠ 0 := by
+  intro h0
+  have h := congrArg Matrix.det hT.diag
+  rw [det_mul, det_mul, det_one, h0, mul_zero] at h
+  exact zero_ne_one h
+
+theorem Mlat_inv {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) : (Mlat T)⁻¹ = (2 * Real.pi)⁻¹ • T := by
+  refine Matrix.inv_eq_left_inv ?_
+  unfold Mlat
+  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ (by positivity),
+    Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hT), one_smul]
+
+/-- The diagonal of `Q_w/(Λm)` lies in `[e^{−6C}/2, e^{6C}]` (from `lambdarange` and `m − 3 ≤ g_j ≤ m`). -/
+theorem Qw_diag_bounds (a b σ B C : ℝ) (hσ0 : 0 < σ) (hB : 0 < B) (hC : 0 < C) :
+    ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β → ∀ j,
+      Real.exp (-(6 * C)) / 2 ≤ Qw G β j j / (bigLambda G y * m) ∧
+        Qw G β j j / (bigLambda G y * m) ≤ Real.exp (6 * C) := by
+  obtain ⟨m₁, hlb⟩ := lam_bounds a b σ B C hσ0 hB hC
+  refine ⟨max m₁ 6, fun m hm G y β hcore j => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hm6 : (6 : ℝ) ≤ m := by exact_mod_cast (by omega : 6 ≤ m)
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hd0 := density_nonneg G y
+  have hd1 := density_le_one G y hcore.le_host
+  have hterm : ∀ l, Real.exp (-(6 * C)) * bigLambda G y ≤ lam β j l * (1 - lam β j l) ∧
+      lam β j l * (1 - lam β j l) ≤ Real.exp (6 * C) * bigLambda G y := fun l => by
+    obtain ⟨h1, h2, h3, h4⟩ := hlb m (by omega) G y β hcore j l
+    have hl := lam_mem β j l
+    unfold bigLambda
+    have e6 : Real.exp (-(6 * C)) = Real.exp (-(3 * C)) * Real.exp (-(3 * C)) := by
+      rw [← Real.exp_add]; ring_nf
+    have e6' : Real.exp (6 * C) = Real.exp (3 * C) * Real.exp (3 * C) := by rw [← Real.exp_add]; ring_nf
+    constructor
+    · calc Real.exp (-(6 * C)) * (density G y * (1 - density G y))
+          = (Real.exp (-(3 * C)) * density G y) * (Real.exp (-(3 * C)) * (1 - density G y)) := by rw [e6]; ring
+        _ ≤ lam β j l * (1 - lam β j l) := mul_le_mul h1 h3 (by positivity) hl.1.le
+    · calc lam β j l * (1 - lam β j l)
+          ≤ (Real.exp (3 * C) * density G y) * (Real.exp (3 * C) * (1 - density G y)) :=
+            mul_le_mul h2 h4 (by linarith [hl.2]) (by positivity)
+        _ = Real.exp (6 * C) * (density G y * (1 - density G y)) := by rw [e6']; ring
+  have hQ : Qw G β j j = ∑ l ∈ univ.filter (fun l => G.adj j l = true), lam β j l * (1 - lam β j l) := by
+    simp [Qw]
+  have hcard : ((univ.filter fun l => G.adj j l = true).card : ℝ) = hostDeg G j := rfl
+  have hdeg1 : (m : ℝ) - 3 ≤ hostDeg G j := by
+    have := hostDeg_ge G hcore.host j
+    have : (m : ℝ) ≤ hostDeg G j + 3 := by exact_mod_cast this
+    linarith
+  have hdeg2 : (hostDeg G j : ℝ) ≤ m := by
+    have : hostDeg G j ≤ m := (card_le_univ _).trans (by simp)
+    exact_mod_cast this
+  have hlo : (hostDeg G j : ℝ) * (Real.exp (-(6 * C)) * bigLambda G y) ≤ Qw G β j j := by
+    rw [hQ, ← hcard, ← nsmul_eq_mul, ← sum_const]; exact sum_le_sum fun l _ => (hterm l).1
+  have hhi : Qw G β j j ≤ (hostDeg G j : ℝ) * (Real.exp (6 * C) * bigLambda G y) := by
+    rw [hQ, ← hcard, ← nsmul_eq_mul, ← sum_const]; exact sum_le_sum fun l _ => (hterm l).2
+  have hs : 0 < bigLambda G y * m := mul_pos hΛ hmr
+  have he : 0 < Real.exp (-(6 * C)) := Real.exp_pos _
+  constructor
+  · rw [le_div_iff₀ hs]
+    have : (m : ℝ) / 2 ≤ hostDeg G j := by linarith
+    nlinarith [mul_le_mul_of_nonneg_right this (mul_pos he hΛ).le]
+  · rw [div_le_iff₀ hs]
+    nlinarith [mul_le_mul_of_nonneg_right hdeg2 (mul_pos (Real.exp_pos (6 * C)) hΛ).le]
+
 /-! ### Leaves -/
 
 section Leaves
@@ -48,11 +114,114 @@ section Leaves
 variable (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C)
 include hσ0 hσ1 hB hC
 
+set_option linter.unusedSectionVars false in
+/-- `0 < ρ ≤ r` for large `m`, once `ε < σ/2` (`ρ ≤ B^{−1/2} m^{−σ/2+ε}`). -/
+theorem rho_small (r : ℝ) (hr : 0 < r) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      0 < rho G y ε ∧ rho G y ε ≤ r := by
+  refine ⟨σ / 4, by positivity, fun ε hε hεle => ?_⟩
+  have hB' : 0 < B ^ (-(1 : ℝ) / 2) := Real.rpow_pos_of_pos hB _
+  obtain ⟨m₀, hm₀⟩ := eventually_rpow_le (a := -σ / 2 + ε) (by linarith) (div_pos hr hB')
+  refine ⟨max m₀ 1, fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  refine ⟨rho_pos_of_core hcore hB hmpos ε, (rho_le_of_core hcore hB hmpos ε).trans ?_⟩
+  have := hm₀ m (by omega)
+  rw [le_div_iff₀ hB'] at this
+  linarith
+
 /-- **`2πT⁻¹` satisfies (M_property)** ([IM] proof of `boxingOK`, from Lemma `quadform` (c)): `T` and `T⁻¹` are within
 `K/m` of `D^{∓1/2}`, and `D = diag(Q_w)/(Λm)` has entries in a fixed interval by Lemma `lambdarange`. -/
 theorem mprop_goodT (K : ℝ) : ∃ κ ≥ 1, ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
     IMCore 2 a b σ B C G y β → ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T → MProp κ (Mlat T) := by
-  sorry
+  obtain ⟨m₁, hD⟩ := Qw_diag_bounds a b σ B C hσ0 hB hC
+  set dlo := Real.exp (-(6 * C)) / 2 with hdlo_def
+  set dhi := Real.exp (6 * C) with hdhi_def
+  have hdlo : 0 < dlo := by positivity
+  have hdhi : 0 < dhi := by positivity
+  set sA := dlo ^ ((1 : ℝ) / 2)
+  set sB := dhi ^ ((1 : ℝ) / 2)
+  set iA := dhi ^ (-(1 : ℝ) / 2)
+  set iB := dlo ^ (-(1 : ℝ) / 2)
+  have hsA : 0 < sA := Real.rpow_pos_of_pos hdlo _
+  have hsB : 0 < sB := Real.rpow_pos_of_pos hdhi _
+  have hiA : 0 < iA := Real.rpow_pos_of_pos hdhi _
+  have hiB : 0 < iB := Real.rpow_pos_of_pos hdlo _
+  have hπ : 0 < 2 * Real.pi := by positivity
+  have hπ1 : (2 * Real.pi)⁻¹ ≤ 2 * Real.pi := by
+    rw [inv_le_iff_one_le_mul₀ hπ]; nlinarith [Real.pi_gt_three]
+  set κ := max (max (max (2 * Real.pi * (sB + sA)) (Real.pi * sA)⁻¹)
+    (max ((2 * Real.pi)⁻¹ * (iB + iA)) ((2 * Real.pi)⁻¹ * (iA / 2))⁻¹)) (max (2 * Real.pi * |K|) 1) with hκdef
+  have k1 : 2 * Real.pi * (sB + sA) ≤ κ := (le_max_left _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
+  have k2 : (Real.pi * sA)⁻¹ ≤ κ := (le_max_right _ _).trans ((le_max_left _ _).trans (le_max_left _ _))
+  have k3 : (2 * Real.pi)⁻¹ * (iB + iA) ≤ κ :=
+    (le_max_left _ _).trans ((le_max_right _ _).trans (le_max_left _ _))
+  have k4 : ((2 * Real.pi)⁻¹ * (iA / 2))⁻¹ ≤ κ :=
+    (le_max_right _ _).trans ((le_max_right _ _).trans (le_max_left _ _))
+  have k5 : 2 * Real.pi * |K| ≤ κ := (le_max_left _ _).trans (le_max_right _ _)
+  have k6 : 1 ≤ κ := (le_max_right _ _).trans (le_max_right _ _)
+  have hκpos : 0 < κ := by linarith
+  obtain ⟨m₂, hm₂⟩ := exists_nat_gt (2 * |K| / min sA iA)
+  refine ⟨κ, k6, max m₁ (max m₂ 1), fun m hm G y β hcore T hT => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hdet := det_ne_of_goodT hT
+  have hKm : |K| / m ≤ min sA iA / 2 := by
+    have h1 : 2 * |K| / min sA iA < m := lt_of_lt_of_le hm₂ (by exact_mod_cast (by omega : m₂ ≤ m))
+    rw [div_lt_iff₀ (lt_min hsA hiA)] at h1
+    rw [div_le_iff₀ hmr]; linarith
+  have hKmA : |K| / m ≤ sA / 2 := hKm.trans (by gcongr; exact min_le_left _ _)
+  have hKmI : |K| / m ≤ iA / 2 := hKm.trans (by gcongr; exact min_le_right _ _)
+  have hKK : K / m ≤ |K| / m := div_le_div_of_nonneg_right (le_abs_self K) hmr.le
+  have hDj := hD m (by omega) G y β hcore
+  -- the diagonal of `D^{±1/2}`
+  have hsq : ∀ j, sA ≤ (Qw G β j j / (bigLambda G y * m)) ^ ((1 : ℝ) / 2) ∧
+      (Qw G β j j / (bigLambda G y * m)) ^ ((1 : ℝ) / 2) ≤ sB := fun j =>
+    ⟨Real.rpow_le_rpow hdlo.le (hDj j).1 (by norm_num), Real.rpow_le_rpow (hdlo.le.trans (hDj j).1) (hDj j).2 (by norm_num)⟩
+  have hisq : ∀ j, iA ≤ (Qw G β j j / (bigLambda G y * m)) ^ (-(1 : ℝ) / 2) ∧
+      (Qw G β j j / (bigLambda G y * m)) ^ (-(1 : ℝ) / 2) ≤ iB := fun j =>
+    ⟨Real.rpow_le_rpow_of_nonpos (hdlo.trans_le (hDj j).1) (hDj j).2 (by norm_num),
+      Real.rpow_le_rpow_of_nonpos hdlo (hDj j).1 (by norm_num)⟩
+  have hTinv : ∀ j, sA / 2 ≤ T⁻¹ j j ∧ T⁻¹ j j ≤ sB + sA := fun j => by
+    have h := hT.nearInv j j
+    simp only [↓reduceIte] at h
+    have h' := abs_le.mp h
+    constructor <;> linarith [(hsq j).1, (hsq j).2]
+  have hTd : ∀ j, iA / 2 ≤ T j j ∧ T j j ≤ iB + iA := fun j => by
+    have h := hT.near j j
+    simp only [↓reduceIte] at h
+    have h' := abs_le.mp h
+    constructor <;> linarith [(hisq j).1, (hisq j).2]
+  have hMe : ∀ j k, Mlat T j k = 2 * Real.pi * T⁻¹ j k := fun j k => by simp [Mlat]
+  have hMi : ∀ j k, (Mlat T)⁻¹ j k = (2 * Real.pi)⁻¹ * T j k := fun j k => by
+    rw [Mlat_inv hdet]; simp
+  refine ⟨?_, fun j => ⟨?_, ?_⟩, fun j k hjk => ?_, fun j => ⟨?_, ?_⟩, fun j k hjk => ?_⟩
+  · unfold Mlat
+    rw [Matrix.det_smul]
+    exact mul_ne_zero (pow_ne_zero _ hπ.ne') (Matrix.isUnit_nonsing_inv_det T (isUnit_iff_ne_zero.mpr hdet)).ne_zero
+  · rw [hMe, inv_le_comm₀ hκpos (by nlinarith [(hTinv j).1])]
+    refine le_trans ?_ k2
+    rw [inv_le_inv₀ (by nlinarith [(hTinv j).1]) (by positivity)]
+    nlinarith [(hTinv j).1, Real.pi_pos]
+  · rw [hMe]; exact le_trans (by nlinarith [(hTinv j).2, Real.pi_pos]) k1
+  · rw [hMe, abs_mul, abs_of_pos hπ]
+    have h := hT.nearInv j k
+    simp only [hjk, ↓reduceIte, sub_zero] at h
+    calc 2 * Real.pi * |T⁻¹ j k| ≤ 2 * Real.pi * (|K| / m) := by gcongr; exact h.trans hKK
+      _ = 2 * Real.pi * |K| / m := by ring
+      _ ≤ κ / m := by gcongr
+  · have hTj : 0 < T j j := lt_of_lt_of_le (by positivity) (hTd j).1
+    rw [hMi, inv_le_comm₀ hκpos (mul_pos (inv_pos.mpr hπ) hTj)]
+    refine le_trans ?_ k4
+    rw [inv_le_inv₀ (mul_pos (inv_pos.mpr hπ) hTj) (by positivity)]
+    exact mul_le_mul_of_nonneg_left (hTd j).1 (by positivity)
+  · rw [hMi]; exact le_trans (mul_le_mul_of_nonneg_left (hTd j).2 (by positivity)) k3
+  · rw [hMi, abs_mul, abs_of_pos (inv_pos.mpr hπ)]
+    have h := hT.near j k
+    simp only [hjk, ↓reduceIte, sub_zero] at h
+    calc (2 * Real.pi)⁻¹ * |T j k| ≤ (2 * Real.pi)⁻¹ * (|K| / m) := by gcongr; exact h.trans hKK
+      _ ≤ 2 * Real.pi * (|K| / m) := mul_le_mul_of_nonneg_right hπ1 (by positivity)
+      _ = 2 * Real.pi * |K| / m := by ring
+      _ ≤ κ / m := by gcongr
 
 /-- **[IM] Lemma `goodplaces` (b)**: outside `𝓑_θ(η) ∪ 𝓑_θ^π(η)`, `∫ |F_β| = O(m^{−p}) |J₀|` (from Lemmas
 `firstcut`, `secondcut`, `thirdcut`; [IM] has `e^{−Ω(log² m)}`). -/
@@ -62,20 +231,192 @@ theorem goodplaces_b (η : ℝ) (hη : 0 < η) : ∃ b₀ > 0, ∀ bb ≥ b₀, 
       e * ‖J0 G y β T (rho G y ε)‖ := by
   sorry
 
+set_option linter.unusedSectionVars false in
 /-- **[IM] Lemma `goodplaces` (c)**: for every threshold `c₀ρ` there is `η > 0` with `T⁻¹ 𝓑_θ(η) ⊆ 𝓑_φ`. -/
 theorem goodplaces_c (K c₀ : ℝ) (hc₀ : 0 < c₀) : ∃ η > 0, ∀ bb > 0, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ →
     ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
       ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
         ∀ θ ∈ Btheta m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y),
           T⁻¹ *ᵥ θ ∈ Bphi m (c₀ * rho G y ε) ((m : ℝ) ^ (-σ + ε) / bigLambda G y) := by
-  sorry
+  set u := |K| + 1 with hu
+  have hu1 : 1 ≤ u := by rw [hu]; linarith [abs_nonneg K]
+  have hupos : 0 < u := by linarith
+  refine ⟨c₀ / (3 * u), by positivity, fun bb hbb => ⟨1, one_pos, fun ε hε _ => ?_⟩⟩
+  set η := c₀ / (3 * u) with hη
+  have hηpos : 0 < η := by positivity
+  obtain ⟨m₁, hm₁⟩ := exists_rpow_ge (by linarith : 0 < σ + 2 * ε) (bb / η ^ 2)
+  obtain ⟨m₂, hm₂⟩ := exists_rpow_ge hε (10 * u ^ 2 * bb)
+  refine ⟨max (max m₁ m₂) 1, fun m hm G y β hcore T hT θ hθ => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hρpos := rho_pos_of_core hcore hB hmpos ε
+  have hρ2 := rho_sq hΛ hmpos ε
+  set ρ := rho G y ε with hρdef
+  obtain ⟨_, hsq⟩ := hθ
+  simp only [Set.mem_ofPred_eq] at hsq
+  set sq := sqOut (η * ρ) θ with hsqdef
+  have hsq0 : 0 ≤ sq := sum_nonneg fun j _ => by split_ifs <;> positivity
+  have hK0 : 0 ≤ K := (sum_nonneg fun k _ => abs_nonneg _).trans (hT.rowInv ⟨0, hmpos⟩)
+  -- entries of `T⁻¹`
+  have hdiag : ∀ j, |T⁻¹ j j| ≤ u := fun j =>
+    (single_le_sum (f := fun k => |T⁻¹ j k|) (fun k _ => abs_nonneg _) (mem_univ j)).trans
+      ((hT.rowInv j).trans (by rw [hu]; linarith [le_abs_self K]))
+  have hoff : ∀ j k, j ≠ k → |T⁻¹ j k| ≤ u / m := fun j k hjk => by
+    have := hT.nearInv j k
+    simp only [hjk, ↓reduceIte, sub_zero] at this
+    exact this.trans (div_le_div_of_nonneg_right (by rw [hu]; linarith [le_abs_self K]) hmr.le)
+  -- `sq ≤ m η² ρ²`
+  have hsq_small : sq ≤ m * (η * ρ) ^ 2 := by
+    have h1 := hm₁ m (by omega)
+    rw [div_le_iff₀ (by positivity)] at h1
+    have e1 : (m : ℝ) * (η * ρ) ^ 2 = η ^ 2 * (m : ℝ) ^ (2 * ε) / bigLambda G y := by
+      have e0 : (m : ℝ) * (m : ℝ) ^ (-1 + 2 * ε) = (m : ℝ) ^ (2 * ε) := by
+        rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
+      rw [mul_pow, hρ2, ← e0]
+      field_simp
+    have e2 : bb * (m : ℝ) ^ (-σ) ≤ η ^ 2 * (m : ℝ) ^ (2 * ε) := by
+      have h3 : bb * (m : ℝ) ^ (-σ) ≤ η ^ 2 * (m : ℝ) ^ (σ + 2 * ε) * (m : ℝ) ^ (-σ) :=
+        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
+      rwa [mul_assoc, ← Real.rpow_add hmr, show σ + 2 * ε + -σ = 2 * ε by ring] at h3
+    rw [e1]
+    exact hsq.trans (div_le_div_of_nonneg_right e2 hΛ.le)
+  -- `Σ_k |θ_k| ≤ m ηρ + sq/(ηρ)`
+  have hsum_abs : ∑ k, |θ k| ≤ m * (η * ρ) + sq / (η * ρ) := by
+    have hterm : ∀ k, |θ k| ≤ η * ρ + (if η * ρ < |θ k| then θ k ^ 2 else 0) / (η * ρ) := fun k => by
+      split_ifs with h
+      · have : |θ k| ≤ θ k ^ 2 / (η * ρ) := by
+          rw [le_div_iff₀ (by positivity), ← sq_abs (θ k), pow_two]
+          exact mul_le_mul_of_nonneg_left h.le (abs_nonneg _)
+        linarith [mul_pos hηpos hρpos]
+      · rw [zero_div, add_zero]; exact not_lt.mp h
+    calc ∑ k, |θ k| ≤ ∑ k, (η * ρ + (if η * ρ < |θ k| then θ k ^ 2 else 0) / (η * ρ)) := sum_le_sum fun k _ => hterm k
+      _ = m * (η * ρ) + sq / (η * ρ) := by
+          rw [sum_add_distrib, ← sum_div, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, hsqdef, sqOut]
+  -- `|φ_j| ≤ u |θ_j| + 2uηρ`
+  have hphi : ∀ j, |(T⁻¹ *ᵥ θ) j| ≤ u * |θ j| + 2 * u * (η * ρ) := fun j => by
+    have hterm : ∀ k, |T⁻¹ j k| * |θ k| ≤ (if k = j then u * |θ j| else 0) + u / m * |θ k| := fun k => by
+      by_cases hk : k = j
+      · subst hk
+        simp only [↓reduceIte]
+        nlinarith [mul_le_mul_of_nonneg_right (hdiag k) (abs_nonneg (θ k)), abs_nonneg (θ k),
+          div_nonneg hupos.le hmr.le]
+      · simp only [hk, ↓reduceIte, zero_add]
+        exact mul_le_mul_of_nonneg_right (hoff j k (Ne.symm hk)) (abs_nonneg _)
+    have hE : u / m * ∑ k, |θ k| ≤ 2 * u * (η * ρ) := by
+      calc u / m * ∑ k, |θ k| ≤ u / m * (m * (η * ρ) + sq / (η * ρ)) :=
+            mul_le_mul_of_nonneg_left hsum_abs (by positivity)
+        _ = u * (η * ρ) + u * (sq / (m * (η * ρ))) := by field_simp
+        _ ≤ u * (η * ρ) + u * (η * ρ) := by
+            gcongr
+            rw [div_le_iff₀ (by positivity)]
+            nlinarith [hsq_small]
+        _ = 2 * u * (η * ρ) := by ring
+    calc |(T⁻¹ *ᵥ θ) j| = |∑ k, T⁻¹ j k * θ k| := rfl
+      _ ≤ ∑ k, |T⁻¹ j k| * |θ k| := (abs_sum_le_sum_abs _ _).trans (le_of_eq (by simp [abs_mul]))
+      _ ≤ ∑ k, ((if k = j then u * |θ j| else 0) + u / m * |θ k|) := sum_le_sum fun k _ => hterm k
+      _ = u * |θ j| + u / m * ∑ k, |θ k| := by
+          rw [sum_add_distrib, sum_ite_eq', mul_sum]; simp only [mem_univ, ↓reduceIte]
+      _ ≤ u * |θ j| + 2 * u * (η * ρ) := by linarith
+  -- termwise comparison of the two sums
+  have hc₀ : c₀ * ρ = 3 * u * (η * ρ) := by rw [hη]; field_simp
+  show sqOut (c₀ * ρ) (T⁻¹ *ᵥ θ) ≤ (m : ℝ) ^ (-σ + ε) / bigLambda G y
+  have hcmp : sqOut (c₀ * ρ) (T⁻¹ *ᵥ θ) ≤ 10 * u ^ 2 * sq := by
+    rw [hsqdef, sqOut, sqOut, mul_sum]
+    refine sum_le_sum fun j _ => ?_
+    split_ifs with h1 h2
+    · have h3 := hphi j
+      have h4 : |(T⁻¹ *ᵥ θ) j| ≤ 3 * u * |θ j| := by nlinarith
+      rw [← sq_abs ((T⁻¹ *ᵥ θ) j), ← sq_abs (θ j)]
+      nlinarith [abs_nonneg ((T⁻¹ *ᵥ θ) j), abs_nonneg (θ j)]
+    · exfalso
+      have h3 := hphi j
+      rw [hc₀] at h1
+      nlinarith [not_lt.mp h2]
+    · positivity
+    · simp
+  have hfin : 10 * u ^ 2 * sq ≤ (m : ℝ) ^ (-σ + ε) / bigLambda G y := by
+    have h1 := hm₂ m (by omega)
+    calc 10 * u ^ 2 * sq ≤ 10 * u ^ 2 * (bb * (m : ℝ) ^ (-σ) / bigLambda G y) :=
+          mul_le_mul_of_nonneg_left hsq (by positivity)
+      _ = (10 * u ^ 2 * bb) * (m : ℝ) ^ (-σ) / bigLambda G y := by ring
+      _ ≤ (m : ℝ) ^ ε * (m : ℝ) ^ (-σ) / bigLambda G y := by gcongr
+      _ = (m : ℝ) ^ (-σ + ε) / bigLambda G y := by rw [← Real.rpow_add hmr, add_comm]
+  exact hcmp.trans hfin
 
 /-- `F* = 0` on `𝓑_θ^π(η)`: there `#{j : π − |θ_j| > ηρ} ≤ (b/η²) m^{1−σ−2ε} < m/2`, and the other coordinates
 have `|θ_j| ≥ π − ηρ > π/2`. -/
 theorem fstar_pi (η : ℝ) (hη : 0 < η) (bb : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
     ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
       ∀ θ ∈ BthetaPi m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y), Fstar G y β θ = 0 := by
-  sorry
+  obtain ⟨ε₁, hε₁, hrs⟩ := rho_small a b σ B C hσ0 hσ1 hB hC (Real.pi / (2 * η)) (by positivity)
+  refine ⟨ε₁, hε₁, fun ε hε hεle => ?_⟩
+  obtain ⟨m₁, hm₁⟩ := hrs ε hε hεle
+  obtain ⟨m₂, hm₂⟩ := exists_rpow_ge (by linarith : 0 < σ + 2 * ε) (2 * |bb| / η ^ 2)
+  refine ⟨max (max m₁ m₂) 1, fun m hm G y β hcore θ hθ => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  obtain ⟨hρpos, hρle⟩ := hm₁ m (by omega) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hρ2 := rho_sq hΛ hmpos ε
+  have hηρ : η * rho G y ε ≤ Real.pi / 2 := by
+    rw [le_div_iff₀ (by positivity : (0 : ℝ) < 2 * η)] at hρle
+    linarith
+  obtain ⟨hbox, hsq⟩ := hθ
+  simp only [Set.mem_ofPred_eq] at hsq
+  set S := (univ.filter fun j => η * rho G y ε < |(Real.pi - |θ j|)|) with hSdef
+  have hsub : (univ.filter fun j => 0 < Real.cos (θ j)) ⊆ S := by
+    intro j hj
+    simp only [hSdef, mem_filter, mem_univ, true_and] at hj ⊢
+    have hθj : |θ j| ≤ Real.pi := abs_le.mpr ⟨(hbox j (Set.mem_univ _)).1, (hbox j (Set.mem_univ _)).2⟩
+    have h1 := (cos_pos_iff_abs hθj).mp hj
+    rw [abs_of_nonneg (by linarith : 0 ≤ Real.pi - |θ j|)]
+    linarith
+  have hS : (S.card : ℝ) * (η * rho G y ε) ^ 2 ≤ bb * (m : ℝ) ^ (-σ) / bigLambda G y := by
+    refine le_trans ?_ hsq
+    simp only [sqOut]
+    rw [← sum_filter]
+    calc (S.card : ℝ) * (η * rho G y ε) ^ 2 = ∑ _j ∈ S, (η * rho G y ε) ^ 2 := by rw [sum_const, nsmul_eq_mul]
+      _ ≤ ∑ j ∈ S, (Real.pi - |θ j|) ^ 2 := sum_le_sum fun j hj => by
+          have h := (mem_filter.mp hj).2
+          rw [← sq_abs (Real.pi - |θ j|)]
+          exact pow_le_pow_left₀ (by positivity) h.le 2
+  have hA : (S.card : ℝ) * η ^ 2 * (m : ℝ) ^ (-1 + 2 * ε) ≤ bb * (m : ℝ) ^ (-σ) := by
+    calc (S.card : ℝ) * η ^ 2 * (m : ℝ) ^ (-1 + 2 * ε) = bigLambda G y * ((S.card : ℝ) * (η * rho G y ε) ^ 2) := by
+          rw [mul_pow, hρ2]; field_simp
+      _ ≤ bigLambda G y * (bb * (m : ℝ) ^ (-σ) / bigLambda G y) := mul_le_mul_of_nonneg_left hS hΛ.le
+      _ = bb * (m : ℝ) ^ (-σ) := by field_simp
+  have hbb : bb * (m : ℝ) ^ (-σ) ≤ |bb| * (m : ℝ) ^ (-σ) :=
+    mul_le_mul_of_nonneg_right (le_abs_self _) (by positivity)
+  have hK : 2 * |bb| ≤ η ^ 2 * (m : ℝ) ^ (σ + 2 * ε) := by
+    have := hm₂ m (by omega)
+    rw [div_le_iff₀ (by positivity)] at this
+    linarith
+  have e1 : (m : ℝ) ^ (-1 + 2 * ε) * m = (m : ℝ) ^ (2 * ε) := by
+    rw [← Real.rpow_add_one hmr.ne']; congr 1; ring
+  have e2 : (m : ℝ) ^ (σ + 2 * ε) * (m : ℝ) ^ (-σ) = (m : ℝ) ^ (2 * ε) := by
+    rw [← Real.rpow_add hmr]; congr 1; ring
+  have hp : 0 < η ^ 2 * (m : ℝ) ^ (2 * ε) := by positivity
+  have key : 2 * (S.card : ℝ) * (η ^ 2 * (m : ℝ) ^ (2 * ε)) ≤ m * (η ^ 2 * (m : ℝ) ^ (2 * ε)) := by
+    calc 2 * (S.card : ℝ) * (η ^ 2 * (m : ℝ) ^ (2 * ε))
+        = 2 * ((S.card : ℝ) * η ^ 2 * (m : ℝ) ^ (-1 + 2 * ε)) * m := by rw [← e1]; ring
+      _ ≤ 2 * (|bb| * (m : ℝ) ^ (-σ)) * m := by
+          have := hA.trans hbb
+          have hm0 : (0 : ℝ) ≤ m := hmr.le
+          nlinarith
+      _ = (2 * |bb|) * (m : ℝ) ^ (-σ) * m := by ring
+      _ ≤ (η ^ 2 * (m : ℝ) ^ (σ + 2 * ε)) * (m : ℝ) ^ (-σ) * m := by
+          have h0 : (0 : ℝ) ≤ (m : ℝ) ^ (-σ) * m := by positivity
+          nlinarith
+      _ = m * (η ^ 2 * (m : ℝ) ^ (2 * ε)) := by
+          rw [mul_assoc (η ^ 2), e2]; ring
+  have h2S : 2 * (S.card : ℝ) ≤ m := le_of_mul_le_mul_right key hp
+  have hcount : 2 * (univ.filter fun j => 0 < Real.cos (θ j)).card ≤ m := by
+    have h1 : (univ.filter fun j => 0 < Real.cos (θ j)).card ≤ S.card := card_le_card hsub
+    have h2 : 2 * S.card ≤ m := by exact_mod_cast h2S
+    omega
+  unfold Fstar
+  simp [not_lt.mpr hcount]
 
 /-- **(ii) ⇒ [IM] Assumption `assumeoutside` (b)** (Correction 8 of `notes/im_explicit.md`, the lattice wrap): the
 base point of a tile has `Σ_{j ∈ J} w_j² ≤ 2 m^{−σ+ε} Λ^{−1}`. -/
@@ -96,7 +437,99 @@ theorem fstar_tile (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε
           (∀ j ∈ J, rho G y ε / (9 * κ ^ 2) < |φ j|) →
           ∑ j ∈ J, φ j ^ 2 ≤ 2 * ((m : ℝ) ^ (-σ + ε) / bigLambda G y) →
             Fstar G y β (T *ᵥ φ) = FourierAux.Fbeta G y β (T *ᵥ φ) := by
-  sorry
+  have hκpos : 0 < κ := by linarith
+  obtain ⟨ε₁, hε₁, hrs⟩ := rho_small a b σ B C hσ0 hσ1 hB hC (1 / (3 * |K| + 1)) (by positivity)
+  refine ⟨ε₁, hε₁, fun ε hε hεle => ?_⟩
+  obtain ⟨m₁, hm₁⟩ := hrs ε hε hεle
+  obtain ⟨m₂, hm₂⟩ := eventually_rpow_le (a := -σ - ε) (by linarith) (by positivity : (0 : ℝ) < 1 / (648 * κ ^ 4))
+  refine ⟨max (max m₁ m₂) 1, fun m hm G y β hcore T hT J φ hout hin hsum => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  obtain ⟨hρpos, hρle⟩ := hm₁ m (by omega) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hρ2 := rho_sq hΛ hmpos ε
+  set ρ := rho G y ε with hρdef
+  set Q := (m : ℝ) ^ (-σ - ε) with hQdef
+  have hQ : Q ≤ 1 / (648 * κ ^ 4) := hm₂ m (by omega)
+  have hQ0 : 0 ≤ Q := by positivity
+  have hK0 : 0 ≤ K := (sum_nonneg fun k _ => abs_nonneg _).trans (hT.row ⟨0, hmpos⟩)
+  -- `cap = ρ² m Q`
+  have hcap : (m : ℝ) ^ (-σ + ε) / bigLambda G y = ρ ^ 2 * (m * Q) := by
+    have h1 : (m : ℝ) ^ (-1 + 2 * ε) * (m * Q) = (m : ℝ) ^ (-σ + ε) := by
+      rw [hQdef, ← mul_assoc, ← Real.rpow_add_one hmr.ne', ← Real.rpow_add hmr]; congr 1; ring
+    rw [hρ2, mul_assoc, h1, div_eq_inv_mul]
+  rw [hcap] at hsum
+  set r₀ := ρ / (9 * κ ^ 2) with hr₀
+  have hr₀pos : 0 < r₀ := by positivity
+  -- `|J| ≤ 162 κ⁴ m Q`
+  have hJcard : (J.card : ℝ) ≤ 162 * κ ^ 4 * (m * Q) := by
+    have h1 : (J.card : ℝ) * r₀ ^ 2 ≤ 2 * (ρ ^ 2 * (m * Q)) := by
+      calc (J.card : ℝ) * r₀ ^ 2 = ∑ _j ∈ J, r₀ ^ 2 := by rw [sum_const, nsmul_eq_mul]
+        _ ≤ ∑ j ∈ J, φ j ^ 2 := sum_le_sum fun j hj => by
+            rw [← sq_abs (φ j)]; exact pow_le_pow_left₀ hr₀pos.le (hin j hj).le 2
+        _ ≤ _ := hsum
+    rw [hr₀, div_pow, mul_div_assoc', div_le_iff₀ (by positivity)] at h1
+    have hρ2pos : 0 < ρ ^ 2 := by positivity
+    nlinarith
+  -- `Σ_J |φ_j| ≤ 18 κ² ρ m Q`
+  have hJsum : ∑ k ∈ J, |φ k| ≤ 18 * κ ^ 2 * ρ * (m * Q) := by
+    have h1 : ∀ k ∈ J, |φ k| ≤ φ k ^ 2 / r₀ := fun k hk => by
+      rw [le_div_iff₀ hr₀pos, ← sq_abs (φ k), sq]
+      exact mul_le_mul_of_nonneg_left (hin k hk).le (abs_nonneg _)
+    calc ∑ k ∈ J, |φ k| ≤ ∑ k ∈ J, φ k ^ 2 / r₀ := sum_le_sum h1
+      _ = (∑ k ∈ J, φ k ^ 2) / r₀ := by rw [sum_div]
+      _ ≤ 2 * (ρ ^ 2 * (m * Q)) / r₀ := div_le_div_of_nonneg_right hsum hr₀pos.le
+      _ = 18 * κ ^ 2 * ρ * (m * Q) := by rw [hr₀]; field_simp; ring
+  -- the coordinates outside `J` are small
+  have hsmall : ∀ j, j ∉ J → |(T *ᵥ φ) j| < Real.pi / 2 := fun j hj => by
+    have hterm : ∀ k, |T j k| * |φ k| ≤ |T j k| * (4 / 3 * ρ) + (if k ∈ J then K / m * |φ k| else 0) := fun k => by
+      by_cases hk : k ∈ J
+      · have hjk : j ≠ k := fun h => hj (h ▸ hk)
+        have hT' : |T j k| ≤ K / m := by simpa [hjk] using hT.near j k
+        simp only [hk, ↓reduceIte]
+        have : 0 ≤ |T j k| * (4 / 3 * ρ) := by positivity
+        nlinarith [mul_le_mul_of_nonneg_right hT' (abs_nonneg (φ k))]
+      · simp only [hk, ↓reduceIte, add_zero]
+        exact mul_le_mul_of_nonneg_left (hout k hk) (abs_nonneg _)
+    have hsum' : ∑ k, (if k ∈ J then K / m * |φ k| else 0) = K / m * ∑ k ∈ J, |φ k| := by
+      rw [← sum_filter, mul_sum]; simp
+    calc |(T *ᵥ φ) j| = |∑ k, T j k * φ k| := rfl
+      _ ≤ ∑ k, |T j k| * |φ k| := (abs_sum_le_sum_abs _ _).trans (le_of_eq (by simp [abs_mul]))
+      _ ≤ ∑ k, (|T j k| * (4 / 3 * ρ) + (if k ∈ J then K / m * |φ k| else 0)) := sum_le_sum fun k _ => hterm k
+      _ = (∑ k, |T j k|) * (4 / 3 * ρ) + K / m * ∑ k ∈ J, |φ k| := by rw [sum_add_distrib, ← sum_mul, hsum']
+      _ ≤ K * (4 / 3 * ρ) + K / m * (18 * κ ^ 2 * ρ * (m * Q)) := by
+          gcongr
+          exact hT.row j
+      _ = K * ρ * (4 / 3 + 18 * κ ^ 2 * Q) := by field_simp
+      _ ≤ K * ρ * 3 := by
+          gcongr
+          have : 18 * κ ^ 2 * Q ≤ 18 * κ ^ 2 * (1 / (648 * κ ^ 4)) := by gcongr
+          have h2 : 18 * κ ^ 2 * (1 / (648 * κ ^ 4)) ≤ 1 := by
+            rw [mul_one_div, div_le_one (by positivity)]; nlinarith [pow_le_pow_left₀ zero_le_one hκ 2]
+          linarith
+      _ < Real.pi / 2 := by
+          have h1 : K * ρ * 3 ≤ |K| * (1 / (3 * |K| + 1)) * 3 := by
+            rw [abs_of_nonneg hK0]; gcongr
+            simpa [abs_of_nonneg hK0] using hρle
+          have h2 : |K| * (1 / (3 * |K| + 1)) * 3 < 1 := by
+            rw [mul_one_div, div_mul_eq_mul_div, div_lt_one (by positivity)]; linarith
+          linarith [Real.pi_gt_three]
+  -- more than half the coordinates have `cos > 0`
+  have hJ2 : 2 * J.card < m := by
+    have h1 : 162 * κ ^ 4 * (m * Q) ≤ (m : ℝ) / 4 := by
+      calc 162 * κ ^ 4 * (m * Q) ≤ 162 * κ ^ 4 * (m * (1 / (648 * κ ^ 4))) := by gcongr
+        _ = (m : ℝ) / 4 := by field_simp; ring
+    have h2 : (2 * J.card : ℝ) < m := by linarith
+    exact_mod_cast h2
+  have hsubset : Jᶜ ⊆ univ.filter fun j => 0 < Real.cos ((T *ᵥ φ) j) := fun j hj => by
+    simp only [mem_compl] at hj
+    simp only [mem_filter, mem_univ, true_and]
+    exact Real.cos_pos_of_mem_Ioo (abs_lt.mp (hsmall j hj))
+  have hcount : m < 2 * (univ.filter fun j => 0 < Real.cos ((T *ᵥ φ) j)).card := by
+    have h1 := card_le_card hsubset
+    rw [card_compl, Fintype.card_fin] at h1
+    omega
+  simp [Fstar, hcount]
 
 /-- **[IM] Corollary `Ibound`** (§4.3, from Lemmas `redistribution`, `fewcumulants`, `cumdifference` and `boring`):
 under Assumptions `assumeoutside`, `|I(φ_J)| = O(e^{−|J| Ω(m^ε)}) |A|^{1/2} |J₀|`, `|A|^{1/2} = |det T|^{−1}`.
@@ -114,21 +547,6 @@ theorem ibound (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 
             ‖sliceInt (fun φ => FourierAux.Fbeta G y β (T *ᵥ φ)) J lo hi w‖ ≤
               C' * Real.exp (-(c * J.card * (m : ℝ) ^ ε)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) := by
   sorry
-
-set_option linter.unusedSectionVars false in
-/-- `0 < ρ ≤ r` for large `m`, once `ε < σ/2` (`ρ ≤ B^{−1/2} m^{−σ/2+ε}`). -/
-theorem rho_small (r : ℝ) (hr : 0 < r) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
-    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
-      0 < rho G y ε ∧ rho G y ε ≤ r := by
-  refine ⟨σ / 4, by positivity, fun ε hε hεle => ?_⟩
-  have hB' : 0 < B ^ (-(1 : ℝ) / 2) := Real.rpow_pos_of_pos hB _
-  obtain ⟨m₀, hm₀⟩ := eventually_rpow_le (a := -σ / 2 + ε) (by linarith) (div_pos hr hB')
-  refine ⟨max m₀ 1, fun m hm G y β hcore => ?_⟩
-  have hmpos : 0 < m := by omega
-  refine ⟨rho_pos_of_core hcore hB hmpos ε, (rho_le_of_core hcore hB hmpos ε).trans ?_⟩
-  have := hm₀ m (by omega)
-  rw [le_div_iff₀ hB'] at this
-  linarith
 
 end Leaves
 
@@ -210,23 +628,6 @@ theorem setIntegral_comp_mulVec {E : Type*} [NormedAddCommGroup E] [NormedSpace 
   rw [← setIntegral_map hS (by rw [hmap]; exact hg.smul_measure _) hf.aemeasurable, hmap, Measure.restrict_smul,
     integral_smul_measure, ENNReal.toReal_ofReal (abs_nonneg _), abs_inv]
 
-theorem det_ne_of_goodT {Q : Matrix (Fin m) (Fin m) ℝ} {s K : ℝ} {T : Matrix (Fin m) (Fin m) ℝ}
-    (hT : GoodT Q s K T) : T.det ≠ 0 := by
-  intro h0
-  have h := congrArg Matrix.det hT.diag
-  rw [det_mul, det_mul, det_one, h0, mul_zero] at h
-  exact zero_ne_one h
-
-/-- On `[−π, π]`, `cos x > 0 ↔ |x| < π/2`. -/
-theorem cos_pos_iff_abs {x : ℝ} (hx : |x| ≤ Real.pi) : 0 < Real.cos x ↔ |x| < Real.pi / 2 := by
-  rw [← Real.cos_abs]
-  constructor
-  · intro h
-    by_contra h'
-    exact absurd h (not_lt.mpr (Real.cos_nonpos_of_pi_div_two_le_of_le (not_lt.mp h') (by linarith [Real.pi_pos])))
-  · intro h
-    exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg x, Real.pi_pos], h⟩
-
 theorem norm_Fbeta_le_one (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) :
     ‖FourierAux.Fbeta G y β θ‖ ≤ 1 := by
   unfold FourierAux.Fbeta
@@ -283,12 +684,6 @@ theorem Fstar_add_two_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (
   have hcos : ∀ j, Real.cos ((θ + fun j => (k j : ℝ) * (2 * Real.pi)) j) = Real.cos (θ j) := fun j => by
     simp only [Pi.add_apply]; exact Real.cos_add_int_mul_two_pi _ _
   simp only [hcos, Fbeta_add_two_pi]
-
-theorem Mlat_inv {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) : (Mlat T)⁻¹ = (2 * Real.pi)⁻¹ • T := by
-  refine Matrix.inv_eq_left_inv ?_
-  unfold Mlat
-  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, inv_mul_cancel₀ (by positivity),
-    Matrix.mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hT), one_smul]
 
 /-- `(−π, π]^m`. -/
 noncomputable def boxIoc (m : ℕ) : Set (Fin m → ℝ) := Set.univ.pi fun _ => Set.Ioc (-Real.pi) Real.pi

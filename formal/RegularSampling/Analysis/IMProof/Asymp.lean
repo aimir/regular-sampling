@@ -63,6 +63,27 @@ theorem eventually_rpow_mul_exp_le (k : ℝ) {c ε δ : ℝ} (hc : 0 < c) (hε :
 theorem log_le_rpow (m : ℕ) {δ : ℝ} (hδ : 0 < δ) : Real.log m ≤ (m : ℝ) ^ δ / δ :=
   Real.log_le_rpow_div (Nat.cast_nonneg _) hδ
 
+/-- `ρ² = Λ^{−1} m^{−1+2ε}`. -/
+theorem rho_sq {G : Host m} {y : Fin m → ℕ} (hΛ : 0 < bigLambda G y) (hm : 0 < m) (ε : ℝ) :
+    rho G y ε ^ 2 = (bigLambda G y)⁻¹ * (m : ℝ) ^ (-1 + 2 * ε) := by
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hm
+  have a1 : (bigLambda G y ^ (-(1 : ℝ) / 2)) ^ 2 = (bigLambda G y)⁻¹ := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hΛ.le, ← Real.rpow_neg_one]; norm_num
+  have a2 : ((m : ℝ) ^ (-(1 : ℝ) / 2 + ε)) ^ 2 = (m : ℝ) ^ (-1 + 2 * ε) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hmr.le]; congr 1; push_cast; ring
+  unfold rho
+  rw [mul_pow, a1, a2]
+
+/-- On `[−π, π]`, `cos x > 0 ↔ |x| < π/2`. -/
+theorem cos_pos_iff_abs {x : ℝ} (hx : |x| ≤ Real.pi) : 0 < Real.cos x ↔ |x| < Real.pi / 2 := by
+  rw [← Real.cos_abs]
+  constructor
+  · intro h
+    by_contra h'
+    exact absurd h (not_lt.mpr (Real.cos_nonpos_of_pi_div_two_le_of_le (not_lt.mp h') (by linarith [Real.pi_pos])))
+  · intro h
+    exact Real.cos_pos_of_mem_Ioo ⟨by linarith [abs_nonneg x, Real.pi_pos], h⟩
+
 end MainAux
 
 end RegularSampling.IM
