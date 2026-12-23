@@ -10,6 +10,7 @@
 -/
 import RegularSampling.Analysis.IM
 import RegularSampling.Analysis.Qinv
+import RegularSampling.Analysis.MVProof
 import RegularSampling.Analysis.PoissonBinomial
 
 namespace RegularSampling.IM
@@ -20,11 +21,7 @@ variable {m : ℕ}
 
 /-! ### Definitions -/
 
-/-- The β-model degree map on `K_m`: `F_j(β) = Σ_{k ≠ j} λ(β_j + β_k)`. -/
-noncomputable def degMap (β : Fin m → ℝ) (j : Fin m) : ℝ := ∑ k ∈ Finset.univ.erase j, logistic (β j + β k)
-
-/-- `w(x) = λ′(x) = λ(x)(1 − λ(x))`. -/
-noncomputable def logisticDeriv (x : ℝ) : ℝ := logistic x * (1 - logistic x)
+/-! `degMap` and `logisticDeriv` are defined in `Analysis/MVProof.lean`. -/
 
 /-- `y` is **`C`-tame**: `β*(y)` solves the degree equations on `K_m` and has spread at most `C`. -/
 def Tame (C : ℝ) (y : Fin m → ℕ) : Prop :=
@@ -81,14 +78,14 @@ theorem mv (hm : 6 ≤ m) (β Δ : Fin m → ℝ) (a T wlo whi : ℝ) (hT : 0 < 
     (hΔ : ∀ j, |Δ j| ≤ a) (hρ : a * xi (wlo / whi) / (((m : ℝ) - 1) * wlo) < T) :
     ∃ η : Fin m → ℝ, (∀ j, degMap (β + η) j = degMap β j + Δ j) ∧
       (∀ j, |η j| ≤ a * xi (wlo / whi) / (((m : ℝ) - 1) * wlo)) ∧
-      ∑ j, |η j| ≤ (∑ j, |Δ j|) * xi (wlo / whi) / (((m : ℝ) - 1) * wlo) := by
-  sorry
+      ∑ j, |η j| ≤ (∑ j, |Δ j|) * xi (wlo / whi) / (((m : ℝ) - 1) * wlo) :=
+  MVAux.mv_main hm β Δ a T wlo whi hT hwlo hw hΔ hρ
 
 /-- **Uniqueness of the β-model solution** on `K_m` (`m ≥ 3`): the Jacobian `Q_w` is positive definite, so `F` is
 injective; hence any solution of `F(β) = y` is `β*(y)`. -/
 theorem sol_unique (hm : 3 ≤ m) (y : Fin m → ℕ) (β : Fin m → ℝ) (h : ∀ j, degMap β j = y j) :
-    betaStar y = β := by
-  sorry
+    betaStar y = β :=
+  MVAux.sol_unique_main hm y β h
 
 /-- **TAME-λ (II.4, two-sided form).** Let `D = λ(m − 1)` and `D̄ = (1 − λ)(m − 1)` with `0 < λ ≤ 1/2`. If a bulk
 `Bk` of at least `(1 − δ)m` vertices has `|y_j − D| ≤ ηD`, every other vertex has `ε′ ≤ y_j/D ≤ K′` and

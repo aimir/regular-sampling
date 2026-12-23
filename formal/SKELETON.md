@@ -19,9 +19,11 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 three leaves in `Full/Split.lean` (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design`
 (proved) and `Sampler/PathCost.lean` (proved). Below those, the Part II and Part IV lemmas are stated as leaves
 (`Analysis/Tame.lean`, `Full/Tilt.lean`, `Full/Rare.lean`); the three `Split` leaves will be proved from them. `lake
-build` reports 13 `declaration uses sorry`: 2 [IM], 5 Part II, 2 TILT/RD, 3 `Split`, and `exists_machine`. Part IV
-is fully proved: every Part IV leaf depends only on the Part II leaves `rd_step`, `mv` and `sol_unique` (checked by
+build` reports 11 `declaration uses sorry`: 2 [IM], 3 Part II (`im1_tame`, `tame_lambda`, `swap_asymp`), 2 TILT/RD,
+3 `Split`, and `exists_machine`. Part IV is fully proved: every Part IV leaf depends only on `rd_step` (checked by
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`).
+`rd_step` comes from TILT, TILT from SWAP (ii), and SWAP (ii) from [IM] Theorem 1.4, so Part IV cannot be
+unconditional before [IM]. MV and uniqueness are proved (`Analysis/MVProof.lean`).
 
 - **Cost model** (`Prob/Rand.lean`):
   - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
@@ -41,7 +43,7 @@ walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for 
 | Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
 | FB-SUCC′ | `Graph/FBSucc.lean`; uses `Prob/LocalLemma.lean` ([LS] Thm 1), `Graph/Canonical.lean` ([LS] Thm 3), `Graph/Init.lean` (FB-INIT), `Graph/SuccCount.lean` and `Graph/Success.lean` (FB-F, FB-L forward, `σ` recursion), `Sampler/SwitchingBounds.lean`, `Graph/SuccNumerics.lean` (real estimates) | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3, **proved** |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
-| Part II, sequences | `Analysis/Tame.lean`; proofs in `Analysis/Qinv.lean` (QINV) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV), `sol_unique`, `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 (the three [IM]-free leaves are proved) |
+| Part II, sequences | `Analysis/Tame.lean`; proofs in `Analysis/Qinv.lean` (QINV), `Analysis/MVProof.lean` (MV, uniqueness) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV, **proved**), `sol_unique` (**proved**), `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 |
 | Part II, nodes | `Full/Tilt.lean` | `tilt` (TILT), `rd_step` (RD (ii), one step) | M4 |
 | Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER), `Full/NearRare.lean` ((Q) and (Z)) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z), **proved** from QUEUE, ORDER, KFOLD-λ, JOINT-λ) | M3.4 |
 | Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
@@ -99,6 +101,13 @@ uniform graph (V.5).
   the parity of `nd`).
 - **KFOLD-λ and JOINT-λ (`Full/KFold.lean`, `Full/Joint.lean`)** use explicit constants: `h₁ = 1/50` and `ε = 1/100` for
   KFOLD; `θ = ε = η/8` for JOINT, with the double-counting identity `Σ_J y_j(m) = Σ_J X_j` (weight 2 for later rows).
+- **How MV and uniqueness are proved (`Analysis/MVProof.lean`).** Secant weights `w_jk = λ′(ξ_jk)` (mean value
+  theorem) give `F(x + u) − F(x) = Q_w u` exactly, and `uᵀQ_w u = ½ Σ_{j≠k} w_jk (u_j + u_k)² ≥ w̲(m − 2)‖u‖₂²`.
+  Uniqueness: `F(β + u) = F(β)` forces `u_j + u_k = 0` for all `j ≠ k`, so `u = 0` (`m ≥ 3`). Existence replaces the
+  paper's implicit-function continuation. `F` is the gradient of the convex `Φ(x) = ½ Σ_{j≠k} log(1 + e^{x_j + x_k})`.
+  A minimiser of `Φ(x₀ + u) − ⟨t, u⟩` over a Euclidean ball satisfies Minty's inequality. With strong monotonicity
+  this puts it in the interior, where it solves `F(x₀ + u) = t` (`local_step`). `N` such steps of size `Δ/N` reach
+  `F(β) + Δ`, and QINV keeps every intermediate solution within `ρ < T` (`apriori`), as in the paper.
 - **ORDER (`Full/Order.lean`, `Full/OrderProb.lean`).** The deterministic part (`order_det`) uses no leaf. The union
   bound takes `J ⊆ R_s` directly (`s = min(n, ⌈L m̂/λ⌉)`), which removes the paper's `|X| ≤ x* + 2` bookkeeping.
   Stages above `s` are handled one vertex at a time by HYP (b).
