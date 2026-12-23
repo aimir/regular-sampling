@@ -10,6 +10,7 @@
 -/
 import RegularSampling.Analysis.IM
 import RegularSampling.Analysis.Qinv
+import RegularSampling.Analysis.PoissonBinomial
 
 namespace RegularSampling.IM
 
@@ -53,11 +54,6 @@ def codeg (A : Fin m → Fin m → Bool) (a b : Fin m) : ℕ :=
 /-- `x + e_a − e_b`. -/
 def swapSeq (x : Fin m → ℕ) (a b : Fin m) : Fin m → ℕ :=
   Function.update (Function.update x a (x a + 1)) b (x b - 1)
-
-/-- `P(Σ_i Bernoulli(p_i) = k)` for independent Bernoulli variables. -/
-noncomputable def pbProb {N : ℕ} (p : Fin N → ℝ) (k : ℕ) : ℝ :=
-  ∑ S ∈ (Finset.univ : Finset (Finset (Fin N))).filter (fun S => S.card = k),
-    (∏ i ∈ S, p i) * ∏ i ∈ Sᶜ, (1 - p i)
 
 /-! ### Leaves -/
 
@@ -359,7 +355,7 @@ theorem swap_asymp (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
 /-- **Poisson-binomial mode bound** (used in RD, IV.2 (ii)). If `Σ p_i = μ ∈ ℕ`, then `μ` is a mode ([Da]), and
 Chebyshev gives `P(X = μ) ≥ (3/4) / (4√V + 1)` with `V = Σ p_i (1 − p_i)`. -/
 theorem pb_mode {N : ℕ} (p : Fin N → ℝ) (hp : ∀ i, 0 ≤ p i ∧ p i ≤ 1) (μ : ℕ) (hμ : ∑ i, p i = μ) :
-    (3 / 4) / (4 * Real.sqrt (∑ i, p i * (1 - p i)) + 1) ≤ pbProb p μ := by
-  sorry
+    (3 / 4) / (4 * Real.sqrt (∑ i, p i * (1 - p i)) + 1) ≤ pbProb p μ :=
+  PBAux.pb_mode p hp μ hμ
 
 end RegularSampling.IM

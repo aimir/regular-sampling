@@ -26,6 +26,7 @@ import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Analysis.BetaModel
 import RegularSampling.Analysis.IM
 import RegularSampling.Analysis.Qinv
+import RegularSampling.Analysis.PoissonBinomial
 import RegularSampling.Analysis.Tame
 import RegularSampling.Full.Algorithm
 import RegularSampling.Full.Exact
