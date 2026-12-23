@@ -848,6 +848,357 @@ theorem ratio_bound (N N' T M₀ M' R R' E ρ K : ℝ) (hN : 0 < N) (hN' : 0 < N
     _ ≤ E * (16 * ρ + 2 * K * (1 / E + 1) / M₀) * (M' + R') :=
         mul_le_mul_of_nonneg_left hD (by positivity)
 
+/-! ### Pieces of the assembly -/
+
+theorem sum_swapSeq (x : Fin m → ℕ) {a b : Fin m} (hab : a ≠ b) (hb : 1 ≤ x b) :
+    ∑ j, swapSeq x a b j = ∑ j, x j := by
+  have h : ∀ j, (swapSeq x a b j : ℤ) = x j + (if j = a then 1 else 0) - (if j = b then 1 else 0) := by
+    intro j
+    rw [swapSeq_apply x (Ne.symm hab) j]
+    by_cases hjb : j = b
+    · subst hjb
+      rw [if_pos rfl, if_neg (fun h => hab h.symm), if_pos rfl, Nat.cast_sub hb]; push_cast; ring
+    · by_cases hja : j = a
+      · subst hja
+        rw [if_neg hjb, if_pos rfl, if_pos rfl, if_neg hjb]; push_cast; ring
+      · rw [if_neg hjb, if_neg hja, if_neg hja, if_neg hjb]; ring
+  have h2 : ((∑ j, swapSeq x a b j : ℕ) : ℤ) = ((∑ j, x j : ℕ) : ℤ) := by
+    push_cast
+    rw [sum_congr rfl fun j _ => h j, sum_sub_distrib, sum_add_distrib, sum_ite_eq', sum_ite_eq']
+    simp
+  exact_mod_cast h2
+
+theorem density_swap (x : Fin m → ℕ) {a b : Fin m} (hab : a ≠ b) (hb : 1 ≤ x b) :
+    density (completeHost m) (swapSeq x a b) = density (completeHost m) x := by
+  unfold density
+  congr 1
+  exact_mod_cast sum_swapSeq x hab hb
+
+theorem z_ge_two (hm : 2 ≤ m) {σ B C : ℝ} {z : Fin m → ℕ} (hII : IIone σ B C z)
+    (hbig : 2 * Real.exp (2 * C) ≤ ((m : ℝ) - 1) * density (completeHost m) z) (j : Fin m) : 2 ≤ z j := by
+  have hdeg := tame_deg hII.2.1 j
+  unfold degMap at hdeg
+  have hlow : ∀ k, Real.exp (-(2 * C)) * density (completeHost m) z ≤ logistic (betaStar z j + betaStar z k) :=
+    fun k => (TiltAux.tame_pair hm hII.2.1 j k).1
+  have h1 : ((m : ℝ) - 1) * (Real.exp (-(2 * C)) * density (completeHost m) z) ≤ z j := by
+    rw [← hdeg]
+    calc ((m : ℝ) - 1) * (Real.exp (-(2 * C)) * density (completeHost m) z)
+        = ∑ _k ∈ univ.erase j, Real.exp (-(2 * C)) * density (completeHost m) z := by
+          rw [sum_const, card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin, nsmul_eq_mul,
+            Nat.cast_sub (by omega), Nat.cast_one]
+      _ ≤ _ := sum_le_sum fun k _ => hlow k
+  have he : Real.exp (-(2 * C)) * Real.exp (2 * C) = 1 := by rw [← Real.exp_add]; simp
+  have h2 : (2 : ℝ) ≤ z j := by
+    have : Real.exp (-(2 * C)) * (2 * Real.exp (2 * C)) ≤ Real.exp (-(2 * C)) * (((m : ℝ) - 1) * density (completeHost m) z) :=
+      mul_le_mul_of_nonneg_left hbig (Real.exp_pos _).le
+    rw [show Real.exp (-(2 * C)) * (2 * Real.exp (2 * C)) = 2 by rw [mul_left_comm, he, mul_one]] at this
+    linarith
+  exact_mod_cast h2
+
+theorem T_symm (y : Fin m → ℕ) (a b : Fin m) (c : ℕ) :
+    ∑ A ∈ factors (completeHost m) y, ((c : ℤ) - codeg A a b - if A a b = true then 1 else 0) =
+      ∑ A ∈ factors (completeHost m) y, ((c : ℤ) - codeg A b a - if A b a = true then 1 else 0) := by
+  refine sum_congr rfl fun A hA => ?_
+  obtain ⟨hs, -, -⟩ := mem_factors.1 hA
+  have h1 : codeg A a b = codeg A b a := by unfold codeg; congr 1; ext v; simp [and_comm]
+  rw [h1, hs a b]
+
+theorem logistic_swap_identity (x y : ℝ) :
+    logistic x * (1 - logistic y) = Real.exp (x - y) * (logistic y * (1 - logistic x)) := by
+  unfold logistic
+  have h1 : (1 + Real.exp x) ≠ 0 := by positivity
+  have h2 : (1 + Real.exp y) ≠ 0 := by positivity
+  rw [Real.exp_sub]
+  field_simp
+  ring
+
+theorem M_identity (β : Fin m → ℝ) (a b : Fin m) (U : Finset (Fin m)) :
+    ∑ v ∈ U, logistic (β b + β v) * (1 - logistic (β a + β v)) =
+      Real.exp (β b - β a) * ∑ v ∈ U, logistic (β a + β v) * (1 - logistic (β b + β v)) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun v _ => ?_
+  rw [logistic_swap_identity]; congr 2; ring
+
+theorem M_shift (β η : Fin m → ℝ) (ρ : ℝ) (hη : ∀ j, |η j| ≤ ρ) (a b : Fin m) (U : Finset (Fin m)) :
+    Real.exp (-(4 * ρ)) * ∑ v ∈ U, logistic (β a + β v) * (1 - logistic (β b + β v)) ≤
+        ∑ v ∈ U, logistic ((β + η) a + (β + η) v) * (1 - logistic ((β + η) b + (β + η) v)) ∧
+      ∑ v ∈ U, logistic ((β + η) a + (β + η) v) * (1 - logistic ((β + η) b + (β + η) v)) ≤
+        Real.exp (4 * ρ) * ∑ v ∈ U, logistic (β a + β v) * (1 - logistic (β b + β v)) := by
+  have hterm : ∀ v, Real.exp (-(4 * ρ)) * (logistic (β a + β v) * (1 - logistic (β b + β v))) ≤
+        logistic ((β + η) a + (β + η) v) * (1 - logistic ((β + η) b + (β + η) v)) ∧
+      logistic ((β + η) a + (β + η) v) * (1 - logistic ((β + η) b + (β + η) v)) ≤
+        Real.exp (4 * ρ) * (logistic (β a + β v) * (1 - logistic (β b + β v))) := by
+    intro v
+    simp only [Pi.add_apply]
+    have t1 : |η a + η v| ≤ 2 * ρ := (abs_add_le _ _).trans (by linarith [hη a, hη v])
+    have t2 : |-(η b + η v)| ≤ 2 * ρ := by rw [abs_neg]; exact (abs_add_le _ _).trans (by linarith [hη b, hη v])
+    have e1 : Real.exp |η a + η v| ≤ Real.exp (2 * ρ) := Real.exp_le_exp.2 t1
+    have e2 : Real.exp |-(η b + η v)| ≤ Real.exp (2 * ρ) := Real.exp_le_exp.2 t2
+    have e3 : Real.exp (-(2 * ρ)) ≤ Real.exp (-|η a + η v|) := Real.exp_le_exp.2 (by linarith)
+    have e4 : Real.exp (-(2 * ρ)) ≤ Real.exp (-|-(η b + η v)|) := Real.exp_le_exp.2 (by linarith)
+    have a1 := logistic_add_le (β a + β v) (η a + η v)
+    have a2 := le_logistic_add (β a + β v) (η a + η v)
+    have b1 := logistic_add_le (-(β b + β v)) (-(η b + η v))
+    have b2 := le_logistic_add (-(β b + β v)) (-(η b + η v))
+    rw [← one_sub_logistic] at b1 b2
+    rw [show -(β b + β v) + -(η b + η v) = -(β b + η b + (β v + η v)) by ring, ← one_sub_logistic] at b1 b2
+    rw [show β a + η a + (β v + η v) = β a + β v + (η a + η v) by ring]
+    have p0 := logistic_pos' (β a + β v)
+    have q0 : 0 < 1 - logistic (β b + β v) := by rw [one_sub_logistic]; exact logistic_pos' _
+    have p1 := logistic_pos' (β a + β v + (η a + η v))
+    have q1 : 0 < 1 - logistic (β b + η b + (β v + η v)) := by rw [one_sub_logistic]; exact logistic_pos' _
+    have e8 : Real.exp (4 * ρ) = Real.exp (2 * ρ) * Real.exp (2 * ρ) := by rw [← Real.exp_add]; ring_nf
+    have e8' : Real.exp (-(4 * ρ)) = Real.exp (-(2 * ρ)) * Real.exp (-(2 * ρ)) := by rw [← Real.exp_add]; ring_nf
+    constructor
+    · calc Real.exp (-(4 * ρ)) * (logistic (β a + β v) * (1 - logistic (β b + β v)))
+          = (Real.exp (-(2 * ρ)) * logistic (β a + β v)) * (Real.exp (-(2 * ρ)) * (1 - logistic (β b + β v))) := by
+            rw [e8']; ring
+        _ ≤ (Real.exp (-|η a + η v|) * logistic (β a + β v)) *
+              (Real.exp (-|-(η b + η v)|) * (1 - logistic (β b + β v))) := by gcongr
+        _ ≤ _ := mul_le_mul a2 b2 (by positivity) p1.le
+    · calc logistic (β a + β v + (η a + η v)) * (1 - logistic (β b + η b + (β v + η v)))
+          ≤ (Real.exp |η a + η v| * logistic (β a + β v)) *
+              (Real.exp |-(η b + η v)| * (1 - logistic (β b + β v))) := mul_le_mul a1 b1 q1.le (by positivity)
+        _ ≤ (Real.exp (2 * ρ) * logistic (β a + β v)) * (Real.exp (2 * ρ) * (1 - logistic (β b + β v))) := by
+            gcongr
+        _ = _ := by rw [e8]; ring
+  constructor
+  · rw [mul_sum]; exact sum_le_sum fun v _ => (hterm v).1
+  · rw [mul_sum]; exact sum_le_sum fun v _ => (hterm v).2
+
+theorem M_lower (hm : 2 ≤ m) {σ B C : ℝ} {x : Fin m → ℕ} (hII : IIone σ B C x) (a b : Fin m) (U : Finset (Fin m)) :
+    (U.card : ℝ) * (Real.exp (-(4 * C)) * bigLambda (completeHost m) x) ≤
+      ∑ v ∈ U, logistic (betaStar x a + betaStar x v) * (1 - logistic (betaStar x b + betaStar x v)) := by
+  rw [← nsmul_eq_mul, ← sum_const]
+  refine sum_le_sum fun v _ => ?_
+  obtain ⟨p1, -, -, -⟩ := TiltAux.tame_pair hm hII.2.1 a v
+  obtain ⟨-, -, q3, -⟩ := TiltAux.tame_pair hm hII.2.1 b v
+  have hl0 : 0 ≤ density (completeHost m) x :=
+    div_nonneg (sum_nonneg fun _ _ => Nat.cast_nonneg _) (sum_nonneg fun _ _ => Nat.cast_nonneg _)
+  have hq0 : 0 ≤ 1 - density (completeHost m) x := by linarith [hII.2.2.1]
+  have he : Real.exp (-(4 * C)) = Real.exp (-(2 * C)) * Real.exp (-(2 * C)) := by rw [← Real.exp_add]; ring_nf
+  unfold bigLambda
+  calc Real.exp (-(4 * C)) * (density (completeHost m) x * (1 - density (completeHost m) x))
+      = (Real.exp (-(2 * C)) * density (completeHost m) x) * (Real.exp (-(2 * C)) * (1 - density (completeHost m) x)) := by
+        rw [he]; ring
+    _ ≤ _ := mul_le_mul p1 q3 (by positivity) (logistic_pos' _).le
+
+/-! ### SWAP (ii) -/
+
+theorem final_ineq (m lam Ξ K₀ E C ρ M₀ : ℝ) (hm : 6 ≤ m) (hl0 : 0 < lam) (hl : lam ≤ 3 / 5) (hE : 0 < E)
+    (hE1 : 1 / E ≤ Real.exp C) (hρ : ρ = Ξ / ((m - 1) * (lam * (1 - lam))))
+    (hM₀ : (m - 2) * (Real.exp (-(4 * C)) * (lam * (1 - lam))) ≤ M₀) (hΞ0 : 0 ≤ Ξ) (hK0 : 0 ≤ K₀) :
+    16 * ρ + 2 * K₀ * (1 / E + 1) / M₀ ≤
+      5 * (16 * Ξ + 2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)) / (lam * m) := by
+  have hq : 2 / 5 ≤ 1 - lam := by linarith
+  have hΛ : 0 < lam * (1 - lam) := mul_pos hl0 (by linarith)
+  have he4 : Real.exp (-(4 * C)) * Real.exp (4 * C) = 1 := by rw [← Real.exp_add]; simp
+  have hM₀pos : 0 < (m - 2) * (Real.exp (-(4 * C)) * (lam * (1 - lam))) := by
+    have : 0 < m - 2 := by linarith
+    positivity
+  have hlm : 0 < lam * m := by positivity
+  -- `16ρ ≤ 80 Ξ/(λ m)`
+  have h1 : 16 * ρ ≤ 5 * (16 * Ξ) / (lam * m) := by
+    rw [hρ, mul_div_assoc', div_le_div_iff₀ (by nlinarith) hlm]
+    have : lam * m ≤ 5 * ((m - 1) * (lam * (1 - lam))) := by nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 16 * Ξ)]
+  -- the second term
+  have h2 : 2 * K₀ * (1 / E + 1) / M₀ ≤ 5 * (2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)) / (lam * m) := by
+    have hnum : 2 * K₀ * (1 / E + 1) ≤ 2 * K₀ * (Real.exp C + 1) := by gcongr
+    have hden : 2 * K₀ * (Real.exp C + 1) / M₀ ≤
+        2 * K₀ * (Real.exp C + 1) / ((m - 2) * (Real.exp (-(4 * C)) * (lam * (1 - lam)))) :=
+      div_le_div_of_nonneg_left (by positivity) hM₀pos hM₀
+    refine (div_le_div_of_nonneg_right hnum (hM₀pos.le.trans hM₀)).trans (hden.trans ?_)
+    rw [div_le_div_iff₀ hM₀pos hlm]
+    have hkey : lam * m ≤ 5 * ((m - 2) * (lam * (1 - lam))) := by nlinarith
+    have hX : 0 ≤ 2 * K₀ * (Real.exp C + 1) := by positivity
+    calc 2 * K₀ * (Real.exp C + 1) * (lam * m)
+        ≤ 2 * K₀ * (Real.exp C + 1) * (5 * ((m - 2) * (lam * (1 - lam)))) := mul_le_mul_of_nonneg_left hkey hX
+      _ = 5 * (2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)) *
+            ((m - 2) * (Real.exp (-(4 * C)) * (lam * (1 - lam)))) := by
+          rw [show (m - 2) * (Real.exp (-(4 * C)) * (lam * (1 - lam))) =
+            Real.exp (-(4 * C)) * ((m - 2) * (lam * (1 - lam))) by ring]
+          rw [show 5 * (2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)) * (Real.exp (-(4 * C)) * ((m - 2) * (lam * (1 - lam)))) =
+            5 * (2 * K₀ * (Real.exp C + 1)) * ((m - 2) * (lam * (1 - lam))) * (Real.exp (-(4 * C)) * Real.exp (4 * C)) by ring]
+          rw [he4]; ring
+  calc 16 * ρ + 2 * K₀ * (1 / E + 1) / M₀
+      ≤ 5 * (16 * Ξ) / (lam * m) + 5 * (2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)) / (lam * m) := add_le_add h1 h2
+    _ = _ := by ring
+
+/-- **SWAP (ii) at one sequence**, given the size conditions. -/
+theorem swap_core (hm6 : 6 ≤ m) {σ B C ce : ℝ} {m₀e : ℕ} (hEP' : EdgeProb σ (B / 2) C ce m₀e) (hme : m₀e ≤ m)
+    (hB : 0 < B) {x : Fin m → ℕ} {a b : Fin m} (hab : a ≠ b) (hb : 1 ≤ x b) (hII : IIone σ B C x)
+    (hII' : IIone σ B C (swapSeq x a b)) (hΛpos : 0 < bigLambda (completeHost m) x)
+    (hε : 2 * |ce| / (bigLambda (completeHost m) x * m) < 1)
+    (hz2 : 2 * Real.exp (2 * C) ≤ ((m : ℝ) - 1) * density (completeHost m) x)
+    (hbig : 4 / ((m : ℝ) * ((m : ℝ) - 1) - 2) ≤ density (completeHost m) x)
+    (hρ1 : xi (Real.exp (-(8 + 8 * C))) * Real.exp (4 + 4 * C) / (((m : ℝ) - 1) * bigLambda (completeHost m) x) ≤
+      1 / 16)
+    (hK4' : 4 * (1 + 9 * |ce| * Real.exp (4 * C)) * Real.exp (4 * C) ≤
+      ((m : ℝ) - 2) * bigLambda (completeHost m) x) :
+    |(count (completeHost m) (swapSeq x a b) : ℝ) / count (completeHost m) x -
+        Real.exp (betaStar x b - betaStar x a)| ≤
+      5 * (16 * (xi (Real.exp (-(8 + 8 * C))) * Real.exp (4 + 4 * C)) +
+          2 * (1 + 9 * |ce| * Real.exp (4 * C)) * (Real.exp C + 1) * Real.exp (4 * C)) /
+        (density (completeHost m) x * m) * Real.exp (betaStar x b - betaStar x a) := by
+  set Ξ := xi (Real.exp (-(8 + 8 * C))) * Real.exp (4 + 4 * C) with hΞ
+  set K₀ := 1 + 9 * |ce| * Real.exp (4 * C) with hK₀
+  have hΞ0 : 0 ≤ Ξ := by rw [hΞ]; unfold xi; positivity
+  have hK00 : 0 ≤ K₀ := by positivity
+  have hmR : (6 : ℝ) ≤ m := by exact_mod_cast hm6
+  set lamd := density (completeHost m) x with hlamd
+  set Λ := bigLambda (completeHost m) x with hΛdef
+  have hΛeq : Λ = lamd * (1 - lamd) := rfl
+  have hl35 : lamd ≤ 3 / 5 := hII.2.2.1
+  have hl0' : 0 ≤ lamd := div_nonneg (sum_nonneg fun _ _ => Nat.cast_nonneg _) (sum_nonneg fun _ _ => Nat.cast_nonneg _)
+  have hl0 : 0 < lamd := by
+    rcases hl0'.lt_or_eq with h | h
+    · exact h
+    · rw [hΛeq, ← h] at hΛpos; simp at hΛpos
+  -- `x′`
+  set x' := swapSeq x a b with hx'
+  have hden' : density (completeHost m) x' = lamd := density_swap x hab hb
+  have hΛ' : bigLambda (completeHost m) x' = Λ := by unfold bigLambda; rw [hden', hΛeq]
+  have hzx : ∀ j, 2 ≤ x j := z_ge_two (by omega) hII hz2
+  have hzx' : ∀ j, 2 ≤ x' j := z_ge_two (by omega) hII' (by rw [hden']; exact hz2)
+  -- the two expectations
+  obtain ⟨hN, hTx⟩ := expect_II hm6 hEP' hme hII hB.le hzx hbig hε hΛpos hab
+  obtain ⟨hN', hTx'⟩ := expect_II hm6 hEP' hme hII' hB.le hzx' (by rw [hden']; exact hbig)
+    (by rw [hΛ']; exact hε) (by rw [hΛ']; exact hΛpos) (Ne.symm hab)
+  -- SWAP (i)
+  have hsw := swap_identity_aux x a b hab hb
+  rw [T_symm x' a b] at hsw
+  set T := ((∑ A ∈ factors (completeHost m) x, ((x b : ℤ) - codeg A a b - if A a b = true then 1 else 0) : ℤ) : ℝ)
+    with hTdef
+  have hTT : ((∑ A ∈ factors (completeHost m) x', ((x' a : ℤ) - codeg A b a - if A b a = true then 1 else 0) : ℤ) : ℝ) = T := by
+    rw [hTdef, hsw]
+  rw [hTT] at hTx'
+  -- MV (b)
+  have hβ := mv_shift hm6 hII hab hb hΛpos (by rw [← hΞ]; linarith)
+  rw [← hΞ] at hβ
+  set ρ := Ξ / (((m : ℝ) - 1) * Λ) with hρdef
+  set β := betaStar x
+  set η : Fin m → ℝ := fun j => betaStar x' j - β j with hη
+  have hβ' : betaStar x' = β + η := by funext j; simp [hη]
+  have hηb : ∀ j, |η j| ≤ ρ := hβ
+  -- the main terms
+  set U := (univ.erase a).erase b with hU
+  set M₀ := ∑ v ∈ U, logistic (β a + β v) * (1 - logistic (β b + β v)) with hM₀
+  have hMx := M_identity β a b U
+  have hU' : (univ.erase b).erase a = U := by rw [hU, erase_right_comm]
+  rw [hU', hβ'] at hTx'
+  obtain ⟨hMlo, hMhi⟩ := M_shift β η ρ hηb a b U
+  have hcardU : (U.card : ℝ) = (m : ℝ) - 2 := by
+    rw [hU, card_erase_of_mem (mem_erase.2 ⟨Ne.symm hab, mem_univ b⟩), card_erase_of_mem (mem_univ a), card_univ,
+      Fintype.card_fin, Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+    push_cast; ring
+  have hMlow := M_lower (by omega) hII a b U
+  rw [hcardU] at hMlow
+  have hK4 : 4 * K₀ ≤ M₀ := by
+    have he : Real.exp (-(4 * C)) * Real.exp (4 * C) = 1 := by rw [← Real.exp_add]; simp
+    have h1 : 4 * K₀ = Real.exp (-(4 * C)) * (4 * K₀ * Real.exp (4 * C)) := by
+      rw [show Real.exp (-(4 * C)) * (4 * K₀ * Real.exp (4 * C)) = 4 * K₀ * (Real.exp (-(4 * C)) * Real.exp (4 * C)) by
+        ring, he, mul_one]
+    have h2 : Real.exp (-(4 * C)) * (4 * K₀ * Real.exp (4 * C)) ≤ Real.exp (-(4 * C)) * (((m : ℝ) - 2) * Λ) :=
+      mul_le_mul_of_nonneg_left hK4' (Real.exp_pos _).le
+    rw [h1]
+    calc Real.exp (-(4 * C)) * (4 * K₀ * Real.exp (4 * C)) ≤ Real.exp (-(4 * C)) * (((m : ℝ) - 2) * Λ) := h2
+      _ = ((m : ℝ) - 2) * (Real.exp (-(4 * C)) * Λ) := by ring
+      _ ≤ M₀ := hMlow
+  have hM₀pos : 0 < M₀ := by
+    have : 0 < K₀ := by positivity
+    linarith
+  set E := Real.exp (β b - β a)
+  have hE : 0 < E := Real.exp_pos _
+  have hm1Λ : 0 < ((m : ℝ) - 1) * Λ := mul_pos (by linarith) hΛpos
+  have hratio := ratio_bound (count (completeHost m) x) (count (completeHost m) x') T M₀
+    (∑ v ∈ U, logistic ((β + η) a + (β + η) v) * (1 - logistic ((β + η) b + (β + η) v)))
+    (T / count (completeHost m) x - E * M₀)
+    (T / count (completeHost m) x' - ∑ v ∈ U, logistic ((β + η) a + (β + η) v) * (1 - logistic ((β + η) b + (β + η) v)))
+    E ρ K₀ hN hN' (by ring) (by ring) (by rw [hMx] at hTx; exact hTx) hTx' hM₀pos hMlo hMhi
+    (div_nonneg hΞ0 hm1Λ.le) hρ1 hK4 hE
+  have hE1 : 1 / E ≤ Real.exp C := by
+    rw [one_div, ← Real.exp_neg, Real.exp_le_exp, neg_sub]
+    exact (le_abs_self _).trans (hII.2.1.2 a b)
+  have hfin := final_ineq m lamd Ξ K₀ E C ρ M₀ hmR hl0 hl35 hE hE1 (by rw [hρdef, hΛeq]) (by rw [← hΛeq]; exact hMlow)
+    hΞ0 hK00
+  calc _ ≤ E * (16 * ρ + 2 * K₀ * (1 / E + 1) / M₀) := hratio
+    _ ≤ E * (5 * (16 * Ξ + 2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)) / (lamd * m)) :=
+        mul_le_mul_of_nonneg_left hfin hE.le
+    _ = _ := by ring
+
+theorem size_conds (m : ℝ) (hm : 6 ≤ m) (Λ lamd L c Ξ K₀ C : ℝ) (hΛ : 0 < Λ) (hlam : Λ ≤ lamd)
+    (hL : L ≤ (m - 2) * Λ) (h1 : 16 * Ξ ≤ L) (h2 : 2 * |c| + 1 ≤ L) (h4 : 2 * Real.exp (2 * C) ≤ L) (h5 : 1 ≤ L)
+    (hΞ0 : 0 ≤ Ξ) :
+    2 * |c| / (Λ * m) < 1 ∧ 2 * Real.exp (2 * C) ≤ (m - 1) * lamd ∧ 4 / (m * (m - 1) - 2) ≤ lamd ∧
+      Ξ / ((m - 1) * Λ) ≤ 1 / 16 := by
+  have hm2 : (m - 2) * Λ ≤ (m - 1) * Λ := by nlinarith
+  have hm2' : (m - 2) * Λ ≤ Λ * m := by nlinarith
+  refine ⟨by rw [div_lt_one (by positivity)]; linarith, by nlinarith, ?_, ?_⟩
+  · have hD : 0 < m * (m - 1) - 2 := by nlinarith
+    rw [div_le_iff₀ hD]
+    have h6 : 1 ≤ (m - 2) * lamd := by nlinarith
+    nlinarith
+  · rw [div_le_iff₀ (by nlinarith)]; linarith
+
+/-- **SWAP (ii) (II.5)**, from SWAP (i), [IM] Theorem 1.4 (`edge_probability`), MV and uniqueness. -/
+theorem swap_main (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) :
+    ∃ m₀ : ℕ, ∃ c₁ : ℝ, ∀ m ≥ m₀, ∀ x : Fin m → ℕ, ∀ a b : Fin m, a ≠ b → 1 ≤ x b →
+      IIone σ B C x → IIone σ B C (swapSeq x a b) →
+        |(count (completeHost m) (swapSeq x a b) : ℝ) / count (completeHost m) x -
+            Real.exp (betaStar x b - betaStar x a)| ≤
+          c₁ / (density (completeHost m) x * m) * Real.exp (betaStar x b - betaStar x a) := by
+  obtain ⟨m₀e, ce, hEP⟩ := edge_probability 1 2 σ (B / 2) C hσ0 hσ1 (by positivity) hC
+  have hEP' : EdgeProb σ (B / 2) C ce m₀e := hEP
+  set Ξ := xi (Real.exp (-(8 + 8 * C))) * Real.exp (4 + 4 * C) with hΞ
+  set K₀ := 1 + 9 * |ce| * Real.exp (4 * C) with hK₀
+  set L := max (max (16 * Ξ) (2 * |ce| + 1)) (max (4 * K₀ * Real.exp (4 * C)) (max (2 * Real.exp (2 * C)) 1))
+    with hL
+  have hΞ0 : 0 ≤ Ξ := by rw [hΞ]; unfold xi; positivity
+  refine ⟨max (max m₀e 6) (⌈(2 * L / B) ^ (1 / σ)⌉₊ + 1),
+    5 * (16 * Ξ + 2 * K₀ * (Real.exp C + 1) * Real.exp (4 * C)), ?_⟩
+  intro m hm x a b hab hb hII hII'
+  have hm6 : 6 ≤ m := le_trans (le_trans (le_max_right _ _) (le_max_left _ _)) hm
+  have hme : m₀e ≤ m := le_trans (le_trans (le_max_left _ _) (le_max_left _ _)) hm
+  have hmR : (6 : ℝ) ≤ m := by exact_mod_cast hm6
+  have hmσ : 2 * L / B < (m : ℝ) ^ σ := by
+    have h1 := le_trans (le_max_right _ _) hm
+    have hA0 : 0 ≤ 2 * L / B := div_nonneg (by positivity) hB.le
+    have h2 : (2 * L / B) ^ (1 / σ) < (m : ℝ) := by
+      have := Nat.lt_of_lt_of_le (Nat.lt_succ_self _) h1
+      exact (Nat.le_ceil _).trans_lt (by exact_mod_cast this)
+    have h3 := Real.rpow_lt_rpow (Real.rpow_nonneg hA0 _) h2 hσ0
+    rwa [← Real.rpow_mul hA0, one_div_mul_cancel hσ0.ne', Real.rpow_one] at h3
+  set lamd := density (completeHost m) x with hlamd
+  set Λ := bigLambda (completeHost m) x with hΛdef
+  have hΛeq : Λ = lamd * (1 - lamd) := rfl
+  have hl35 : lamd ≤ 3 / 5 := hII.2.2.1
+  have hl0' : 0 ≤ lamd := div_nonneg (sum_nonneg fun _ _ => Nat.cast_nonneg _) (sum_nonneg fun _ _ => Nat.cast_nonneg _)
+  have hBm : 0 < B * (m : ℝ) ^ (σ - 1) := mul_pos hB (Real.rpow_pos_of_pos (by linarith) _)
+  have hΛpos : 0 < Λ := lt_of_lt_of_le hBm hII.2.2.2
+  have hLle : L ≤ ((m : ℝ) - 2) * Λ := by
+    have hpow : (m : ℝ) ^ (σ - 1) = (m : ℝ) ^ σ / m := Real.rpow_sub_one (by positivity) σ
+    have h1 : ((m : ℝ) - 2) * (B * (m : ℝ) ^ (σ - 1)) ≤ ((m : ℝ) - 2) * Λ :=
+      mul_le_mul_of_nonneg_left hII.2.2.2 (by linarith)
+    have h2 : B / 2 * (m : ℝ) ^ σ ≤ ((m : ℝ) - 2) * (B * (m : ℝ) ^ (σ - 1)) := by
+      rw [hpow, show ((m : ℝ) - 2) * (B * ((m : ℝ) ^ σ / m)) = B * (m : ℝ) ^ σ * (((m : ℝ) - 2) / m) by
+        field_simp]
+      have : 1 / 2 ≤ ((m : ℝ) - 2) / m := by rw [le_div_iff₀ (by positivity)]; linarith
+      have h6 := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ B * (m : ℝ) ^ σ)
+      linarith
+    have h3 : L < B / 2 * (m : ℝ) ^ σ := by
+      have h4 := (div_lt_iff₀ hB).1 hmσ
+      have h5 : B / 2 * (m : ℝ) ^ σ = (m : ℝ) ^ σ * B / 2 := by ring
+      rw [h5]; linarith
+    linarith
+  have hlamΛ : Λ ≤ lamd := by rw [hΛeq]; nlinarith
+  obtain ⟨hε, hz2, hbig, hρ1⟩ := size_conds (m : ℝ) hmR Λ lamd L ce Ξ K₀ C hΛpos hlamΛ hLle
+    (le_trans (le_max_left _ _) (le_max_left _ _)) (le_trans (le_max_right _ _) (le_max_left _ _))
+    (le_trans (le_max_left _ _) (le_trans (le_max_right _ _) (le_max_right _ _)))
+    (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) (le_max_right _ _))) hΞ0
+  exact swap_core hm6 hEP' hme hB hab hb hII hII' hΛpos hε hz2 hbig hρ1
+    ((le_trans (le_max_left _ _) (le_max_right _ _)).trans hLle)
+
 end SwapAux
 
 end RegularSampling.IM

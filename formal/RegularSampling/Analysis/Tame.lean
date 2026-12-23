@@ -13,6 +13,7 @@ import RegularSampling.Analysis.Qinv
 import RegularSampling.Analysis.MVProof
 import RegularSampling.Analysis.TameDefs
 import RegularSampling.Analysis.TamePair
+import RegularSampling.Analysis.SwapProof
 import RegularSampling.Analysis.PoissonBinomial
 
 namespace RegularSampling.IM
@@ -90,8 +91,8 @@ theorem swap_asymp (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
       IIone σ B C x → IIone σ B C (swapSeq x a b) →
         |(count (completeHost m) (swapSeq x a b) : ℝ) / count (completeHost m) x -
             Real.exp (betaStar x b - betaStar x a)| ≤
-          c₁ / (density (completeHost m) x * m) * Real.exp (betaStar x b - betaStar x a) := by
-  sorry
+          c₁ / (density (completeHost m) x * m) * Real.exp (betaStar x b - betaStar x a) :=
+  SwapAux.swap_main σ B C hσ0 hσ1 hB hC
 
 /-- **Poisson-binomial mode bound** (used in RD, IV.2 (ii)). If `Σ p_i = μ ∈ ℕ`, then `μ` is a mode ([Da]), and
 Chebyshev gives `P(X = μ) ≥ (3/4) / (4√V + 1)` with `V = Σ p_i (1 − p_i)`. -/

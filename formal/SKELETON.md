@@ -15,15 +15,13 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 [arXiv:0905.3983](https://arxiv.org/abs/0905.3983), Theorems 1 and 3). `#print axioms` on each of these gives only
 `propext`, `Classical.choice` and `Quot.sound`.
 
-**M3.4 split (statements only, not yet proved).** `exists_params` is now proved, with no `sorry` of its own, from
-three leaves in `Full/Split.lean` (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design`
-(proved) and `Sampler/PathCost.lean` (proved). Below those, the Part II and Part IV lemmas are stated as leaves
-(`Analysis/Tame.lean`, `Full/Tilt.lean`, `Full/Rare.lean`); the three `Split` leaves will be proved from them. `lake
-build` reports 11 `declaration uses sorry`: 2 [IM], 3 Part II (`im1_tame`, `tame_lambda`, `swap_asymp`), 2 TILT/RD,
-3 `Split`, and `exists_machine`. Part IV is fully proved: every Part IV leaf depends only on `rd_step` (checked by
-walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`).
-`rd_step` comes from TILT, TILT from SWAP (ii), and SWAP (ii) from [IM] Theorem 1.4, so Part IV cannot be
-unconditional before [IM]. MV and uniqueness are proved (`Analysis/MVProof.lean`).
+**M3.4 status.** `exists_params` is proved, with no `sorry` of its own, from three leaves in `Full/Split.lean`
+(`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved) and `Sampler/PathCost.lean`
+(proved). `lake build` reports 8 `declaration uses sorry`: 2 [IM] (`count_formula`, `edge_probability`), 2 Part II
+(`im1_tame`, `tame_lambda`), 3 `Split`, and `exists_machine`. **Part IV and the node lemmas are proved modulo [IM]
+Theorem 1.4 only**: walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that
+use `sorryAx` finds exactly `IM.edge_probability`. The chain is RD ← TILT ← SWAP (ii) ← [IM] 1.4, with MV, uniqueness,
+SWAP (i), QINV and Darroch's bound all proved.
 
 - **Cost model** (`Prob/Rand.lean`):
   - Programs declare deterministic work as `work c s` (`c` steps on `s`-bit data).
@@ -43,8 +41,8 @@ unconditional before [IM]. MV and uniqueness are proved (`Analysis/MVProof.lean`
 | Switching combinatorics | `Graph/Pairing.lean`, `Graph/Inverse.lean` | `fb_init`, `fbp_init`, `fb_slots`, `fbp_slots`, `fb_move`, `fbp_move` (switchings move down one stratum), `fb_blo` (FB-B), `fbp_blo` (FB-L and FB-B), `final_graphOf_mem`, `card_final_graphOf` (the `Π y_j!` count), `fbp_final_iff` | M3, **proved** |
 | FB-SUCC′ | `Graph/FBSucc.lean`; uses `Prob/LocalLemma.lean` ([LS] Thm 1), `Graph/Canonical.lean` ([LS] Thm 3), `Graph/Init.lean` (FB-INIT), `Graph/SuccCount.lean` and `Graph/Success.lean` (FB-F, FB-L forward, `σ` recursion), `Sampler/SwitchingBounds.lean`, `Graph/SuccNumerics.lean` (real estimates) | `fb_succ` (FB-SUCC′ (a)), `fbp_succ` (FB-SUCC′ (b)) | M3, **proved** |
 | [IM] | `Analysis/IM.lean` | `count_formula` (Thm 1.2), `edge_probability` (Thm 1.4) | M4 |
-| Part II, sequences | `Analysis/Tame.lean`; proofs in `Analysis/Qinv.lean` (QINV), `Analysis/MVProof.lean` (MV, uniqueness) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV, **proved**), `sol_unique` (**proved**), `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii)), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 |
-| Part II, nodes | `Full/Tilt.lean` | `tilt` (TILT), `rd_step` (RD (ii), one step) | M4 |
+| Part II, sequences | `Analysis/Tame.lean` (statements); definitions and SWAP (i) in `Analysis/TameDefs.lean`; proofs in `Analysis/Qinv.lean` (QINV), `Analysis/MVProof.lean` (MV, uniqueness), `Analysis/TamePair.lean` (pair bounds), `Analysis/SwapProof.lean` (SWAP (ii)) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1), `qinv` (QINV, **proved**), `mv` (MV, **proved**), `sol_unique` (**proved**), `tame_lambda` (TAME-λ), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii), **proved** from [IM] 1.4), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 |
+| Part II, nodes | `Full/Tilt.lean` (statements); proofs in `Full/TiltProof.lean`, `Full/CondBern.lean`, `Full/NodeCount.lean` | `tilt` (TILT, **proved** from SWAP (ii), MV, uniqueness), `rd_step` (RD (ii), **proved** from TILT and [Da]) | M4 |
 | Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER), `Full/NearRare.lean` ((Q) and (Z)) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z), **proved** from QUEUE, ORDER, KFOLD-λ, JOINT-λ) | M3.4 |
 | Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
@@ -108,6 +106,18 @@ uniform graph (V.5).
   A minimiser of `Φ(x₀ + u) − ⟨t, u⟩` over a Euclidean ball satisfies Minty's inequality. With strong monotonicity
   this puts it in the interior, where it solves `F(x₀ + u) = t` (`local_step`). `N` such steps of size `Δ/N` reach
   `F(β) + Δ`, and QINV keeps every intermediate solution within `ρ < T` (`apriori`), as in the paper.
+- **How TILT is proved (`Full/TiltProof.lean`).** `N(v) = N(K_m, resSeq v)` at consistent nodes (`NodeCount`). For
+  rows `S, S − a + b`, the child sequences differ by `e_a − e_b`, so SWAP (ii) at the child and MV at the exposure step
+  (`β*(child) = β| + η`, `‖η‖_∞ ≤ ρ`) give `L(S − a + b) ≤ e^{2ρ + t} L(S)` for `L(S) = N(child_S)/Π_{j∈S} e^{β_j}`.
+  Any two rows are `≤ y_u` swaps apart, and `Σ_S L(S) Π_S e^{β_j} = N(v)`, so `N(child_S) ≤ e^{y_u(2ρ + t)} q_β(S) N(v)`.
+  Tameness (`TamePair`: pair sums within `2C`) bounds `y_u ≤ e^{2C} λ (m − 1)`, `ρ = O(1/(λ m))` and the child
+  density `≥ λ/2`, so `K₃ = 10 Ξ e^{2C} + 2|c₁| e^{2C}`.
+- **How SWAP (ii) is proved (`Analysis/SwapProof.lean`).** Deleting an edge `uw` is a bijection from the factors
+  containing `uw` onto the factors of `G − uw` with degrees `y − e_u − e_w`, so `P(sv)` and `P(tv | sv)` are count
+  ratios. [IM] 1.4 at `(K_m, z, β*(z))` and at `(K_m − sv, z − e_s − e_v, β*(z))` (one missing edge, `‖δ‖_∞ ≤ 1`,
+  `‖δ‖₁ ≤ 2`, `Λ` drops by at most half) gives `E_z[z_t − codeg(s, t) − 1{st}] = Σ_{v≠s,t} p_tv (1 − p_sv) + O(1)`.
+  SWAP (i) equates `N(x)` times this at `(a, b)` with `N(x′)` times it at `(b, a)`; `p_bv (1 − p_av) =
+  e^{β_b − β_a} p_av (1 − p_bv)`, and MV (b) moves the `x′` terms by `e^{±4ρ}`.
 - **ORDER (`Full/Order.lean`, `Full/OrderProb.lean`).** The deterministic part (`order_det`) uses no leaf. The union
   bound takes `J ⊆ R_s` directly (`s = min(n, ⌈L m̂/λ⌉)`), which removes the paper's `|X| ≤ x* + 2` bookkeeping.
   Stages above `s` are handled one vertex at a time by HYP (b).
