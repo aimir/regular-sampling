@@ -11,6 +11,7 @@ import RegularSampling.Machine.Realize
 import RegularSampling.Sampler.SAR
 import RegularSampling.Sampler.Step
 import RegularSampling.Sampler.Switching
+import RegularSampling.Sampler.SwitchCost
 import RegularSampling.Sampler.SwitchingBounds
 import RegularSampling.Sampler.PathCost
 import RegularSampling.Graph.Exposure
