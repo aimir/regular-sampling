@@ -30,6 +30,7 @@ import RegularSampling.Analysis.IM
 import RegularSampling.Analysis.Qinv
 import RegularSampling.Analysis.PoissonBinomial
 import RegularSampling.Analysis.MVProof
+import RegularSampling.Full.CondBern
 import RegularSampling.Analysis.Tame
 import RegularSampling.Analysis.NearReg
 import RegularSampling.Full.Algorithm

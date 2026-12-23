@@ -3,11 +3,12 @@
   * TILT (II.6): at a node whose residual sequence and all of whose children satisfy II.1, the true law of the
     exposed row is within a factor `e^{K₃}` of the conditional-Bernoulli law `q_β`;
   * RD (IV.2 (ii)): the per-step domination of the true row law by the product law `Π Bernoulli(λ(β*_u + β*_j))`,
-    from TILT and the Poisson-binomial mode bound.
+    proved here from TILT and the Poisson-binomial mode bound (`Full/CondBern.lean`).
   `P(row = S | v) = N(child_S) / N(v)`, so both are stated with completion counts.
 -/
 import RegularSampling.Analysis.Tame
 import RegularSampling.Full.Algorithm
+import RegularSampling.Full.CondBern
 
 namespace RegularSampling
 
@@ -15,17 +16,9 @@ namespace FullParams
 
 variable {n : ℕ} (d : ℕ) (v : RegNode n)
 
-/-- The conditional-Bernoulli law `q_β(S) = Π_{j∈S} e^{β*_j} / e_{y_u}(e^{β*})` of `u`'s row at `v`. -/
-noncomputable def qBeta (u : Fin n) (S : Finset (Fin n)) : ℝ :=
-  (∏ j ∈ S, weight d v j) / (((v.cands d u).sort (· ≤ ·)).map (weight d v) : Multiset ℝ).esymm (v.resDeg d u)
+/-! `qBeta`, `pEdge` and `prodLaw` are defined in `Full/CondBern.lean`. -/
 
-/-- The edge probabilities `p_uj = λ(β*_u + β*_j)` of the product law at `v`. -/
-noncomputable def pEdge (u j : Fin n) : ℝ := IM.logistic (betaAt d v u + betaAt d v j)
-
-/-- The product law of `u`'s row at `v`: independent `Bernoulli(p_uj)` over the candidates `j`, evaluated on a set
-`E` of rows. -/
-noncomputable def prodLaw (u : Fin n) (E : Finset (Finset (Fin n))) : ℝ :=
-  ∑ S ∈ E, ∏ j ∈ v.cands d u, if j ∈ S then pEdge d v u j else 1 - pEdge d v u j
+open Finset
 
 /-- **TILT (II.6).** For fixed `(σ, B, C)` there are `m₀` and `K₃` such that at every consistent node `v` with
 `m ≥ m₀` whose residual sequence and all of whose children (exposing `u`) satisfy II.1, every child satisfies
@@ -47,7 +40,22 @@ theorem rd_step (σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC 
         ∀ E ⊆ v.nbhds d u,
           ∑ S ∈ E, (((v.expose u S).completions d).card : ℝ) ≤
             2 * Real.exp K₃ * (4 * Real.sqrt (v.resDeg d u) + 1) * prodLaw d v u E * (v.completions d).card := by
-  sorry
+  obtain ⟨m₀, K₃, hT⟩ := tilt σ B C hσ0 hσ1 hB hC
+  refine ⟨max m₀ 2, K₃, fun n d v hv hm hII u hu hch E hE => ?_⟩
+  have hm₀ : m₀ ≤ v.m := le_trans (le_max_left _ _) hm
+  have hm2 : 2 ≤ v.m := le_trans (le_max_right _ _) hm
+  have hsol := hII.2.1.1
+  have hmean : ∑ j ∈ v.cands d u, pEdge d v u j = v.resDeg d u := by
+    rw [CBAux.cands_eq hm2 hsol u]; exact CBAux.mean_pEdge hsol hu
+  have h1 : ∑ S ∈ E, (((v.expose u S).completions d).card : ℝ) ≤
+      Real.exp K₃ * (∑ S ∈ E, qBeta d v u S) * (v.completions d).card := by
+    rw [mul_sum, sum_mul]
+    exact sum_le_sum fun S hS => hT n d v hv hm₀ hII u hu hch S (hE hS)
+  have h2 := CBAux.qBeta_le hmean E hE
+  calc _ ≤ _ := h1
+    _ ≤ Real.exp K₃ * (2 * (4 * Real.sqrt (v.resDeg d u) + 1) * prodLaw d v u E) * (v.completions d).card := by
+        gcongr
+    _ = _ := by ring
 
 end FullParams
 
