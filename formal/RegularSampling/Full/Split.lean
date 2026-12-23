@@ -14,6 +14,7 @@
 -/
 import RegularSampling.Full.Exact
 import RegularSampling.Full.Design
+import RegularSampling.Full.ExactDesign
 import RegularSampling.Sampler.PathCost
 
 namespace RegularSampling
@@ -34,7 +35,7 @@ theorem exact_of_design (ε K ηZ δZ B Cstar : ℚ) (hD : Design ε K ηZ δZ B
     ∃ cp Bstar Cenv : ℚ, ∃ m₁ : ℕ, ∀ Θ : FullParams, Θ.HasDesign ε K ηZ δZ B Cstar → Θ.Above cp Bstar Cenv m₁ →
       ∀ n d, 2 * d ≤ n - 1 → (regAdj n d).Nonempty →
         ∀ v, Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → Θ.ExactConds n d v := by
-  sorry
+  exact ExactDesign.exact_of_design_main ε K ηZ δZ B Cstar hD hC
 
 /-- **Visit bound (V.3 (ii)).** Above the thresholds, `U ≤ A · N` at every visitable node, with `A < ∞` depending
 only on `Θ` (`A = Γ K_∞ / (1 − c_p m₁⁻³)` in the paper): `U = N` at BASE and FALLBACK nodes, `U = 1/c ≤ 3N` at

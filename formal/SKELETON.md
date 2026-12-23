@@ -16,10 +16,13 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 `propext`, `Classical.choice` and `Quot.sound`.
 
 **M3.4 status.** `exists_params` is proved, with no `sorry` of its own, from three leaves in `Full/Split.lean`
-(`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved) and `Sampler/PathCost.lean`
-(proved). `lake build` reports 11 `declaration uses sorry`: 7 [IM] leaves in `Analysis/IMProof/` (`maxcumcor`,
+(`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved, `Full/Design.lean`) and
+`Sampler/PathCost.lean` (proved). `exact_of_design` (V.3) is proved in `Full/ExactDesign.lean` from II.1, TILT and
+FB-SUCC′, with formula validity (TAME-λ at formula nodes and their children) in `Full/FormulaNode.lean`.
+`lake build` reports 10 `declaration uses sorry`: 7 [IM] leaves in `Analysis/IMProof/` (`maxcumcor`,
 `cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`),
-3 `Split`, and `exists_machine` (Part II is proved, `im1_tame` from `count_formula`). `IM.count_formula` and `IM.edge_probability`
+2 `Split` (`visit_of_design`, `pathCost_of_design`), and `exists_machine` (Part II is proved, `im1_tame` from
+`count_formula`). `IM.count_formula` and `IM.edge_probability`
 are proved from those seven leaves (walking the dependency graph
 confirms exactly these) (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
