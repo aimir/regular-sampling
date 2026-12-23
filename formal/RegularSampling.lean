@@ -41,6 +41,8 @@ import RegularSampling.Full.RareDefs
 import RegularSampling.Full.KFold
 import RegularSampling.Full.Joint
 import RegularSampling.Full.Order
+import RegularSampling.Full.Hyp
+import RegularSampling.Full.OrderProb
 import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Main
