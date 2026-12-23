@@ -404,4 +404,61 @@ theorem queue_aux (hε : 0 < Θ.ε) (hε8 : Θ.ε ≤ 1 / 8) (hK : 2 ≤ Θ.K) (
 
 end FullParams
 
+namespace Rare
+
+open FullParams
+
+/-- **QUEUE (IV.5).** Let `w` lie above `v` on a SAR-FULL path (every node from `w` down to `v`'s parent is a
+formula node), `T′ = w.m − v.m`. If some residual vertex of `v` is near-severe, `D ≥ 12 c_K/ε` at `v` and
+`T′ = ⌊(ε/2) D / c_K⌋ − 2` (`c_K = 2 + 4K`), then at `w` at least `T′ + 1` residual vertices are
+`(3ε/2, 2K/3)`-extreme: the `T′` vertices exposed in between (each had score `> 1`, so was out of band), and `j`. -/
+theorem queue_main (Θ : FullParams) (hε0 : 0 < Θ.ε) (hε : Θ.ε ≤ 1 / 8) (hK : 2 ≤ Θ.K) (n d : ℕ) (h2 : 2 * d ≤ n - 1)
+    (w v : RegNode n) (hwv : Visitable (Θ.tree n d) (Θ.programs n d) w v)
+    (j : Fin n) (hj : j ∈ v.residual) (hns : Θ.nearSevere d v j = true)
+    (hD : 12 * (2 + 4 * Θ.K) / Θ.ε ≤ Dm d v) (T' : ℕ)
+    (hT' : (T' : ℤ) = ⌊Θ.ε / 2 * Dm d v / (2 + 4 * Θ.K)⌋ - 2) (hm : w.m = v.m + T') :
+    T' + 1 ≤ (w.residual.filter fun i => ratio d w i < 3 * Θ.ε / 2 ∨ 2 * Θ.K / 3 < ratio d w i ∨
+      coratio d w i < 3 * Θ.ε / 2).card := by
+  classical
+  set δ := (2 + 4 * Θ.K) / Dm d v with hδ
+  have hcK : 0 < 2 + 4 * Θ.K := by linarith
+  have hD0 : 0 < Dm d v := lt_of_lt_of_le (by positivity) hD
+  have hδ0 : 0 < δ := div_pos hcK hD0
+  have hT'le : (T' : ℚ) * δ ≤ Θ.ε / 2 - 2 * δ := by
+    have h1 : ((T' : ℤ) : ℚ) ≤ Θ.ε / 2 * Dm d v / (2 + 4 * Θ.K) - 2 := by
+      rw [hT']; push_cast
+      linarith [Int.floor_le (Θ.ε / 2 * Dm d v / (2 + 4 * Θ.K))]
+    push_cast at h1
+    calc (T' : ℚ) * δ ≤ (Θ.ε / 2 * Dm d v / (2 + 4 * Θ.K) - 2) * δ := mul_le_mul_of_nonneg_right h1 hδ0.le
+      _ = Θ.ε / 2 - 2 * δ := by rw [hδ]; field_simp
+  obtain ⟨i1, i2, i3, i4⟩ := queue_aux Θ hε0 hε hK h2 v j hj hns hD0 T' hT'le T' le_rfl w hwv hm
+  rw [← hδ] at i3 i4
+  have hsub : insert j (w.residual \ v.residual) ⊆ w.residual.filter fun i => ratio d w i < 3 * Θ.ε / 2 ∨
+      2 * Θ.K / 3 < ratio d w i ∨ coratio d w i < 3 * Θ.ε / 2 := by
+    intro y hy
+    rw [Finset.mem_insert] at hy
+    rw [Finset.mem_filter]
+    rcases hy with rfl | hy
+    · refine ⟨i1 hj, ?_⟩
+      obtain ⟨r1, r2⟩ := i3 y hj
+      rw [abs_le] at r1 r2
+      have hns' := hns
+      unfold nearSevere at hns'
+      simp only [Bool.or_eq_true, decide_eq_true_eq] at hns'
+      rw [← hδ] at hns'
+      rcases hns' with (h | h) | h
+      · left; linarith
+      · right; left; linarith
+      · right; right; linarith
+    · refine ⟨(Finset.mem_sdiff.1 hy).1, ?_⟩
+      rcases i4 y hy with h | h | h
+      · left; linarith
+      · right; left; linarith
+      · right; right; linarith
+  have hjn : j ∉ w.residual \ v.residual := fun h => (Finset.mem_sdiff.1 h).2 hj
+  calc T' + 1 = (insert j (w.residual \ v.residual)).card := by rw [Finset.card_insert_of_notMem hjn, i2]
+    _ ≤ _ := Finset.card_le_card hsub
+
+end Rare
+
 end RegularSampling

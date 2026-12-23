@@ -43,6 +43,7 @@ import RegularSampling.Full.Joint
 import RegularSampling.Full.Order
 import RegularSampling.Full.Hyp
 import RegularSampling.Full.OrderProb
+import RegularSampling.Full.NearRare
 import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Main
