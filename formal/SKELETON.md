@@ -25,10 +25,10 @@ formula nodes and their children) in `Full/FormulaNode.lean`. `pathCost_of_desig
 `P(n) + Q(n)(E(m)[near at m] + E(m+1)[near at m+1])` in `Full/NodeBound.lean` (`node_bound`; path helpers in
 `Full/PathBound.lean`), the summability of the near weights `E` against `Rare.near_rare` in `Analysis/NearSum.lean`, and
 polynomial bookkeeping in `Analysis/PolyBd.lean`.
-`lake build` reports 7 `declaration uses sorry`: 6 [IM] leaves in `Analysis/IMProof/` (`maxcumcor`,
-`cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `ibound`) and `exists_machine`
-(Parts II and V are proved, `im1_tame` from `count_formula`). `IM.count_formula` and `IM.edge_probability`
-are proved from those seven leaves (walking the dependency graph
+`lake build` reports 5 `declaration uses sorry`: 4 [IM] leaves in `Analysis/IMProof/` (`daughterthm` (L5);
+`goodplaces_b`; `mishaMagic`; `ibound`) and `exists_machine` (Parts II and V are proved, `im1_tame` from
+`count_formula`; L4 `maxcumcor`/`cumdiff_coef` are proved). `IM.count_formula` and `IM.edge_probability`
+are proved from those five leaves (walking the dependency graph
 confirms exactly these) (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`

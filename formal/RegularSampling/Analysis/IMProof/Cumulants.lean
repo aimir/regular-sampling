@@ -276,9 +276,11 @@ theorem gK_symm {n : ℕ} (p q : Fin n × Fin n) : gK p q = gK q p := by
   apply propext
   constructor <;> rintro (h | h | h | h) <;> simp_all
 
-theorem other_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n → Fin n → ℂ} {Cb : ℕ → ℝ}
-    (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (hc : CoefBounds ℓhat c Cb) (ℓ : ℕ) (q : Fin n × Fin n) :
-    ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖ * gK p q ≤ 10 * (n : ℝ) * Cval ℓhat Cb ℓ := by
+/-- The kernel sum around a vertex: `Σ_p U_ℓ(p) g(p, q) ≤ 10 n C_ℓ`, `U_ℓ(p) = (n if p₁ = p₂, else 1) C_ℓ`. -/
+theorem other_bound_U {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {Cb : ℕ → ℝ} (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (ℓ : ℕ)
+    (q : Fin n × Fin n) :
+    ∑ p : Fin n × Fin n, (if p.1 = p.2 then (n : ℝ) else 1) * Cval ℓhat Cb ℓ * gK p q ≤
+      10 * (n : ℝ) * Cval ℓhat Cb ℓ := by
   have hC := Cval_nonneg (ℓhat := ℓhat) hCb ℓ
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   -- the diagonal and the off-diagonal sums of the kernel
@@ -306,11 +308,9 @@ theorem other_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n �
           have e3 : ∑ _p : Fin n × Fin n, 1 / (n : ℝ) = n := by
             rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul]; push_cast; field_simp
           rw [sum_add_distrib, sum_add_distrib, sum_add_distrib, sum_add_distrib, e1, e1, e2, e2, e3]; ring
-  calc ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖ * gK p q
+  calc ∑ p : Fin n × Fin n, (if p.1 = p.2 then (n : ℝ) else 1) * Cval ℓhat Cb ℓ * gK p q
       ≤ ∑ p : Fin n × Fin n, ((if p.1 = p.2 then (n : ℝ) else 0) * gK p q + gK p q) * Cval ℓhat Cb ℓ := by
         refine sum_le_sum fun p _ => ?_
-        have h1 := mul_le_mul_of_nonneg_right (coefW_norm_le hCb hc ℓ p) (gK_nonneg p q)
-        refine h1.trans ?_
         have hg := gK_nonneg p q
         split_ifs
         · nlinarith [mul_nonneg hg hC]
@@ -325,6 +325,102 @@ theorem other_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n �
     _ ≤ ((n : ℝ) * 5 + 5 * n) * Cval ℓhat Cb ℓ := by
         gcongr
     _ = 10 * (n : ℝ) * Cval ℓhat Cb ℓ := by ring
+
+theorem other_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n → Fin n → ℂ} {Cb : ℕ → ℝ}
+    (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (hc : CoefBounds ℓhat c Cb) (ℓ : ℕ) (q : Fin n × Fin n) :
+    ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖ * gK p q ≤ 10 * (n : ℝ) * Cval ℓhat Cb ℓ :=
+  (sum_le_sum fun p _ => mul_le_mul_of_nonneg_right (coefW_norm_le hCb hc ℓ p) (gK_nonneg p q)).trans
+    (other_bound_U hn hCb ℓ q)
+
+/-- The root sum for a coefficient difference: `Σ_p |Δ coefW_ℓ(p)| ≤ 2 μ_ℓ n² C_ℓ`. -/
+theorem root_bound_diff {n : ℕ} {ℓhat : ℕ} (hℓ : 2 ≤ ℓhat) {c c' : ℕ → Fin n → Fin n → ℂ} {Cb μ : ℕ → ℝ}
+    (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (hμ : ∀ ℓ, 0 ≤ μ ℓ)
+    (d1 : ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1)
+    (d2 : ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2)
+    (d3 : ∀ ℓ ∈ Icc 2 ℓhat, ∑ j, ∑ k ∈ univ.filter (j < ·), ‖c ℓ j k - c' ℓ j k‖ ≤ μ ℓ * (n : ℝ) ^ 2 * Cb ℓ)
+    (ℓ : ℕ) :
+    ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p - coefW ℓhat c' ℓ p‖ ≤ 2 * μ ℓ * (n : ℝ) ^ 2 * Cval ℓhat Cb ℓ := by
+  classical
+  have hsub : ∀ (P : Prop) [Decidable P] (x y : ℂ),
+      ‖(if P then x else 0) - (if P then y else 0)‖ = if P then ‖x - y‖ else 0 := by
+    intro P _ x y; split_ifs <;> simp
+  have hpos : ∀ ℓ, 0 ≤ μ ℓ * (n : ℝ) ^ 2 * Cb ℓ := fun ℓ => by have := hμ ℓ; have := hCb ℓ; positivity
+  by_cases hl1 : ℓ = 1
+  · subst hl1
+    simp only [coefW_one, hsub]
+    rw [Fintype.sum_prod_type]
+    simp only [sum_ite_eq, mem_univ, if_true]
+    have : Cval ℓhat Cb 1 = Cb 1 := by simp [Cval]
+    rw [this]; linarith [hpos 1]
+  by_cases hl2 : ℓ = 2
+  · subst hl2
+    simp only [coefW_two, hsub]
+    rw [Fintype.sum_prod_type]
+    have e : ∀ j : Fin n, ∑ k : Fin n, (if j ≤ k then ‖c 2 j k - c' 2 j k‖ else 0) =
+        ‖c 2 j j - c' 2 j j‖ + ∑ k ∈ univ.filter (j < ·), ‖c 2 j k - c' 2 j k‖ := fun j => by
+      rw [sum_filter]
+      have h := sum_ite_eq (univ : Finset (Fin n)) j (fun k => ‖c 2 j k - c' 2 j k‖)
+      simp only [mem_univ, if_true] at h
+      rw [← h, ← sum_add_distrib]
+      refine sum_congr rfl fun k _ => ?_
+      rcases lt_trichotomy j k with hjk | hjk | hjk
+      · rw [if_pos hjk.le, if_neg hjk.ne, if_pos hjk, zero_add]
+      · subst hjk; simp
+      · rw [if_neg (not_le.2 hjk), if_neg hjk.ne', if_neg (not_lt.2 hjk.le), add_zero]
+    simp only [e, sum_add_distrib]
+    have : Cval ℓhat Cb 2 = Cb 2 := by simp [Cval]
+    rw [this]
+    linarith [d3 2 (mem_Icc.2 ⟨le_rfl, hℓ⟩)]
+  by_cases hl3 : ℓ ∈ Icc 3 ℓhat
+  · simp only [coefW_high c hl3, coefW_high c' hl3, hsub]
+    rw [Fintype.sum_prod_type]
+    simp only [← sum_filter]
+    have : Cval ℓhat Cb ℓ = Cb ℓ := by
+      unfold Cval; rw [if_pos (Or.inr (Or.inr (mem_Icc.1 hl3)))]
+    rw [this]
+    have h3 := mem_Icc.1 hl3
+    linarith [d3 ℓ (mem_Icc.2 ⟨by omega, h3.2⟩), hpos ℓ]
+  · simp only [coefW_zero c hl1 hl2 hl3, coefW_zero c' hl1 hl2 hl3, sub_self, norm_zero, sum_const_zero]
+    have : Cval ℓhat Cb ℓ = 0 := by
+      unfold Cval; rw [if_neg]; rintro (h | h | h)
+      · exact hl1 h
+      · exact hl2 h
+      · exact hl3 (mem_Icc.2 h)
+    rw [this, mul_zero]
+
+/-- Telescoping: `|Π a − Π b| ≤ Σ_{i₀} |a_{i₀} − b_{i₀}| Π_{i ≠ i₀} m_i` when `|a_i|, |b_i| ≤ m_i`. -/
+theorem norm_prod_sub_prod_le {ι : Type*} [DecidableEq ι] (s : Finset ι) (a b : ι → ℂ) (m : ι → ℝ)
+    (ha : ∀ i, ‖a i‖ ≤ m i) (hb : ∀ i, ‖b i‖ ≤ m i) :
+    ‖∏ i ∈ s, a i - ∏ i ∈ s, b i‖ ≤ ∑ i₀ ∈ s, ∏ i ∈ s, (if i = i₀ then ‖a i - b i‖ else m i) := by
+  have hm : ∀ i, 0 ≤ m i := fun i => (norm_nonneg _).trans (ha i)
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert j s hj ih =>
+    rw [prod_insert hj, prod_insert hj, sum_insert hj, prod_insert hj, if_pos rfl]
+    have e1 : ∏ i ∈ s, (if i = j then ‖a i - b i‖ else m i) = ∏ i ∈ s, m i :=
+      prod_congr rfl fun i hi => if_neg (ne_of_mem_of_not_mem hi hj)
+    have e2 : ∑ i₀ ∈ s, ∏ i ∈ insert j s, (if i = i₀ then ‖a i - b i‖ else m i) =
+        m j * ∑ i₀ ∈ s, ∏ i ∈ s, (if i = i₀ then ‖a i - b i‖ else m i) := by
+      rw [mul_sum]
+      refine sum_congr rfl fun i₀ hi₀ => ?_
+      rw [prod_insert hj, if_neg (ne_of_mem_of_not_mem hi₀ hj).symm]
+    rw [e1, e2]
+    have hpa : ‖∏ i ∈ s, a i‖ ≤ ∏ i ∈ s, m i := by
+      rw [norm_prod]; exact prod_le_prod₀ (fun i _ => norm_nonneg _) (fun i _ => ha i)
+    calc ‖a j * ∏ i ∈ s, a i - b j * ∏ i ∈ s, b i‖
+        = ‖(a j - b j) * ∏ i ∈ s, a i + b j * (∏ i ∈ s, a i - ∏ i ∈ s, b i)‖ := by congr 1; ring
+      _ ≤ ‖a j - b j‖ * ∏ i ∈ s, m i + m j * ∑ i₀ ∈ s, ∏ i ∈ s, (if i = i₀ then ‖a i - b i‖ else m i) := by
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [norm_mul]; exact mul_le_mul_of_nonneg_left hpa (norm_nonneg _)
+        · rw [norm_mul]; exact mul_le_mul (hb j) ih (norm_nonneg _) (hm j)
+
+theorem prod_ite_root {r' : ℕ} (i₀ : Fin (r' + 1)) (x : ℝ) (C : Fin (r' + 1) → ℝ) :
+    C i₀ * ∏ i, (if i = i₀ then 1 else x * C i) = x ^ r' * ∏ i, C i := by
+  rw [← mul_prod_erase univ (fun i => if i = i₀ then 1 else x * C i) (mem_univ i₀), if_pos rfl, one_mul,
+    prod_congr rfl fun i hi => if_neg (ne_of_mem_erase hi), prod_mul_distrib, prod_const,
+    card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin, Nat.add_sub_cancel,
+    ← mul_prod_erase univ C (mem_univ i₀)]
+  ring
 
 /-! ### Assembly -/
 
@@ -394,21 +490,27 @@ theorem even_of_connPairs {r L : ℕ} {ℓv : Fin r → Fin L} {σ : Equiv.Perm 
   have hz' : hz (halfE ℓv) vlab univ = halfE ℓv := filter_true_of_mem fun _ _ => mem_univ _
   rwa [hz', card_halfE] at h
 
-/-- `Π_i C_{ℓ_i} ≤ M` for an even degree vector. -/
-theorem prod_Cval_le {r ℓhat L : ℕ} {Cb : ℕ → ℝ} (hCb : ∀ ℓ, 0 ≤ Cb ℓ) {M : ℝ} (hM0 : 0 ≤ M)
-    (hM : ProdBound r (max ℓhat 2) Cb (fun _ => 1) M) (ℓv : Fin r → Fin L) (hev : Even (∑ i, (ℓv i : ℕ))) :
-    ∏ i, Cval ℓhat Cb (ℓv i) ≤ M := by
+/-- `(Π_i C_{ℓ_i}) w(ℓ⃗) ≤ M` for an even degree vector. -/
+theorem prod_Cval_mul_le {r ℓhat L : ℕ} {Cb : ℕ → ℝ} {w : (Fin r → ℕ) → ℝ} {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : ProdBound r (max ℓhat 2) Cb w M) (ℓv : Fin r → Fin L) (hev : Even (∑ i, (ℓv i : ℕ))) :
+    (∏ i, Cval ℓhat Cb (ℓv i)) * w (fun i => ℓv i) ≤ M := by
   classical
   by_cases hall : ∀ i, (ℓv i : ℕ) = 1 ∨ (ℓv i : ℕ) = 2 ∨ (3 ≤ (ℓv i : ℕ) ∧ (ℓv i : ℕ) ≤ ℓhat)
   · have e : ∏ i, Cval ℓhat Cb (ℓv i) = ∏ i, Cb (ℓv i) :=
       prod_congr rfl fun i _ => by unfold Cval; rw [if_pos (hall i)]
-    have := hM (fun i => ℓv i) (fun i => by have := hall i; constructor <;> (try simp only [le_max_iff]) <;> omega)
+    rw [e]
+    exact hM (fun i => ℓv i) (fun i => by have := hall i; constructor <;> (try simp only [le_max_iff]) <;> omega)
       hev
-    rw [e]; simpa using this
   · push_neg at hall
     obtain ⟨i, h1, h2, h3⟩ := hall
-    rw [prod_eq_zero (mem_univ i) (by unfold Cval; rw [if_neg (by omega)])]
+    rw [prod_eq_zero (mem_univ i) (by unfold Cval; rw [if_neg (by omega)]), zero_mul]
     exact hM0
+
+/-- `Π_i C_{ℓ_i} ≤ M` for an even degree vector. -/
+theorem prod_Cval_le {r ℓhat L : ℕ} {Cb : ℕ → ℝ} {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : ProdBound r (max ℓhat 2) Cb (fun _ => 1) M) (ℓv : Fin r → Fin L) (hev : Even (∑ i, (ℓv i : ℕ))) :
+    ∏ i, Cval ℓhat Cb (ℓv i) ≤ M := by
+  simpa using prod_Cval_mul_le hM0 hM ℓv hev
 
 /-- **[IM] Theorem `maxcumcor`**: `|κ_r(Y)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r}`, the maximum over `ℓ⃗ ∈ [1, ℓ̂]^r` with
 even sum; the constant depends only on `r`, `ℓ̂` and the covariance constant `A`. -/
@@ -452,7 +554,7 @@ theorem maxcumcor (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
     rcases (connPairs (halfE ℓv) vlab univ).eq_empty_or_nonempty with h0 | ⟨σ, hσ⟩
     · rw [h0, card_empty, Nat.cast_zero, zero_mul]
       positivity
-    · have hP := prod_Cval_le hCb hM0 hM ℓv (even_of_connPairs hσ)
+    · have hP := prod_Cval_le hM0 hM ℓv (even_of_connPairs hσ)
       have hcard : ((connPairs (halfE ℓv) vlab univ).card : ℝ) ≤ Fc := by
         rw [hFc]; exact_mod_cast card_connPairs_le ℓv
       gcongr
@@ -476,7 +578,7 @@ theorem maxcumcor (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
 /-- **[IM] Theorem `cumdiff`** for a common covariance (`μ = 0` there): if the coefficients of `Y` and `Ỹ` differ by
 `Σ_j |Δc¹_jj| ≤ μ₁ n² C₁`, `Σ_j |Δc²_jj| ≤ μ₂ n² C₂` and `Σ_{j<k} |Δc^{(ℓ)}_jk| ≤ μ_ℓ n² C_ℓ` (`2 ≤ ℓ ≤ ℓ̂`), then
 `|κ_r(Y) − κ_r(Ỹ)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r} Σ_i μ_{ℓ_i}`. -/
-theorem cumdiff_coef (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
+theorem cumdiff_coef (r ℓhat : ℕ) (hr : 1 ≤ r) (hℓ : 2 ≤ ℓhat) (A : ℝ) :
     ∃ K : ℝ, ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ) (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ)
       (M : ℝ), 1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A → (∀ ℓ, 0 ≤ Cb ℓ) → (∀ ℓ, 0 ≤ μ ℓ) →
         CoefBounds ℓhat c Cb → CoefBounds ℓhat c' Cb →
@@ -486,7 +588,82 @@ theorem cumdiff_coef (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
         ProdBound r (max ℓhat 2) Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
           ‖kappaPoly S (pairPoly τ ℓhat c) r - kappaPoly S (pairPoly τ ℓhat c') r‖ ≤
             K * (n : ℝ) ^ (r + 1) * M := by
-  sorry
+  classical
+  obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+  set L := max ℓhat 2 + 1 with hL
+  refine ⟨(L : ℝ) ^ (r' + 1) * (((r' + 1) * L).factorial : ℝ) * max 1 A ^ ((r' + 1) * L) * (2 * 10 ^ r'), ?_⟩
+  intro n S τ c c' Cb μ M hn hS hτ hcov hCb hμ hc hc' d1 d2 d3 hM
+  have hA := hcov.nonneg hn
+  have hM0 : 0 ≤ M := by
+    have h := hM (fun _ => 2) (fun _ => ⟨by norm_num, le_max_right _ _⟩)
+      (even_iff_two_dvd.2 (dvd_sum fun _ _ => dvd_refl 2))
+    exact (mul_nonneg (prod_nonneg fun _ _ => hCb 2) (sum_nonneg fun _ _ => hμ _)).trans h
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  set X := max 1 A ^ ((r' + 1) * L) with hX
+  have hX0 : 0 ≤ X := pow_nonneg (le_trans zero_le_one (le_max_left _ _)) _
+  set Fc := (((r' + 1) * L).factorial : ℝ) with hFc
+  set U : ℕ → Fin n × Fin n → ℝ := fun ℓ p => (if p.1 = p.2 then (n : ℝ) else 1) * Cval ℓhat Cb ℓ with hU
+  have hU0 : ∀ ℓ p, 0 ≤ U ℓ p := fun ℓ p => mul_nonneg (by split_ifs <;> simp) (Cval_nonneg hCb ℓ)
+  set Wt : Fin (r' + 1) → (Fin (r' + 1) → Fin L) → Fin (r' + 1) → Fin n × Fin n → ℝ := fun i₀ ℓv i p =>
+    if i = i₀ then ‖coefW ℓhat c (ℓv i) p - coefW ℓhat c' (ℓv i) p‖ else U (ℓv i) p with hWt
+  -- the bound for a fixed degree vector
+  have hdeg : ∀ ℓv : Fin (r' + 1) → Fin L,
+      ∑ f : Fin (r' + 1) → Fin n × Fin n, ∑ i₀, (∏ i, Wt i₀ ℓv i (f i)) *
+        ‖ConnW (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) (halfE ℓv) vlab univ‖ ≤
+      Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) := by
+    intro ℓv
+    set N := ((connPairs (halfE ℓv) vlab univ).card : ℝ) with hN
+    calc _ = ∑ i₀, ∑ f : Fin (r' + 1) → Fin n × Fin n, (∏ i, Wt i₀ ℓv i (f i)) *
+          ‖ConnW (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) (halfE ℓv) vlab univ‖ := sum_comm
+      _ ≤ ∑ i₀, N * (X * (2 * μ (ℓv i₀) * (n : ℝ) ^ 2 * Cval ℓhat Cb (ℓv i₀) *
+            ∏ i, (if i = i₀ then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i)))) := by
+          refine sum_le_sum fun i₀ _ => fixed_deg_bound hn (by omega) hτ.le hcov ℓv (Wt i₀ ℓv)
+            (fun i p => by simp only [hWt]; split_ifs; exacts [norm_nonneg _, hU0 _ _]) i₀ _
+            (fun i => 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i)) ?_ ?_
+          · simp only [hWt, if_pos rfl]
+            exact root_bound_diff hℓ hCb hμ d1 d2 d3 (ℓv i₀)
+          · intro i hi q
+            simp only [hWt, if_neg hi]
+            exact other_bound_U hn hCb (ℓv i) q
+      _ = N * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) *
+            ((∏ i, Cval ℓhat Cb (ℓv i)) * ∑ i₀, μ (ℓv i₀)))) := by
+          rw [mul_sum, mul_sum, mul_sum, mul_sum]
+          refine sum_congr rfl fun i₀ _ => ?_
+          have e := prod_ite_root i₀ (10 * (n : ℝ)) (fun i => Cval ℓhat Cb (ℓv i))
+          calc N * (X * (2 * μ (ℓv i₀) * (n : ℝ) ^ 2 * Cval ℓhat Cb (ℓv i₀) *
+                ∏ i, (if i = i₀ then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i))))
+              = N * (X * (2 * μ (ℓv i₀) * (n : ℝ) ^ 2 * (Cval ℓhat Cb (ℓv i₀) *
+                ∏ i, (if i = i₀ then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i))))) := by ring
+            _ = _ := by rw [e]; ring
+      _ ≤ Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) := by
+          have hP0 : 0 ≤ (∏ i, Cval ℓhat Cb (ℓv i)) * ∑ i₀, μ (ℓv i₀) :=
+            mul_nonneg (prod_nonneg fun i _ => Cval_nonneg hCb _) (sum_nonneg fun _ _ => hμ _)
+          rcases (connPairs (halfE ℓv) vlab univ).eq_empty_or_nonempty with h0 | ⟨σ, hσ⟩
+          · rw [hN, h0, card_empty, Nat.cast_zero, zero_mul]
+            positivity
+          · have hP := prod_Cval_mul_le hM0 hM ℓv (even_of_connPairs hσ)
+            have hcard : N ≤ Fc := by
+              rw [hN, hFc]; exact_mod_cast card_connPairs_le ℓv
+            gcongr
+  rw [kappaPoly_expand hS (by omega) τ ℓhat c, kappaPoly_expand hS (by omega) τ ℓhat c', ← sum_sub_distrib]
+  calc _ ≤ ∑ α : Fin (r' + 1) → Fin L × (Fin n × Fin n), ∑ i₀, (∏ i, Wt i₀ (fun j => (α j).1) i (α i).2) *
+          ‖ConnW (fun x y => covL S (bvec τ (α (vlab x)).2) (bvec τ (α (vlab y)).2)) (halfE fun i => (α i).1)
+            vlab univ‖ := by
+        refine (norm_sum_le _ _).trans (sum_le_sum fun α _ => ?_)
+        rw [← sub_mul, norm_mul, ← sum_mul]
+        refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+        exact norm_prod_sub_prod_le univ _ _ (fun i => U (α i).1 (α i).2)
+          (fun i => coefW_norm_le hCb hc _ _) (fun i => coefW_norm_le hCb hc' _ _)
+    _ = ∑ ℓv : Fin (r' + 1) → Fin L, ∑ f : Fin (r' + 1) → Fin n × Fin n, ∑ i₀, (∏ i, Wt i₀ ℓv i (f i)) *
+          ‖ConnW (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) (halfE ℓv) vlab univ‖ := by
+        conv_rhs => rw [← Fintype.sum_prod_type']
+        exact (Equiv.sum_comp (Equiv.arrowProdEquivProdArrow _ _ _).symm _).symm
+    _ ≤ ∑ _ℓv : Fin (r' + 1) → Fin L, Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) :=
+        sum_le_sum fun ℓv _ => hdeg ℓv
+    _ = _ := by
+        rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
+        push_cast
+        ring
 
 /-- Bounds for the moment–cumulant recursion, by induction on `r`: `|κ'_s| ≤ A M^s` and `|κ_s − κ'_s| ≤ c δ M^s` for
 `s ≤ r`, from `κ_{r+1} = μ_{r+1} − Σ_{i<r} C(r,i) κ_{i+1} μ_{r−i}` and `C(r,i) ≤ 2^r`. -/

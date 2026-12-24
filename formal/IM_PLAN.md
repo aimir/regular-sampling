@@ -250,3 +250,17 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   - It needs only `ρ ≤ 1/(280κ³)` and `cap ≤ nρ/(4320κ⁵)`, where `cap/(nρ) = ρ m^{−σ−ε} → 0`.
 - **Leaves now (6)**: `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `ibound`.
 
+- **L4 proved** (`maxcumcor`, `cumdiff_coef`). [IM]'s pattern count (Lemmas `exactcum`, EC, ECD) is replaced by a
+  spanning-tree bound on connected Wick sums.
+  - `Wick.lean`, `Pairings.lean`: Isserlis as a sum over pairings, and the Stein identity.
+  - `JointCum.lean`: the joint cumulant `jk` is multilinear (`jkML`). `jk_eq_ConnW`: the joint cumulant of products of
+    linear forms equals the connected Wick sum. `Connected.lean` does the component decomposition (`Wsum_decomp`).
+  - `TreeSum.lean`, `CumBound.lean`: a greedy order of the vertices, `pw_le_tree` (one covariance factor per tree edge,
+    the rest bounded by `A`), and `conn_sum_bound`.
+  - `Cumulants.lean`: `kappaPoly_expand` (`κ_r(pairPoly) = Σ_α (Π c_α) ConnW_α`). Then `root_bound` (`≤ 2n²C_ℓ`),
+    `other_bound` (`≤ 10nC_ℓ`), `#connPairs ≤ (rL)!`, and parity from `IsPairing.even_card`.
+  - `cumdiff_coef` telescopes `Π a − Π b` (`norm_prod_sub_prod_le`) and roots the tree at the vertex that differs
+    (`root_bound_diff`, `≤ 2μ_ℓ n² C_ℓ`).
+  - **Statement fix**: `cumdiff_coef` now assumes `2 ≤ ℓ̂`. Without it the statement is false: for `ℓ̂ ≤ 1` nothing
+    bounds the off-diagonal `Δc²`, but `pairPoly` still contains those terms. Both callers have `ℓ̂ ≥ ℓ₀ ≥ 2`.
+- **Leaves now (4)**: `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `ibound`.

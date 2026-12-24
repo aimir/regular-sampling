@@ -542,7 +542,7 @@ theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (
           ‖kappaPoly S (pairPoly τ ℓ₁ c) r - kappaPoly S (pairPoly τ ℓ₁ c') r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
     intro r
     by_cases hr : 1 ≤ r
-    · obtain ⟨K, hK⟩ := cumdiff_coef r ℓ₁ hr A
+    · obtain ⟨K, hK⟩ := cumdiff_coef r ℓ₁ hr (hℓ₀2.trans h01) A
       exact ⟨K, fun _ => hK⟩
     · exact ⟨0, fun h => absurd h hr⟩
   choose Kf hKf using hK

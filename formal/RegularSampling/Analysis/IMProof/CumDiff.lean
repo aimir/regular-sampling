@@ -78,6 +78,8 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
   obtain ⟨m₁, A, hcov⟩ := covbounds_Qw a b σ B C hσ0 hσ1 hB hC
   obtain ⟨m₂, hpar⟩ := param_bounds a b σ B C hσ0 hB hC
   set ℓ₀ := ell0 1 σ with hℓ₀
+  have hℓ₀2 : 2 ≤ ℓ₀ := by
+    rw [hℓ₀, ell0]; have : 0 < ⌈((1 + 1 : ℕ) : ℝ) / σ⌉₊ := Nat.ceil_pos.2 (by positivity); omega
   set r₀ := ℓ₀ - 2
   have hK : ∀ r : ℕ, ∃ K : ℝ, 1 ≤ r → ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ)
       (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A →
@@ -89,7 +91,7 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
           ‖kappaPoly S (pairPoly τ ℓ₀ c) r - kappaPoly S (pairPoly τ ℓ₀ c') r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
     intro r
     by_cases hr : 1 ≤ r
-    · obtain ⟨K, hK⟩ := cumdiff_coef r ℓ₀ hr A
+    · obtain ⟨K, hK⟩ := cumdiff_coef r ℓ₀ hr hℓ₀2 A
       exact ⟨K, fun _ => hK⟩
     · exact ⟨0, fun h => absurd h hr⟩
   choose Kf hKf using hK
