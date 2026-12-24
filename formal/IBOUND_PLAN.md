@@ -22,6 +22,15 @@ The goal is `‖∫_{cuboid} F_β(T(w + y)) dy‖ ≤ C′e^{−c|J|m^ε}·|det 
    - change of variables `y ↦ θ_{J^c}`, via the Jacobi complementary minor
      `det T_{J^cJ^c}/det T = det (T^{−1})_{JJ} ≤ (2u)^{|J|}`.
    - Because `|J| ≥ 1`, the loss `e^{Km^ε}` is absorbed by `e^{−c|J|m^{2ε}/2}`.
+   - **Caveat (found while starting).** `J0_lower_sharp` is stated for a fixed `σ`, with constants depending on `σ`.
+     Re-instantiating at `σ′ = 1 − ε` is circular (ε₀ depends on σ′). Two ways out:
+     - (D1) Prove the `Λ`-form `|J₀| ≥ ∫gw·e^{−K/Λ − 1}`. Rework `better` with explicit `Λ`: every term
+       `n^{r+1}ΠC_{ℓ_i}` is `O(1/Λ)`. Then in the dense case `1/Λ ≤ m^ε/B`.
+     - (D2) Restructure `near0_proof` so the dense case uses no tiles ([IM] Corollary BL). This needs explicit ε₀.
+     D1 looks simpler. Work in `φ`-coordinates to avoid Jacobians: for `e ⊆ J^c`,
+     `Σ_{e ⊆ J^c} w_e u_e² ≥ τ|y|²(1 − O(|J|/m))`, because `uᵀQu = τ|y|²`.
+   - Done: `IBoundFactor.lean`: `lamTil`, `edge_factor`, `Fbeta_add` (the factorization), `norm_Fbeta_le_cross`
+     (crossing edges alone).
 2. **Sparse, `Λ < B m^{−ε}`.** Then `λ_jk ≤ ¼` for large `m`. Follow [IM]:
    - **LT** (`λ̃`): `λ̃ = λe^{iζ}/(1 + λ(e^{iζ} − 1))`, and
      `1 + λ(e^{i(ζ+x)} − 1) = (1 + λ(e^{iζ} − 1))(1 + λ̃(e^{ix} − 1))`.
