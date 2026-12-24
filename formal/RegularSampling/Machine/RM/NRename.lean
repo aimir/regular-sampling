@@ -87,6 +87,13 @@ theorem mszOut_merge (τ : Fin b → ℕ) (σ : Fin a → ℕ) : mszOut f (merge
   · rfl
   · rw [merge_apply_of _ _ fun i hi => h ⟨i, hi⟩]
 
+theorem mszOut_le_msz (τ : Fin b → ℕ) : mszOut f τ ≤ msz τ := by
+  classical
+  refine Finset.sup_le fun j _ => ?_
+  split_ifs
+  · exact Nat.zero_le _
+  · exact size_le_msz τ j
+
 theorem msz_le_out (hf : Function.Injective f) (τ : Fin b → ℕ) : msz τ ≤ max (msz (τ ∘ f)) (mszOut f τ) := by
   classical
   refine msz_le_of _ _ fun j => ?_

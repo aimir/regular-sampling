@@ -190,6 +190,143 @@ theorem bernRS_law (k b₀ N D : ℕ) {e : ℕ} :
   refine tsum_congr fun b => ?_
   rw [RS.den, tsum_work, tsum_rpure, exec_bernFin]
 
+/-! ### Cost -/
+
+theorem bitsC_mono {k B B' : ℕ} (h : B ≤ B') : bitsC k B ≤ bitsC k B' := by
+  unfold bitsC
+  have h1 := opc_mono' (k := k) h
+  have h2 := coinC_mono (k := k) h
+  omega
+
+theorem opc_le_bitsC (k B : ℕ) : opc k B ≤ bitsC k B := by unfold bitsC; omega
+
+theorem bitsC_scale (k B : ℕ) : bitsC k B ≤ bitsC k 0 * (B + 1) ^ 53 := by
+  unfold bitsC
+  have h1 := opc_scale k B
+  have h2 := coinC_scale k B
+  have h3 : (B + 1) ^ 5 ≤ (B + 1) ^ 53 := Nat.pow_le_pow_right (by omega) (by norm_num)
+  have h4 : 1 ≤ (B + 1) ^ 53 := Nat.one_le_pow _ _ (by omega)
+  calc 29 * opc k B + coinC k B + 1 ≤ 29 * (opc k 0 * (B + 1) ^ 53) + coinC k 0 * (B + 1) ^ 53 + (B + 1) ^ 53 := by
+        have := Nat.mul_le_mul_left (coinC k 0) h3
+        omega
+    _ = (29 * opc k 0 + coinC k 0 + 1) * (B + 1) ^ 53 := by ring
+
+/-- The state after drawing the bits. -/
+def bernS2 (N D r : ℕ) : Fin 9 → ℕ := ![N, D, 1, 0, Nat.size D, 0, r, 2 ^ Nat.size D, 0]
+
+theorem bernBits_law (k b₀ N D : ℕ) {e : ℕ} :
+    Impl ((bitsRS.rename fBits).den k b₀ ![N, D, 1, 0, Nat.size D, Nat.size D, 0, 1, 0]) (bits (Nat.size D))
+      (bernS2 N D) ⊤ e := by
+  refine Impl.top_of_law fun G => ?_
+  rw [(RS.den_rename fBits_inj k e bitsRS b₀ _).1, bernSetup_comp, (bitsRS_law k _ (Nat.size D) (e := e)).1]
+  refine tsum_congr fun r => ?_
+  rw [merge_bits]; rfl
+
+theorem size_size_le (D : ℕ) : Nat.size (Nat.size D) ≤ Nat.size D := Nat.size_le.2 Nat.lt_two_pow_self
+
+theorem msz_bern_le {N D : ℕ} (hND : N ≤ D) (x : Fin 9 → ℕ) (hx : ∀ j, x j ≤ D ∨ x j ≤ 1 ∨ x j = Nat.size D ∨
+    x j < 2 ^ Nat.size D ∨ x j = 2 ^ Nat.size D) : msz x ≤ Nat.size D + 1 := by
+  refine msz_le_of _ _ fun j => ?_
+  rcases hx j with h | h | h | h | h
+  · exact (Nat.size_le_size h).trans (by omega)
+  · exact (Nat.size_le_size h).trans (by simp)
+  · rw [h]; exact (size_size_le D).trans (by omega)
+  · exact (Nat.size_le.2 h).trans (by omega)
+  · rw [h, Nat.size_pow]
+
+theorem bernSetup_straight : bernSetup.Straight := by simp [bernSetup, LS.Straight]
+theorem bernPost_straight : bernPost.Straight := by simp [bernPost, LS.Straight]
+
+theorem bernSetup_steps (σ : Fin 9 → ℕ) : bernSetup.steps σ = 12 := by simp [bernSetup, LS.steps, LE.steps]
+
+theorem bernPost_steps (σ : Fin 9 → ℕ) : bernPost.steps σ ≤ 23 := by
+  simp only [bernPost, LS.steps, LE.steps]
+  split_ifs <;> simp [LS.steps, LE.steps]
+
+theorem bernSetup_bm (M : ℕ) : bernSetup.bm M ≤ M + 1 := by
+  simp only [bernSetup, LS.bm, LS.bv, LE.bm, Nat.size_zero, Nat.size_one]; omega
+
+theorem bernPost_bm (M : ℕ) : bernPost.bm M ≤ M + 1 := by
+  simp only [bernPost, LS.bm, LS.bv, LE.bm, LE.bb, BOp.bb, Nat.size_zero, Nat.size_one]; omega
+
+/-- **The cost of one round** (with the condition's re-evaluation). -/
+theorem bernRound_cost (k b₀ N D : ℕ) (hND : N ≤ D) :
+    (Rand.bind (bernRound.den k b₀ (bernE N D)) fun σ' => Rand.bind (Rand.work (condC k b₀ (.var 2) σ') 0)
+      fun _ => Rand.pure σ').cost 0 ≤ ((Nat.size D + 40) * bitsC k (max b₀ (2 * Nat.size D + 8)) : ℕ) := by
+  set L := Nat.size D with hL
+  set B := max b₀ (2 * L + 8) with hB
+  have hsuppB : ∀ σ', (bernRound.den k b₀ (bernE N D)).dist σ' ≠ 0 →
+      σ' = bernE N D ∨ ∃ b, σ' = bernX N D b := by
+    intro σ' hσ'
+    have hl := law_bernRound k b₀ N D (e := 0) (fun y => if y = σ' then 1 else 0)
+    classical
+    rw [tsum_eq_single σ' (fun y hy => by simp [hy]), if_pos rfl, mul_one] at hl
+    rw [hl] at hσ'
+    obtain ⟨r, hr⟩ : ∃ r, (bits L).dist r * (if (if r < D then bernX N D (decide (r < N)) else bernE N D) = σ' then
+        (1 : ℝ≥0∞) else 0) ≠ 0 := not_forall.mp (fun hn => hσ' (ENNReal.tsum_eq_zero.mpr hn))
+    split_ifs at hr with h1 h2 h2
+    · exact Or.inr ⟨_, h2.symm⟩
+    · simp at hr
+    · exact Or.inl h2.symm
+    · simp at hr
+  have hcondB : ∀ σ', (σ' = bernE N D ∨ ∃ b, σ' = bernX N D b) → (condC k b₀ (.var 2 : LE 9) σ' : ℝ≥0∞) ≤ 3 * opc k B := by
+    intro σ' h
+    have hm : msz σ' ≤ L + 1 := by
+      rcases h with rfl | ⟨b, rfl⟩
+      · exact msz_bern_le hND _ (fun j => by fin_cases j <;> simp [bernE, hND])
+      · exact msz_bern_le hND _ (fun j => by fin_cases j <;> cases b <;> simp [bernX, hND])
+    unfold condC
+    simp only [LE.steps]
+    exact_mod_cast Nat.mul_le_mul_left 3 (opc_mono' (by simp only [bitsE, LE.mb, hB]; omega))
+  rw [cost_bind]
+  have hsum : ∑' σ', (bernRound.den k b₀ (bernE N D)).dist σ' *
+      (Rand.bind (Rand.work (condC k b₀ (.var 2) σ') 0) fun _ => Rand.pure σ').cost 0 ≤ 3 * opc k B := by
+    refine tsum_le_of_supp' _ _ _ fun σ' hσ' => ?_
+    rw [cost_bind, cost_work, tsum_unit, dist_work, one_mul, cost_pure]
+    simp only [zero_add, pow_zero, mul_one, add_zero]
+    exact hcondB σ' (hsuppB σ' hσ')
+  -- the round itself
+  have hS1 : bernSetup.exec (bernE N D) = ![N, D, 1, 0, L, L, 0, 1, 0] := exec_bernSetup N D
+  have hround : (bernRound.den k b₀ (bernE N D)).cost 0 ≤
+      (12 * opc k B : ℕ) + (((L + 2) * bitsC k B : ℕ) + (23 * opc k B : ℕ)) := by
+    rw [bernRound]
+    refine (RS.cost_seq_le k b₀ _ _ _ (C := ((L + 2) * bitsC k B : ℕ) + (23 * opc k B : ℕ))
+      fun σ1 hσ1 => ?_).trans (add_le_add ?_ le_rfl)
+    · rw [RS.dist_det _ _ _ _ _ hσ1, hS1]
+      refine (RS.cost_seq_le k b₀ _ _ _ (C := ((23 * opc k B : ℕ) : ℝ≥0∞)) fun σ2 hσ2 => ?_).trans
+        (add_le_add ?_ le_rfl)
+      · obtain ⟨r, hr, rfl⟩ := (bernBits_law k b₀ N D (e := 0)).supp hσ2
+        have hrL : r < 2 ^ L := by
+          by_contra hc; rw [bits_dist, if_neg hc] at hr; exact hr rfl
+        rw [RS.cost_det]
+        have hsz : ∀ j, Nat.size (bernS2 N D r j) ≤ L + 1 := fun j =>
+          (size_le_msz _ j).trans (msz_bern_le hND _ (fun j => by fin_cases j <;> simp [bernS2, hND, ← hL, hrL]))
+        have h1 := bitsS_le_of_straight (b₀ := b₀) bernPost bernPost_straight _ hsz
+        have h2 := bernPost_bm (L + 1)
+        have h3 := bernPost_steps (bernS2 N D r)
+        exact_mod_cast Nat.mul_le_mul h3 (opc_mono' (by omega))
+      · have hc := (RS.den_rename fBits_inj k 0 bitsRS b₀ ![N, D, 1, 0, L, L, 0, 1, 0]).2
+        rw [zero_add, bernSetup_comp] at hc
+        refine hc.trans ((bitsRS_cost k _ L).trans ?_)
+        have hout : mszOut fBits (![N, D, 1, 0, L, L, 0, 1, 0] : Fin 9 → ℕ) ≤ L + 1 :=
+          (mszOut_le_msz _).trans (msz_bern_le hND _ (fun j => by fin_cases j <;> simp [hND, hL]))
+        exact_mod_cast Nat.mul_le_mul_left _ (bitsC_mono (by omega))
+    · rw [RS.cost_det, bernSetup_steps]
+      have hsz : ∀ j, Nat.size (bernE N D j) ≤ L + 1 := fun j =>
+        (size_le_msz _ j).trans (msz_bern_le hND _ (fun j => by fin_cases j <;> simp [bernE, hND]))
+      have h1 := bitsS_le_of_straight (b₀ := b₀) bernSetup bernSetup_straight _ hsz
+      have h2 := bernSetup_bm (L + 1)
+      exact_mod_cast Nat.mul_le_mul_left 12 (opc_mono' (by omega))
+  have hob := opc_le_bitsC k B
+  calc (bernRound.den k b₀ (bernE N D)).cost 0 + ∑' σ', (bernRound.den k b₀ (bernE N D)).dist σ' *
+        (Rand.bind (Rand.work (condC k b₀ (.var 2) σ') 0) fun _ => Rand.pure σ').cost 0
+      ≤ ((12 * opc k B : ℕ) + (((L + 2) * bitsC k B : ℕ) + (23 * opc k B : ℕ))) + 3 * opc k B :=
+        add_le_add hround hsum
+    _ ≤ (((L + 40) * bitsC k B : ℕ) : ℝ≥0∞) := by
+        have : 12 * opc k B + ((L + 2) * bitsC k B + 23 * opc k B) + 3 * opc k B ≤ (L + 40) * bitsC k B := by
+          nlinarith
+        exact_mod_cast this
+
 end Comp
 
 end
