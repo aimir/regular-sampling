@@ -9,7 +9,7 @@
   * `𝓑_θ(η)`, `𝓑_θ^π(η)`, `𝓑_φ` are [IM] (bdefs); `𝓑_φ` uses the threshold `ρ/(18κ²)`, half of the threshold that
     (i) of `MishaMagic` gives (Correction 8 of `notes/im_explicit.md`).
 -/
-import RegularSampling.Analysis.IMProof.BoxingDefs
+import RegularSampling.Analysis.IMProof.GoodPlaces
 import RegularSampling.Analysis.IMProof.Misha
 import RegularSampling.Analysis.IMProof.TileSum
 import RegularSampling.Analysis.IMProof.Asymp
@@ -25,16 +25,6 @@ variable {m : ℕ}
 /-- `F*(θ)`: `F_β(θ)` if `cos θ_j > 0` for more than half of the `j`, else `0`. -/
 noncomputable def Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) : ℂ :=
   if m < 2 * (univ.filter fun j => 0 < Real.cos (θ j)).card then FourierAux.Fbeta G y β θ else 0
-
-/-- `Σ_{j ∈ M(x, t)} x_j²`, where `M(x, t) = {j : |x_j| > t}`. -/
-noncomputable def sqOut (t : ℝ) (x : Fin m → ℝ) : ℝ := ∑ j, if t < |x j| then x j ^ 2 else 0
-
-/-- [IM] (bdefs): `𝓑_θ(η) = {θ ∈ [−π, π]^m : Σ_{j ∈ M(θ, ηρ)} θ_j² ≤ cap}` (`t = ηρ`, `cap = b(η) m^{−σ} Λ^{−1}`). -/
-noncomputable def Btheta (m : ℕ) (t cap : ℝ) : Set (Fin m → ℝ) := FourierAux.box ∩ {θ | sqOut t θ ≤ cap}
-
-/-- `𝓑_θ^π(η) = 𝓑_θ(η) + π·1 (mod 2π)`: the same condition for the distances `π − |θ_j|` to `±π`. -/
-noncomputable def BthetaPi (m : ℕ) (t cap : ℝ) : Set (Fin m → ℝ) :=
-  FourierAux.box ∩ {θ | sqOut t (fun j => Real.pi - |θ j|) ≤ cap}
 
 /-- [IM] (bdefs): `𝓑_φ = {φ : Σ_{j ∈ M(φ, r)} φ_j² ≤ cap}` (`cap = m^{−σ+ε} Λ^{−1}`). -/
 def Bphi (m : ℕ) (r cap : ℝ) : Set (Fin m → ℝ) := {φ | sqOut r φ ≤ cap}
@@ -163,14 +153,6 @@ theorem mprop_goodT (K : ℝ) : ∃ κ ≥ 1, ∃ m₀ : ℕ, ∀ m ≥ m₀, �
       _ ≤ 2 * Real.pi * (|K| / m) := mul_le_mul_of_nonneg_right hπ1 (by positivity)
       _ = 2 * Real.pi * |K| / m := by ring
       _ ≤ κ / m := by gcongr
-
-/-- **[IM] Lemma `goodplaces` (b)**: outside `𝓑_θ(η) ∪ 𝓑_θ^π(η)`, `∫ |F_β| = O(m^{−p}) |J₀|` (from Lemmas
-`firstcut`, `secondcut`, `thirdcut`; [IM] has `e^{−Ω(log² m)}`). -/
-theorem goodplaces_b (η : ℝ) (hη : 0 < η) : ∃ b₀ > 0, ∀ bb ≥ b₀, BoxEv p a b σ B C fun {m} G y β T ε e =>
-    ∫ t in FourierAux.box \ (Btheta m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y) ∪
-        BthetaPi m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y)), ‖FourierAux.Fbeta G y β t‖ ≤
-      e * ‖J0 G y β T (rho G y ε)‖ := by
-  sorry
 
 set_option linter.unusedSectionVars false in
 /-- **[IM] Lemma `goodplaces` (c)**: for every threshold `c₀ρ` there is `η > 0` with `T⁻¹ 𝓑_θ(η) ⊆ 𝓑_φ`. -/
