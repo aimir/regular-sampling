@@ -26,7 +26,7 @@ theorem iterDistAux_sim (p : Prog r P) : ∀ (N : ℕ) (c : Cfg r P) (o : List B
     iterDistAux p.machine.kernel N c.enc (true :: o) = iterDistAux p.kernel N c o
   | 0, c, o => rfl
   | N + 1, c, o => by
-    rw [iterDistAux, CoinMachine.tsum_kernel, iterDistAux, Prog.kernel, tsum_coinK, stepTo_enc, stepTo_enc]
+    rw [iterDistAux, CoinMachine.tsum_kernel, iterDistAux, Prog.kernel, tsum_coinKer, stepTo_enc, stepTo_enc]
     congr 2 <;>
     · cases p.stepRM c _ with
       | inl c' => exact iterDistAux_sim p N c' o
@@ -49,7 +49,7 @@ theorem iterCostAux_sim (p : Prog r P) (K : Bits → ℝ≥0∞) : ∀ (N : ℕ)
     iterCostAux p.machine.kernel K N c.enc = iterCostAux p.kernel (fun c => K c.enc) N c
   | 0, c => rfl
   | N + 1, c => by
-    rw [iterCostAux, CoinMachine.tsum_kernel, iterCostAux, Prog.kernel, tsum_coinK, stepTo_enc, stepTo_enc]
+    rw [iterCostAux, CoinMachine.tsum_kernel, iterCostAux, Prog.kernel, tsum_coinKer, stepTo_enc, stepTo_enc]
     congr 3 <;>
     · cases p.stepRM c _ with
       | inl c' => exact iterCostAux_sim p K N c'

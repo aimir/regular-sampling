@@ -18,18 +18,18 @@ open RegularSampling.Rand
 
 open Classical in
 /-- The kernel of a deterministic step driven by one fair coin. -/
-noncomputable def coinK {σ α : Type} (F : σ → Bool → σ ⊕ α) (s : σ) (z : σ ⊕ α) : ℝ≥0∞ :=
+noncomputable def coinKer {σ α : Type} (F : σ → Bool → σ ⊕ α) (s : σ) (z : σ ⊕ α) : ℝ≥0∞ :=
   2⁻¹ * (if F s false = z then 1 else 0) + 2⁻¹ * (if F s true = z then 1 else 0)
 
-theorem tsum_coinK {σ α : Type} (F : σ → Bool → σ ⊕ α) (s : σ) (h : σ ⊕ α → ℝ≥0∞) :
-    ∑' z, coinK F s z * h z = 2⁻¹ * h (F s false) + 2⁻¹ * h (F s true) := by
+theorem tsum_coinKer {σ α : Type} (F : σ → Bool → σ ⊕ α) (s : σ) (h : σ ⊕ α → ℝ≥0∞) :
+    ∑' z, coinKer F s z * h z = 2⁻¹ * h (F s false) + 2⁻¹ * h (F s true) := by
   classical
   have e : ∀ (a : σ ⊕ α), ∑' z, (if a = z then (1 : ℝ≥0∞) else 0) * h z = h a := by
     intro a
     rw [tsum_eq_single a]
     · simp
     · intro z hz; simp [Ne.symm hz]
-  simp only [coinK, add_mul, mul_assoc]
+  simp only [coinKer, add_mul, mul_assoc]
   rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
   congr 2
   · convert e (F s false) using 3
@@ -41,7 +41,7 @@ theorem half_add_half (x : ℝ≥0∞) : 2⁻¹ * x + 2⁻¹ * x = x := by
 variable {r P : ℕ}
 
 /-- The kernel of a program. -/
-noncomputable def Prog.kernel (p : Prog r P) : Cfg r P → Cfg r P ⊕ List Bool → ℝ≥0∞ := coinK p.stepRM
+noncomputable def Prog.kernel (p : Prog r P) : Cfg r P → Cfg r P ⊕ List Bool → ℝ≥0∞ := coinKer p.stepRM
 
 theorem stepRM_eq (p : Prog r P) (c : Cfg r P) (s : Step r P) (h : p.code c.pc = .step s) (b : Bool) :
     p.stepRM c b = .inl ⟨s.next b ((s.op b).final c.cols), (s.op b).apply c.cols⟩ := by
@@ -50,7 +50,7 @@ theorem stepRM_eq (p : Prog r P) (c : Cfg r P) (s : Step r P) (h : p.code c.pc =
 theorem iterLim_kernel (p : Prog r P) (c : Cfg r P) (y : List Bool) :
     iterLim p.kernel c y = 2⁻¹ * Sum.elim (fun c' => iterLim p.kernel c' y) (dl y) (p.stepRM c false) +
       2⁻¹ * Sum.elim (fun c' => iterLim p.kernel c' y) (dl y) (p.stepRM c true) := by
-  rw [iterLim_fix, stepOp_eq, Prog.kernel, tsum_coinK]
+  rw [iterLim_fix, stepOp_eq, Prog.kernel, tsum_coinKer]
 
 namespace Code
 
@@ -354,7 +354,7 @@ theorem iterLim_compile (C : Code r) (o : Fin r) (hP : C.size < 2 ^ P) (cols : L
   · refine (iterLim_le_of_super _ (fun c y' => if c.pc.val < C.size then
         contV C 0 c.pc.val (fun x' => dl y' (x'.map (· o))) c.cols else dl y' (c.cols.map (· o)))
       (fun c y' => ?_) _ y).trans ?_
-    · rw [stepOp_eq, Prog.kernel, tsum_coinK]
+    · rw [stepOp_eq, Prog.kernel, tsum_coinKer]
       by_cases hq : c.pc.val < C.size
       · rw [if_pos hq]
         obtain ⟨pc, cl⟩ := c
@@ -386,7 +386,7 @@ theorem iterCostLim_compile (C : Code r) (o : Fin r) (hP : C.size < 2 ^ P) (cols
   refine (iterCost_le_of_super _ _ (fun c => if c.pc.val < C.size then
       costV C 0 c.pc.val (fun x => (x.length + 1 : ℝ≥0∞)) c.cols else (c.cols.length + 1 : ℝ≥0∞))
     (fun c => ?_) _).trans ?_
-  · rw [costOp, Prog.kernel, tsum_coinK]
+  · rw [costOp, Prog.kernel, tsum_coinKer]
     by_cases hq : c.pc.val < C.size
     · rw [if_pos hq]
       obtain ⟨pc, cl⟩ := c
