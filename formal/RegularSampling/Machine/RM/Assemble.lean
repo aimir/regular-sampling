@@ -9,6 +9,7 @@
 -/
 import RegularSampling.Machine.RM.VMBase
 import RegularSampling.Machine.RM.LawCost
+import RegularSampling.Machine.Realize
 
 namespace RegularSampling
 
@@ -394,6 +395,23 @@ theorem cost_seq_le {r : ℕ} {c₁ c₂ : Code r} {cs : List (Col r)} {Q₁ : L
   rw [Code.cost_den_seq]
   exact add_le_add hc₁ (tsum_le_of_supp _ fun x hx => hc₂ x (h₁.1 x hx))
 
+/-- A property of the support of a law holds on the support of any program with that law. -/
+theorem supp_of_law_gen {α σ : Type} (p : Rand α) (h : α → σ) (q : Rand σ)
+    (hlaw : ∀ G : σ → ℝ≥0∞, ∑' y, p.dist y * G (h y) = ∑' a, q.dist a * G a) (J : σ → Prop)
+    (hJ : ∀ a, q.dist a ≠ 0 → J a) : ∀ y, p.dist y ≠ 0 → J (h y) := by
+  classical
+  intro y hy
+  have e := hlaw fun a => if J a then 0 else 1
+  have hr : ∑' a, q.dist a * (if J a then 0 else 1) = 0 := ENNReal.tsum_eq_zero.mpr fun a => by
+    by_cases ha : q.dist a = 0
+    · simp [ha]
+    · simp [hJ a ha]
+  rw [hr, ENNReal.tsum_eq_zero] at e
+  have := e y
+  by_contra hn
+  rw [if_neg hn, mul_one] at this
+  exact hy this
+
 /-- A deterministic abstract program on the concrete columns. -/
 theorem DetA.lands {σ : Type} {r : ℕ} {abs : List (Col r) → σ} {Inv : List (Col r) → Prop} {A : ACode abs Inv}
     {F : σ → σ} {K : σ → ℝ≥0∞} (h : DetA A F K) {cs : List (Col r)} (hcs : Inv cs) :
@@ -552,6 +570,204 @@ theorem initC_spec (x : List Bool) :
   rw [this]
   push_cast
   apply le_of_eq; ring
+
+/-! ### The output phase -/
+
+/-- Move the bits of the top item from stack 0 onto stack 1 (reversing them). -/
+def moveOut : SCode 8 := movWhile 0 1 isBit
+
+/-- The output phase: `moveOut`, then the output loop; the output register is `R₂`. -/
+def finC : Code 8 := .seq moveOut.code outLoop.code
+
+theorem sumSize_le_tot {v : Regs 8} (hv : SVal v) : sumSize v ≤ 2 * tot (sdec v) := by
+  unfold sumSize tot
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun i _ => ?_
+  rw [← hv i]
+  exact size_symEnc _
+
+/-- The cost bound of the output phase, in the size of the final VM state. -/
+def Kfin (V : ℕ) : ℕ := (5 * V + 1) * U (6 * V + 1) + (2 * (12 * V + 2) + 1) * (4 * skW (12 * V + 3))
+
+/-- The width bound of the final columns. -/
+def Lfin (V : ℕ) : ℕ := 12 * V + 2
+
+theorem Kfin_mono {V V' : ℕ} (h : V ≤ V') : Kfin V ≤ Kfin V' := by
+  unfold Kfin
+  exact add_le_add (Nat.mul_le_mul (by omega) (U_mono (by omega)))
+    (Nat.mul_le_mul (by omega) (Nat.mul_le_mul_left _ (skW_mono (by omega))))
+
+theorem Lfin_mono {V V' : ℕ} (h : V ≤ V') : Lfin V ≤ Lfin V' := by unfold Lfin; omega
+
+/-- **The output phase**: register 2 ends up holding the top item of the VM state as plain bits. -/
+theorem finC_spec (cs : List (Col 8)) (hcs : VInvC cs) :
+    Lands (finC.den cs) (fun w => val w 2 = bitsVal ((VAbs cs).headD []) ∧ w.length ≤ Lfin (vsize (VAbs cs))) ∧
+      (finC.den cs).cost 1 ≤ Kfin (vsize (VAbs cs)) := by
+  obtain ⟨⟨hnf, hsv⟩, hvi⟩ := hcs
+  set vs := VAbs cs
+  set V := vsize vs
+  have hst : sdec (regs cs) = stOf vs := hvi
+  have hdet := movWhile_det (r := 8) 0 1 (by decide) isBit
+  have htot0 := hdet.2 (stOf vs)
+  set s' := movWhileF 0 1 isBit (stOf vs) with hs'
+  have htot : tot s' ≤ 6 * V + 1 := by
+    rw [tot_stOf] at htot0; simp only [stOf_zero] at htot0
+    have : (encVS vs).length = V := rfl
+    omega
+  obtain ⟨l₁, c₁⟩ := hdet.1.lands (show NF cs ∧ SVal (regs cs) from ⟨hnf, hsv⟩)
+  rw [hst] at l₁ c₁
+  have hc₁ : (moveOut.code.den cs).cost 1 ≤ (((5 * V + 1) * U (6 * V + 1) : ℕ) : ℝ≥0∞) := by
+    refine c₁.trans ?_
+    have : (5 * (stOf vs 0).length + 1) * U (tot (stOf vs) + (5 * (stOf vs 0).length + 1)) ≤
+        (5 * V + 1) * U (6 * V + 1) := by
+      rw [tot_stOf, stOf_zero]
+      exact Nat.mul_le_mul le_rfl (U_mono (by unfold V vsize; omega))
+    exact_mod_cast this
+  have hz : ∀ z, (NF z ∧ SVal (regs z)) ∧ sdec (regs z) = s' →
+      Lands (outLoop.code.den z) (fun w => val w 2 = bitsVal (vs.headD []) ∧ w.length ≤ Lfin V) ∧
+        (outLoop.code.den z).cost 1 ≤ (((2 * (12 * V + 2) + 1) * (4 * skW (12 * V + 3)) : ℕ) : ℝ≥0∞) := by
+    rintro z ⟨⟨hz, hzs⟩, hzd⟩
+    obtain ⟨l, c⟩ := outLoop_det.lands hz
+    set v := regs z
+    have hreg : ∀ i, v i = symEnc (s' i) := fun i => by rw [← hzd]; exact (hzs i).symm
+    have h1 : v 1 = symEnc ((vs.headD []).reverse.map Sym.ofBool) := by
+      rw [hreg]
+      simp only [s', movWhileF, Function.update_of_ne (by decide : (1 : Fin 8) ≠ 0), Function.update_self,
+        stOf_ne vs 1 (by decide), List.append_nil, stOf_zero, takeWhile_encVS, itemSyms, List.map_reverse]
+    have h2 : v 2 = 0 := by
+      rw [hreg]
+      simp only [s', movWhileF, Function.update_of_ne (by decide : (2 : Fin 8) ≠ 0),
+        Function.update_of_ne (by decide : (2 : Fin 8) ≠ 1), stOf_ne vs 2 (by decide)]
+      rfl
+    have hsum : sumSize v ≤ 12 * V + 2 := by
+      have := sumSize_le_tot hzs; rw [hzd] at this; omega
+    refine ⟨l.mono fun w ⟨hw, hw'⟩ => ⟨?_, ?_⟩, c.trans ?_⟩
+    · show regs w 2 = _
+      rw [hw', outLoop_fin _ v h1, Function.update_of_ne (by decide : (2 : Fin 8) ≠ 1), Function.update_self,
+        foldl_shift, h2, List.reverse_reverse, zero_mul, zero_add]
+    · rw [length_eq_wd w hw, hw']
+      have hinv := loopFin_inv _ outF (fun v => Nat.size (v 1)) outRank (fun u => sumSize u ≤ sumSize v)
+        (fun a ha ht => (outB_le a ht).trans ha) v le_rfl
+      have := wd_le_sumSize (loopFin _ outF (fun v => Nat.size (v 1)) outRank v)
+      unfold Lfin; omega
+    · have hs1 : Nat.size (v 1) ≤ 12 * V + 2 := by
+        have := Finset.single_le_sum (f := fun i => Nat.size (v i)) (fun _ _ => Nat.zero_le _) (Finset.mem_univ 1)
+        unfold sumSize at hsum; omega
+      have : (2 * Nat.size (v 1) + 1) * (4 * skW (sumSize v + 1)) ≤ (2 * (12 * V + 2) + 1) * (4 * skW (12 * V + 3)) :=
+        Nat.mul_le_mul (by omega) (Nat.mul_le_mul_left _ (skW_mono (by omega)))
+      exact_mod_cast this
+  refine ⟨l₁.seq fun z hz' => (hz z hz').1, ?_⟩
+  refine (cost_seq_le l₁ hc₁ fun z hz' => (hz z hz').2).trans ?_
+  unfold Kfin; push_cast; exact le_rfl
+
+/-! ### The whole program -/
+
+/-- The program around a VM program `A`: input phase, `A`, output phase. -/
+def wrap (A : VCode) : Code 8 := .seq initC (.seq A.code finC)
+
+/-- The output read off a VM state: the top item as a row-major `n × n` adjacency matrix. -/
+def outOf (n : ℕ) (vs : VS) : Fin n → Fin n → Bool := fun i j => (vs.headD []).getD (i.val * n + j.val) false
+
+theorem outAdj_eq (n : ℕ) (w : List (Col 8)) (y : List Bool) (h : val w 2 = bitsVal y) :
+    outAdj n (true :: w.map (· 2)) = outOf n [y] := by
+  funext i j
+  simp only [outAdj, outOf, List.headD_cons]
+  rw [show 1 + i.val * n + j.val = (i.val * n + j.val) + 1 by ring, List.getD_cons_succ, getD_eq_testBit,
+    getD_eq_testBit]
+  rw [show bitsVal (w.map (· 2)) = val w 2 from rfl, h]
+
+theorem outOf_head (n : ℕ) (vs : VS) : outOf n [vs.headD []] = outOf n vs := rfl
+
+/-- **The law of the whole program**: the output (register 2) has the law of the top item of the VM program's
+result, started from `[inItem x]`. -/
+theorem wrap_law (A : VCode) (x : List Bool) (n : ℕ) (G : (Fin n → Fin n → Bool) → ℝ≥0∞) :
+    ∑' y, ((wrap A).den (x.map rawCol)).dist y * G (outAdj n (true :: y.map (· 2))) =
+      ∑' vs, (A.aden [inItem x]).dist vs * G (outOf n vs) := by
+  rw [wrap, Code.tsum_den_seq]
+  refine (initC_spec x).1.tsum_eq fun c₁ ⟨hc₁, hv₁⟩ => ?_
+  rw [Code.tsum_den_seq]
+  obtain ⟨hl, hs, -⟩ := ACode.refine A c₁ hc₁
+  rw [← hv₁, ← hl (fun vs => G (outOf n vs))]
+  refine tsum_congr_supp _ _ _ fun c₂ hc₂ => ?_
+  refine (finC_spec c₂ (hs c₂ hc₂)).1.tsum_eq fun w hw => ?_
+  rw [outAdj_eq n w _ hw.1, outOf_head]
+
+/-- **The cost of the whole program**, with the width of the final columns. -/
+theorem wrap_cost (A : VCode) (x : List Bool) (Vf : ℕ)
+    (hV : ∀ vs, (A.aden [inItem x]).dist vs ≠ 0 → vsize vs ≤ Vf) :
+    ((wrap A).den (x.map rawCol)).cost 1 + ∑' y, ((wrap A).den (x.map rawCol)).dist y * (y.length + 1 : ℝ≥0∞) ≤
+      Kin x.length + (A.aden [inItem x]).cost 0 + (Kfin Vf + Lfin Vf + 1 : ℕ) := by
+  obtain ⟨li, ci⟩ := initC_spec x
+  -- the part after the input phase, from a state `c₁` with `VAbs c₁ = [inItem x]`
+  have hmid : ∀ c₁, VInvC c₁ ∧ VAbs c₁ = [inItem x] →
+      ((Code.seq A.code finC).den c₁).cost 1 ≤ (A.aden [inItem x]).cost 0 + Kfin Vf ∧
+      ∑' y, ((Code.seq A.code finC).den c₁).dist y * (y.length + 1 : ℝ≥0∞) ≤ (Lfin Vf + 1 : ℕ) := by
+    rintro c₁ ⟨hc₁, hv₁⟩
+    obtain ⟨hl, hs, hc⟩ := ACode.refine A c₁ hc₁
+    rw [hv₁] at hl hc
+    have hsupp : ∀ c₂, (A.code.den c₁).dist c₂ ≠ 0 → vsize (VAbs c₂) ≤ Vf := by
+      intro c₂ hc₂
+      exact supp_of_law_gen (A.code.den c₁) VAbs _ hl (fun vs => vsize vs ≤ Vf) hV c₂ hc₂
+    constructor
+    · rw [Code.cost_den_seq]
+      refine add_le_add hc ?_
+      refine tsum_le_of_supp _ fun c₂ hc₂ => ((finC_spec c₂ (hs c₂ hc₂)).2.trans ?_)
+      exact_mod_cast Kfin_mono (hsupp c₂ hc₂)
+    · rw [Code.tsum_den_seq]
+      refine tsum_le_of_supp _ fun c₂ hc₂ => tsum_le_of_supp _ fun w hw => ?_
+      have := ((finC_spec c₂ (hs c₂ hc₂)).1.1 w hw).2.trans (Lfin_mono (hsupp c₂ hc₂))
+      exact_mod_cast Nat.add_le_add_right this 1
+  rw [wrap, Code.cost_den_seq, Code.tsum_den_seq]
+  have e1 : ∑' c₁, (initC.den (x.map rawCol)).dist c₁ * ((Code.seq A.code finC).den c₁).cost 1 ≤
+      (A.aden [inItem x]).cost 0 + Kfin Vf := tsum_le_of_supp _ fun c₁ h => (hmid c₁ (li.1 c₁ h)).1
+  have e2 : ∑' c₁, (initC.den (x.map rawCol)).dist c₁ *
+      ∑' y, ((Code.seq A.code finC).den c₁).dist y * (y.length + 1 : ℝ≥0∞) ≤ (Lfin Vf + 1 : ℕ) :=
+    tsum_le_of_supp _ fun c₁ h => (hmid c₁ (li.1 c₁ h)).2
+  calc _ ≤ ((Kin x.length : ℕ) : ℝ≥0∞) + ((A.aden [inItem x]).cost 0 + Kfin Vf) + (Lfin Vf + 1 : ℕ) :=
+        add_le_add (add_le_add ci e1) e2
+    _ = _ := by push_cast; ring
+
+/-! ### The coin machine of a VM program -/
+
+/-- **A VM program gives a coin machine.** For every input `x` on which the VM program, started from `[inItem x]`,
+simulates `P` (the top item of its result, read as an adjacency matrix, has the law of `P`, at overhead `K`) and
+whose results have size at most `Vf`, the machine realizes `P`, at an overhead of `κ` times `K` plus the cost of the
+input and output phases. -/
+theorem vm_machine (A : VCode) : ∃ (M : CoinMachine) (T : Polynomial ℕ) (κ : ℕ),
+    Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
+      (fun ℓ => T.eval ℓ) (fun ℓ => (0 : Polynomial ℕ).eval ℓ) ∧
+    ∀ (x : Bits) (n : ℕ) (P : Rand (Fin n → Fin n → Bool)) (K : ℝ≥0∞) (e Vf : ℕ),
+      (∀ b, marker (b :: false :: x) = false) →
+      Sim (A.aden [inItem x]) (outOf n) P K e →
+      (∀ vs, (A.aden [inItem x]).dist vs ≠ 0 → vsize vs ≤ Vf) →
+      Realizes M x n P (fun ℓ => T.eval (ℓ + 1) + 1) e
+        (κ * (((x.length + 1 + Kin x.length + Kfin Vf + Lfin Vf + 1 : ℕ) : ℝ≥0∞) + K)) := by
+  classical
+  obtain ⟨T, κ, hT, h⟩ := code_machine (wrap A) 2 (Nat.lt_two_pow_self (n := (wrap A).size))
+  refine ⟨((wrap A).compile 2 (wrap A).size).machine, T, κ, hT, fun x n P K e Vf hx hsim hV => ?_⟩
+  obtain ⟨hout, hcost⟩ := h x hx
+  refine ⟨fun B => ?_, ?_⟩
+  · rw [hout n B, wrap_law A x n (fun C => if C = B then 1 else 0), hsim.1 (fun C => if C = B then 1 else 0),
+      tsum_eq_single B (fun b hb => by simp [hb])]
+    simp
+  · refine hcost.trans ?_
+    have hw := wrap_cost A x Vf hV
+    have hs := hsim.2
+    set Q : ℕ := x.length + 1 + Kin x.length + Kfin Vf + Lfin Vf + 1
+    set C := P.cost e + 1
+    have hC : (1 : ℝ≥0∞) ≤ C := le_add_self
+    calc (κ : ℝ≥0∞) * ((x.length + 1 : ℝ≥0∞) + ((wrap A).den (x.map rawCol)).cost 1 +
+          ∑' y, ((wrap A).den (x.map rawCol)).dist y * (y.length + 1 : ℝ≥0∞))
+        = κ * ((x.length + 1 : ℝ≥0∞) + (((wrap A).den (x.map rawCol)).cost 1 +
+          ∑' y, ((wrap A).den (x.map rawCol)).dist y * (y.length + 1 : ℝ≥0∞))) := by rw [add_assoc]
+      _ ≤ κ * ((x.length + 1 : ℝ≥0∞) + ((Kin x.length : ℕ) + K * C + (Kfin Vf + Lfin Vf + 1 : ℕ))) := by
+          have h2 : ((wrap A).den (x.map rawCol)).cost 1 +
+              ∑' y, ((wrap A).den (x.map rawCol)).dist y * (y.length + 1 : ℝ≥0∞) ≤
+              (Kin x.length : ℕ) + K * C + (Kfin Vf + Lfin Vf + 1 : ℕ) := hw.trans (by gcongr)
+          gcongr
+      _ = κ * ((Q : ℝ≥0∞) + K * C) := by simp only [Q]; push_cast; ring
+      _ ≤ κ * ((Q : ℝ≥0∞) * C + K * C) := by gcongr; exact le_mul_of_one_le_right (by simp) hC
+      _ = κ * ((Q : ℝ≥0∞) + K) * C := by ring
 
 end
 
