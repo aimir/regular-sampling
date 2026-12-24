@@ -85,6 +85,29 @@ theorem work_right {P : Rand α} {q : Unit → Rand β} {F : β → α} {K : ℝ
   rw [cost_bind, tsum_unit, dist_work, one_mul]
   exact le_add_self
 
+/-- A larger constant. -/
+theorem mono_K {P : Rand α} {q : Rand β} {F : β → α} {K K' : ℝ≥0∞} (h : Impl P q F K e) (hK : K ≤ K') :
+    Impl P q F K' e := ⟨h.1, h.2.trans (by gcongr)⟩
+
+/-- **An implementation followed by a test** (declared work `c σ'` on the result), paid by a constant. -/
+theorem bind_test {P : Rand α} {q : Rand β} {F : β → α} {K c' : ℝ≥0∞} (h : Impl P q F K e) (c : α → ℕ)
+    (hc : ∀ x, q.dist x ≠ 0 → (c (F x) : ℝ≥0∞) ≤ c') :
+    Impl (Rand.bind P fun σ' => Rand.bind (Rand.work (c σ') 0) fun _ => Rand.pure σ') q F (K + c') e := by
+  refine ⟨fun G => ?_, ?_⟩
+  · rw [tsum_bind]
+    simp_rw [tsum_work, tsum_rpure]
+    exact h.1 G
+  · rw [cost_bind]
+    have e1 : ∀ σ', (Rand.bind (Rand.work (c σ') 0) fun _ => Rand.pure σ').cost 0 = (c σ' : ℝ≥0∞) := by
+      intro σ'; rw [cost_bind, cost_work, tsum_unit, dist_work, one_mul, cost_pure]; simp
+    simp_rw [e1]
+    rw [h.1 (fun σ' => (c σ' : ℝ≥0∞))]
+    have hs : ∑' x, q.dist x * (c (F x) : ℝ≥0∞) ≤ c' := tsum_le_of_supp' q _ c' hc
+    calc P.cost 0 + ∑' x, q.dist x * (c (F x) : ℝ≥0∞) ≤ K * (q.cost e + 1) + c' * 1 := by
+          rw [mul_one]; exact add_le_add h.2 hs
+      _ ≤ K * (q.cost e + 1) + c' * (q.cost e + 1) := by gcongr; exact le_add_self
+      _ = (K + c') * (q.cost e + 1) := by ring
+
 end Impl
 
 section Rename

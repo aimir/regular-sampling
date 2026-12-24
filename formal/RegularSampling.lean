@@ -118,4 +118,5 @@ import RegularSampling.Full.OrderProb
 import RegularSampling.Full.NearRare
 import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
+import RegularSampling.Machine.RM.RSWalkCost
 import RegularSampling.Main
