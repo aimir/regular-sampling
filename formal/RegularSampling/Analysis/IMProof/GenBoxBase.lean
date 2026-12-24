@@ -342,14 +342,14 @@ theorem truncGaussI_facts {τ : ℝ} {lo hi : Fin m → ℝ} (hlh : ∀ j, lo j 
   field_simp
 
 /-- **The daughter theorem on a box** ([Isaev, arXiv:2508.16952, Theorem 1.2], `daughterthm`): for the truncated
-Gaussian `X̂` on `Π_j [lo_j, hi_j]`, `E e^{g(X̂)} = (1 + κ)^m exp(Σ_{r≤s} κ_r(g(X̂))/r!)` with `|κ| ≤ e^{(100α)^{s+1}} − 1`. -/
+Gaussian `X̂` on `Π_j [lo_j, hi_j]`, `E e^{g(X̂)} = (1 + κ) exp(Σ_{r≤s} κ_r(g(X̂))/r!)` with `|κ| ≤ e^{m(100α)^{s+1}} − 1`. -/
 theorem eset_daughter {τ : ℝ} {lo hi : Fin m → ℝ} (hlh : ∀ j, lo j < hi j) (g : (Fin m → ℝ) → ℂ)
     (hg : Measurable g) (M : ℝ) (hM : ∀ x ∈ box lo hi, ‖g x‖ ≤ M) (D : Finset (Fin m) → ℝ)
     (hD : DeltaBounds g (box lo hi) D) (Dh : ℕ → ℝ) (hDh : DhatBounds D Dh) (s : ℕ) (hs : 1 ≤ s) (hsn : s ≤ m)
     (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1 / 100) (hneed : AlphaNeed m s α Dh) :
-    ∃ κ : ℂ, ‖κ‖ ≤ Real.exp ((100 * α) ^ (s + 1)) - 1 ∧
+    ∃ κ : ℂ, ‖κ‖ ≤ Real.exp (m * (100 * α) ^ (s + 1)) - 1 ∧
       Eset τ (box lo hi) (fun x => Complex.exp (g x)) =
-        (1 + κ) ^ m * Complex.exp (∑ r ∈ Icc 1 s, cumulant (fun s' => Eset τ (box lo hi) fun x => g x ^ s') r /
+        (1 + κ) * Complex.exp (∑ r ∈ Icc 1 s, cumulant (fun s' => Eset τ (box lo hi) fun x => g x ^ s') r /
           r.factorial) := by
   obtain ⟨hprob, hsupp, hE⟩ := truncGaussI_facts (τ := τ) hlh
   obtain ⟨κ, hκ, heq⟩ := daughterthm (fun j => truncGaussI τ (lo j) (hi j)) (fun j => Set.Icc (lo j) (hi j))

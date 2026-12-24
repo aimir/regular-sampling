@@ -355,21 +355,21 @@ theorem genbox (p : ℕ) (hp : 1 ≤ p) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (
       ∑ r ∈ Icc 1 s₁, cumulant ν r / r.factorial + dsum := by
     rw [hdsum, ← sum_add_distrib]
     exact sum_congr rfl fun r _ => by ring
-  refine ⟨(1 + κ) ^ m * Complex.exp dsum - 1, ?_, ?_⟩
+  refine ⟨(1 + κ) * Complex.exp dsum - 1, ?_, ?_⟩
   · have hexp : ‖Complex.exp dsum‖ ≤ 3 := by
       rw [Complex.norm_exp]
       refine (Real.exp_le_exp.mpr ((Complex.re_le_norm dsum).trans hdsum1)).trans ?_
       have := Real.exp_one_lt_d9; norm_num at this ⊢; linarith
     have hexp1 := Complex.norm_exp_sub_one_le hdsum1
     have hk := hpow κ hκ
-    have e : (1 + κ) ^ m * Complex.exp dsum - 1 = ((1 + κ) ^ m - 1) * Complex.exp dsum + (Complex.exp dsum - 1) := by
+    have e : (1 + κ) * Complex.exp dsum - 1 = κ * Complex.exp dsum + (Complex.exp dsum - 1) := by
       ring
     rw [e]
-    calc ‖((1 + κ) ^ m - 1) * Complex.exp dsum + (Complex.exp dsum - 1)‖
-        ≤ ‖(1 + κ) ^ m - 1‖ * ‖Complex.exp dsum‖ + ‖Complex.exp dsum - 1‖ := by
+    calc ‖κ * Complex.exp dsum + (Complex.exp dsum - 1)‖
+        ≤ ‖κ‖ * ‖Complex.exp dsum‖ + ‖Complex.exp dsum - 1‖ := by
           refine (norm_add_le _ _).trans ?_; rw [norm_mul]
       _ ≤ (c₁ * (m : ℝ) ^ (-(p : ℝ))) * 3 + 2 * (C₂ * (m : ℝ) ^ (-(p : ℝ))) := by
-          have t1 : ‖(1 + κ) ^ m - 1‖ * ‖Complex.exp dsum‖ ≤ (c₁ * (m : ℝ) ^ (-(p : ℝ))) * 3 :=
+          have t1 : ‖κ‖ * ‖Complex.exp dsum‖ ≤ (c₁ * (m : ℝ) ^ (-(p : ℝ))) * 3 :=
             mul_le_mul hk hexp (norm_nonneg _) ((norm_nonneg _).trans hk)
           have t2 : ‖Complex.exp dsum - 1‖ ≤ 2 * (C₂ * (m : ℝ) ^ (-(p : ℝ))) := hexp1.trans (by linarith [hdsum_le])
           linarith
@@ -378,7 +378,7 @@ theorem genbox (p : ℕ) (hp : 1 ≤ p) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (
           have hx : 0 ≤ (m : ℝ) ^ (-(p : ℝ)) := (Real.rpow_pos_of_pos hmr _).le
           nlinarith
   · have h1 : Eset τ (box lo hi) (fun x => Complex.exp (Z x)) =
-        (1 + κ) ^ m * Complex.exp (∑ r ∈ Icc 1 s₁, cumulant μ₁ r / r.factorial) := heq
+        (1 + κ) * Complex.exp (∑ r ∈ Icc 1 s₁, cumulant μ₁ r / r.factorial) := heq
     show Eset τ (box lo hi) (fun x => Complex.exp (Z x)) = _
     rw [h1, hsum, Complex.exp_add]
     ring

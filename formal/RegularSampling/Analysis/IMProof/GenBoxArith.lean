@@ -77,10 +77,11 @@ theorem alpha_sum_two {n u : ℕ} (hu : 1 ≤ u) {α c : ℝ} (hα0 : 0 ≤ α) 
   rw [sum_ite_eq']
   split_ifs <;> linarith
 
-/-- `(1 + κ)^m = 1 + O(m^{−p})` when `|κ| ≤ e^{(100α)^{r₁+1}} − 1`, `α = m^{−σ/2+4ε}`. -/
+/-- `κ = O(m^{−p})` when `|κ| ≤ e^{m(100α)^{r₁+1}} − 1`, `α = m^{−σ/2+4ε}`. -/
 theorem one_add_pow_bound (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) {ε : ℝ} (hε32 : ε ≤ σ / 32) :
-    ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ κ : ℂ, ‖κ‖ ≤ Real.exp ((100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
-      ‖(1 + κ) ^ m - 1‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
+    ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ κ : ℂ,
+      ‖κ‖ ≤ Real.exp (m * (100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
+      ‖κ‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
   set r₁ := r1 p σ with hr₁def
   set D := (100 : ℝ) ^ (r₁ + 1) with hD
   have hDpos : 0 < D := by positivity
@@ -118,20 +119,6 @@ theorem one_add_pow_bound (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) {ε : ℝ} (hε32
       _ = D * (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by rw [← e]; ring
       _ ≤ D * (1 / (4 * D)) := mul_le_mul_of_nonneg_left h4 hDpos.le
       _ = 1 / 4 := by field_simp
-  have hx1 : x ≤ 1 := by
-    have : x ≤ (m : ℝ) * x := le_mul_of_one_le_left hx0 hm1
-    linarith
-  have hκx : ‖κ‖ ≤ 2 * x := by
-    have h := Real.abs_exp_sub_one_le (x := x) (by rw [abs_of_nonneg hx0]; exact hx1)
-    rw [abs_of_nonneg hx0] at h
-    exact hκ.trans ((le_abs_self _).trans h)
-  have hmκ : (m : ℝ) * ‖κ‖ ≤ 1 / 2 := by nlinarith [norm_nonneg κ]
-  have hpow : (1 + ‖κ‖) ^ m ≤ Real.exp (m * ‖κ‖) := by
-    calc (1 + ‖κ‖) ^ m ≤ Real.exp ‖κ‖ ^ m := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp ‖κ‖]) _
-      _ = Real.exp (m * ‖κ‖) := (Real.exp_natCast_mul m ‖κ‖).symm
-  have hexp := Real.abs_exp_sub_one_le (x := m * ‖κ‖) (by rw [abs_of_nonneg (by positivity)]; linarith)
-  have hy0 : 0 ≤ (m : ℝ) * ‖κ‖ := mul_nonneg hmr.le (norm_nonneg κ)
-  rw [abs_of_nonneg (by linarith [Real.add_one_le_exp ((m : ℝ) * ‖κ‖)]), abs_of_nonneg hy0] at hexp
   have hfin : (m : ℝ) * x ≤ D * (m : ℝ) ^ (-(p : ℝ)) := by
     have e : (m : ℝ) * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1))) = (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by
       rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
@@ -140,13 +127,15 @@ theorem one_add_pow_bound (p : ℕ) {σ : ℝ} (hσ0 : 0 < σ) {ε : ℝ} (hε32
       _ ≤ D * (m : ℝ) ^ (-(p : ℝ)) :=
           mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1
             (by linarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)])) hDpos.le
-  calc ‖(1 + κ) ^ m - 1‖ ≤ (1 + ‖κ‖) ^ m - 1 := norm_one_add_pow_sub_one_le κ m
-    _ ≤ Real.exp (m * ‖κ‖) - 1 := by linarith
-    _ ≤ 2 * (m * ‖κ‖) := hexp
-    _ ≤ 2 * (m * (2 * x)) := by gcongr
-    _ = 4 * ((m : ℝ) * x) := by ring
-    _ ≤ 4 * (D * (m : ℝ) ^ (-(p : ℝ))) := by gcongr
-    _ = 4 * D * (m : ℝ) ^ (-(p : ℝ)) := by ring
+  have hy0 : 0 ≤ (m : ℝ) * x := mul_nonneg hmr.le hx0
+  have hexp := Real.abs_exp_sub_one_le (x := m * x) (by rw [abs_of_nonneg hy0]; linarith)
+  rw [abs_of_nonneg (by linarith [Real.add_one_le_exp ((m : ℝ) * x)]), abs_of_nonneg hy0] at hexp
+  calc ‖κ‖ ≤ Real.exp (m * x) - 1 := hκ
+    _ ≤ 2 * (m * x) := hexp
+    _ ≤ 2 * (D * (m : ℝ) ^ (-(p : ℝ))) := by gcongr
+    _ ≤ 4 * D * (m : ℝ) ^ (-(p : ℝ)) := by
+        have : 0 ≤ D * (m : ℝ) ^ (-(p : ℝ)) := by positivity
+        linarith
 
 /-- **The check in [IM] Lemma `applydaughter` for `R̃`**: with `w = 4Kρ`, `X = 2Kρ`,
 `Δ̂_t = K^{t−1} K (4ρ)^t/(t−1)! · MRG t X` and `α = m^{−σ/2+4ε}`. -/
@@ -158,8 +147,8 @@ theorem gen_alpha_arith (p : ℕ) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (hσ1 :
           (m : ℝ) ^ (-σ / 2 + 4 * ε) ≤ 1 / 100 ∧
           AlphaNeed m (r1 p σ) ((m : ℝ) ^ (-σ / 2 + 4 * ε)) (fun t => K ^ (t - 1) * K * (4 * rhoL Λ m ε) ^ t /
             (t - 1).factorial * MRG m aL γL (cC * Λ) (2 * K * rhoL Λ m ε) t) ∧
-          ∀ κ : ℂ, ‖κ‖ ≤ Real.exp ((100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
-            ‖(1 + κ) ^ m - 1‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
+          ∀ κ : ℂ, ‖κ‖ ≤ Real.exp (m * (100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
+            ‖κ‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
   set B' := B ^ (-(1 : ℝ) / 2) with hB'def
   have hB' : 0 < B' := Real.rpow_pos_of_pos hB _
   obtain ⟨m₁, hm₁⟩ := eventually_rpow_le (a := -σ / 2 + ε) (by linarith)

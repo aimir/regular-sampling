@@ -6,7 +6,7 @@
   * `rfull_derivs` ([IM] (diff1), (diff2) with `ckbound`) bounds the derivative sums by `MR t (Kρ)`;
   * `alpha_check` (arithmetic; notes/im_explicit.md, Lemma AD) verifies (alphaneed) with `α = m^{−σ/2+4ε}`,
     `s = r₁`, and `(1 + K)^m = 1 + O(m^{−p})`;
-  * `daughterthm` then gives `E e^{g(X̂)} = (1 + K)^m exp(Σ_{r≤r₁} κ_r(g(X̂))/r!)`.
+  * `daughterthm` then gives `E e^{g(X̂)} = (1 + K) exp(Σ_{r≤r₁} κ_r(g(X̂))/r!)`.
 -/
 import RegularSampling.Analysis.IMProof.InboxDefs
 import RegularSampling.Analysis.IMProof.DeltaBound
@@ -493,8 +493,8 @@ theorem rfull_derivs (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 
 
 /-- **The check in [IM] Lemma `applydaughter`** (notes/im_explicit.md, Lemma AD): with `X = Kρ`, `z = 2ρ`,
 `Δ̂_t ≤ K^t z^t/(t−1)! · MR t X` and `α = m^{−σ/2+4ε}`: for small `ε` and large `m`, `Kρ ≤ 1/8`, `r₁ ≤ m`,
-`0 ≤ α ≤ 1/100`, (alphaneed) holds with `s = r₁`, and `|(1 + κ)^m − 1| ≤ c m^{−p}` whenever
-`|κ| ≤ e^{(100α)^{r₁+1}} − 1`. -/
+`0 ≤ α ≤ 1/100`, (alphaneed) holds with `s = r₁`, and `|κ| ≤ c m^{−p}` whenever
+`|κ| ≤ e^{m(100α)^{r₁+1}} − 1`. -/
 theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C) (K : ℝ)
     (hK : 0 ≤ K) :
     ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∃ c : ℝ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ),
@@ -503,8 +503,8 @@ theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
           (m : ℝ) ^ (-σ / 2 + 4 * ε) ≤ 1 / 100 ∧
           AlphaNeed m (r1 p σ) ((m : ℝ) ^ (-σ / 2 + 4 * ε)) (fun t => K ^ (t - 1) * K * (2 * rho G y ε) ^ t /
             (t - 1).factorial * MR m a C (bigLambda G y) (K * rho G y ε) t) ∧
-          ∀ κ : ℂ, ‖κ‖ ≤ Real.exp ((100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
-            ‖(1 + κ) ^ m - 1‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
+          ∀ κ : ℂ, ‖κ‖ ≤ Real.exp (m * (100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
+            ‖κ‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
   obtain ⟨ε₁, hε₁, hrs⟩ := rho_eventually_le (a := a) (b := b) (C := C) hσ0 hB (1 / (384 * K + 1)) (by positivity)
   refine ⟨min (σ / 32) ε₁, lt_min (by positivity) hε₁, fun ε hε hεle => ?_⟩
   have hε32 : ε ≤ σ / 32 := hεle.trans (min_le_left _ _)
@@ -602,20 +602,6 @@ theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
         _ = D * (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by rw [← e]; ring
         _ ≤ D * (1 / (4 * D)) := mul_le_mul_of_nonneg_left h4 hDpos.le
         _ = 1 / 4 := by field_simp
-    have hx1 : x ≤ 1 := by
-      have : x ≤ (m : ℝ) * x := le_mul_of_one_le_left hx0 hm1
-      linarith
-    have hκx : ‖κ‖ ≤ 2 * x := by
-      have h := Real.abs_exp_sub_one_le (x := x) (by rw [abs_of_nonneg hx0]; exact hx1)
-      rw [abs_of_nonneg hx0] at h
-      exact hκ.trans ((le_abs_self _).trans h)
-    have hmκ : (m : ℝ) * ‖κ‖ ≤ 1 / 2 := by nlinarith [norm_nonneg κ]
-    have hpow : (1 + ‖κ‖) ^ m ≤ Real.exp (m * ‖κ‖) := by
-      calc (1 + ‖κ‖) ^ m ≤ Real.exp ‖κ‖ ^ m := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp ‖κ‖]) _
-        _ = Real.exp (m * ‖κ‖) := (Real.exp_natCast_mul m ‖κ‖).symm
-    have hexp := Real.abs_exp_sub_one_le (x := m * ‖κ‖) (by rw [abs_of_nonneg (by positivity)]; linarith)
-    have hy0 : 0 ≤ (m : ℝ) * ‖κ‖ := mul_nonneg hmr.le (norm_nonneg κ)
-    rw [abs_of_nonneg (by linarith [Real.add_one_le_exp ((m : ℝ) * ‖κ‖)]), abs_of_nonneg hy0] at hexp
     have hfin : (m : ℝ) * x ≤ D * (m : ℝ) ^ (-(p : ℝ)) := by
       have e : (m : ℝ) * (m : ℝ) ^ (-(3 / 2 * ((p : ℝ) + 1))) = (m : ℝ) ^ (1 - 3 / 2 * ((p : ℝ) + 1)) := by
         rw [mul_comm, ← Real.rpow_add_one hmr.ne']; congr 1; ring
@@ -624,13 +610,15 @@ theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
         _ ≤ D * (m : ℝ) ^ (-(p : ℝ)) :=
             mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hm1
               (by linarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)])) hDpos.le
-    calc ‖(1 + κ) ^ m - 1‖ ≤ (1 + ‖κ‖) ^ m - 1 := norm_one_add_pow_sub_one_le κ m
-      _ ≤ Real.exp (m * ‖κ‖) - 1 := by linarith
-      _ ≤ 2 * (m * ‖κ‖) := hexp
-      _ ≤ 2 * (m * (2 * x)) := by gcongr
-      _ = 4 * ((m : ℝ) * x) := by ring
-      _ ≤ 4 * (D * (m : ℝ) ^ (-(p : ℝ))) := by gcongr
-      _ = 4 * D * (m : ℝ) ^ (-(p : ℝ)) := by ring
+    have hy0 : 0 ≤ (m : ℝ) * x := mul_nonneg hmr.le hx0
+    have hexp := Real.abs_exp_sub_one_le (x := m * x) (by rw [abs_of_nonneg hy0]; linarith)
+    rw [abs_of_nonneg (by linarith [Real.add_one_le_exp ((m : ℝ) * x)]), abs_of_nonneg hy0] at hexp
+    calc ‖κ‖ ≤ Real.exp (m * x) - 1 := hκ
+      _ ≤ 2 * (m * x) := hexp
+      _ ≤ 2 * (D * (m : ℝ) ^ (-(p : ℝ))) := by gcongr
+      _ ≤ 4 * D * (m : ℝ) ^ (-(p : ℝ)) := by
+          have : 0 ≤ D * (m : ℝ) ^ (-(p : ℝ)) := by positivity
+          linarith
 
 /-! ### [IM] Lemma `applydaughter` -/
 
@@ -704,7 +692,7 @@ theorem applydaughter_proof (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 :
   have hcum : cumMeasure (Measure.pi fun _ : Fin m => truncGauss τ ρ) g = cumHat τ ρ g := by
     unfold cumMeasure cumHat
     congr 1; funext s; exact (hE _).symm
-  refine ⟨(1 + κ) ^ m - 1, hpow κ hκ, ?_⟩
+  refine ⟨κ, hpow κ hκ, ?_⟩
   rw [hE, heq, hcum]
   ring
 

@@ -18,7 +18,7 @@ leaves need `count_formula`.
 
 | Source | Result used | Where |
 |---|---|---|
-| [daughter] M. Isaev, [arXiv:2508.16952](https://arxiv.org/abs/2508.16952) | `daughterthm`: `E e^{g(X)} = (1+K)^n exp(Σ_{r≤s} κ_r/r!)` for independent `X` under the `Δ̂_t` condition | box integrals (§3) |
+| [daughter] M. Isaev, [arXiv:2508.16952](https://arxiv.org/abs/2508.16952) | `daughterthm`: `E e^{g(X)} = (1+K) exp(Σ_{r≤s} κ_r/r!)`, `|K| ≤ e^{n(100α)^{s+1}} − 1` (restated, see `DAUGHTER_PLAN.md`) for independent `X` under the `Δ̂_t` condition | box integrals (§3) |
 | [eulerian] Isaev–McKay–Zhang, JCTB 172 (2025) | `Deltabound`: `Δ̂_t(g)` from derivative bounds under a linear change of variables | §3 |
 | [mother] Isaev–McKay, RSA 52 (2018), Lemma 4.1 | moments of a truncated Gaussian | `truncatedsum` |
 
