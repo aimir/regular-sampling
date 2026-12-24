@@ -220,6 +220,42 @@ theorem bernRound_impl (q : ℚ) (h1 : q ≤ 1) (M : ℕ) (hM1 : 1 ≤ M) (ν : 
   rw [hK] at J
   exact J
 
+theorem bernReady_out (q : ℚ) {ν : Val (k + 16)} (hν : BernReady q ν) (o : Option Bool) :
+    BernReady q (bernOut ν o) := by
+  obtain ⟨h3, h4, h6, h7, h8⟩ := hν
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp [bernOut, *]
+
+theorem msz_bernOut {ν : Val (k + 16)} {M : ℕ} (hM1 : 1 ≤ M) (hm : msz ν ≤ M) (o : Option Bool) :
+    msz (bernOut ν o) ≤ M := by
+  unfold bernOut
+  refine msz_update_le' (msz_update_le' (msz_update_le' (msz_update_le' (msz_update_le' hm _ ?_) _ ?_) _
+    (by simp)) _ (by simp)) _ (by simp)
+  · split_ifs <;> simp [hM1]
+  · split_ifs <;> simp [hM1]
+
+/-- **The Bernoulli loop simulates `Rand.bernoulli q`.** Entered with variable 0 nonzero; the result bit is register
+5. -/
+theorem bernLoop_sim (q : ℚ) (h1 : q ≤ 1) (M : ℕ) (hM1 : 1 ≤ M) (ν : Val (k + 16)) (hν : BernReady q ν)
+    (hm : msz ν ≤ M) (h0 : ν 0 ≠ 0) (e : ℕ) :
+    Sim ((bernLoop (k := k)).aden ν) (fun ν' => decide (ν' (sc k 5) = 1)) (bernoulli q)
+      (2 * (bernK k M (Nat.log2 q.den + 1) + (nK (nA (k + 16) 0) ((k + 16) * (M + 1)) : ℝ≥0∞))) e := by
+  rw [bernoulli_eq, loop_eq]
+  refine Sim.loopA (fun ν => decide (ν 0 ≠ 0)) _ (nTest (k + 15)) bernRound (fun _ => loopBody (bernP q))
+    (fun _ => ()) (fun ν' => decide (ν' (sc k 5) = 1)) (fun ν' => BernReady q ν' ∧ msz ν' ≤ M)
+    (bernK k M (Nat.log2 q.den + 1)) _ (fun a ha _ => ?_) (fun a ha _ a' ha' => ?_) (fun a ha => ?_) (fun _ => ?_)
+    ν ⟨hν, hm⟩ (by simpa using h0)
+  · refine (bernRound_impl q h1 M hM1 a ha.1 ha.2 e).toSim_map _ _ (fun o _ => ?_)
+    rcases o with _ | ⟨_ | _⟩ <;> simp [bernOut]
+  · obtain ⟨o, -, rfl⟩ := (bernRound_impl q h1 M hM1 a ha.1 ha.2 e).supp ha'
+    exact ⟨bernReady_out q ha.1 o, msz_bernOut hM1 ha.2 o⟩
+  · have h1' := U_le_nK (nA (k + 16) 0) (vsize (encN a)) (one_le_nA _ _)
+    have h2' := nK_le_msz (nA (k + 16) 0) a M ha.2
+    exact_mod_cast h1'.trans h2'
+  · rw [loopBody_cost, bernP, cost_bind, cost_work]
+    refine le_trans ?_ le_self_add
+    have : 1 ≤ 1 * (bitSize q + 1) ^ e := by simp; exact Nat.one_le_pow _ _ (by omega)
+    exact_mod_cast this
+
 end Bern
 
 end

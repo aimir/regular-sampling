@@ -102,6 +102,19 @@ theorem det {p : Rand α} {b : α} (hpt : ∀ G : α → ℝ≥0∞, ∑' a, p.d
   refine ⟨fun G => ?_, hc⟩
   rw [hpt G, ENNReal.tsum_mul_right, hq, one_mul]
 
+/-- The support of an implementation is the image of the implemented program's support. -/
+theorem supp {p : Rand α} {q : Rand β} {F : β → α} {K : ℝ≥0∞} (h : Impl p q F K e) {a : α} (ha : p.dist a ≠ 0) :
+    ∃ b, q.dist b ≠ 0 ∧ a = F b := by
+  classical
+  have e1 := h.1 (fun y => if y = a then 1 else 0)
+  rw [tsum_eq_single a (fun y hy => by simp [hy]), if_pos rfl, mul_one] at e1
+  rw [e1] at ha
+  obtain ⟨b, hb⟩ : ∃ b, q.dist b * (if F b = a then 1 else 0) ≠ 0 :=
+    not_forall.mp (fun hn => ha (ENNReal.tsum_eq_zero.mpr hn))
+  by_cases hFb : F b = a
+  · rw [if_pos hFb, mul_one] at hb; exact ⟨b, hb, hFb.symm⟩
+  · rw [if_neg hFb, mul_zero] at hb; exact absurd rfl hb
+
 /-- A deterministic step implements a point mass, through any map. -/
 theorem det_pure {p : Rand α} {x : β} {F : β → α} (hpt : ∀ G : α → ℝ≥0∞, ∑' a, p.dist a * G a = G (F x))
     {K : ℝ≥0∞} (hc : p.cost 0 ≤ K * ((Rand.pure x : Rand β).cost e + 1)) : Impl p (Rand.pure x) F K e :=
