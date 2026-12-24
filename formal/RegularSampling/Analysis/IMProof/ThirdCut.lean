@@ -4,6 +4,7 @@
   `|F_β|` is `O(m^{−p}) |J₀|`.
 -/
 import RegularSampling.Analysis.IMProof.Cuts
+import RegularSampling.Analysis.IMProof.SubHost
 
 namespace RegularSampling.IM
 
@@ -73,6 +74,220 @@ theorem Fbeta_add_two_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (
       refine sum_congr rfl fun j _ => ?_; ring
     rw [this, Complex.exp_periodic.int_mul _ _]
   simp only [FourierAux.Fbeta, h1, h2]
+
+/-! ### The pointwise bound -/
+
+theorem ec_symm_apply (S : Finset (Fin m)) {j : Fin m} (hj : j ∉ S) :
+    ec S ((eS S).symm ⟨j, mem_compl.2 hj⟩) = j := by
+  simp [ec]
+
+/-- The edges of `G` inside `Sᶜ` are the images of the edges of the restricted host. -/
+theorem edges_compl_eq (G : Host m) (S : Finset (Fin m)) :
+    (FourierAux.edges G).filter (fun p => p.1 ∉ S ∧ p.2 ∉ S) =
+      (FourierAux.edges (induceHost G (ec S))).map
+        ⟨fun q => (ec S q.1, ec S q.2), fun q q' h => by
+          simp only [Prod.mk.injEq] at h
+          exact Prod.ext (ec_injective S h.1) (ec_injective S h.2)⟩ := by
+  ext p
+  simp only [mem_filter, mem_map, FourierAux.mem_edges, Function.Embedding.coeFn_mk]
+  constructor
+  · rintro ⟨⟨hlt, hadj⟩, h1, h2⟩
+    refine ⟨((eS S).symm ⟨p.1, mem_compl.2 h1⟩, (eS S).symm ⟨p.2, mem_compl.2 h2⟩), ⟨?_, ?_⟩, ?_⟩
+    · have := (ec_strictMono S).lt_iff_lt (a := (eS S).symm ⟨p.1, mem_compl.2 h1⟩)
+        (b := (eS S).symm ⟨p.2, mem_compl.2 h2⟩)
+      rw [ec_symm_apply S h1, ec_symm_apply S h2] at this
+      exact this.1 hlt
+    · show G.adj (ec S _) (ec S _) = true
+      rw [ec_symm_apply S h1, ec_symm_apply S h2]; exact hadj
+    · show (ec S _, ec S _) = p
+      rw [ec_symm_apply S h1, ec_symm_apply S h2]
+  · rintro ⟨q, ⟨hlt, hadj⟩, rfl⟩
+    exact ⟨⟨ec_strictMono S hlt, hadj⟩, ec_not_mem S _, ec_not_mem S _⟩
+
+/-- One edge from a large coordinate `θ_j` (`t < |θ_j| ≤ π`) to a small one (`|θ_k| ≤ t/2`): the pair sum is at
+distance `≥ |θ_j|/2` from `2πℤ`. -/
+theorem pair_sep {t a b : ℝ} (ht : 0 ≤ t) (htπ : t ≤ Real.pi) (ha : t < |a|) (haπ : |a| ≤ Real.pi)
+    (hb : |b| ≤ t / 2) : ∃ z : ℤ, |a + b - 2 * Real.pi * z| ≤ Real.pi ∧ |a| / 2 ≤ |a + b - 2 * Real.pi * z| := by
+  have hπ := Real.pi_pos
+  rcases le_or_gt 0 a with h0 | h0
+  · rw [abs_of_nonneg h0] at ha haπ ⊢
+    have hb' := abs_le.1 hb
+    by_cases hx : a + b ≤ Real.pi
+    · refine ⟨0, ?_, ?_⟩ <;> simp only [Int.cast_zero, mul_zero, sub_zero] <;>
+        rw [abs_of_nonneg (by linarith)] <;> linarith
+    · refine ⟨1, ?_, ?_⟩ <;> simp only [Int.cast_one, mul_one] <;>
+        rw [abs_of_neg (by linarith)] <;> linarith
+  · rw [abs_of_neg h0] at ha haπ ⊢
+    have hb' := abs_le.1 hb
+    by_cases hx : -Real.pi ≤ a + b
+    · refine ⟨0, ?_, ?_⟩ <;> simp only [Int.cast_zero, mul_zero, sub_zero] <;>
+        rw [abs_of_nonpos (by linarith)] <;> linarith
+    · refine ⟨-1, ?_, ?_⟩ <;> simp only [Int.cast_neg, Int.cast_one, mul_neg, mul_one, sub_neg_eq_add] <;>
+        rw [abs_of_pos (by linarith)] <;> linarith
+
+/-- **Pointwise bound on `𝓑‴`** (notes/im_explicit.md, CUT3 (1)): with `S = {j : |θ_j| > t}`, `U₁ = {j : |θ_j| ≤ t/2}`
+and `φ = θ ∘ ec S`, `|F_β(θ)| ≤ exp(−(w_lo/(2π²))(|U₁| − 3) Σ_{j∈S} θ_j²) · exp(−φᵀQ'φ/2 + V(φ))`. -/
+theorem norm_Fbeta_le_third (G : Host m) (hG : G.IsNearComplete 2) (y : Fin m → ℕ) (β θ : Fin m → ℝ)
+    (S : Finset (Fin m)) {wlo t : ℝ} (hwlo0 : 0 ≤ wlo) (hw : ∀ j k, wlo ≤ lam β j k * (1 - lam β j k))
+    (ht : 0 ≤ t) (htπ : t ≤ Real.pi) (hθ : θ ∈ FourierAux.box) (hS : ∀ j, j ∈ S ↔ t < |θ j|) :
+    ‖FourierAux.Fbeta G y β θ‖ ≤
+      Real.exp (-(wlo / (2 * Real.pi ^ 2) * (((univ.filter fun j => |θ j| ≤ t / 2).card : ℝ) - 3) *
+        ∑ j ∈ S, θ j ^ 2)) *
+      Real.exp (-(GaussAux.qf (Qw (induceHost G (ec S)) (β ∘ ec S)) (fun a => θ (ec S a))) / 2 +
+        Vq (induceHost G (ec S)) (β ∘ ec S) (fun a => θ (ec S a))) := by
+  classical
+  set f : Fin m × Fin m → ℂ := fun p =>
+    1 + (lam β p.1 p.2 : ℂ) * (Complex.exp (Complex.I * (θ p.1 + θ p.2)) - 1) with hf
+  have hfe : ∀ p, f p = 1 + (lam β p.1 p.2 : ℂ) * (Complex.exp (Complex.I * ((θ p.1 + θ p.2 : ℝ) : ℂ)) - 1) :=
+    fun p => by simp only [hf]; push_cast; ring_nf
+  have hf1 : ∀ p, ‖f p‖ ≤ 1 := fun p => by
+    have hl := lam_mem β p.1 p.2
+    have h := ElemAux.norm_factor_le hl.1.le hl.2.le (θ p.1 + θ p.2)
+    rw [hfe]
+    refine h.trans ?_
+    rw [Real.exp_le_one_iff, neg_nonpos]
+    exact mul_nonneg (mul_nonneg hl.1.le (by linarith [hl.2])) (by linarith [Real.cos_le_one (θ p.1 + θ p.2)])
+  have hFe : ‖FourierAux.Fbeta G y β θ‖ = ∏ p ∈ FourierAux.edges G, ‖f p‖ := by
+    unfold FourierAux.Fbeta
+    rw [norm_mul, norm_prod]
+    have h2 : ‖Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * θ j))‖ = 1 := by
+      have : -(Complex.I * ∑ j, (y j : ℂ) * θ j) = ((-(∑ j, (y j : ℝ) * θ j) : ℝ) : ℂ) * Complex.I := by
+        push_cast; ring
+      rw [this, Complex.norm_exp_ofReal_mul_I]
+    rw [h2, mul_one]
+  set U₁ := univ.filter fun j => |θ j| ≤ t / 2 with hU₁
+  set c := wlo / (2 * Real.pi ^ 2) with hc
+  have hc0 : 0 ≤ c := by positivity
+  set sp : Fin m × Fin m → Fin m := fun p => if p.1 ∈ S then p.1 else p.2 with hsp
+  set cross : Fin m × Fin m → Prop := fun p => (p.1 ∈ S ∧ p.2 ∈ U₁) ∨ (p.1 ∈ U₁ ∧ p.2 ∈ S) with hcross
+  set E₁ := (FourierAux.edges G).filter (fun p => p.1 ∉ S ∧ p.2 ∉ S) with hE₁
+  set E₂ := (FourierAux.edges G).filter cross with hE₂
+  have hθπ : ∀ j, |θ j| ≤ Real.pi := fun j => abs_le.2 (hθ j (Set.mem_univ _))
+  have hU₁S : ∀ j ∈ U₁, j ∉ S := fun j hj hjS => by
+    have h1 := (mem_filter.1 hj).2
+    have h2 := (hS j).1 hjS
+    linarith
+  -- the edges inside `Sᶜ`
+  have hE₁b : ∏ p ∈ E₁, ‖f p‖ ≤ Real.exp (-(GaussAux.qf (Qw (induceHost G (ec S)) (β ∘ ec S))
+      (fun a => θ (ec S a))) / 2 + Vq (induceHost G (ec S)) (β ∘ ec S) (fun a => θ (ec S a))) := by
+    have hb : ∀ p, ‖f p‖ ≤ Real.exp (-(lam β p.1 p.2 * (1 - lam β p.1 p.2)) * (θ p.1 + θ p.2) ^ 2 / 2 +
+        lam β p.1 p.2 * (1 - lam β p.1 p.2) * (θ p.1 + θ p.2) ^ 4 / 24) := fun p => by
+      have hl := lam_mem β p.1 p.2
+      rw [hfe]; exact ElemAux.boring_b hl.1.le hl.2.le _
+    refine (prod_le_prod₀ (fun p _ => norm_nonneg _) (fun p _ => hb p)).trans (le_of_eq ?_)
+    rw [hE₁, edges_compl_eq, prod_map, ← Real.exp_sum, qf_Qw, Vq]
+    congr 1
+    rw [neg_div, sum_div, ← sum_neg_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun q _ => ?_
+    show -(lam β (ec S q.1) (ec S q.2) * (1 - lam β (ec S q.1) (ec S q.2))) *
+        (θ (ec S q.1) + θ (ec S q.2)) ^ 2 / 2 +
+      lam β (ec S q.1) (ec S q.2) * (1 - lam β (ec S q.1) (ec S q.2)) * (θ (ec S q.1) + θ (ec S q.2)) ^ 4 / 24 =
+      -(lam β (ec S q.1) (ec S q.2) * (1 - lam β (ec S q.1) (ec S q.2)) * (θ (ec S q.1) + θ (ec S q.2)) ^ 2 / 2) +
+      lam β (ec S q.1) (ec S q.2) * (1 - lam β (ec S q.1) (ec S q.2)) * (θ (ec S q.1) + θ (ec S q.2)) ^ 4 / 24
+    ring
+  -- the edges from `S` to `U₁`
+  have hpair : ∀ p ∈ E₂, ‖f p‖ ≤ Real.exp (-(c * θ (sp p) ^ 2)) := fun p hp => by
+    rw [hE₂, mem_filter] at hp
+    obtain ⟨-, hcr⟩ := hp
+    have hl := lam_mem β p.1 p.2
+    have hw0 : 0 ≤ lam β p.1 p.2 * (1 - lam β p.1 p.2) := mul_nonneg hl.1.le (by linarith [hl.2])
+    obtain ⟨z, hz1, hz2⟩ : ∃ z : ℤ, |θ p.1 + θ p.2 - 2 * Real.pi * z| ≤ Real.pi ∧
+        |θ (sp p)| / 2 ≤ |θ p.1 + θ p.2 - 2 * Real.pi * z| := by
+      rcases hcr with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · have hsp1 : sp p = p.1 := by simp only [hsp, h1, if_true]
+        rw [hsp1]
+        exact pair_sep ht htπ ((hS _).1 h1) (hθπ _) (mem_filter.1 h2).2
+      · have hsp1 : sp p = p.2 := by simp only [hsp, hU₁S _ h1, if_false]
+        rw [hsp1]
+        obtain ⟨z, hz⟩ := pair_sep ht htπ ((hS _).1 h2) (hθπ _) (mem_filter.1 h1).2
+        exact ⟨z, by rw [add_comm]; exact hz⟩
+    rw [hfe]
+    refine (ElemAux.boring_a hl.1.le hl.2.le (θ p.1 + θ p.2) z hz1).trans (Real.exp_le_exp.mpr (neg_le_neg ?_))
+    have hsq : θ (sp p) ^ 2 / 4 ≤ (θ p.1 + θ p.2 - 2 * Real.pi * z) ^ 2 := by
+      have := pow_le_pow_left₀ (by positivity) hz2 2
+      rw [div_pow, sq_abs, sq_abs] at this
+      linarith
+    have hπ : 0 < 2 / Real.pi ^ 2 := by positivity
+    calc c * θ (sp p) ^ 2 = 2 / Real.pi ^ 2 * wlo * (θ (sp p) ^ 2 / 4) := by
+          rw [hc]; field_simp; ring
+      _ ≤ 2 / Real.pi ^ 2 * (lam β p.1 p.2 * (1 - lam β p.1 p.2)) * (θ p.1 + θ p.2 - 2 * Real.pi * z) ^ 2 :=
+          mul_le_mul (mul_le_mul_of_nonneg_left (hw p.1 p.2) hπ.le) hsq (by positivity) (mul_nonneg hπ.le hw0)
+  have hcount : ((U₁.card : ℝ) - 3) * ∑ j ∈ S, θ j ^ 2 ≤ ∑ p ∈ E₂, θ (sp p) ^ 2 := by
+    have hmaps : ∀ p ∈ E₂, sp p ∈ S := fun p hp => by
+      rw [hE₂, mem_filter] at hp
+      rcases hp.2 with ⟨h1, _⟩ | ⟨h1, h2⟩
+      · simp only [hsp, h1, if_true]
+      · simp only [hsp, hU₁S _ h1, if_false]; exact h2
+    rw [← sum_fiberwise_of_maps_to hmaps, mul_sum]
+    refine sum_le_sum fun j hj => ?_
+    have hfib : ∑ p ∈ E₂.filter (fun p => sp p = j), θ (sp p) ^ 2 =
+        ((E₂.filter (fun p => sp p = j)).card : ℝ) * θ j ^ 2 := by
+      rw [sum_congr rfl fun p hp => by rw [(mem_filter.1 hp).2], sum_const, nsmul_eq_mul]
+    rw [hfib]
+    refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+    -- `#{p ∈ E₂ : sp p = j} ≥ #(U₁ ∩ N(j)) ≥ |U₁| − 3`
+    set Nj := univ.filter fun k => G.adj j k = true with hNj
+    have hNj : m ≤ Nj.card + 3 := hostDeg_ge G hG j
+    have hinter : (U₁.card : ℝ) - 3 ≤ (U₁ ∩ Nj).card := by
+      have h1 := card_union_add_card_inter U₁ Nj
+      have h2 : (U₁ ∪ Nj).card ≤ m := (card_le_univ _).trans (by simp)
+      have h3 : U₁.card ≤ (U₁ ∩ Nj).card + 3 := by omega
+      have : (U₁.card : ℝ) ≤ (U₁ ∩ Nj).card + 3 := by exact_mod_cast h3
+      linarith
+    refine hinter.trans ?_
+    have hjU : j ∉ U₁ := fun h => hU₁S j h hj
+    set ord : Fin m → Fin m × Fin m := fun k => if j < k then (j, k) else (k, j) with hord
+    have hinj : Set.InjOn ord (U₁ ∩ Nj : Finset (Fin m)) := fun k _ k' _ h => by
+      simp only [hord] at h
+      split_ifs at h <;> simp only [Prod.mk.injEq] at h
+      · exact h.2
+      · exact h.2.trans h.1
+      · exact h.1.trans h.2
+      · exact h.1
+    have hmapsto : Set.MapsTo ord (U₁ ∩ Nj : Finset (Fin m)) (E₂.filter (fun p => sp p = j) : Finset _) :=
+      fun k hk => by
+        have hk' := mem_inter.1 hk
+        have hkU : k ∈ U₁ := hk'.1
+        have hkadj : G.adj j k = true := (mem_filter.1 hk'.2).2
+        have hjk : j ≠ k := fun e => hjU (e ▸ hkU)
+        have hkS : k ∉ S := hU₁S k hkU
+        rw [Finset.mem_coe, mem_filter, hE₂, mem_filter, FourierAux.mem_edges]
+        by_cases h : j < k
+        · have e : ord k = (j, k) := if_pos h
+          rw [e]
+          refine ⟨⟨⟨h, hkadj⟩, Or.inl ⟨hj, hkU⟩⟩, ?_⟩
+          simp [hsp, hj]
+        · have h' : k < j := lt_of_le_of_ne (not_lt.1 h) (Ne.symm hjk)
+          have e : ord k = (k, j) := if_neg h
+          rw [e]
+          refine ⟨⟨⟨h', by rw [G.symm]; exact hkadj⟩, Or.inr ⟨hkU, hj⟩⟩, ?_⟩
+          simp [hsp, hkS]
+    exact_mod_cast card_le_card_of_injOn ord hmapsto hinj
+  have hE₂b : ∏ p ∈ E₂, ‖f p‖ ≤ Real.exp (-(c * ((U₁.card : ℝ) - 3) * ∑ j ∈ S, θ j ^ 2)) := by
+    calc ∏ p ∈ E₂, ‖f p‖ ≤ ∏ p ∈ E₂, Real.exp (-(c * θ (sp p) ^ 2)) :=
+          prod_le_prod₀ (fun p _ => norm_nonneg _) hpair
+      _ = Real.exp (-(c * ∑ p ∈ E₂, θ (sp p) ^ 2)) := by
+          rw [← Real.exp_sum, mul_sum, ← sum_neg_distrib]
+      _ ≤ Real.exp (-(c * ((U₁.card : ℝ) - 3) * ∑ j ∈ S, θ j ^ 2)) := by
+          rw [Real.exp_le_exp, neg_le_neg_iff, mul_assoc]
+          exact mul_le_mul_of_nonneg_left hcount hc0
+  -- assemble
+  have hsub : E₂ ⊆ (FourierAux.edges G).filter (fun p => ¬(p.1 ∉ S ∧ p.2 ∉ S)) := fun p hp => by
+    rw [hE₂, mem_filter] at hp
+    rw [mem_filter]
+    refine ⟨hp.1, fun h => ?_⟩
+    rcases hp.2 with ⟨h1, _⟩ | ⟨_, h2⟩
+    · exact h.1 h1
+    · exact h.2 h2
+  have hrest : ∏ p ∈ (FourierAux.edges G).filter (fun p => ¬(p.1 ∉ S ∧ p.2 ∉ S)), ‖f p‖ ≤ ∏ p ∈ E₂, ‖f p‖ := by
+    rw [← prod_sdiff hsub]
+    have h1 : ∏ p ∈ (FourierAux.edges G).filter (fun p => ¬(p.1 ∉ S ∧ p.2 ∉ S)) \ E₂, ‖f p‖ ≤ 1 :=
+      prod_le_one₀ (fun p _ => norm_nonneg _) (fun p _ => hf1 p)
+    calc (∏ p ∈ (FourierAux.edges G).filter (fun p => ¬(p.1 ∉ S ∧ p.2 ∉ S)) \ E₂, ‖f p‖) * ∏ p ∈ E₂, ‖f p‖
+        ≤ 1 * ∏ p ∈ E₂, ‖f p‖ := mul_le_mul_of_nonneg_right h1 (prod_nonneg fun p _ => norm_nonneg _)
+      _ = _ := one_mul _
+  rw [hFe, ← prod_filter_mul_prod_filter_not (FourierAux.edges G) (fun p => p.1 ∉ S ∧ p.2 ∉ S), ← hE₁, mul_comm]
+  exact mul_le_mul (hrest.trans hE₂b) hE₁b (prod_nonneg fun p _ => norm_nonneg _) (Real.exp_pos _).le
 
 section Leaves
 
