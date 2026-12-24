@@ -48,6 +48,13 @@ import RegularSampling.Analysis.IMProof.DMob
 import RegularSampling.Analysis.IMProof.DAlg
 import RegularSampling.Analysis.IMProof.DNorm
 import RegularSampling.Analysis.IMProof.DNorm2
+import RegularSampling.Analysis.IMProof.DGamma
+import RegularSampling.Analysis.IMProof.DMaj
+import RegularSampling.Analysis.IMProof.DTfun
+import RegularSampling.Analysis.IMProof.DLevels
+import RegularSampling.Analysis.IMProof.DBounds
+import RegularSampling.Analysis.IMProof.DBounds2
+import RegularSampling.Analysis.IMProof.DIncr
 import RegularSampling.Analysis.IMProof.Cumulants
 import RegularSampling.Analysis.IMProof.CumBounds
 import RegularSampling.Analysis.IMProof.InboxDefs

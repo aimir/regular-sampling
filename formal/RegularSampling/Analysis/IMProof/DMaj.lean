@@ -414,6 +414,16 @@ theorem delta_maj (hT : IsMaj T) (hTi : IsDer T Ti) (hR : 0 ≤ R) (L : A →ₗ
   · exact div_le_div₀ (mul_nonneg (by linarith [Real.add_one_le_exp y]) (ev_nonneg hTi.nonneg hR _ _))
       hμile hpos hden
 
+/-- `ev_B(e^x) ≤ e^{ev_B x}`. -/
+theorem ev_pexp (hT : IsMaj T) (hR : 0 ≤ R) {x : A⟦X⟧} (hx : constantCoeff x = 0) (B : ℕ) :
+    ev T R B (pexp (𝕜 := ℂ) x) ≤ Real.exp (ev T R B x) := by
+  rw [ev_congr (pexp_agree hx le_rfl), expPart]
+  refine (ev_sum hT hR B _ _).trans ((sum_le_sum fun k _ => ?_).trans
+    (Real.sum_le_exp_of_nonneg (ev_nonneg hT.nonneg hR B x) (B + 1)))
+  refine (ev_smul hT hR B _ _).trans ?_
+  rw [norm_inv_factorial, div_eq_inv_mul]
+  exact mul_le_mul_of_nonneg_left (ev_pow hT hR B x k) (by positivity)
+
 end Trunc
 
 end RegularSampling.IM.DExp
