@@ -416,16 +416,447 @@ theorem thirdcut_piece (G : Host m) (hG : G.IsNearComplete 2) (y : Fin m → ℕ
           mul_le_mul_of_nonneg_left hQ hpos
       _ ≤ _ := by gcongr
 
+/-- `Σ_{∅ ≠ S ⊆ [m]} x^{|S|} = (1 + x)^m − 1 ≤ 2mx` when `0 ≤ mx ≤ 1`. -/
+theorem sum_pow_card_le {x : ℝ} (hx : 0 ≤ x) (hmx : (m : ℝ) * x ≤ 1) :
+    ∑ S ∈ (univ : Finset (Finset (Fin m))).filter (fun S => S.Nonempty), x ^ S.card ≤ 2 * m * x := by
+  classical
+  have htot : ∑ S ∈ (univ : Finset (Fin m)).powerset, x ^ S.card = (x + 1) ^ m := by
+    have := Finset.sum_pow_mul_eq_add_pow x 1 (univ : Finset (Fin m))
+    simp only [one_pow, mul_one, card_univ, Fintype.card_fin] at this
+    exact this
+  have hsplit := sum_filter_add_sum_filter_not ((univ : Finset (Fin m)).powerset) (fun S => S.Nonempty)
+    (fun S => x ^ S.card)
+  have hempty : ∑ S ∈ (univ : Finset (Fin m)).powerset.filter (fun S => ¬ S.Nonempty), x ^ S.card = 1 := by
+    have : (univ : Finset (Fin m)).powerset.filter (fun S => ¬ S.Nonempty) = {∅} := by
+      ext S; simp [Finset.not_nonempty_iff_eq_empty]
+    rw [this, sum_singleton, card_empty, pow_zero]
+  have hU : (univ : Finset (Finset (Fin m))) = (univ : Finset (Fin m)).powerset := by ext; simp
+  rw [hU]
+  have hexp : (x + 1) ^ m ≤ Real.exp ((m : ℝ) * x) := by
+    calc (x + 1) ^ m ≤ Real.exp x ^ m := pow_le_pow_left₀ (by positivity) (by linarith [Real.add_one_le_exp x]) m
+      _ = Real.exp ((m : ℝ) * x) := by rw [← Real.exp_nat_mul]
+  have hexp2 : Real.exp ((m : ℝ) * x) ≤ 1 + 2 * ((m : ℝ) * x) := by
+    have hmx0 : 0 ≤ (m : ℝ) * x := by positivity
+    have := Real.abs_exp_sub_one_sub_id_le (x := (m : ℝ) * x) (by rw [abs_of_nonneg hmx0]; exact hmx)
+    have := (abs_le.1 this).2
+    nlinarith
+  linarith
+
+/-- `A m^q e^{−c m^δ} ≤ 1` for large `m`. -/
+theorem poly_exp_small (A q c δ : ℝ) (hc : 0 < c) (hδ : 0 < δ) :
+    ∃ m₀ : ℕ, ∀ m ≥ m₀, A * (m : ℝ) ^ q * Real.exp (-(c * (m : ℝ) ^ δ)) ≤ 1 := by
+  have h1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (q / δ) c hc
+  have h2 : Filter.Tendsto (fun m : ℕ => (m : ℝ) ^ δ) Filter.atTop Filter.atTop :=
+    (tendsto_rpow_atTop hδ).comp tendsto_natCast_atTop_atTop
+  have h4 := (h1.comp h2).eventually (gt_mem_nhds (show (0 : ℝ) < 1 / (|A| + 1) by positivity))
+  obtain ⟨m₀, hm₀⟩ := Filter.eventually_atTop.1 h4
+  refine ⟨m₀, fun m hm => ?_⟩
+  have h := hm₀ m hm
+  simp only [Function.comp] at h
+  rw [← Real.rpow_mul (Nat.cast_nonneg m), mul_div_cancel₀ q hδ.ne', neg_mul] at h
+  have hpos : 0 ≤ (m : ℝ) ^ q * Real.exp (-(c * (m : ℝ) ^ δ)) := by positivity
+  calc A * (m : ℝ) ^ q * Real.exp (-(c * (m : ℝ) ^ δ)) ≤ |A| * ((m : ℝ) ^ q * Real.exp (-(c * (m : ℝ) ^ δ))) := by
+        rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self A)
+          (by positivity)) (Real.exp_pos _).le
+    _ ≤ |A| * (1 / (|A| + 1)) := mul_le_mul_of_nonneg_left h.le (abs_nonneg _)
+    _ ≤ 1 := by rw [mul_one_div, div_le_one (by positivity)]; linarith
+
+/-- **Covering `𝓑‴` by the sets `S`**: each point of `𝓑‴` lies in the piece of its own `S = {j : |θ_j| > t}`, which is
+nonempty and has at most `g` elements, so `∫_{𝓑‴} |F| ≤ Σ_S` (the bound of `thirdcut_piece`). -/
+theorem thirdcut_cover (G : Host m) (hG : G.IsNearComplete 2) (y : Fin m → ℕ) (β : Fin m → ℝ)
+    {wlo whi t g cap κ KQ L : ℝ} (hwlo : 0 < wlo)
+    (hw : ∀ j k, wlo ≤ lam β j k * (1 - lam β j k) ∧ lam β j k * (1 - lam β j k) ≤ whi)
+    (ht : 0 ≤ t) (htπ : t ≤ Real.pi) (hκ : 0 < κ) (hκle : κ ≤ wlo / (2 * Real.pi ^ 2) * ((m : ℝ) - g - 3))
+    (hcap : 0 ≤ cap)
+    (hN : ∀ S : Finset (Fin m), (S.card : ℝ) ≤ g → 12 ≤ (Sᶜ).card)
+    (hQ : ∀ S : Finset (Fin m), (S.card : ℝ) ≤ g →
+      ∫ φ in Set.univ.pi (fun _ : Fin (Sᶜ).card => Set.Icc (-t) t),
+        Real.exp (-(GaussAux.qf (Qw (induceHost G (ec S)) (β ∘ ec S)) φ) / 2 + Vq (induceHost G (ec S)) (β ∘ ec S) φ) ≤
+      Real.exp (KQ / L) * ∫ φ, GaussAux.gw (Qw (induceHost G (ec S)) (β ∘ ec S)) φ) :
+    ∫⁻ θ in Bcut3 m t g cap, ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖ ≤
+      ∑ S ∈ (univ : Finset (Finset (Fin m))).filter (fun S => S.Nonempty ∧ (S.card : ℝ) ≤ g),
+        ENNReal.ofReal (Real.exp (-(κ / 3 * (cap + S.card * t ^ 2))) * Real.sqrt (3 * Real.pi / κ) ^ S.card *
+          (Real.exp (KQ / L) * (Real.exp (whi / wlo * S.card) * Real.sqrt (2 * whi * m / (2 * Real.pi)) ^ S.card *
+            ∫ θ, GaussAux.gw (Qw G β) θ))) := by
+  classical
+  set Sset := (univ : Finset (Finset (Fin m))).filter (fun S => S.Nonempty ∧ (S.card : ℝ) ≤ g) with hSset
+  have hpiece : ∀ S ∈ Sset, ∃ Mf : (Fin m → ℝ) → ENNReal, Measurable Mf ∧
+      (∀ θ ∈ Bcut3 m t g cap, (∀ j, j ∈ S ↔ t < |θ j|) → ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖ ≤ Mf θ) ∧
+      ∫⁻ θ, Mf θ ≤ ENNReal.ofReal (Real.exp (-(κ / 3 * (cap + S.card * t ^ 2))) *
+        Real.sqrt (3 * Real.pi / κ) ^ S.card * (Real.exp (KQ / L) * (Real.exp (whi / wlo * S.card) *
+          Real.sqrt (2 * whi * m / (2 * Real.pi)) ^ S.card * ∫ θ, GaussAux.gw (Qw G β) θ))) := fun S hS => by
+    have hg := (mem_filter.1 hS).2.2
+    exact thirdcut_piece G hG y β S hwlo hw ht htπ hκ hκle hcap (hN S hg) (hQ S hg)
+  choose! Mf hMm hMpt hMint using hpiece
+  have hcover : ∀ θ ∈ Bcut3 m t g cap,
+      ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖ ≤ ∑ S ∈ Sset, Mf S θ := fun θ hθ => by
+    set S₀ := univ.filter fun j => t < |θ j| with hS₀
+    have hS₀mem : S₀ ∈ Sset := by
+      obtain ⟨_, hcnt, hsq⟩ := hθ
+      rw [hSset, mem_filter]
+      refine ⟨mem_univ _, ?_, ?_⟩
+      · by_contra hne
+        rw [Finset.not_nonempty_iff_eq_empty] at hne
+        have h0 : sqOut t θ = 0 := by
+          unfold sqOut
+          refine sum_eq_zero fun j _ => if_neg fun h => ?_
+          have : j ∈ S₀ := by rw [hS₀, mem_filter]; exact ⟨mem_univ _, h⟩
+          rw [hne] at this; exact absurd this (Finset.notMem_empty j)
+        linarith
+      · have hsub : S₀ ⊆ (univ.filter fun j => |θ j| ≤ t / 2)ᶜ := fun j hj => by
+          rw [mem_compl, mem_filter]
+          rintro ⟨_, h⟩
+          have := (mem_filter.1 hj).2
+          linarith
+        have h1 := card_le_card hsub
+        rw [card_compl, Fintype.card_fin] at h1
+        have h2 : ((univ.filter fun j => |θ j| ≤ t / 2).card) ≤ m := (card_le_univ _).trans (by simp)
+        have h3 : (S₀.card : ℝ) ≤ (m : ℝ) - (univ.filter fun j => |θ j| ≤ t / 2).card := by
+          have := (Nat.cast_le (α := ℝ)).2 h1
+          rwa [Nat.cast_sub h2] at this
+        linarith
+    have hS₀iff : ∀ j, j ∈ S₀ ↔ t < |θ j| := fun j => by rw [hS₀, mem_filter]; simp
+    exact (hMpt S₀ hS₀mem θ hθ hS₀iff).trans
+      (single_le_sum (f := fun S => Mf S θ) (fun _ _ => zero_le) hS₀mem)
+  calc ∫⁻ θ in Bcut3 m t g cap, ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖
+      ≤ ∫⁻ θ in Bcut3 m t g cap, ∑ S ∈ Sset, Mf S θ :=
+        setLIntegral_mono (Finset.measurable_sum _ fun S hS => hMm S hS) hcover
+    _ ≤ ∫⁻ θ, ∑ S ∈ Sset, Mf S θ := setLIntegral_le_lintegral _ _
+    _ = ∑ S ∈ Sset, ∫⁻ θ, Mf S θ := lintegral_finsetSum _ fun S hS => hMm S hS
+    _ ≤ _ := sum_le_sum fun S hS => hMint S hS
+
+/-- The bound of one set `S` in closed form: `E · ∫ e^{−θᵀQθ/2} · x^{|S|}` with `E = e^{−c₉ b m^{1−σ} + K/Λ}` and
+`x = C₈ e^{−c₉ η² m^{2ε}}`, `c₉ = e^{−6C}/(12π²)`, `C₈ = √12 π e^{6C} e^{e^{12C}}`. -/
+theorem thirdcut_bound_eq {Λ M e6 η ρ bb σ ε KQ Ig : ℝ} (hΛ : 0 < Λ) (hM : 0 < M) (he6 : 0 < e6)
+    (hρ : Λ * M * ρ ^ 2 = M ^ (2 * ε)) (s : ℕ) :
+    Real.exp (-(e6⁻¹ * Λ * M / (4 * Real.pi ^ 2) / 3 * (bb * M ^ (-σ) / Λ + s * (η * ρ) ^ 2))) *
+        Real.sqrt (3 * Real.pi / (e6⁻¹ * Λ * M / (4 * Real.pi ^ 2))) ^ s *
+        (Real.exp (KQ / Λ) * (Real.exp (e6 * Λ / (e6⁻¹ * Λ) * s) *
+          Real.sqrt (2 * (e6 * Λ) * M / (2 * Real.pi)) ^ s * Ig)) =
+      Real.exp (-(e6⁻¹ / (12 * Real.pi ^ 2) * bb * M ^ (1 - σ)) + KQ / Λ) * Ig *
+        (Real.sqrt 12 * Real.pi * e6 * Real.exp (e6 ^ 2) *
+          Real.exp (-(e6⁻¹ / (12 * Real.pi ^ 2) * η ^ 2 * M ^ (2 * ε)))) ^ s := by
+  have hπ := Real.pi_pos
+  set κ := e6⁻¹ * Λ * M / (4 * Real.pi ^ 2) with hκ
+  have hκ0 : 0 < κ := by positivity
+  have hsq : Real.sqrt (3 * Real.pi / κ) * Real.sqrt (2 * (e6 * Λ) * M / (2 * Real.pi)) =
+      Real.sqrt 12 * Real.pi * e6 := by
+    rw [← Real.sqrt_mul (by positivity)]
+    have : 3 * Real.pi / κ * (2 * (e6 * Λ) * M / (2 * Real.pi)) = (Real.sqrt 12 * Real.pi * e6) ^ 2 := by
+      rw [mul_pow, mul_pow, Real.sq_sqrt (by norm_num), hκ]
+      field_simp; ring
+    rw [this, Real.sqrt_sq (by positivity)]
+  have hMσ : M * M ^ (-σ) = M ^ (1 - σ) := by
+    rw [sub_eq_add_neg, Real.rpow_add hM, Real.rpow_one]
+  have hcapκ : κ / 3 * (bb * M ^ (-σ) / Λ) = e6⁻¹ / (12 * Real.pi ^ 2) * bb * M ^ (1 - σ) := by
+    rw [← hMσ, hκ]; field_simp; ring
+  have htκ : κ / 3 * (η * ρ) ^ 2 = e6⁻¹ / (12 * Real.pi ^ 2) * η ^ 2 * M ^ (2 * ε) := by
+    rw [← hρ, hκ]; field_simp; ring
+  have hratio : e6 * Λ / (e6⁻¹ * Λ) = e6 ^ 2 := by field_simp
+  have e1 : Real.exp (-(κ / 3 * (bb * M ^ (-σ) / Λ + s * (η * ρ) ^ 2))) =
+      Real.exp (-(e6⁻¹ / (12 * Real.pi ^ 2) * bb * M ^ (1 - σ))) *
+        Real.exp (-(e6⁻¹ / (12 * Real.pi ^ 2) * η ^ 2 * M ^ (2 * ε))) ^ s := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]; congr 1
+    rw [mul_add, hcapκ, show κ / 3 * (s * (η * ρ) ^ 2) = s * (κ / 3 * (η * ρ) ^ 2) by ring, htκ]; ring
+  have e2 : Real.exp (e6 * Λ / (e6⁻¹ * Λ) * s) = Real.exp (e6 ^ 2) ^ s := by
+    rw [hratio, mul_comm, Real.exp_nat_mul]
+  rw [e1, e2, Real.exp_add, ← hsq]
+  ring
+
+/-- The quartic condition `c_Q Λ m (ηρ)⁴ ≤ 1` for large `m` (`ρ² = Λ^{−1} m^{−1+2ε}`, `Λ^{−1} ≤ m^{1−σ}/B`,
+`ε ≤ σ/8`). -/
+theorem quart_num {Λ M ρ η ε σ B cQ : ℝ} (hΛ : 0 < Λ) (hM : 1 ≤ M) (hB : 0 < B) (hcQ : 0 ≤ cQ)
+    (hρ2 : ρ ^ 2 = Λ⁻¹ * M ^ (-1 + 2 * ε)) (hΛinv : Λ⁻¹ ≤ M ^ (1 - σ) / B) (hε8 : ε ≤ σ / 8)
+    (h4 : cQ * η ^ 4 / B ≤ M ^ (σ / 2)) : cQ * Λ * M * (η * ρ) ^ 4 ≤ 1 := by
+  have hMr : 0 < M := by linarith
+  have e : Λ * M * (η * ρ) ^ 4 = η ^ 4 * (Λ⁻¹ * M ^ (-1 + 4 * ε)) := by
+    have h4' : (η * ρ) ^ 4 = η ^ 4 * (ρ ^ 2) ^ 2 := by ring
+    have e2 : (M ^ (-1 + 2 * ε)) ^ 2 = M ^ (-1 + 4 * ε) * M ^ (-1 : ℝ) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hMr.le, ← Real.rpow_add hMr]; congr 1; push_cast; ring
+    rw [h4', hρ2, mul_pow, inv_pow, e2, Real.rpow_neg_one]
+    field_simp
+  have h2 : Λ⁻¹ * M ^ (-1 + 4 * ε) ≤ M ^ (-(σ / 2)) / B := by
+    calc Λ⁻¹ * M ^ (-1 + 4 * ε) ≤ M ^ (1 - σ) / B * M ^ (-1 + 4 * ε) :=
+          mul_le_mul_of_nonneg_right hΛinv (by positivity)
+      _ = M ^ (4 * ε - σ) / B := by
+          rw [div_mul_eq_mul_div, ← Real.rpow_add hMr]; congr 2; ring
+      _ ≤ M ^ (-(σ / 2)) / B := by
+          gcongr
+          linarith
+  have h3 : M ^ (-(σ / 2)) = (M ^ (σ / 2))⁻¹ := Real.rpow_neg hMr.le _
+  have hpos : 0 < M ^ (σ / 2) := Real.rpow_pos_of_pos hMr _
+  calc cQ * Λ * M * (η * ρ) ^ 4 = cQ * (Λ * M * (η * ρ) ^ 4) := by ring
+    _ = cQ * (η ^ 4 * (Λ⁻¹ * M ^ (-1 + 4 * ε))) := by rw [e]
+    _ ≤ cQ * (η ^ 4 * (M ^ (-(σ / 2)) / B)) := by gcongr
+    _ = cQ * η ^ 4 / B * (M ^ (σ / 2))⁻¹ := by rw [h3]; ring
+    _ ≤ 1 := by rw [← div_eq_mul_inv, div_le_one hpos]; exact h4
+
+/-- The last step of `thirdcut`: `E ∫gw (2mx) ≤ m^{−p} |J₀|`. -/
+theorem thirdcut_final {E Ig J X Λ M x c₉ bb KQ Kc B p : ℝ} (hM : 0 < M) (hB : 0 < B) (hKQ : 0 ≤ KQ)
+    (hX : 0 ≤ X) (hx : 0 ≤ x) (hIg : 0 ≤ Ig) (hJ : 0 ≤ J)
+    (hE : E = Real.exp (-(c₉ * bb * X) + KQ / Λ)) (hKQ' : KQ / Λ ≤ KQ / B * X)
+    (hbbc : KQ / B + Kc + 2 ≤ c₉ * bb) (hIgJ : Ig ≤ J * Real.exp (Kc * X + 1))
+    (hfin : Real.exp 1 * (2 * M * x) ≤ M ^ (-p)) :
+    E * Ig * (2 * M * x) ≤ 1 * M ^ (-p) * J := by
+  have hEle : E ≤ Real.exp (-((Kc + 2) * X)) := by
+    rw [hE, Real.exp_le_exp]; nlinarith
+  have hpart : Real.exp (-((Kc + 2) * X)) * Real.exp (Kc * X + 1) ≤ Real.exp 1 := by
+    rw [← Real.exp_add, Real.exp_le_exp]; nlinarith
+  have h2mx : 0 ≤ 2 * M * x := by positivity
+  calc E * Ig * (2 * M * x) ≤ Real.exp (-((Kc + 2) * X)) * (J * Real.exp (Kc * X + 1)) * (2 * M * x) := by
+        gcongr
+    _ = (Real.exp (-((Kc + 2) * X)) * Real.exp (Kc * X + 1)) * (2 * M * x) * J := by ring
+    _ ≤ Real.exp 1 * (2 * M * x) * J := by gcongr
+    _ ≤ 1 * M ^ (-p) * J := by rw [one_mul]; exact mul_le_mul_of_nonneg_right hfin hJ
+
+/-- `e · 2mx ≤ m^{−p}` from `2e C₈ m^{p+1} e^{−c m^{2ε}} ≤ 1`. -/
+theorem thirdcut_fin2 {M C₈ y p : ℝ} (hM : 0 < M) (hC₈ : 0 ≤ C₈) (hy : 0 ≤ y)
+    (h : 2 * Real.exp 1 * C₈ * M ^ (p + 1) * y ≤ 1) : Real.exp 1 * (2 * M * (C₈ * y)) ≤ M ^ (-p) := by
+  have hmp : 0 < M ^ p := Real.rpow_pos_of_pos hM _
+  have e : M ^ (p + 1) = M * M ^ p := by rw [Real.rpow_add hM, Real.rpow_one, mul_comm]
+  rw [e] at h
+  rw [Real.rpow_neg hM.le, ← one_div, le_div_iff₀ hmp]
+  nlinarith
+
 section Leaves
 
 variable (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C)
 include hσ0 hσ1 hB hC
 
+set_option linter.unusedSectionVars false in
+/-- **`|J₀| ≥ e^{−K m^{1−σ}} ∫ e^{−θᵀQθ/2}`** (from `inbox` and [IM] Lemma `better`: `|κ_r| = O(m^{1−σ})` for `r ≥ 1`;
+the constant `K` does not depend on the `GoodT` constant). -/
+theorem J0_lower_sharp : ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ K : ℝ, ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      ∀ T, GoodT (Qw G β) (bigLambda G y * m) K T →
+        (∫ x, GaussAux.gw (Qw G β) x) * Real.exp (-(Kc * (m : ℝ) ^ (1 - σ) + 1)) ≤ ‖J0 G y β T (rho G y ε)‖ := by
+  obtain ⟨m₁, Kb, hbet⟩ := better a b σ B C hσ0 hσ1 hB hC (ell0 1 σ) (ell0 1 σ - 2)
+  refine ⟨(ell0 1 σ : ℝ) * |Kb|, by positivity, fun K => ?_⟩
+  obtain ⟨ε₀, hε₀, hin⟩ := inbox 1 le_rfl a b σ B C K hσ0 hσ1 hB hC
+  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
+  obtain ⟨m₄, c, hc⟩ := hin ε hε hεle
+  obtain ⟨m₅, hm₅⟩ := exists_nat_gt |c|
+  refine ⟨max (max m₁ m₄) (max m₅ 1), fun m hm G y β hcore T hT => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  have hmr : (0 : ℝ) < m := by linarith
+  obtain ⟨θ, hθ, hJ⟩ := hc m (by omega) G y β hcore T hT
+  set Q := Qw G β with hQ
+  have hcum : ‖cumSum G y β (ell0 1 σ) (ell0 1 σ - 2)‖ ≤ (ell0 1 σ : ℝ) * |Kb| * (m : ℝ) ^ (1 - σ) := by
+    unfold cumSum
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ r ∈ Icc 1 (ell0 1 σ - 2), ‖kappa G y β (ell0 1 σ) r / (r.factorial : ℂ)‖
+        ≤ ∑ _r ∈ Icc 1 (ell0 1 σ - 2), |Kb| * (m : ℝ) ^ (1 - σ) := sum_le_sum fun r hr => by
+          rw [norm_div, Complex.norm_natCast]
+          have hk := hbet m (by omega) G y β hcore (ell0 1 σ) le_rfl r hr
+          have hfac : (1 : ℝ) ≤ r.factorial := by exact_mod_cast r.factorial_pos
+          have hr1 : 1 ≤ r := (mem_Icc.1 hr).1
+          have hp : (m : ℝ) ^ (1 - σ * (((r + 1) / 2 : ℕ) : ℝ)) ≤ (m : ℝ) ^ (1 - σ) := by
+            apply Real.rpow_le_rpow_of_exponent_le hmr1
+            have : (1 : ℝ) ≤ (((r + 1) / 2 : ℕ) : ℝ) := by
+              exact_mod_cast (Nat.le_div_iff_mul_le (by norm_num)).2 (by omega)
+            nlinarith
+          calc ‖kappa G y β (ell0 1 σ) r‖ / r.factorial ≤ ‖kappa G y β (ell0 1 σ) r‖ :=
+                div_le_self (norm_nonneg _) hfac
+            _ ≤ Kb * (m : ℝ) ^ (1 - σ * (((r + 1) / 2 : ℕ) : ℝ)) := hk
+            _ ≤ |Kb| * (m : ℝ) ^ (1 - σ) := by
+                rcases le_or_gt 0 Kb with hK0 | hK0
+                · rw [abs_of_nonneg hK0]; exact mul_le_mul_of_nonneg_left hp hK0
+                · have : Kb * (m : ℝ) ^ (1 - σ * (((r + 1) / 2 : ℕ) : ℝ)) ≤ 0 :=
+                    mul_nonpos_of_nonpos_of_nonneg hK0.le (by positivity)
+                  have : 0 ≤ |Kb| * (m : ℝ) ^ (1 - σ) := by positivity
+                  linarith
+      _ = ((ell0 1 σ - 2 : ℕ) : ℝ) * (|Kb| * (m : ℝ) ^ (1 - σ)) := by
+          rw [sum_const, Nat.card_Icc, nsmul_eq_mul]; congr 2
+      _ ≤ (ell0 1 σ : ℝ) * |Kb| * (m : ℝ) ^ (1 - σ) := by
+          have : ((ell0 1 σ - 2 : ℕ) : ℝ) ≤ ell0 1 σ := by exact_mod_cast Nat.sub_le _ _
+          rw [mul_assoc]; exact mul_le_mul_of_nonneg_right this (by positivity)
+  have hθ' : ‖θ‖ ≤ 1 := by
+    refine hθ.trans ?_
+    have hm5 : |c| < m := lt_of_lt_of_le hm₅ (by exact_mod_cast (by omega : m₅ ≤ m))
+    rw [Nat.cast_one, Real.rpow_neg_one]
+    calc c * (m : ℝ)⁻¹ ≤ |c| * (m : ℝ)⁻¹ := mul_le_mul_of_nonneg_right (le_abs_self c) (by positivity)
+      _ ≤ 1 := by rw [← div_eq_mul_inv, div_le_one hmr]; exact hm5.le
+  unfold J0
+  rw [hJ, norm_mul, norm_mul, Complex.norm_real, Complex.norm_exp, Complex.norm_exp,
+    Real.norm_of_nonneg (integral_nonneg fun x => (Real.exp_pos _).le : (0 : ℝ) ≤ ∫ x, GaussAux.gw Q x)]
+  have hre1 : -‖cumSum G y β (ell0 1 σ) (ell0 1 σ - 2)‖ ≤ (cumSum G y β (ell0 1 σ) (ell0 1 σ - 2)).re :=
+    (abs_le.mp (Complex.abs_re_le_norm _)).1
+  have hre2 : -‖θ‖ ≤ θ.re := (abs_le.mp (Complex.abs_re_le_norm _)).1
+  have he : Real.exp (-((ell0 1 σ : ℝ) * |Kb| * (m : ℝ) ^ (1 - σ) + 1)) ≤
+      Real.exp (cumSum G y β (ell0 1 σ) (ell0 1 σ - 2)).re * Real.exp θ.re := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith
+  calc (∫ x, GaussAux.gw Q x) * Real.exp (-((ell0 1 σ : ℝ) * |Kb| * (m : ℝ) ^ (1 - σ) + 1))
+      ≤ (∫ x, GaussAux.gw Q x) * (Real.exp (cumSum G y β (ell0 1 σ) (ell0 1 σ - 2)).re * Real.exp θ.re) :=
+        mul_le_mul_of_nonneg_left he (integral_nonneg fun x => (Real.exp_pos _).le)
+    _ = _ := by ring
+
 /-- **[IM] Lemma `thirdcut`** (notes/im_explicit.md, Lemma CUT3). -/
 theorem thirdcut (η : ℝ) (hη : 0 < η) : ∃ b₀ > 0, ∀ bb ≥ b₀, BoxEv p a b σ B C fun {m} G y β T ε e =>
     ∫ t in Bcut3 m (η * rho G y ε) ((m : ℝ) ^ (1 - ε / 2)) (bb * (m : ℝ) ^ (-σ) / bigLambda G y),
       ‖FourierAux.Fbeta G y β t‖ ≤ e * ‖J0 G y β T (rho G y ε)‖ := by
-  sorry
+  classical
+  obtain ⟨Kc, hKc0, hJ⟩ := J0_lower_sharp a b σ B C hσ0 hσ1 hB hC
+  obtain ⟨N₀, cQ, KQ, hcQ, hKQ, hquart⟩ := quartic_bound C
+  obtain ⟨e6, he6⟩ : ∃ e6, e6 = Real.exp (6 * C) := ⟨_, rfl⟩
+  have he6p : 0 < e6 := he6 ▸ Real.exp_pos _
+  have he6m : Real.exp (-(6 * C)) = e6⁻¹ := by rw [he6, Real.exp_neg]
+  obtain ⟨c₉, hc₉def⟩ : ∃ c₉, c₉ = e6⁻¹ / (12 * Real.pi ^ 2) := ⟨_, rfl⟩
+  have hc₉ : 0 < c₉ := by rw [hc₉def]; positivity
+  refine ⟨(KQ / B + Kc + 2) / c₉, by positivity, fun bb hbb K => ?_⟩
+  have hbb0 : 0 < bb := lt_of_lt_of_le (by positivity) hbb
+  have hbbc : KQ / B + Kc + 2 ≤ c₉ * bb := by
+    rw [ge_iff_le, div_le_iff₀ hc₉] at hbb; linarith
+  obtain ⟨ε₁, hε₁, hJK⟩ := hJ K
+  obtain ⟨m₁, hwb⟩ := Qw_weight_bounds a b σ B C hσ0 hB hC
+  obtain ⟨ε₂, hε₂, hρev⟩ := rho_eventually_le (a := a) (b := b) (C := C) hσ0 hB (Real.pi / η) (by positivity)
+  refine ⟨min (min ε₁ ε₂) (σ / 8), by positivity, fun ε hε hεle => ?_⟩
+  have hε1 : ε ≤ ε₁ := hεle.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hε2 : ε ≤ ε₂ := hεle.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hε8 : ε ≤ σ / 8 := hεle.trans (min_le_right _ _)
+  obtain ⟨m₂, hm₂⟩ := hJK ε hε hε1
+  obtain ⟨m₃, hm₃⟩ := hρev ε hε hε2
+  obtain ⟨C₈, hC₈⟩ : ∃ C₈, C₈ = Real.sqrt 12 * Real.pi * e6 * Real.exp (e6 ^ 2) := ⟨_, rfl⟩
+  have hC₈0 : 0 < C₈ := by rw [hC₈]; positivity
+  obtain ⟨m₄, hm₄⟩ := poly_exp_small (2 * Real.exp 1 * C₈) (p + 1) (c₉ * η ^ 2) (2 * ε) (by positivity)
+    (by positivity)
+  obtain ⟨m₅, hm₅⟩ := exists_rpow_ge (by linarith : 0 < ε / 2) (2 * ((max N₀ 12 : ℕ) : ℝ) + 8)
+  obtain ⟨m₆, hm₆⟩ := exists_rpow_ge (by positivity : 0 < σ / 2) (cQ * η ^ 4 / B)
+  refine ⟨max (max (max m₁ m₂) (max m₃ m₄)) (max (max m₅ m₆) 1), 1, fun m hm G y β hcore T hT => ?_⟩
+  beta_reduce
+  have hmpos : 0 < m := by omega
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  have hmr : (0 : ℝ) < m := by linarith
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hΛinv : (bigLambda G y)⁻¹ ≤ (m : ℝ) ^ (1 - σ) / B := by
+    rw [inv_le_comm₀ hΛ (by positivity), inv_div, div_eq_mul_inv, ← Real.rpow_neg hmr.le, neg_sub]
+    exact hcore.lam
+  have hJ0 := hm₂ m (by omega) G y β hcore T hT
+  obtain ⟨hρ0, hρπ⟩ := hm₃ m (by omega) G y β hcore
+  have hρ2 := rho_sq hΛ hmpos ε
+  have ht0 : 0 ≤ η * rho G y ε := by positivity
+  have htπ : η * rho G y ε ≤ Real.pi := by
+    calc η * rho G y ε ≤ η * (Real.pi / η) := mul_le_mul_of_nonneg_left hρπ hη.le
+      _ = Real.pi := by field_simp
+  have hcap0 : 0 ≤ bb * (m : ℝ) ^ (-σ) / bigLambda G y := by positivity
+  have hw : ∀ j k, e6⁻¹ * bigLambda G y ≤ lam β j k * (1 - lam β j k) ∧
+      lam β j k * (1 - lam β j k) ≤ e6 * bigLambda G y := fun j k => by
+    have := hwb m (by omega) G y β hcore j k
+    rw [he6m, ← he6] at this; exact this
+  -- numerics in `m`
+  have hZ : 2 * ((max N₀ 12 : ℕ) : ℝ) + 8 ≤ (m : ℝ) ^ (ε / 2) := hm₅ m (by omega)
+  have hM12 : (12 : ℝ) ≤ ((max N₀ 12 : ℕ) : ℝ) := by exact_mod_cast le_max_right N₀ 12
+  have hgm : (m : ℝ) ^ (1 - ε / 2) * (m : ℝ) ^ (ε / 2) = m := by rw [← Real.rpow_add hmr]; norm_num
+  have hg0 : 0 ≤ (m : ℝ) ^ (1 - ε / 2) := by positivity
+  have hgZ : (m : ℝ) ^ (1 - ε / 2) * (2 * ((max N₀ 12 : ℕ) : ℝ) + 8) ≤ m := by
+    calc (m : ℝ) ^ (1 - ε / 2) * (2 * ((max N₀ 12 : ℕ) : ℝ) + 8) ≤ (m : ℝ) ^ (1 - ε / 2) * (m : ℝ) ^ (ε / 2) :=
+          mul_le_mul_of_nonneg_left hZ hg0
+      _ = m := hgm
+  have hmZ : (m : ℝ) ^ (ε / 2) ≤ m := by
+    calc (m : ℝ) ^ (ε / 2) ≤ (m : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hm1 (by linarith)
+      _ = m := Real.rpow_one _
+  have hg32 : (m : ℝ) ^ (1 - ε / 2) * 32 ≤ m :=
+    le_trans (mul_le_mul_of_nonneg_left (by linarith) hg0) hgZ
+  have hm32 : (32 : ℝ) ≤ m := by linarith
+  have hg_half : (m : ℝ) ^ (1 - ε / 2) ≤ (m : ℝ) / 2 - 3 := by linarith
+  have hmgM : ((max N₀ 12 : ℕ) : ℝ) ≤ m - (m : ℝ) ^ (1 - ε / 2) := by linarith
+  have hquartc : cQ * bigLambda G y * m * (η * rho G y ε) ^ 4 ≤ 1 :=
+    quart_num hΛ hm1 hB hcQ hρ2 hΛinv hε8 (hm₆ m (by omega))
+  have he6i : 0 < e6⁻¹ := inv_pos.2 he6p
+  have hκ0 : 0 < e6⁻¹ * bigLambda G y * m / (4 * Real.pi ^ 2) := by
+    have := mul_pos (mul_pos he6i hΛ) hmr; positivity
+  have hκle : e6⁻¹ * bigLambda G y * m / (4 * Real.pi ^ 2) ≤
+      e6⁻¹ * bigLambda G y / (2 * Real.pi ^ 2) * ((m : ℝ) - (m : ℝ) ^ (1 - ε / 2) - 3) := by
+    have : (m : ℝ) / 2 ≤ (m : ℝ) - (m : ℝ) ^ (1 - ε / 2) - 3 := by linarith
+    calc e6⁻¹ * bigLambda G y * m / (4 * Real.pi ^ 2) = e6⁻¹ * bigLambda G y / (2 * Real.pi ^ 2) * ((m : ℝ) / 2) := by
+          ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left this (by have := mul_pos he6i hΛ; positivity)
+  have hNS : ∀ S : Finset (Fin m), (S.card : ℝ) ≤ (m : ℝ) ^ (1 - ε / 2) → max N₀ 12 ≤ (Sᶜ).card := fun S h => by
+    rw [card_compl, Fintype.card_fin]
+    have : ((max N₀ 12 : ℕ) : ℝ) ≤ ((m - S.card : ℕ) : ℝ) := by
+      rw [Nat.cast_sub (card_le_univ S |>.trans (by simp))]; linarith
+    exact_mod_cast this
+  have hcov := thirdcut_cover G hcore.host y β (wlo := e6⁻¹ * bigLambda G y) (whi := e6 * bigLambda G y)
+    (KQ := KQ) (L := bigLambda G y) (mul_pos he6i hΛ) hw ht0 htπ hκ0 hκle hcap0
+    (fun S h => (le_max_right N₀ 12).trans (hNS S h))
+    (fun S h => by
+      have hN := hNS S h
+      refine hquart (Sᶜ).card ((le_max_left N₀ 12).trans hN) (induceHost G (ec S)) (β ∘ ec S) (bigLambda G y)
+        (η * rho G y ε) hΛ ht0 (induce_nearComplete G hcore.host (ec_strictMono S)) (fun j k => ?_) ?_
+      · rw [he6m, ← he6]; exact hw _ _
+      · have hNm : ((Sᶜ).card : ℝ) ≤ m := by exact_mod_cast (card_le_univ _).trans (by simp)
+        calc cQ * bigLambda G y * (Sᶜ).card * (η * rho G y ε) ^ 4 ≤ cQ * bigLambda G y * m * (η * rho G y ε) ^ 4 := by
+              gcongr
+          _ ≤ 1 := hquartc)
+  -- the per-coordinate factor and the sum over `S`
+  have hmρ : bigLambda G y * m * rho G y ε ^ 2 = (m : ℝ) ^ (2 * ε) := by
+    rw [hρ2]
+    have : (m : ℝ) * (m : ℝ) ^ (-1 + 2 * ε) = (m : ℝ) ^ (2 * ε) := by
+      have h := Real.rpow_add hmr 1 (-1 + 2 * ε)
+      rw [Real.rpow_one, show (1 : ℝ) + (-1 + 2 * ε) = 2 * ε by ring] at h
+      exact h.symm
+    field_simp; linarith [this]
+  obtain ⟨x, hx⟩ : ∃ x, x = C₈ * Real.exp (-(c₉ * η ^ 2 * (m : ℝ) ^ (2 * ε))) := ⟨_, rfl⟩
+  have hx0 : 0 ≤ x := by rw [hx]; positivity
+  obtain ⟨Ig, hIg⟩ : ∃ Ig, Ig = ∫ θ, GaussAux.gw (Qw G β) θ := ⟨_, rfl⟩
+  obtain ⟨E, hE⟩ : ∃ E, E = Real.exp (-(c₉ * bb * (m : ℝ) ^ (1 - σ)) + KQ / bigLambda G y) := ⟨_, rfl⟩
+  have hbound : ∀ S : Finset (Fin m),
+      Real.exp (-(e6⁻¹ * bigLambda G y * m / (4 * Real.pi ^ 2) / 3 *
+        (bb * (m : ℝ) ^ (-σ) / bigLambda G y + S.card * (η * rho G y ε) ^ 2))) *
+        Real.sqrt (3 * Real.pi / (e6⁻¹ * bigLambda G y * m / (4 * Real.pi ^ 2))) ^ S.card *
+        (Real.exp (KQ / bigLambda G y) * (Real.exp (e6 * bigLambda G y / (e6⁻¹ * bigLambda G y) * S.card) *
+          Real.sqrt (2 * (e6 * bigLambda G y) * m / (2 * Real.pi)) ^ S.card * ∫ θ, GaussAux.gw (Qw G β) θ)) =
+      E * Ig * x ^ S.card := fun S => by
+    rw [thirdcut_bound_eq hΛ hmr he6p hmρ S.card, hE, hIg, hx, hC₈, hc₉def]
+  have hmpp : (m : ℝ) ^ ((p : ℝ) + 1) = (m : ℝ) * (m : ℝ) ^ (p : ℝ) := by
+    rw [Real.rpow_add hmr, Real.rpow_one, mul_comm]
+  have hfinal : 2 * Real.exp 1 * C₈ * (m : ℝ) ^ ((p : ℝ) + 1) * Real.exp (-(c₉ * η ^ 2 * (m : ℝ) ^ (2 * ε))) ≤ 1 :=
+    hm₄ m (by omega)
+  have hmx : (m : ℝ) * x ≤ 1 := by
+    have h1 : 1 ≤ 2 * Real.exp 1 * (m : ℝ) ^ (p : ℝ) := by
+      have : 1 ≤ (m : ℝ) ^ (p : ℝ) := Real.one_le_rpow hm1 (Nat.cast_nonneg _)
+      have : 1 ≤ Real.exp 1 := Real.one_le_exp (by norm_num)
+      nlinarith
+    calc (m : ℝ) * x ≤ 2 * Real.exp 1 * (m : ℝ) ^ (p : ℝ) * ((m : ℝ) * x) :=
+          le_mul_of_one_le_left (by positivity) h1
+      _ = 2 * Real.exp 1 * C₈ * (m : ℝ) ^ ((p : ℝ) + 1) * Real.exp (-(c₉ * η ^ 2 * (m : ℝ) ^ (2 * ε))) := by
+          rw [hmpp, hx]; ring
+      _ ≤ 1 := hfinal
+  have hsumx : ∑ S ∈ (univ : Finset (Finset (Fin m))).filter (fun S => S.Nonempty ∧ (S.card : ℝ) ≤ (m : ℝ) ^ (1 - ε / 2)),
+      x ^ S.card ≤ 2 * m * x :=
+    (sum_le_sum_of_subset_of_nonneg (fun S hS => by
+      rw [mem_filter] at hS ⊢; exact ⟨hS.1, hS.2.1⟩) fun _ _ _ => by positivity).trans (sum_pow_card_le hx0 hmx)
+  have hE0 : 0 ≤ E := by rw [hE]; exact (Real.exp_pos _).le
+  have hIg0 : 0 ≤ Ig := by rw [hIg]; exact integral_nonneg fun x => (Real.exp_pos _).le
+  have hlint : ∫⁻ θ in Bcut3 m (η * rho G y ε) ((m : ℝ) ^ (1 - ε / 2)) (bb * (m : ℝ) ^ (-σ) / bigLambda G y),
+      ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖ ≤ ENNReal.ofReal (E * Ig * (2 * m * x)) := by
+    refine hcov.trans ?_
+    simp only [hbound]
+    rw [← ENNReal.ofReal_sum_of_nonneg fun S _ => by positivity, ← mul_sum]
+    exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left hsumx (by positivity))
+  have hB3box : Bcut3 m (η * rho G y ε) ((m : ℝ) ^ (1 - ε / 2)) (bb * (m : ℝ) ^ (-σ) / bigLambda G y) ⊆
+      FourierAux.box := Set.inter_subset_left
+  have hint := IntegrableOn.mono_set (integrableOn_Fbeta G y β).norm hB3box
+  have hreal : ∫ θ in Bcut3 m (η * rho G y ε) ((m : ℝ) ^ (1 - ε / 2)) (bb * (m : ℝ) ^ (-σ) / bigLambda G y),
+      ‖FourierAux.Fbeta G y β θ‖ ≤ E * Ig * (2 * m * x) := by
+    have h := (ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun _ => norm_nonneg _)).trans_le
+      hlint
+    exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
+  refine hreal.trans ?_
+  -- `E ∫ gw ≤ e^{−(K_c + 2) m^{1−σ}} ∫ gw ≤ e^{1 − 2m^{1−σ}} |J₀|`
+  have hKQ' : KQ / bigLambda G y ≤ KQ / B * (m : ℝ) ^ (1 - σ) := by
+    have := mul_le_mul_of_nonneg_left hΛinv hKQ
+    calc KQ / bigLambda G y = KQ * (bigLambda G y)⁻¹ := div_eq_mul_inv _ _
+      _ ≤ KQ * ((m : ℝ) ^ (1 - σ) / B) := this
+      _ = KQ / B * (m : ℝ) ^ (1 - σ) := by ring
+  have hIgJ : Ig ≤ ‖J0 G y β T (rho G y ε)‖ * Real.exp (Kc * (m : ℝ) ^ (1 - σ) + 1) := by
+    rw [hIg, ← div_le_iff₀ (Real.exp_pos _), div_eq_mul_inv, ← Real.exp_neg]
+    exact hJ0
+  have hfin2 : Real.exp 1 * (2 * m * x) ≤ (m : ℝ) ^ (-(p : ℝ)) := by
+    rw [hx]
+    exact thirdcut_fin2 hmr hC₈0.le (Real.exp_pos _).le hfinal
+  exact thirdcut_final hmr hB hKQ (by positivity) hx0 hIg0 (norm_nonneg _) hE hKQ' hbbc hIgJ hfin2
 
 end Leaves
 

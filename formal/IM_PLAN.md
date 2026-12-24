@@ -264,3 +264,18 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   - **Statement fix**: `cumdiff_coef` now assumes `2 ≤ ℓ̂`. Without it the statement is false: for `ℓ̂ ≤ 1` nothing
     bounds the off-diagonal `Δc²`, but `pairPoly` still contains those terms. Both callers have `ℓ̂ ≥ ℓ₀ ≥ 2`.
 - **Leaves now (4)**: `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `ibound`.
+- **`goodplaces_b` proved**, via a new Lemma `thirdcut` (`IMProof/ThirdCut.lean`; notes/im_explicit.md, CUT3).
+  - The region outside `𝓑_θ ∪ 𝓑_θ^π` is covered by four sets (`goodplaces_incl`): `𝓑′(η/2)`, `𝓑″(η/2)`, `𝓑‴`, and
+    the preimage of `𝓑‴` under the shift `θ ↦ θ + π·1` (`lintegral_Gpi_preimage`).
+  - `thirdcut` has four ingredients:
+    - Pointwise (`norm_Fbeta_le_third`): with `S = {|θ_j| > ηρ}`, edges inside `Sᶜ` give
+      `exp(−φᵀQ'φ/2 + V(φ))` for the host restricted to `Sᶜ` (`induceHost`). Edges from `S` to the small coordinates
+      give `exp(−c Λ m Σ_S θ_j²)`.
+    - Quartic (`Quartic.lean`, `quartic_bound`): `∫_{[−r,r]^N} e^{−φᵀQ'φ/2 + V} ≤ e^{K/Λ} ∫ e^{−φᵀQ'φ/2}`. It
+      changes variables by a good `T` for the sub-host (`goodT_of_weights`), then uses `e^y ≤ 1 + 2y` coordinatewise.
+    - Comparison (`SubHost.lean`, `gauss_compare`): `∫ e^{−φᵀQ'φ/2} ≤ e^{e^{12C}|S|}(C Λ m)^{|S|/2} ∫ e^{−θᵀQθ/2}`.
+      Reflecting the `S`-coordinates removes the cross terms (in place of [IM]'s determinant comparison).
+      `lintegral_split` does Fubini over `S` and `Sᶜ`.
+    - Sum over `S` (`thirdcut_cover`, `sum_pow_card_le`): `Σ_S x^{|S|} ≤ 2mx`. This is compared with
+      `|J₀| ≥ e^{−K m^{1−σ}} ∫ e^{−θᵀQθ/2}` (`J0_lower_sharp`, from `inbox` and `better`).
+- **Leaves now (3)**: `daughterthm` (L5); `mishaMagic`; `ibound`.
