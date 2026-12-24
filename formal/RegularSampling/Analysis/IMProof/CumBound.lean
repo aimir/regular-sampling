@@ -169,6 +169,75 @@ theorem pw_le_tree {r : ℕ} {σ : Equiv.Perm H} {Z : Finset H} (hσ : IsPairing
         refine prod_congr rfl fun k _ => ?_
         by_cases hk : k = 0 <;> simp [hk]
 
+theorem prod_ite_zero {M : Type*} [CommMonoid M] {r : ℕ} (b : M) :
+    ∏ k : Fin (r + 1), (if k = 0 then 1 else b) = b ^ r := by
+  rw [Fin.prod_univ_succ, if_pos rfl, one_mul]
+  simp [Fin.succ_ne_zero]
+
+/-- **The sum over index choices of a connected pairing** (Lemma EC, step 5–6): with the root `ρ` bounded by `B_ρ`
+and every other vertex by `B_o` against the tree kernel `g`, the total is `≤ A^{#pairs} B_ρ B_o^r`. -/
+theorem conn_sum_bound [Nonempty H] {X : Type*} [Fintype X] [Nonempty X] {r : ℕ} {σ : Equiv.Perm H}
+    {vl : H → Fin (r + 1)} (hσ : IsPairing (hz A vl univ) σ) (hc : Conn A vl univ σ) (ρ : Fin (r + 1))
+    (cv : X → X → ℂ) (g : X → X → ℝ) (Ac : ℝ) (hAc : 0 ≤ Ac) (hg0 : ∀ p q, 0 ≤ g p q) (hg1 : ∀ p q, g p q ≤ 1)
+    (hgs : ∀ p q, g p q = g q p) (hcv : ∀ p q, ‖cv p q‖ ≤ Ac * g p q)
+    (w : Fin (r + 1) → X → ℝ) (hw : ∀ i p, 0 ≤ w i p) (Bρ Bo : ℝ) (hBρ : ∑ p, w ρ p ≤ Bρ)
+    (hBo : ∀ i, i ≠ ρ → ∀ q, ∑ p, w i p * g p q ≤ Bo) :
+    ∑ f : Fin (r + 1) → X, (∏ i, w i (f i)) * ‖pw (fun x y => cv (f (vl x)) (f (vl y))) σ‖ ≤
+      Ac ^ (univ.filter (fun x => x < σ x)).card * (Bρ * Bo ^ r) := by
+  classical
+  set F := univ.filter (fun x => x < σ x) with hF
+  obtain ⟨s, hinj, hroot, hpar⟩ := greedy hσ hc ρ (r + 1) (by omega) (by simp)
+  have hs0 : s 0 = ρ := hroot (by omega)
+  have hbij : Function.Bijective s := (Fintype.bijective_iff_injective_and_card s).2 ⟨hinj, rfl⟩
+  have hpar' : ∀ k : Fin (r + 1), k ≠ 0 → ∃ k', k' < k ∧ ∃ x, x ∈ A ∧ vl x = s k ∧ vl (σ x) = s k' :=
+    fun k hk => by
+      obtain ⟨k', hk', x, hxA, h1, h2⟩ := hpar k (fun h => hk (Fin.ext (by simpa using h)))
+      exact ⟨k', hk', x, hxA, h1, h2⟩
+  choose! par hparlt e he using hpar'
+  -- the bound on one pairing weight
+  have hpw : ∀ f : Fin (r + 1) → X, ‖pw (fun x y => cv (f (vl x)) (f (vl y))) σ‖ ≤
+      Ac ^ F.card * ∏ k, (if k = 0 then 1 else g (f (s k)) (f (s (par k)))) := fun f =>
+    pw_le_tree hσ vl s hinj par hparlt e
+      (fun k hk => ⟨mem_hz.2 ⟨(he k hk).1, mem_univ _⟩, (he k hk).2.1, (he k hk).2.2⟩)
+      (fun p q => cv (f p) (f q)) (fun p q => g (f p) (f q)) Ac hAc (fun _ _ => hg0 _ _) (fun _ _ => hg1 _ _)
+      (fun _ _ => hgs _ _) (fun _ _ => hcv _ _)
+  -- reindex by the order `s`
+  set es : Fin (r + 1) ≃ Fin (r + 1) := Equiv.ofBijective s hbij with hes
+  have hreidx : ∀ G : (Fin (r + 1) → X) → ℝ, ∑ f : Fin (r + 1) → X, G f = ∑ q : Fin (r + 1) → X, G (q ∘ es.symm) :=
+    fun G => (Equiv.sum_comp ((Equiv.refl (Fin (r + 1))).arrowCongr (Equiv.refl X) |>.trans
+      (es.arrowCongr (Equiv.refl X))) G).symm.trans (by rfl)
+  have hcomp : ∀ (q : Fin (r + 1) → X) (k : Fin (r + 1)), (q ∘ es.symm) (s k) = q k := fun q k => by
+    simp only [Function.comp_apply]
+    congr 1
+    exact es.symm_apply_apply k
+  have hwprod : ∀ q : Fin (r + 1) → X, ∏ i, w i ((q ∘ es.symm) i) = ∏ k, w (s k) (q k) := fun q => by
+    rw [← es.prod_comp]
+    exact prod_congr rfl fun k _ => by rw [show es k = s k from rfl, hcomp]
+  calc ∑ f : Fin (r + 1) → X, (∏ i, w i (f i)) * ‖pw (fun x y => cv (f (vl x)) (f (vl y))) σ‖
+      ≤ ∑ f : Fin (r + 1) → X, (∏ i, w i (f i)) *
+          (Ac ^ F.card * ∏ k, (if k = 0 then 1 else g (f (s k)) (f (s (par k))))) :=
+        sum_le_sum fun f _ => mul_le_mul_of_nonneg_left (hpw f) (prod_nonneg fun i _ => hw _ _)
+    _ = Ac ^ F.card * ∑ q : Fin (r + 1) → X, w ρ (q 0) *
+          ∏ k, (if k = 0 then 1 else w (s k) (q k) * g (q k) (q (par k))) := by
+        rw [hreidx, mul_sum]
+        refine sum_congr rfl fun q _ => ?_
+        rw [hwprod]
+        simp only [hcomp]
+        rw [Fin.prod_univ_succ (fun k => w (s k) (q k)), hs0]
+        have : ∏ k : Fin (r + 1), (if k = 0 then 1 else w (s k) (q k) * g (q k) (q (par k))) =
+            (∏ i : Fin r, w (s i.succ) (q i.succ)) * ∏ k, (if k = 0 then 1 else g (q k) (q (par k))) := by
+          rw [Fin.prod_univ_succ, if_pos rfl, one_mul, Fin.prod_univ_succ (fun k => if k = 0 then (1 : ℝ) else _),
+            if_pos rfl, one_mul, ← prod_mul_distrib]
+          refine prod_congr rfl fun i _ => ?_
+          rw [if_neg (Fin.succ_ne_zero i), if_neg (Fin.succ_ne_zero i)]
+        rw [this]; ring
+    _ ≤ Ac ^ F.card * (Bρ * ∏ k : Fin (r + 1), (if k = 0 then 1 else Bo)) := by
+        refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hAc _)
+        refine tree_sum r par (fun k hk => hparlt k hk) (w ρ) (fun k x y => w (s k) x * g x y) (hw ρ)
+          (fun k x y => mul_nonneg (hw _ _) (hg0 _ _)) Bρ (fun _ => Bo) hBρ (fun k hk y => hBo _ ?_ y)
+        intro h; apply hk; rw [← hs0] at h; exact hinj h
+    _ = Ac ^ F.card * (Bρ * Bo ^ r) := by rw [prod_ite_zero]
+
 end CumAux
 
 end RegularSampling.IM
