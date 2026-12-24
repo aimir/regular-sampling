@@ -29,6 +29,15 @@ The goal is `‖∫_{cuboid} F_β(T(w + y)) dy‖ ≤ C′e^{−c|J|m^ε}·|det 
      - (D2) Restructure `near0_proof` so the dense case uses no tiles ([IM] Corollary BL). This needs explicit ε₀.
      D1 looks simpler. Work in `φ`-coordinates to avoid Jacobians: for `e ⊆ J^c`,
      `Σ_{e ⊆ J^c} w_e u_e² ≥ τ|y|²(1 − O(|J|/m))`, because `uᵀQu = τ|y|²`.
+   - Done: `IBoundDense.lean`, `J0_lower_gen`. It is quantified as `∀ K ∃ ε₀ ∀ σ′ ∃ Kc ∀ ε ≤ ε₀`, so σ′ = 1 − ε can be
+     chosen after ε. This settles the J₀ side of D1.
+   - **Second caveat (tile side).** The pointwise crossing bound fails in `y`-coordinates. For `j ∈ J`,
+     `θ_j = z_j + u_j` with `u_j = Σ_{l∉J}T_jl y_l`, which is `O(Kρ)` in the worst case, while `|z_j| ≥ t_min ρ/(9κ²)`
+     only. On average `u_j` is `O(Kρ/√m)`.
+     - Fix: split `y` into good (`|u_j| ≤ |z_j|/2` for all `j ∈ J`) and bad. On good, use the crossing bound. On bad,
+       use the Gaussian tail of the linear forms `u_j` under the `|F|`-weight (variance `O(K²/(mτ))`). The weight
+       carries the quartic loss `e^{K/Λ} ≤ e^{Km^ε}`.
+     - The λ̃-factorization is not usable in the dense case: `1 + λ(e^{iζ} − 1)` can vanish (λ = ½, ζ = π).
    - Done: `IBoundFactor.lean`: `lamTil`, `edge_factor`, `Fbeta_add` (the factorization), `norm_Fbeta_le_cross`
      (crossing edges alone).
 2. **Sparse, `Λ < B m^{−ε}`.** Then `λ_jk ≤ ¼` for large `m`. Follow [IM]:
