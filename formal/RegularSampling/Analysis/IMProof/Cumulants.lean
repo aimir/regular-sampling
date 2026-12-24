@@ -126,21 +126,21 @@ theorem pairPoly_eq_sum {n : ℕ} (τ : ℝ) (ℓhat : ℕ) (c : ℕ → Fin n �
 
 /-! ### The expansion of `κ_r(pairPoly)` into connected Wick sums -/
 
-/-- The half-edges of a choice `α` of monomials: `(i, h)` with `h < ℓ_i`. -/
-def halfE {n r L : ℕ} (α : Fin r → Fin L × (Fin n × Fin n)) : Finset (Fin r ×ₗ Fin L) :=
-  univ.filter fun x => ((ofLex x).2 : ℕ) < ((α (ofLex x).1).1 : ℕ)
+/-- The half-edges of a degree vector `ℓv`: `(i, h)` with `h < ℓ_i`. -/
+def halfE {r L : ℕ} (ℓv : Fin r → Fin L) : Finset (Fin r ×ₗ Fin L) :=
+  univ.filter fun x => ((ofLex x).2 : ℕ) < (ℓv (ofLex x).1 : ℕ)
 
 /-- The vertex of a half-edge. -/
 def vlab {r L : ℕ} (x : Fin r ×ₗ Fin L) : Fin r := (ofLex x).1
 
-theorem fiber_halfE {n r L : ℕ} (α : Fin r → Fin L × (Fin n × Fin n)) (i : Fin r) :
-    (halfE α).filter (fun x => vlab x = i) =
-      (univ.filter fun h : Fin L => (h : ℕ) < ((α i).1 : ℕ)).image (fun h => toLex (i, h)) := by
+theorem fiber_halfE {r L : ℕ} (ℓv : Fin r → Fin L) (i : Fin r) :
+    (halfE ℓv).filter (fun x => vlab x = i) =
+      (univ.filter fun h : Fin L => (h : ℕ) < (ℓv i : ℕ)).image (fun h => toLex (i, h)) := by
   ext x
   rw [mem_filter, mem_image]
   constructor
   · rintro ⟨h1, h2⟩
-    have h1' : ((ofLex x).2 : ℕ) < ((α (ofLex x).1).1 : ℕ) := (mem_filter.1 h1).2
+    have h1' : ((ofLex x).2 : ℕ) < (ℓv (ofLex x).1 : ℕ) := (mem_filter.1 h1).2
     have h2' : (ofLex x).1 = i := h2
     refine ⟨(ofLex x).2, mem_filter.2 ⟨mem_univ _, by rw [← h2']; exact h1'⟩, ?_⟩
     rw [← h2']; rfl
@@ -148,9 +148,16 @@ theorem fiber_halfE {n r L : ℕ} (α : Fin r → Fin L × (Fin n × Fin n)) (i 
     refine ⟨mem_filter.2 ⟨mem_univ _, ?_⟩, rfl⟩
     exact (mem_filter.1 hh).2
 
+theorem card_halfE {r L : ℕ} (ℓv : Fin r → Fin L) : (halfE ℓv).card = ∑ i, (ℓv i : ℕ) := by
+  classical
+  rw [card_eq_sum_card_fiberwise (f := vlab) (t := univ) (fun _ _ => mem_coe.2 (mem_univ _))]
+  refine sum_congr rfl fun i _ => ?_
+  rw [fiber_halfE, card_image_of_injective _ (fun a b h => by simpa using h), Fin.card_filter_val_lt,
+    min_eq_right (ℓv i).isLt.le]
+
 theorem monomial_eq_prod {n r L : ℕ} (τ : ℝ) (α : Fin r → Fin L × (Fin n × Fin n)) (i : Fin r) :
     Yv τ (α i).2.1 (α i).2.2 ^ ((α i).1 : ℕ) =
-      ∏ x ∈ (halfE α).filter (fun x => vlab x = i), linF (bvec τ (α (vlab x)).2) := by
+      ∏ x ∈ (halfE fun j => (α j).1).filter (fun x => vlab x = i), linF (bvec τ (α (vlab x)).2) := by
   rw [fiber_halfE, prod_image (fun a _ b _ h => by simpa using h)]
   simp only [vlab, ofLex_toLex]
   rw [prod_const, Fin.card_filter_val_lt, min_eq_right (α i).1.isLt.le, Yv_eq_linF]
@@ -160,7 +167,8 @@ theorem kappaPoly_expand {n r : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.Po
     (c : ℕ → Fin n → Fin n → ℂ) :
     kappaPoly S (pairPoly τ ℓhat c) r =
       ∑ α : Fin r → Fin (max ℓhat 2 + 1) × (Fin n × Fin n), (∏ i, coefW ℓhat c (α i).1 (α i).2) *
-        ConnW (fun x y => covL S (bvec τ (α (vlab x)).2) (bvec τ (α (vlab y)).2)) (halfE α) vlab univ := by
+        ConnW (fun x y => covL S (bvec τ (α (vlab x)).2) (bvec τ (α (vlab y)).2)) (halfE fun i => (α i).1) vlab
+          univ := by
   classical
   have h1 : kappaPoly S (pairPoly τ ℓhat c) r = jkML S (fun _ : Fin r => pairPoly τ ℓhat c) := by
     show _ = jk S (fun _ : Fin r => pairPoly τ ℓhat c) univ
@@ -175,7 +183,8 @@ theorem kappaPoly_expand {n r : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.Po
   congr 1
   show jk S (fun i => Yv τ (α i).2.1 (α i).2.2 ^ ((α i).1 : ℕ)) univ = _
   have hne : (univ : Finset (Fin r)).Nonempty := ⟨⟨0, hr⟩, mem_univ _⟩
-  exact jk_eq_ConnW hS (halfE α) vlab (fun x => bvec τ (α (vlab x)).2) _ (monomial_eq_prod τ α) univ hne
+  exact jk_eq_ConnW hS (halfE fun i => (α i).1) vlab (fun x => bvec τ (α (vlab x)).2) _ (monomial_eq_prod τ α) univ
+    hne
 
 /-! ### Per-vertex bounds -/
 
@@ -317,6 +326,90 @@ theorem other_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n �
         gcongr
     _ = 10 * (n : ℝ) * Cval ℓhat Cb ℓ := by ring
 
+/-! ### Assembly -/
+
+theorem CovBounds.nonneg {n : ℕ} (hn : 1 ≤ n) {S : Matrix (Fin n) (Fin n) ℝ} {τ A : ℝ} (hcov : CovBounds S τ A) :
+    0 ≤ A := by
+  have h := hcov ⟨0, hn⟩ ⟨0, hn⟩ ⟨0, hn⟩ ⟨0, hn⟩
+  rw [if_pos (Or.inl rfl)] at h
+  exact (abs_nonneg _).trans h
+
+theorem covL_le {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} {τ A : ℝ} (hτ : 0 ≤ τ) (hcov : CovBounds S τ A)
+    (p q : Fin n × Fin n) : ‖covL S (bvec τ p) (bvec τ q)‖ ≤ A * gK p q := by
+  rw [covL_bvec S hτ, Complex.norm_real, Real.norm_eq_abs]
+  refine (hcov p.1 p.2 q.1 q.2).trans (le_of_eq ?_)
+  unfold gK
+  split_ifs <;> ring
+
+/-- The bound for a fixed degree vector: the tree bound summed over the connected pairings. -/
+theorem fixed_deg_bound {n r' L : ℕ} (hn : 1 ≤ n) (hL : 1 ≤ L) {S : Matrix (Fin n) (Fin n) ℝ} {τ A : ℝ}
+    (hτ : 0 ≤ τ) (hcov : CovBounds S τ A) (ℓv : Fin (r' + 1) → Fin L) (w : Fin (r' + 1) → Fin n × Fin n → ℝ)
+    (hw : ∀ i p, 0 ≤ w i p) (ρ : Fin (r' + 1)) (Bρ : ℝ) (Bo : Fin (r' + 1) → ℝ)
+    (hBρ : ∑ p, w ρ p ≤ Bρ) (hBo : ∀ i, i ≠ ρ → ∀ q, ∑ p, w i p * gK p q ≤ Bo i) :
+    ∑ f : Fin (r' + 1) → Fin n × Fin n, (∏ i, w i (f i)) *
+        ‖ConnW (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) (halfE ℓv) vlab univ‖ ≤
+      ((connPairs (halfE ℓv) vlab univ).card : ℝ) *
+        (max 1 A ^ ((r' + 1) * L) * (Bρ * ∏ i, (if i = ρ then 1 else Bo i))) := by
+  classical
+  have hA := hcov.nonneg hn
+  have : Nonempty (Fin n × Fin n) := ⟨(⟨0, hn⟩, ⟨0, hn⟩)⟩
+  have : Nonempty (Fin (r' + 1) ×ₗ Fin L) := ⟨toLex (0, ⟨0, hL⟩)⟩
+  have hB0 : 0 ≤ Bρ * ∏ i, (if i = ρ then 1 else Bo i) := by
+    refine mul_nonneg ((sum_nonneg fun p _ => hw ρ p).trans hBρ) (prod_nonneg fun i _ => ?_)
+    split_ifs with h
+    · exact zero_le_one
+    · exact (sum_nonneg fun p _ => mul_nonneg (hw i p) (gK_nonneg p _)).trans
+        (hBo i h (Classical.arbitrary _))
+  calc _ ≤ ∑ f : Fin (r' + 1) → Fin n × Fin n, ∑ σ ∈ connPairs (halfE ℓv) vlab univ, (∏ i, w i (f i)) *
+          ‖pw (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) σ‖ := by
+        refine sum_le_sum fun f _ => ?_
+        rw [← mul_sum]
+        exact mul_le_mul_of_nonneg_left (norm_sum_le _ _) (prod_nonneg fun i _ => hw i _)
+    _ = ∑ σ ∈ connPairs (halfE ℓv) vlab univ, ∑ f : Fin (r' + 1) → Fin n × Fin n, (∏ i, w i (f i)) *
+          ‖pw (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) σ‖ := sum_comm
+    _ ≤ ∑ σ ∈ connPairs (halfE ℓv) vlab univ,
+          max 1 A ^ ((r' + 1) * L) * (Bρ * ∏ i, (if i = ρ then 1 else Bo i)) := by
+        refine sum_le_sum fun σ hσ => ?_
+        obtain ⟨hσp, hσc⟩ := mem_filter.1 hσ
+        refine (conn_sum_bound (mem_pairings.1 hσp) hσc ρ (fun p q => covL S (bvec τ p) (bvec τ q)) gK A hA
+          gK_nonneg (gK_le_one hn) gK_symm (covL_le hτ hcov) w hw Bρ Bo hBρ hBo).trans ?_
+        refine mul_le_mul_of_nonneg_right ?_ hB0
+        calc A ^ _ ≤ max 1 A ^ _ := pow_le_pow_left₀ hA (le_max_right _ _) _
+          _ ≤ max 1 A ^ ((r' + 1) * L) := pow_le_pow_right₀ (le_max_left _ _) (by
+              calc _ ≤ Fintype.card (Fin (r' + 1) ×ₗ Fin L) := card_le_univ _
+                _ = (r' + 1) * L := by simp)
+    _ = _ := by rw [sum_const, nsmul_eq_mul]
+
+/-- The number of connected pairings is at most `|H|!`. -/
+theorem card_connPairs_le {r L : ℕ} (ℓv : Fin r → Fin L) :
+    (connPairs (halfE ℓv) vlab univ).card ≤ (r * L).factorial := by
+  classical
+  calc _ ≤ (univ : Finset (Equiv.Perm (Fin r ×ₗ Fin L))).card := card_le_card (subset_univ _)
+    _ = (r * L).factorial := by rw [card_univ, Fintype.card_perm]; simp
+
+/-- A degree vector with a connected pairing has even degree sum. -/
+theorem even_of_connPairs {r L : ℕ} {ℓv : Fin r → Fin L} {σ : Equiv.Perm (Fin r ×ₗ Fin L)}
+    (hσ : σ ∈ connPairs (halfE ℓv) vlab univ) : Even (∑ i, (ℓv i : ℕ)) := by
+  have h := (mem_pairings.1 (mem_filter.1 hσ).1).even_card
+  have hz' : hz (halfE ℓv) vlab univ = halfE ℓv := filter_true_of_mem fun _ _ => mem_univ _
+  rwa [hz', card_halfE] at h
+
+/-- `Π_i C_{ℓ_i} ≤ M` for an even degree vector. -/
+theorem prod_Cval_le {r ℓhat L : ℕ} {Cb : ℕ → ℝ} (hCb : ∀ ℓ, 0 ≤ Cb ℓ) {M : ℝ} (hM0 : 0 ≤ M)
+    (hM : ProdBound r (max ℓhat 2) Cb (fun _ => 1) M) (ℓv : Fin r → Fin L) (hev : Even (∑ i, (ℓv i : ℕ))) :
+    ∏ i, Cval ℓhat Cb (ℓv i) ≤ M := by
+  classical
+  by_cases hall : ∀ i, (ℓv i : ℕ) = 1 ∨ (ℓv i : ℕ) = 2 ∨ (3 ≤ (ℓv i : ℕ) ∧ (ℓv i : ℕ) ≤ ℓhat)
+  · have e : ∏ i, Cval ℓhat Cb (ℓv i) = ∏ i, Cb (ℓv i) :=
+      prod_congr rfl fun i _ => by unfold Cval; rw [if_pos (hall i)]
+    have := hM (fun i => ℓv i) (fun i => by have := hall i; constructor <;> (try simp only [le_max_iff]) <;> omega)
+      hev
+    rw [e]; simpa using this
+  · push_neg at hall
+    obtain ⟨i, h1, h2, h3⟩ := hall
+    rw [prod_eq_zero (mem_univ i) (by unfold Cval; rw [if_neg (by omega)])]
+    exact hM0
+
 /-- **[IM] Theorem `maxcumcor`**: `|κ_r(Y)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r}`, the maximum over `ℓ⃗ ∈ [1, ℓ̂]^r` with
 even sum; the constant depends only on `r`, `ℓ̂` and the covariance constant `A`. -/
 theorem maxcumcor (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
@@ -324,7 +417,61 @@ theorem maxcumcor (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
       1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A → (∀ ℓ, 0 ≤ Cb ℓ) → CoefBounds ℓhat c Cb →
         ProdBound r (max ℓhat 2) Cb (fun _ => 1) M →
           ‖kappaPoly S (pairPoly τ ℓhat c) r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
-  sorry
+  classical
+  obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+  set L := max ℓhat 2 + 1 with hL
+  refine ⟨(L : ℝ) ^ (r' + 1) * (((r' + 1) * L).factorial : ℝ) * max 1 A ^ ((r' + 1) * L) * (2 * 10 ^ r'), ?_⟩
+  intro n S τ c Cb M hn hS hτ hcov hCb hc hM
+  have hA := hcov.nonneg hn
+  have hM0 : 0 ≤ M := by
+    have h := hM (fun _ => 2) (fun _ => ⟨by norm_num, le_max_right _ _⟩)
+      (even_iff_two_dvd.2 (dvd_sum fun _ _ => dvd_refl 2))
+    exact (mul_nonneg (prod_nonneg fun _ _ => hCb 2) zero_le_one).trans h
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  set X := max 1 A ^ ((r' + 1) * L) with hX
+  have hX0 : 0 ≤ X := pow_nonneg (le_trans zero_le_one (le_max_left _ _)) _
+  set Fc := (((r' + 1) * L).factorial : ℝ) with hFc
+  -- the bound for a fixed degree vector
+  have hdeg : ∀ ℓv : Fin (r' + 1) → Fin L,
+      ∑ f : Fin (r' + 1) → Fin n × Fin n, (∏ i, ‖coefW ℓhat c (ℓv i) (f i)‖) *
+        ‖ConnW (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) (halfE ℓv) vlab univ‖ ≤
+      Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) := by
+    intro ℓv
+    refine (fixed_deg_bound hn (by omega) hτ.le hcov ℓv (fun i p => ‖coefW ℓhat c (ℓv i) p‖)
+      (fun _ _ => norm_nonneg _) 0 _ (fun i => 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i))
+      (root_bound hn hCb hc (ℓv 0)) (fun i _ q => other_bound hn hCb hc (ℓv i) q)).trans ?_
+    have e : 2 * (n : ℝ) ^ 2 * Cval ℓhat Cb (ℓv 0) *
+        ∏ i, (if i = 0 then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i)) =
+        2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * ∏ i, Cval ℓhat Cb (ℓv i) := by
+      rw [Fin.prod_univ_succ, Fin.prod_univ_succ (fun i => Cval ℓhat Cb (ℓv i))]
+      simp only [if_pos rfl, if_true, Fin.succ_ne_zero, if_false, prod_mul_distrib, prod_const, card_univ,
+        Fintype.card_fin]
+      ring
+    rw [e]
+    have hP0 : 0 ≤ ∏ i, Cval ℓhat Cb (ℓv i) := prod_nonneg fun i _ => Cval_nonneg hCb _
+    rcases (connPairs (halfE ℓv) vlab univ).eq_empty_or_nonempty with h0 | ⟨σ, hσ⟩
+    · rw [h0, card_empty, Nat.cast_zero, zero_mul]
+      positivity
+    · have hP := prod_Cval_le hCb hM0 hM ℓv (even_of_connPairs hσ)
+      have hcard : ((connPairs (halfE ℓv) vlab univ).card : ℝ) ≤ Fc := by
+        rw [hFc]; exact_mod_cast card_connPairs_le ℓv
+      gcongr
+  rw [kappaPoly_expand hS (by omega) τ ℓhat c]
+  calc _ ≤ ∑ α : Fin (r' + 1) → Fin L × (Fin n × Fin n), (∏ i, ‖coefW ℓhat c (α i).1 (α i).2‖) *
+          ‖ConnW (fun x y => covL S (bvec τ (α (vlab x)).2) (bvec τ (α (vlab y)).2)) (halfE fun i => (α i).1)
+            vlab univ‖ := by
+        refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun α _ => ?_))
+        rw [norm_mul, norm_prod]
+    _ = ∑ ℓv : Fin (r' + 1) → Fin L, ∑ f : Fin (r' + 1) → Fin n × Fin n,
+          (∏ i, ‖coefW ℓhat c (ℓv i) (f i)‖) *
+          ‖ConnW (fun x y => covL S (bvec τ (f (vlab x))) (bvec τ (f (vlab y)))) (halfE ℓv) vlab univ‖ := by
+        rw [← Fintype.sum_prod_type']
+        exact (Equiv.sum_comp (Equiv.arrowProdEquivProdArrow _ _ _).symm _).symm
+    _ ≤ ∑ _ℓv : Fin (r' + 1) → Fin L, Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) := sum_le_sum fun ℓv _ => hdeg ℓv
+    _ = _ := by
+        rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
+        push_cast
+        ring
 
 /-- **[IM] Theorem `cumdiff`** for a common covariance (`μ = 0` there): if the coefficients of `Y` and `Ỹ` differ by
 `Σ_j |Δc¹_jj| ≤ μ₁ n² C₁`, `Σ_j |Δc²_jj| ≤ μ₂ n² C₂` and `Σ_{j<k} |Δc^{(ℓ)}_jk| ≤ μ_ℓ n² C_ℓ` (`2 ≤ ℓ ≤ ℓ̂`), then
