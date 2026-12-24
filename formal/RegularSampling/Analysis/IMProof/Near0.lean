@@ -573,25 +573,6 @@ theorem tiles_sum_small (κ C c ε p : ℝ) (hc : 0 < c) (hε : 0 < ε) : ∃ m�
 
 /-! ### Glue: change of variables, `F*`, the cell, `(S_property)` -/
 
-theorem norm_Fbeta_le_one (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) :
-    ‖FourierAux.Fbeta G y β θ‖ ≤ 1 := by
-  unfold FourierAux.Fbeta
-  rw [norm_mul, norm_prod]
-  have h2 : ‖Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * θ j))‖ = 1 := by
-    have : -(Complex.I * ∑ j, (y j : ℂ) * θ j) = ((-(∑ j, (y j : ℝ) * θ j) : ℝ) : ℂ) * Complex.I := by
-      push_cast; ring
-    rw [this, Complex.norm_exp_ofReal_mul_I]
-  rw [h2, mul_one]
-  refine Finset.prod_le_one₀ (fun _ _ => norm_nonneg _) fun q _ => ?_
-  have hl := lam_mem β q.1 q.2
-  have h := ElemAux.norm_factor_le hl.1.le hl.2.le (θ q.1 + θ q.2)
-  have hc : (Complex.I * (↑(θ q.1) + ↑(θ q.2)) : ℂ) = Complex.I * ((θ q.1 + θ q.2 : ℝ) : ℂ) := by push_cast; ring
-  rw [hc]
-  refine h.trans (Real.exp_le_one_iff.mpr ?_)
-  have := Real.cos_le_one (θ q.1 + θ q.2)
-  have : 0 ≤ lam β q.1 q.2 * (1 - lam β q.1 q.2) := mul_nonneg hl.1.le (by linarith [hl.2])
-  nlinarith
-
 theorem norm_Fstar_le (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) :
     ‖Fstar G y β θ‖ ≤ ‖FourierAux.Fbeta G y β θ‖ := by
   unfold Fstar; split_ifs <;> simp
@@ -601,27 +582,6 @@ theorem measurable_Fstar (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) :
     measurable_card_filter _ fun j => measurableSet_lt measurable_const (by fun_prop)
   exact Measurable.ite (hc (MeasurableSet.of_discrete (s := {k : ℕ | m < 2 * k})))
     (continuous_Fbeta G y β).measurable measurable_const
-
-theorem Fbeta_add_two_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (k : Fin m → ℤ) :
-    FourierAux.Fbeta G y β (θ + fun j => (k j : ℝ) * (2 * Real.pi)) = FourierAux.Fbeta G y β θ := by
-  have h1 : ∀ q : Fin m × Fin m, Complex.exp (Complex.I * ((((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.1 : ℝ) : ℂ) +
-      (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.2 : ℝ) : ℂ))) = Complex.exp (Complex.I * ((θ q.1 : ℂ) + θ q.2)) := by
-    intro q
-    have : Complex.I * ((((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.1 : ℝ) : ℂ) +
-        (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) q.2 : ℝ) : ℂ)) =
-        Complex.I * ((θ q.1 : ℂ) + θ q.2) + ((k q.1 + k q.2 : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-      simp only [Pi.add_apply]; push_cast; ring
-    rw [this, Complex.exp_periodic.int_mul _ _]
-  have h2 : Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) j : ℝ) : ℂ))) =
-      Complex.exp (-(Complex.I * ∑ j, (y j : ℂ) * θ j)) := by
-    have : -(Complex.I * ∑ j, (y j : ℂ) * (((θ + fun j => (k j : ℝ) * (2 * Real.pi)) j : ℝ) : ℂ)) =
-        -(Complex.I * ∑ j, (y j : ℂ) * θ j) + ((-∑ j, (y j : ℤ) * k j : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-      simp only [Pi.add_apply]; push_cast
-      rw [mul_sum, mul_sum, neg_mul, sum_mul, ← sum_neg_distrib, ← sum_neg_distrib, ← sum_neg_distrib,
-        ← sum_add_distrib]
-      refine sum_congr rfl fun j _ => ?_; ring
-    rw [this, Complex.exp_periodic.int_mul _ _]
-  simp only [FourierAux.Fbeta, h1, h2]
 
 theorem Fstar_add_two_pi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (k : Fin m → ℤ) :
     Fstar G y β (θ + fun j => (k j : ℝ) * (2 * Real.pi)) = Fstar G y β θ := by
@@ -649,11 +609,6 @@ theorem Ucube_eq {T : Matrix (Fin m) (Fin m) ℝ} (hT : T.det ≠ 0) (ρ : ℝ) 
   ext φ
   simp only [Ucube, B0, Set.mem_ofPred_eq, Set.mem_preimage, mulVec_mulVec,
     Matrix.nonsing_inv_mul _ (isUnit_iff_ne_zero.mpr hT), one_mulVec]
-
-theorem measurable_sqOut (t : ℝ) : Measurable (sqOut t : (Fin m → ℝ) → ℝ) := by
-  unfold sqOut
-  refine Finset.measurable_sum _ fun j _ => ?_
-  exact Measurable.ite (measurableSet_lt measurable_const (by fun_prop)) (by fun_prop) measurable_const
 
 theorem measurableSet_Bphi (r cap : ℝ) : MeasurableSet (Bphi m r cap) :=
   measurableSet_le (measurable_sqOut r) measurable_const

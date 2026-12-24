@@ -2,7 +2,7 @@
   [IM] (arXiv:2508.18731) §4.2: Lemmas `firstcut`, `secondcut` and `goodplaces` (b). The shift `θ ↦ θ + π·1`
   (wrapped into `[−π, π]^m` by `Gpi`) preserves Lebesgue measure on the box and fixes `|F_β|`.
 -/
-import RegularSampling.Analysis.IMProof.Cuts
+import RegularSampling.Analysis.IMProof.ThirdCut
 
 namespace RegularSampling.IM
 
@@ -98,15 +98,112 @@ theorem Gpi_eq (θ : Fin m → ℝ) :
 
 /-! ### The regions of Lemma `goodplaces` -/
 
-/-- `Σ_{j ∈ M(x, t)} x_j²`, where `M(x, t) = {j : |x_j| > t}`. -/
-noncomputable def sqOut (t : ℝ) (x : Fin m → ℝ) : ℝ := ∑ j, if t < |x j| then x j ^ 2 else 0
-
 /-- [IM] (bdefs): `𝓑_θ(η) = {θ ∈ [−π, π]^m : Σ_{j ∈ M(θ, ηρ)} θ_j² ≤ cap}` (`t = ηρ`, `cap = b(η) m^{−σ} Λ^{−1}`). -/
 noncomputable def Btheta (m : ℕ) (t cap : ℝ) : Set (Fin m → ℝ) := FourierAux.box ∩ {θ | sqOut t θ ≤ cap}
 
 /-- `𝓑_θ^π(η) = 𝓑_θ(η) + π·1 (mod 2π)`: the same condition for the distances `π − |θ_j|` to `±π`. -/
 noncomputable def BthetaPi (m : ℕ) (t cap : ℝ) : Set (Fin m → ℝ) :=
   FourierAux.box ∩ {θ | sqOut t (fun j => Real.pi - |θ j|) ≤ cap}
+
+/-! ### `goodplaces` (b): the region outside `𝓑_θ ∪ 𝓑_θ^π` -/
+
+theorem abs_gpi {x : ℝ} (hx : x ∈ Set.Icc (-Real.pi) Real.pi) : |gpi x| = Real.pi - |x| := by
+  unfold gpi
+  split_ifs with h
+  · rw [abs_of_nonneg (by linarith [hx.1]), abs_of_nonpos h]; ring
+  · push_neg at h
+    rw [abs_of_nonpos (by linarith [hx.2]), abs_of_pos h]; ring
+
+theorem gpi_mem {x : ℝ} (hx : x ∈ Set.Icc (-Real.pi) Real.pi) : gpi x ∈ Set.Icc (-Real.pi) Real.pi := by
+  have hπ := Real.pi_pos
+  unfold gpi
+  split_ifs with h
+  · constructor <;> linarith [hx.1]
+  · push_neg at h; constructor <;> linarith [hx.2]
+
+theorem Gpi_mem_box {θ : Fin m → ℝ} (hθ : θ ∈ FourierAux.box) : Gpi θ ∈ FourierAux.box :=
+  fun j _ => gpi_mem (hθ j (Set.mem_univ _))
+
+theorem Fbeta_Gpi (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (θ : Fin m → ℝ) (hy : Even (∑ j, y j)) :
+    FourierAux.Fbeta G y β (Gpi θ) = FourierAux.Fbeta G y β θ := by
+  rw [Gpi_eq, Fbeta_add_two_pi G y β _ (fun j => if θ j ≤ 0 then 0 else -1), Fbeta_add_pi G y β θ hy]
+
+/-- Outside `𝓑_θ ∪ 𝓑_θ^π`, a point is in `𝓑′(η/2)`, in `𝓑″(η/2)`, in `𝓑‴`, or is mapped into `𝓑‴` by the shift. -/
+theorem goodplaces_incl {t cap ε Λ : ℝ} (hL : Λ⁻¹ * Real.log m ^ 2 ≤ (m : ℝ) ^ (1 - ε / 2) / 2) :
+    FourierAux.box \ (Btheta m t cap ∪ BthetaPi m t cap) ⊆
+      Bcut1 m (t / 2) ε ∪ Bcut2 m (t / 2) ε Λ ∪ Bcut3 m t ((m : ℝ) ^ (1 - ε / 2)) cap ∪
+        (FourierAux.box ∩ Gpi ⁻¹' Bcut3 m t ((m : ℝ) ^ (1 - ε / 2)) cap) := by
+  classical
+  rintro θ ⟨hbox, hnot⟩
+  simp only [Set.mem_union, not_or] at hnot
+  obtain ⟨hn1, hn2⟩ := hnot
+  have hs1 : cap < sqOut t θ := by
+    by_contra h; exact hn1 ⟨hbox, not_lt.1 h⟩
+  have hs2 : cap < sqOut t (fun j => Real.pi - |θ j|) := by
+    by_contra h; exact hn2 ⟨hbox, not_lt.1 h⟩
+  by_cases h1 : θ ∈ Bcut1 m (t / 2) ε
+  · exact Or.inl (Or.inl (Or.inl h1))
+  by_cases h2 : θ ∈ Bcut2 m (t / 2) ε Λ
+  · exact Or.inl (Or.inl (Or.inr h2))
+  have hmid : 2 * (cntMid (t / 2) θ : ℝ) ≤ (m : ℝ) ^ (1 - ε / 2) := by
+    by_contra h; exact h1 ⟨hbox, not_le.1 h⟩
+  set U₁ := univ.filter fun j => |θ j| ≤ t / 2 with hU₁
+  set U₂ := univ.filter fun j => Real.pi - t / 2 ≤ |θ j| with hU₂
+  have hcover : (m : ℝ) ≤ U₁.card + cntMid (t / 2) θ + U₂.card := by
+    have hsub : (univ : Finset (Fin m)) ⊆
+        U₁ ∪ (univ.filter fun j => t / 2 ≤ |θ j| ∧ |θ j| ≤ Real.pi - t / 2) ∪ U₂ := by
+      intro j _
+      simp only [hU₁, hU₂, mem_union, mem_filter, mem_univ, true_and]
+      by_cases ha : |θ j| ≤ t / 2
+      · exact Or.inl (Or.inl ha)
+      by_cases hb : Real.pi - t / 2 ≤ |θ j|
+      · exact Or.inr hb
+      · exact Or.inl (Or.inr ⟨(not_le.1 ha).le, (not_le.1 hb).le⟩)
+    have h := (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add_right (card_union_le _ _) _))
+    rw [card_univ, Fintype.card_fin] at h
+    unfold cntMid
+    exact_mod_cast h
+  have h2' : ¬ (Λ⁻¹ * Real.log m ^ 2 ≤ U₁.card ∧ Λ⁻¹ * Real.log m ^ 2 ≤ U₂.card) :=
+    fun h => h2 ⟨hbox, hmid, h.1, h.2⟩
+  rcases not_and_or.1 h2' with h | h
+  · right
+    refine ⟨hbox, Gpi_mem_box hbox, ?_, ?_⟩
+    · have hU : (univ.filter fun j => |Gpi θ j| ≤ t / 2) = U₂ := by
+        ext j
+        simp only [hU₂, mem_filter, mem_univ, true_and]
+        rw [Gpi, abs_gpi (hbox j (Set.mem_univ _))]
+        constructor <;> intro h <;> linarith
+      rw [hU]; push_neg at h; linarith
+    · have e : sqOut t (Gpi θ) = sqOut t (fun j => Real.pi - |θ j|) := by
+        unfold sqOut
+        refine sum_congr rfl fun j _ => ?_
+        have hj := hbox j (Set.mem_univ _)
+        have habs : |θ j| ≤ Real.pi := abs_le.2 ⟨hj.1, hj.2⟩
+        have e1 : |Gpi θ j| = Real.pi - |θ j| := abs_gpi hj
+        have e2 : abs (Real.pi - |θ j|) = Real.pi - |θ j| := abs_of_nonneg (by linarith)
+        rw [e1, e2, ← sq_abs (Gpi θ j), e1]
+      rw [e]; exact hs2
+  · push_neg at h
+    exact Or.inl (Or.inr ⟨hbox, by linarith, hs1⟩)
+
+/-- The shift moves `𝓑‴` without changing `∫ |F|`. -/
+theorem lintegral_Gpi_preimage (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (hy : Even (∑ j, y j))
+    {S : Set (Fin m → ℝ)} (hS : MeasurableSet S) (hSb : S ⊆ FourierAux.box) :
+    ∫⁻ t in FourierAux.box ∩ Gpi ⁻¹' S, ENNReal.ofReal ‖FourierAux.Fbeta G y β t‖ =
+      ∫⁻ t in S, ENNReal.ofReal ‖FourierAux.Fbeta G y β t‖ := by
+  set g : (Fin m → ℝ) → ENNReal := fun t => ENNReal.ofReal ‖FourierAux.Fbeta G y β t‖ with hg
+  have hgm : Measurable g := ENNReal.measurable_ofReal.comp (continuous_Fbeta G y β).norm.measurable
+  have hpre : MeasurableSet (Gpi ⁻¹' S) := measurable_Gpi hS
+  calc ∫⁻ t in FourierAux.box ∩ Gpi ⁻¹' S, g t
+      = ∫⁻ t in FourierAux.box, (Gpi ⁻¹' S).indicator g t := by
+        rw [lintegral_indicator hpre, Measure.restrict_restrict hpre, Set.inter_comm]
+    _ = ∫⁻ t in FourierAux.box, S.indicator g (Gpi t) := by
+        refine lintegral_congr fun t => ?_
+        by_cases h : Gpi t ∈ S <;> simp [Set.indicator, h, hg, Fbeta_Gpi G y β t hy]
+    _ = ∫⁻ t, S.indicator g t ∂((volume.restrict FourierAux.box).map Gpi) :=
+        (lintegral_map (hgm.indicator hS) measurable_Gpi).symm
+    _ = ∫⁻ t in S, g t := by
+        rw [map_Gpi, lintegral_indicator hS, Measure.restrict_restrict hS, Set.inter_eq_left.2 hSb]
 
 section Leaves
 
@@ -393,13 +490,119 @@ theorem secondcut (η : ℝ) (hη : 0 < η) : BoxEv p a b σ B C fun {m} G y β 
     _ ≤ (m * L ^ 2) * e6⁻¹ := mul_le_mul_of_nonneg_right this (inv_pos.mpr he6p).le
     _ = e6⁻¹ * (m * L ^ 2) := mul_comm _ _
 
-/-- **[IM] Lemma `goodplaces` (b)**: outside `𝓑_θ(η) ∪ 𝓑_θ^π(η)`, `∫ |F_β| = O(m^{−p}) |J₀|` (from Lemmas
-`firstcut`, `secondcut`, `thirdcut`; [IM] has `e^{−Ω(log² m)}`). -/
+set_option linter.unusedSectionVars false in
+/-- `Λ^{−1} log² m ≤ ½ m^{1−ε/2}` for large `m`, once `ε ≤ σ/2` (from `Λ ≥ B m^{σ−1}`). -/
+theorem loglam_le (ε : ℝ) (hε : 0 < ε) (hεσ : ε ≤ σ / 2) : ∃ m₀ : ℕ, ∀ m ≥ m₀, ∀ (G : Host m) (y : Fin m → ℕ)
+    (β : Fin m → ℝ), IMCore 2 a b σ B C G y β →
+      (bigLambda G y)⁻¹ * Real.log m ^ 2 ≤ (m : ℝ) ^ (1 - ε / 2) / 2 := by
+  set c₀ := 16 / (B * σ ^ 2) with hc₀
+  have hc₀pos : 0 < c₀ := by positivity
+  obtain ⟨m₂, hm₂⟩ := exists_rpow_ge (by positivity : 0 < σ / 4) (2 * c₀)
+  refine ⟨max m₂ 1, fun m hm G y β hcore => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hmpos
+  have hmr : (0 : ℝ) < m := by linarith
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hΛinv : (bigLambda G y)⁻¹ ≤ (m : ℝ) ^ (1 - σ) / B := by
+    rw [inv_le_comm₀ hΛ (by positivity), inv_div, div_eq_mul_inv, ← Real.rpow_neg hmr.le, neg_sub]
+    exact hcore.lam
+  have hlog0 : 0 ≤ Real.log m := Real.log_nonneg hm1
+  have hlog2 : Real.log m ^ 2 ≤ 16 / σ ^ 2 * (m : ℝ) ^ (σ / 2) := by
+    have h := pow_le_pow_left₀ hlog0 (log_le_rpow m (by positivity : 0 < σ / 4)) 2
+    have hsq : ((m : ℝ) ^ (σ / 4)) ^ 2 = (m : ℝ) ^ (σ / 2) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul hmr.le]; congr 1; push_cast; ring
+    calc Real.log m ^ 2 ≤ ((m : ℝ) ^ (σ / 4) / (σ / 4)) ^ 2 := h
+      _ = 16 / σ ^ 2 * (m : ℝ) ^ (σ / 2) := by rw [div_pow, hsq]; field_simp; ring
+  have hmain : (bigLambda G y)⁻¹ * Real.log m ^ 2 ≤ c₀ * (m : ℝ) ^ (1 - σ / 2) := by
+    calc (bigLambda G y)⁻¹ * Real.log m ^ 2 ≤ (m : ℝ) ^ (1 - σ) / B * (16 / σ ^ 2 * (m : ℝ) ^ (σ / 2)) :=
+          mul_le_mul hΛinv hlog2 (sq_nonneg _) (by positivity)
+      _ = c₀ * ((m : ℝ) ^ (1 - σ) * (m : ℝ) ^ (σ / 2)) := by rw [hc₀]; field_simp
+      _ = c₀ * (m : ℝ) ^ (1 - σ / 2) := by rw [← Real.rpow_add hmr]; congr 2; ring
+  have h1 : (m : ℝ) ^ (σ / 4) ≤ (m : ℝ) ^ ((σ - ε) / 2) := Real.rpow_le_rpow_of_exponent_le hm1 (by linarith)
+  have hsplit : (m : ℝ) ^ (1 - ε / 2) = (m : ℝ) ^ (1 - σ / 2) * (m : ℝ) ^ ((σ - ε) / 2) := by
+    rw [← Real.rpow_add hmr]; congr 1; ring
+  have h2 := hm₂ m (by omega)
+  have hpos : 0 < (m : ℝ) ^ (1 - σ / 2) := Real.rpow_pos_of_pos hmr _
+  rw [hsplit]
+  nlinarith
+
+/-- **[IM] Lemma `goodplaces` (b)**: outside `𝓑_θ(η) ∪ 𝓑_θ^π(η)`, `∫ |F_β| = O(m^{−p}) |J₀|`, from Lemmas
+`firstcut` and `secondcut` (with `η/2`) and `thirdcut` (applied directly near `0`, and after the shift `θ ↦ θ + π·1`
+near `π·1`). -/
 theorem goodplaces_b (η : ℝ) (hη : 0 < η) : ∃ b₀ > 0, ∀ bb ≥ b₀, BoxEv p a b σ B C fun {m} G y β T ε e =>
     ∫ t in FourierAux.box \ (Btheta m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y) ∪
         BthetaPi m (η * rho G y ε) (bb * (m : ℝ) ^ (-σ) / bigLambda G y)), ‖FourierAux.Fbeta G y β t‖ ≤
       e * ‖J0 G y β T (rho G y ε)‖ := by
-  sorry
+  obtain ⟨b₀, hb₀, h3⟩ := thirdcut p a b σ B C hσ0 hσ1 hB hC η hη
+  refine ⟨b₀, hb₀, fun bb hbb K => ?_⟩
+  obtain ⟨ε₁, hε₁, h1⟩ := firstcut p a b σ B C hσ0 hσ1 hB hC (η / 2) (by positivity) K
+  obtain ⟨ε₂, hε₂, h2⟩ := secondcut p a b σ B C hσ0 hσ1 hB hC (η / 2) (by positivity) K
+  obtain ⟨ε₃, hε₃, h3'⟩ := h3 bb hbb K
+  refine ⟨min (min ε₁ ε₂) (min ε₃ (σ / 2)), by positivity, fun ε hε hεle => ?_⟩
+  have hε1 : ε ≤ ε₁ := hεle.trans ((min_le_left _ _).trans (min_le_left _ _))
+  have hε2 : ε ≤ ε₂ := hεle.trans ((min_le_left _ _).trans (min_le_right _ _))
+  have hε3 : ε ≤ ε₃ := hεle.trans ((min_le_right _ _).trans (min_le_left _ _))
+  have hε4 : ε ≤ σ / 2 := hεle.trans ((min_le_right _ _).trans (min_le_right _ _))
+  obtain ⟨m₁, c₁, hm₁⟩ := h1 ε hε hε1
+  obtain ⟨m₂, c₂, hm₂⟩ := h2 ε hε hε2
+  obtain ⟨m₃, c₃, hm₃⟩ := h3' ε hε hε3
+  obtain ⟨m₄, hm₄⟩ := loglam_le a b σ B C hσ0 hσ1 hB hC ε hε hε4
+  refine ⟨max (max m₁ m₂) (max m₃ m₄), |c₁| + |c₂| + 2 * |c₃|, fun m hm G y β hcore T hT => ?_⟩
+  have e1 := hm₁ m (by omega) G y β hcore T hT
+  have e2 := hm₂ m (by omega) G y β hcore T hT
+  have e3 := hm₃ m (by omega) G y β hcore T hT
+  have hL := hm₄ m (by omega) G y β hcore
+  beta_reduce at e1 e2 e3 ⊢
+  set ρ := rho G y ε with hρ
+  set Λ := bigLambda G y with hΛ
+  set cap := bb * (m : ℝ) ^ (-σ) / Λ with hcap
+  set J := ‖J0 G y β T ρ‖ with hJ
+  set F := FourierAux.Fbeta G y β with hF
+  set X := (m : ℝ) ^ (-(p : ℝ)) with hXdef
+  have hX : 0 ≤ X := by positivity
+  have hJ0 : 0 ≤ J := norm_nonneg _
+  have e12 : η / 2 * ρ = η * ρ / 2 := by ring
+  rw [e12] at e1 e2
+  have habs : ∀ {I c : ℝ}, I ≤ c * X * J → ENNReal.ofReal I ≤ ENNReal.ofReal (|c| * X * J) := fun h =>
+    ENNReal.ofReal_le_ofReal (h.trans (mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (le_abs_self _) hX) hJ0))
+  have hint : ∀ S ⊆ FourierAux.box, IntegrableOn (fun t => ‖F t‖) S := fun S hS =>
+    IntegrableOn.mono_set (integrableOn_Fbeta G y β).norm hS
+  have hconv : ∀ S ⊆ FourierAux.box, ENNReal.ofReal (∫ t in S, ‖F t‖) = ∫⁻ t in S, ENNReal.ofReal ‖F t‖ :=
+    fun S hS => ofReal_integral_eq_lintegral_ofReal (hint S hS) (ae_of_all _ fun _ => norm_nonneg _)
+  set B3 := Bcut3 m (η * ρ) ((m : ℝ) ^ (1 - ε / 2)) cap with hB3
+  have hB3box : B3 ⊆ FourierAux.box := Set.inter_subset_left
+  have hsub := goodplaces_incl (m := m) (t := η * ρ) (cap := cap) (ε := ε) (Λ := Λ) hL
+  have hXbox : FourierAux.box \ (Btheta m (η * ρ) cap ∪ BthetaPi m (η * ρ) cap) ⊆ FourierAux.box :=
+    Set.diff_subset
+  have hR0 : 0 ≤ (|c₁| + |c₂| + 2 * |c₃|) * X * J := by positivity
+  rw [← ENNReal.ofReal_le_ofReal_iff hR0, hconv _ hXbox]
+  calc ∫⁻ t in FourierAux.box \ (Btheta m (η * ρ) cap ∪ BthetaPi m (η * ρ) cap), ENNReal.ofReal ‖F t‖
+      ≤ ∫⁻ t in Bcut1 m (η * ρ / 2) ε ∪ Bcut2 m (η * ρ / 2) ε Λ ∪ B3 ∪ (FourierAux.box ∩ Gpi ⁻¹' B3),
+          ENNReal.ofReal ‖F t‖ := lintegral_mono_set hsub
+    _ ≤ (∫⁻ t in Bcut1 m (η * ρ / 2) ε, ENNReal.ofReal ‖F t‖) +
+          (∫⁻ t in Bcut2 m (η * ρ / 2) ε Λ, ENNReal.ofReal ‖F t‖) + (∫⁻ t in B3, ENNReal.ofReal ‖F t‖) +
+          (∫⁻ t in FourierAux.box ∩ Gpi ⁻¹' B3, ENNReal.ofReal ‖F t‖) :=
+        (lintegral_union_le (fun t => ENNReal.ofReal ‖F t‖)
+          (Bcut1 m (η * ρ / 2) ε ∪ Bcut2 m (η * ρ / 2) ε Λ ∪ B3) (FourierAux.box ∩ Gpi ⁻¹' B3)).trans
+          (add_le_add ((lintegral_union_le (fun t => ENNReal.ofReal ‖F t‖)
+            (Bcut1 m (η * ρ / 2) ε ∪ Bcut2 m (η * ρ / 2) ε Λ) B3).trans
+            (add_le_add (lintegral_union_le (fun t => ENNReal.ofReal ‖F t‖)
+              (Bcut1 m (η * ρ / 2) ε) (Bcut2 m (η * ρ / 2) ε Λ)) le_rfl)) le_rfl)
+    _ = ENNReal.ofReal (∫ t in Bcut1 m (η * ρ / 2) ε, ‖F t‖) +
+          ENNReal.ofReal (∫ t in Bcut2 m (η * ρ / 2) ε Λ, ‖F t‖) + ENNReal.ofReal (∫ t in B3, ‖F t‖) +
+          ENNReal.ofReal (∫ t in B3, ‖F t‖) := by
+        have hG := lintegral_Gpi_preimage G y β hcore.even (measurableSet_Bcut3 _ _ _) hB3box
+        rw [← hF] at hG
+        rw [hG, hconv (Bcut1 m (η * ρ / 2) ε) Set.inter_subset_left,
+          hconv (Bcut2 m (η * ρ / 2) ε Λ) Set.inter_subset_left, hconv B3 hB3box]
+    _ ≤ ENNReal.ofReal (|c₁| * X * J) + ENNReal.ofReal (|c₂| * X * J) + ENNReal.ofReal (|c₃| * X * J) +
+          ENNReal.ofReal (|c₃| * X * J) := by
+        exact add_le_add (add_le_add (add_le_add (habs e1) (habs e2)) (habs e3)) (habs e3)
+    _ = ENNReal.ofReal ((|c₁| + |c₂| + 2 * |c₃|) * X * J) := by
+        rw [← ENNReal.ofReal_add (by positivity) (by positivity), ← ENNReal.ofReal_add (by positivity) (by positivity),
+          ← ENNReal.ofReal_add (by positivity) (by positivity)]
+        congr 1; ring
 
 end Leaves
 
