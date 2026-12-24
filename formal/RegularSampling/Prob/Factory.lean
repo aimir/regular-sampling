@@ -4,6 +4,7 @@
   Geometric draws and Huber's exactness are proved here; the cost bound `huber_cost` is in `FactoryCost`.
 -/
 import RegularSampling.Prob.Basic
+import RegularSampling.Prob.Inflate
 
 namespace RegularSampling
 
@@ -34,22 +35,25 @@ def walkBranch (k : ℚ) (i : ℕ) (B : Bool) (G : ℕ) : ℕ ⊕ Option ℕ :=
   let i' := i - 1 + (if B then 0 else G)
   if i' = 0 then .inr none else if k ≤ i' then .inr (some i') else .inl i'
 
-/-- One step of Huber's walk inside a phase (lines 4–5 of [H, §2.2]): a base coin `B` and `G ~ Geo((C − 1)/C)`. -/
+/-- One step of Huber's walk inside a phase (lines 4–5 of [H, §2.2]): a base coin `B` and `G ~ Geo((C − 1)/C)`.
+Both run next to the walk's state (the phase constants and `i < k`, so `sz + log₂ ⌈k⌉` bits), which they declare by
+inflation (`Rand.inflate`). -/
 def walkBody (base : Rand Bool) (C k : ℚ) (sz : ℕ) (i : ℕ) : Rand (ℕ ⊕ Option ℕ) :=
   .bind (.work 1 (sz + Nat.log2 i)) fun _ =>
-  .bind base fun B => .bind (geometric ((C - 1) / C)) fun G => .pure (walkBranch k i B G)
+  .bind (inflate (sz + Nat.log2 ⌈k⌉₊) base) fun B =>
+  .bind (inflate (sz + Nat.log2 ⌈k⌉₊) (geometric ((C - 1) / C))) fun G => .pure (walkBranch k i B G)
 
 /-- Huber's walk within one phase, from `i`. -/
 def huberWalk (base : Rand Bool) (C k : ℚ) (sz i : ℕ) : Rand (Option ℕ) := .iter i (walkBody base C k sz)
 
 /-- One phase of Huber's factory: run the walk; if it reaches `0`, return `true`; if it reaches `i ≥ k`, flip
 `R ~ Bernoulli((1 + ε/2)^{−i})` (lines 7–10 of [H, §2.2]) and either return `false` or start the next phase with
-`C(1 + ε/2)`, `ε/2`, `2k`. -/
+`C(1 + ε/2)`, `ε/2`, `2k`. The coin `R` runs next to the phase constants, which it declares by inflation. -/
 def phaseBody (base : Rand Bool) (s : HuberState) : Rand (HuberState ⊕ Bool) :=
   .bind (huberWalk base s.C s.k s.size s.i) fun o =>
     match o with
     | none => .pure (.inr true)
-    | some i' => .bind (bernoulliPow (1 / (1 + s.ε / 2)) i') fun R =>
+    | some i' => .bind (inflate s.size (bernoulliPow (1 / (1 + s.ε / 2)) i')) fun R =>
         if R then .pure (.inl ⟨i', s.C * (1 + s.ε / 2), s.ε / 2, s.k * 2⟩) else .pure (.inr false)
 
 /-- Huber's linear Bernoulli factory with `γ = 1/2` ([H, §2.2]), as an outer loop over phases. The coin `R` is drawn
@@ -180,7 +184,8 @@ theorem walkBody_expect (base : Rand Bool) (C k : ℚ) (sz i : ℕ) (F : ℕ ⊕
   unfold walkBody
   rw [tsum_dist_bind_work_mul, tsum_dist_bind_mul]
   refine tsum_congr fun B => ?_
-  rw [tsum_dist_bind_mul]
+  rw [tsum_dist_bind_mul, dist_inflate]
+  simp only [dist_inflate]
   simp_rw [tsum_dist_pure_mul]
 
 /-- The value of a walk outcome: `x^{i'}`, with `x^0 = 1` at `none`. -/
@@ -421,7 +426,7 @@ theorem phaseBody_expect (base : Rand Bool) (s : HuberState) (F : HuberState ⊕
   | none => exact tsum_dist_pure_mul _ _
   | some j =>
     rw [tsum_dist_bind_mul, tsum_bool]
-    simp only [Bool.false_eq_true, ↓reduceIte, tsum_dist_pure_mul]
+    simp only [Bool.false_eq_true, ↓reduceIte, tsum_dist_pure_mul, dist_inflate]
     rw [add_comm]; rfl
 
 theorem dist_eq_tsum_ind {α : Type} (P : Rand α) (y : α) [DecidableEq α] :
