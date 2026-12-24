@@ -66,6 +66,20 @@ theorem buryV_split (l : VS) (x : List Bool) (t : VS) : buryV l.length (x :: (l 
 @[simp] theorem buryV_four (a b c d e : List Bool) (t : VS) :
     buryV 4 (a :: b :: c :: d :: e :: t) = b :: c :: d :: e :: a :: t := buryV_split [b, c, d, e] a t
 
+@[simp] theorem rollV_five (a b c d e f : List Bool) (t : VS) :
+    rollV 5 (a :: b :: c :: d :: e :: f :: t) = f :: a :: b :: c :: d :: e :: t := rollV_split [a, b, c, d, e] f t
+
+@[simp] theorem buryV_five (a b c d e f : List Bool) (t : VS) :
+    buryV 5 (a :: b :: c :: d :: e :: f :: t) = b :: c :: d :: e :: f :: a :: t := buryV_split [b, c, d, e, f] a t
+
+@[simp] theorem rollV_six (a b c d e f g : List Bool) (t : VS) :
+    rollV 6 (a :: b :: c :: d :: e :: f :: g :: t) = g :: a :: b :: c :: d :: e :: f :: t :=
+  rollV_split [a, b, c, d, e, f] g t
+
+@[simp] theorem buryV_six (a b c d e f g : List Bool) (t : VS) :
+    buryV 6 (a :: b :: c :: d :: e :: f :: g :: t) = b :: c :: d :: e :: f :: g :: a :: t :=
+  buryV_split [b, c, d, e, f, g] a t
+
 @[simp] theorem dupV_cons (x : List Bool) (t : VS) : dupV (x :: t) = x :: x :: t := rfl
 
 @[simp] theorem swapV_cons (x y : List Bool) (t : VS) : swapV (x :: y :: t) = y :: x :: t := rfl

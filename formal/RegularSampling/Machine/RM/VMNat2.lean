@@ -371,6 +371,101 @@ theorem mulP_spec : Spec mulP (fun vs => 2 ≤ vs.length)
     simp only [List.length_append, List.length_replicate, vsize_cons, List.length_cons] at hl1 hl2 hS ⊢
     refine max_le (by omega) (max_le (hS.trans (by omega)) (max_le (by omega) (by omega)))
 
+theorem length_bits_le' (n : ℕ) (x : List Bool) (h : n ≤ bitsVal x) : (Nat.bits n).length ≤ x.length := by
+  rw [Nat.size_eq_bits_len]
+  exact (Nat.size_le_size h).trans (size_bitsVal_le x)
+
+/-! ### Division with remainder -/
+
+theorem Spec.weaken {P : VCode} {pre pre' : VS → Prop} {f : VS → VS} {n s : VS → ℕ} (h : Spec P pre f n s)
+    (h' : ∀ vs, pre' vs → pre vs) : Spec P pre' f n s :=
+  h.mono h' (fun _ _ => rfl) (fun _ _ => le_rfl) (fun _ _ => le_rfl)
+
+/-- Long-division body, after `r := 2r + c` and the comparison: branch `r < b` (append quotient bit `0`). -/
+def divLt : List Ins := [.drop, .roll 2, .consB false, .bury 2, .bury 1]
+
+/-- Branch `r ≥ b`: subtract and append quotient bit `1`. -/
+def divGe : VCode :=
+  .seq (progL [.drop, .roll 3, .dup, .bury 4, .swap]) (.seq subN (progL [.roll 2, .consB true, .bury 2, .bury 1]))
+
+/-- The long-division body for bit `c` (most significant first), on `x :: r :: q :: b :: R`. -/
+def divBody (c : Bool) : VCode :=
+  .seq (progL [.roll 1, .consB c]) (.seq trimP (.seq (progL [.dup, .roll 4, .dup, .bury 5, .swap])
+    (.seq ltP (.ite _ _ (vmTest kOne) (progL divLt) divGe))))
+
+/-- Its action below the top item. -/
+def divG (c : Bool) : VS → VS
+  | r :: q :: b :: R =>
+    let r1 := Nat.bits (bitsVal (c :: r))
+    if bitsVal r1 < bitsVal b then r1 :: (false :: q) :: b :: R
+    else Nat.bits (bitsVal r1 - bitsVal b) :: (true :: q) :: b :: R
+  | t => t
+
+theorem divBody_spec (c : Bool) : Spec (divBody c) (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length)
+    (fun vs => vs.headD [] :: divG c vs.tail) (fun vs => 2000 * ((vs.headD []).length + vsize vs.tail + 2))
+    (fun vs => 10000000 * ((vs.headD []).length + vsize vs.tail + 2)) := by
+  have hge := (Spec.progLin [.drop, .roll 3, .dup, .bury 4, .swap] (fun vs => 5 ≤ vs.length)).seq
+    (subN_spec.seq (Spec.progLin [.roll 2, .consB true, .bury 2, .bury 1] (fun _ => True)) (fun _ _ => trivial))
+    (fun vs hv => by
+      rcases vs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, R⟩⟩⟩⟩⟩
+      all_goals try (simp at hv)
+      simp [Ins.sem])
+  have hite := Spec.ite (pre := fun vs => 5 ≤ vs.length) kOne (Spec.progLin divLt (fun _ => True)) hge
+    (fun _ _ _ => trivial) (fun vs hv _ => hv)
+  have hlt := (ltP_spec.weaken (pre' := fun vs => 6 ≤ vs.length) (fun vs hv => by omega)).seq hite
+    (fun vs hv => by rcases vs with _ | ⟨a, _ | ⟨b, R⟩⟩ <;> simp_all)
+  have hmid := (Spec.progLin [.dup, .roll 4, .dup, .bury 5, .swap] (fun vs => 4 ≤ vs.length)).seq hlt
+    (fun vs hv => by
+      rcases vs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, R⟩⟩⟩⟩
+      all_goals try (simp at hv)
+      simp [Ins.sem])
+  have h := (Spec.progLin [.roll 1, .consB c] (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length)).seq
+    ((trimP_spec.weaken (pre' := fun vs => 4 ≤ vs.length) (fun vs hv => by omega)).seq hmid
+      (fun vs hv => by rcases vs with _ | ⟨a, R⟩ <;> simp_all))
+    (fun vs hv => by
+      obtain ⟨h1, h2⟩ := hv
+      rcases vs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, R⟩⟩⟩⟩
+      all_goals try (simp at h1 h2)
+      simp [Ins.sem])
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · obtain ⟨h1, h2⟩ := hv
+    rcases vs with _ | ⟨x, _ | ⟨r, _ | ⟨q, _ | ⟨b, R⟩⟩⟩⟩
+    all_goals try (simp at h1 h2)
+    simp only [runL_cons, runL_nil, Ins.sem, rollV_one, consBV_cons, List.headD_cons, List.tail_cons, dupV_cons,
+      rollV_four, buryV_five, swapV_cons, kOne_vhead, cbit_citem, trimF_eq_bits]
+    by_cases hlt : bitsVal (Nat.bits (bitsVal (c :: r))) < bitsVal b
+    · simp [hlt, divLt, Ins.sem, divG]
+    · simp [hlt, Ins.sem, divG]
+  · obtain ⟨h1, h2⟩ := hv
+    rcases vs with _ | ⟨x, _ | ⟨r, _ | ⟨q, _ | ⟨b, R⟩⟩⟩⟩
+    all_goals try (simp at h1 h2)
+    have hr := length_bits_le (c :: r)
+    simp only [runL_cons, runL_nil, Ins.sem, rollV_one, consBV_cons, List.headD_cons, List.tail_cons, dupV_cons,
+      rollV_four, buryV_five, swapV_cons, kOne_vhead, cbit_citem, trimF_eq_bits, List.length_cons, List.length_nil,
+      divLt, rollV_three, buryV_four, rollV_two, buryV_two, buryV_one, consBV_cons] at hr ⊢
+    split_ifs <;> simp only [vsize_cons, List.length_cons] at hr ⊢ <;> omega
+  · obtain ⟨h1, h2⟩ := hv
+    rcases vs with _ | ⟨x, _ | ⟨r, _ | ⟨q, _ | ⟨b, R⟩⟩⟩⟩
+    all_goals try (simp at h1 h2)
+    have hr := length_bits_le (c :: r)
+    have hs := length_bits_le' (bitsVal (Nat.bits (bitsVal (c :: r))) - bitsVal b) (Nat.bits (bitsVal (c :: r)))
+      (Nat.sub_le _ _)
+    have e1 : spB [Ins.roll 1, Ins.consB c] = 60 := by simp [spB, Ins.spc, Ins.grow]
+    have e2 : spB [Ins.dup, Ins.roll 4, Ins.dup, Ins.bury 5, Ins.swap] = 4320 := by
+      simp [spB, Ins.spc, Ins.grow]
+    have e3 : spB [Ins.drop, Ins.roll 2, Ins.consB false, Ins.bury 2, Ins.bury 1] = 2880 := by
+      simp [spB, Ins.spc, Ins.grow]
+    have e4 : spB [Ins.drop, Ins.roll 3, Ins.dup, Ins.bury 4, Ins.swap] = 1500 := by
+      simp [spB, Ins.spc, Ins.grow]
+    have e5 : spB [Ins.roll 2, Ins.consB true, Ins.bury 2, Ins.bury 1] = 2880 := by
+      simp [spB, Ins.spc, Ins.grow]
+    simp only [runL_cons, runL_nil, Ins.sem, rollV_one, consBV_cons, List.headD_cons, List.tail_cons, dupV_cons,
+      rollV_four, buryV_five, swapV_cons, kOne_vhead, cbit_citem, trimF_eq_bits, e1, e2, e3, e4, e5,
+      rollV_three, buryV_four, divLt, rollV_two, buryV_two, buryV_one, consBV_cons] at hr hs ⊢
+    have hc : ∀ d : Bool, (citem d).length ≤ 1 := fun d => by cases d <;> simp [citem]
+    have := hc (decide (bitsVal (Nat.bits (bitsVal (c :: r))) < bitsVal b))
+    split_ifs <;> simp only [vsize_cons, List.length_cons, max_le_iff] at hr hs this ⊢ <;> omega
+
 end
 
 end RM
