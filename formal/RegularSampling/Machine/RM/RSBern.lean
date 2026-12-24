@@ -327,6 +327,58 @@ theorem bernRound_cost (k b₀ N D : ℕ) (hND : N ≤ D) :
           nlinarith
         exact_mod_cast this
 
+/-- The constant of the Bernoulli coin. -/
+def KR (k b₀ : ℕ) : ℕ := 40 * 9 ^ 53 * bitsC k 0 * (b₀ + 1) ^ 53
+
+theorem absorb_bitsC (k b₀ L : ℕ) : (L + 40) * bitsC k (max b₀ (2 * L + 8)) ≤ KR k b₀ * (L + 1) ^ 54 := by
+  have h1 := bitsC_scale k (max b₀ (2 * L + 8))
+  have h2 : max b₀ (2 * L + 8) + 1 ≤ 9 * ((b₀ + 1) * (L + 1)) := by
+    rcases le_total b₀ (2 * L + 8) with h | h
+    · rw [max_eq_right h]; nlinarith
+    · rw [max_eq_left h]; nlinarith
+  have h3 : (max b₀ (2 * L + 8) + 1) ^ 53 ≤ 9 ^ 53 * ((b₀ + 1) ^ 53 * (L + 1) ^ 53) := by
+    calc (max b₀ (2 * L + 8) + 1) ^ 53 ≤ (9 * ((b₀ + 1) * (L + 1))) ^ 53 := Nat.pow_le_pow_left h2 _
+      _ = 9 ^ 53 * ((b₀ + 1) ^ 53 * (L + 1) ^ 53) := by rw [mul_pow, mul_pow]
+  have h4 : L + 40 ≤ 40 * (L + 1) := by omega
+  unfold KR
+  generalize (9 : ℕ) ^ 53 = c at h3 ⊢
+  calc (L + 40) * bitsC k (max b₀ (2 * L + 8)) ≤ 40 * (L + 1) * (bitsC k 0 * (c * ((b₀ + 1) ^ 53 * (L + 1) ^ 53))) :=
+        Nat.mul_le_mul h4 (h1.trans (Nat.mul_le_mul_left _ h3))
+    _ = 40 * c * bitsC k 0 * (b₀ + 1) ^ 53 * (L + 1) ^ 54 := by ring
+
+theorem bernTwinRound_cost (N D e : ℕ) :
+    (bernTwinRound N D).cost e = (((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) + Nat.size D := by
+  rw [bernTwinRound, cost_bind, cost_work, tsum_unit, dist_work, one_mul, cost_bind, bits_cost]
+  simp [cost_pure]
+
+theorem loopBody_cost (p : Rand (Option Bool)) (e : ℕ) : (loopBody p).cost e = p.cost e := by
+  rw [loopBody, cost_bind]; simp [cost_pure]
+
+theorem bernTwin_cost_ge (N D e : ℕ) : (((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) ≤ (bernTwin N D).cost e := by
+  rw [bernTwin, cost_loop, bernTwinRound_cost]
+  calc (((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) ≤ (((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) + Nat.size D := le_self_add
+    _ = ((((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) + Nat.size D) * 1 := (mul_one _).symm
+    _ ≤ _ := by
+        gcongr
+        exact ENNReal.one_le_inv.2 tsub_le_self
+
+/-- A polynomial in `L` of degree 54 is paid by `(L + 1)^e`. -/
+theorem pow54_le (L e : ℕ) (he : 54 ≤ e) : (L + 1) ^ 54 ≤ (L + 1) ^ e := Nat.pow_le_pow_right (by omega) he
+
+/-- One round implements one step of the twin, with constant `KR`. -/
+theorem bernStep_impl (k b₀ N D : ℕ) (hND : N ≤ D) {e : ℕ} (he : 54 ≤ e) :
+    Impl (Rand.bind (bernRound.den k b₀ (bernE N D)) fun σ' => Rand.bind (Rand.work (condC k b₀ (.var 2) σ') 0)
+      fun _ => Rand.pure σ') (loopBody (bernTwinRound N D)) (Sum.elim (fun _ => bernE N D) (bernX N D))
+      (KR k b₀) e := by
+  refine Impl.of_top (bernStep_law k b₀ N D) ?_
+  refine (bernRound_cost k b₀ N D hND).trans ?_
+  rw [loopBody_cost, bernTwinRound_cost]
+  have h := (absorb_bitsC k b₀ (Nat.size D)).trans (Nat.mul_le_mul_left _ (pow54_le (Nat.size D) e he))
+  calc ((((Nat.size D + 40) * bitsC k (max b₀ (2 * Nat.size D + 8))) : ℕ) : ℝ≥0∞)
+      ≤ ((KR k b₀ * (Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) := by exact_mod_cast h
+    _ ≤ KR k b₀ * ((((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) + Nat.size D + 1) := by
+        push_cast; gcongr; rw [add_assoc]; exact le_self_add
+
 end Comp
 
 end
