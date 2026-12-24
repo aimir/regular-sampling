@@ -157,6 +157,96 @@ theorem maxcumcor_lin (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
         ring
 
 
+/-- **[IM] Theorem `cumdiff`** for a common covariance, arbitrary linear forms (`μ = 0` there): if the coefficients of `Y` and `Ỹ` differ by
+`Σ_j |Δc¹_jj| ≤ μ₁ n² C₁`, `Σ_j |Δc²_jj| ≤ μ₂ n² C₂` and `Σ_{j<k} |Δc^{(ℓ)}_jk| ≤ μ_ℓ n² C_ℓ` (`2 ≤ ℓ ≤ ℓ̂`), then
+`|κ_r(Y) − κ_r(Ỹ)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r} Σ_i μ_{ℓ_i}`. -/
+theorem cumdiff_coef_lin (r ℓhat : ℕ) (hr : 1 ≤ r) (hℓ : 2 ≤ ℓhat) (A : ℝ) :
+    ∃ K : ℝ, ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (b : Fin n × Fin n → Fin n → ℂ) (c c' : ℕ → Fin n → Fin n → ℂ)
+      (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.PosDef → 0 ≤ A → (∀ p q, ‖covL S (b p) (b q)‖ ≤ A * gK p q) →
+        (∀ ℓ, 0 ≤ Cb ℓ) → (∀ ℓ, 0 ≤ μ ℓ) →
+        CoefBounds ℓhat c Cb → CoefBounds ℓhat c' Cb →
+        ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1 →
+        ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2 →
+        (∀ ℓ ∈ Icc 2 ℓhat, ∑ j, ∑ k ∈ univ.filter (j < ·), ‖c ℓ j k - c' ℓ j k‖ ≤ μ ℓ * (n : ℝ) ^ 2 * Cb ℓ) →
+        ProdBound r (max ℓhat 2) Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
+          ‖kappaPoly S (linPoly b ℓhat c) r - kappaPoly S (linPoly b ℓhat c') r‖ ≤
+            K * (n : ℝ) ^ (r + 1) * M := by
+  classical
+  obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+  set L := max ℓhat 2 + 1 with hL
+  refine ⟨(L : ℝ) ^ (r' + 1) * (((r' + 1) * L).factorial : ℝ) * max 1 A ^ ((r' + 1) * L) * (2 * 10 ^ r'), ?_⟩
+  intro n S b c c' Cb μ M hn hS hA hcov hCb hμ hc hc' d1 d2 d3 hM
+  have hM0 : 0 ≤ M := by
+    have h := hM (fun _ => 2) (fun _ => ⟨by norm_num, le_max_right _ _⟩)
+      (even_iff_two_dvd.2 (dvd_sum fun _ _ => dvd_refl 2))
+    exact (mul_nonneg (prod_nonneg fun _ _ => hCb 2) (sum_nonneg fun _ _ => hμ _)).trans h
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  set X := max 1 A ^ ((r' + 1) * L) with hX
+  have hX0 : 0 ≤ X := pow_nonneg (le_trans zero_le_one (le_max_left _ _)) _
+  set Fc := (((r' + 1) * L).factorial : ℝ) with hFc
+  set U : ℕ → Fin n × Fin n → ℝ := fun ℓ p => (if p.1 = p.2 then (n : ℝ) else 1) * Cval ℓhat Cb ℓ with hU
+  have hU0 : ∀ ℓ p, 0 ≤ U ℓ p := fun ℓ p => mul_nonneg (by split_ifs <;> simp) (Cval_nonneg hCb ℓ)
+  set Wt : Fin (r' + 1) → (Fin (r' + 1) → Fin L) → Fin (r' + 1) → Fin n × Fin n → ℝ := fun i₀ ℓv i p =>
+    if i = i₀ then ‖coefW ℓhat c (ℓv i) p - coefW ℓhat c' (ℓv i) p‖ else U (ℓv i) p with hWt
+  -- the bound for a fixed degree vector
+  have hdeg : ∀ ℓv : Fin (r' + 1) → Fin L,
+      ∑ f : Fin (r' + 1) → Fin n × Fin n, ∑ i₀, (∏ i, Wt i₀ ℓv i (f i)) *
+        ‖ConnW (fun x y => covL S (b (f (vlab x))) (b (f (vlab y)))) (halfE ℓv) vlab univ‖ ≤
+      Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) := by
+    intro ℓv
+    set N := ((connPairs (halfE ℓv) vlab univ).card : ℝ) with hN
+    calc _ = ∑ i₀, ∑ f : Fin (r' + 1) → Fin n × Fin n, (∏ i, Wt i₀ ℓv i (f i)) *
+          ‖ConnW (fun x y => covL S (b (f (vlab x))) (b (f (vlab y)))) (halfE ℓv) vlab univ‖ := sum_comm
+      _ ≤ ∑ i₀, N * (X * (2 * μ (ℓv i₀) * (n : ℝ) ^ 2 * Cval ℓhat Cb (ℓv i₀) *
+            ∏ i, (if i = i₀ then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i)))) := by
+          refine sum_le_sum fun i₀ _ => fixed_deg_bound_lin hn (by omega) hA hcov ℓv (Wt i₀ ℓv)
+            (fun i p => by simp only [hWt]; split_ifs; exacts [norm_nonneg _, hU0 _ _]) i₀ _
+            (fun i => 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i)) ?_ ?_
+          · simp only [hWt, if_pos rfl]
+            exact root_bound_diff hℓ hCb hμ d1 d2 d3 (ℓv i₀)
+          · intro i hi q
+            simp only [hWt, if_neg hi]
+            exact other_bound_U hn hCb (ℓv i) q
+      _ = N * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) *
+            ((∏ i, Cval ℓhat Cb (ℓv i)) * ∑ i₀, μ (ℓv i₀)))) := by
+          rw [mul_sum, mul_sum, mul_sum, mul_sum]
+          refine sum_congr rfl fun i₀ _ => ?_
+          have e := prod_ite_root i₀ (10 * (n : ℝ)) (fun i => Cval ℓhat Cb (ℓv i))
+          calc N * (X * (2 * μ (ℓv i₀) * (n : ℝ) ^ 2 * Cval ℓhat Cb (ℓv i₀) *
+                ∏ i, (if i = i₀ then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i))))
+              = N * (X * (2 * μ (ℓv i₀) * (n : ℝ) ^ 2 * (Cval ℓhat Cb (ℓv i₀) *
+                ∏ i, (if i = i₀ then 1 else 10 * (n : ℝ) * Cval ℓhat Cb (ℓv i))))) := by ring
+            _ = _ := by rw [e]; ring
+      _ ≤ Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) := by
+          have hP0 : 0 ≤ (∏ i, Cval ℓhat Cb (ℓv i)) * ∑ i₀, μ (ℓv i₀) :=
+            mul_nonneg (prod_nonneg fun i _ => Cval_nonneg hCb _) (sum_nonneg fun _ _ => hμ _)
+          rcases (connPairs (halfE ℓv) vlab univ).eq_empty_or_nonempty with h0 | ⟨σ, hσ⟩
+          · rw [hN, h0, card_empty, Nat.cast_zero, zero_mul]
+            positivity
+          · have hP := prod_Cval_mul_le hM0 hM ℓv (even_of_connPairs hσ)
+            have hcard : N ≤ Fc := by
+              rw [hN, hFc]; exact_mod_cast card_connPairs_le ℓv
+            gcongr
+  rw [kappaLin_expand hS (by omega) b ℓhat c, kappaLin_expand hS (by omega) b ℓhat c', ← sum_sub_distrib]
+  calc _ ≤ ∑ α : Fin (r' + 1) → Fin L × (Fin n × Fin n), ∑ i₀, (∏ i, Wt i₀ (fun j => (α j).1) i (α i).2) *
+          ‖ConnW (fun x y => covL S (b (α (vlab x)).2) (b (α (vlab y)).2)) (halfE fun i => (α i).1)
+            vlab univ‖ := by
+        refine (norm_sum_le _ _).trans (sum_le_sum fun α _ => ?_)
+        rw [← sub_mul, norm_mul, ← sum_mul]
+        refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+        exact norm_prod_sub_prod_le univ _ _ (fun i => U (α i).1 (α i).2)
+          (fun i => coefW_norm_le hCb hc _ _) (fun i => coefW_norm_le hCb hc' _ _)
+    _ = ∑ ℓv : Fin (r' + 1) → Fin L, ∑ f : Fin (r' + 1) → Fin n × Fin n, ∑ i₀, (∏ i, Wt i₀ ℓv i (f i)) *
+          ‖ConnW (fun x y => covL S (b (f (vlab x))) (b (f (vlab y)))) (halfE ℓv) vlab univ‖ := by
+        conv_rhs => rw [← Fintype.sum_prod_type']
+        exact (Equiv.sum_comp (Equiv.arrowProdEquivProdArrow _ _ _).symm _).symm
+    _ ≤ ∑ _ℓv : Fin (r' + 1) → Fin L, Fc * (X * (2 * 10 ^ r' * (n : ℝ) ^ (r' + 2) * M)) :=
+        sum_le_sum fun ℓv _ => hdeg ℓv
+    _ = _ := by
+        rw [sum_const, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul]
+        push_cast
+        ring
+
 end CumAux
 
 end RegularSampling.IM
