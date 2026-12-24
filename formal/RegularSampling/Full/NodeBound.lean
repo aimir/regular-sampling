@@ -423,8 +423,7 @@ theorem coinSize_le (Θ : FullParams) {d : ℕ} {v : RegNode n} {u : Fin n} (hu 
     have : 8 ^ (v.expose u S).m * ((v.expose u S).m + 1) ^ 4 ≤ 8 ^ v.m * (v.m + 1) ^ 4 :=
       Nat.mul_le_mul (Nat.pow_le_pow_right (by norm_num) (by omega)) (Nat.pow_le_pow_left (by omega) 4)
     omega
-  all_goals
-    unfold formulaWork
+  · unfold formulaWork
     have : ((v.expose u S).m + 1) ^ 140 ≤ (n + 1) ^ 140 := Nat.pow_le_pow_left (by omega) 140
     split_ifs <;> omega
 
@@ -570,6 +569,252 @@ theorem formula_cost_cases (Θ : FullParams) (hD : Design Θ.ε Θ.K Θ.ηZ Θ.�
     have hP := PhiN_le_PhiB Θ e Ks Kr Kc n hvn (le_refl 0) (le_refl (CS0 Θ n))
     simp only [zero_mul, pow_zero, mul_one] at hP
     exact hcost.trans (by exact_mod_cast hP)
+
+/-! ### The per-node bound -/
+
+/-- The standing hypotheses of V.5: design constants, `C* ≥ 1`, `C_env ≥ 0`, the cost constants of the factories,
+FB-SUCC′(a) with `C_D = 4K C*`, and `m₁` above FB-SUCC′(a)'s threshold and the II.1 threshold `X ≤ 6B m^{1/8}`. -/
+structure Setting (Θ : FullParams) (e Ks Kr Kc : ℕ) (CF : ℝ) (m₀F : ℕ) : Prop where
+  hD : Design Θ.ε Θ.K Θ.ηZ Θ.δZ Θ.B
+  hC1 : 1 ≤ Θ.Cstar
+  hCenv : 0 ≤ Θ.Cenv
+  hKs : ∀ {ι : Type} (q : Rand ι) (coinFor : ι → Rand Bool) (Bt ε : ℚ) (c : ℝ≥0∞),
+    q.mass = 1 → (∀ i, (coinFor i).mass = 1) → 2 ≤ Bt → 0 < ε → ε < 1 →
+    ENNReal.ofReal Bt * (Rand.bind q coinFor).dist true ≤ ENNReal.ofReal (1 - ε) →
+    (∀ i, q.dist i ≠ 0 → (coinFor i).cost e ≤ c) →
+      (sarbfStep q coinFor Bt ε).cost e ≤
+        Ks * (ENNReal.ofReal (Bt / ε) * ((Rand.bitSize Bt + Rand.bitSize ε : ℕ) : ℝ≥0∞)) ^ Ks * (q.cost e + c + 1)
+  hKr : ∀ (x : ℝ) (c : ℕ), (Rand.realCoin x c).cost e ≤ (Kr * (c + 1) ^ (e + 1) : ℕ)
+  hKc : ∀ {α : Type} [DecidableEq α] (l : List α) (x : α → ℝ) (k c : ℕ),
+    (Rand.condBernoulli l x k c).cost e ≤ (Kc * (l.length + 1) * (c + 1) ^ (e + 1) : ℕ)
+  hFS : ∀ (n : ℕ) (D : DegSeq n), D.graphs.Nonempty → m₀F ≤ D.R.card → 1 ≤ D.avgDeg →
+    (D.maxDeg : ℝ) ≤ 4 * Θ.K / (Θ.ε / 4) * D.avgDeg → (Θ.ε : ℝ) / 4 / (2 * (4 * Θ.K)) * D.M * D.avgDeg ≤ D.M2 →
+      D.avgDeg ^ 2 ≤ (4 * Θ.K * Θ.Cstar) ^ 2 * D.R.card → Real.exp (-(CF * D.avgDeg)) ≤ D.cFB * D.graphs.card
+  hmF : m₀F ≤ Θ.m₁
+  hmX : ((2 / (Θ.ηZ : ℝ) + 4 * (2 + 4 * (Θ.K : ℝ)) / Θ.ε + 1) / (6 * Θ.B)) ^ 8 ≤ Θ.m₁
+
+/-- The polynomial part of the per-node bound. -/
+def Pn (Θ : FullParams) (e Ks Kr Kc n : ℕ) : ℕ :=
+  baseCostN e n (Θ.m0 n) + FBpoly e n + PhiB Θ e Ks Kr Kc n n 0 (CS0 Θ n)
+
+/-- The polynomial factor of the near-node part. -/
+def Qn (Θ : FullParams) (e Ks Kr Kc n : ℕ) : ℕ :=
+  PhiB Θ e Ks Kr Kc n n (kmax Θ n) (CS0 Θ n) * 3 ^ Ks + PhiB Θ e Ks Kr Kc n n 0 (CS0 Θ n + (n + 1) ^ 4) +
+    FBpoly e n + QbaseN e n
+
+/-- The FB-regime rate `κ = K_s log 3 C_env + C_FB⁺ 4K`. -/
+noncomputable def kap (Θ : FullParams) (Ks : ℕ) (CF : ℝ) : ℝ := Ks * Real.log 3 * Θ.Cenv + max CF 0 * (4 * Θ.K)
+
+open Classical in
+/-- The indicator of a proposition. -/
+noncomputable def ind (p : Prop) : ℝ := if p then 1 else 0
+
+theorem ind_nonneg (p : Prop) : 0 ≤ ind p := by unfold ind; split_ifs <;> norm_num
+
+theorem ind_of (p : Prop) (h : p) : ind p = 1 := by unfold ind; rw [if_pos h]
+
+theorem E_ge_fb {κ κ' Cs D : ℝ} {e ℓ : ℕ} (hκ : κ' ≤ κ) (hD0 : 0 ≤ D) (h : D ≤ Cs * Real.sqrt ℓ + 1) :
+    Real.exp (κ' * D) ≤ PathSum.E κ Cs e D ℓ := by
+  unfold PathSum.E
+  rw [if_pos h]
+  have : 0 ≤ (if Cs ^ 2 * ((ℓ - 1 : ℕ) : ℝ) ≤ D ^ 2 then (8 : ℝ) ^ ((e + 1) * ℓ) else 0) := by
+    split_ifs <;> positivity
+  have : Real.exp (κ' * D) ≤ Real.exp (κ * D) := Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right hκ hD0)
+  linarith
+
+theorem E_ge_base {κ Cs D : ℝ} {e ℓ : ℕ} (h : Cs ^ 2 * ((ℓ - 1 : ℕ) : ℝ) ≤ D ^ 2) :
+    (8 : ℝ) ^ ((e + 1) * ℓ) ≤ PathSum.E κ Cs e D ℓ := by
+  unfold PathSum.E
+  rw [if_pos h]
+  have : 0 ≤ (if D ≤ Cs * Real.sqrt ℓ + 1 then Real.exp (κ * D) else 0) := by split_ifs <;> positivity
+  linarith
+
+theorem parent_info (Θ : FullParams) {d : ℕ} {w c : RegNode n} (hc : c ∈ (Θ.tree n d).children w) :
+    ∃ h : w.residual.Nonempty, ∃ S ∈ w.nbhds d (exposed (Θ.rule d) w h), c = w.expose (exposed (Θ.rule d) w h) S := by
+  have hc' : c ∈ RegNode.children d (Θ.rule d) w := hc
+  unfold RegNode.children at hc'
+  split_ifs at hc' with hne
+  · obtain ⟨S, hS, rfl⟩ := mem_image.1 hc'
+    exact ⟨hne, S, hS, rfl⟩
+  · simp at hc'
+
+theorem lam_pos {d : ℕ} (h2 : 2 * d ≤ n - 1) (hd : 0 < d) : 0 < lam n d := by
+  unfold lam
+  have : (0 : ℚ) < ((n - 1 : ℕ) : ℚ) := by exact_mod_cast (show 0 < n - 1 by omega)
+  positivity
+
+/-- A fallback node is the child of a near formula node on the path of `G`, at stage `m + 1`. -/
+theorem fallback_parent (Θ : FullParams) (hD : Design Θ.ε Θ.K Θ.ηZ Θ.δZ Θ.B) {d : ℕ} (h2 : 2 * d ≤ n - 1)
+    {v : RegNode n} (hvis : Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v)
+    {G : Fin n → Fin n → Bool} (hG : G ∈ v.completions d) :
+    (Θ.nodeType d v = .fbFallback ∨ Θ.nodeType d v = .baseFallback) → 0 < d →
+      ∃ w, Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) w ∧ (Θ.nodeType d w).isFormula = true ∧
+        ∃ h : w.residual.Nonempty, ∃ S ∈ w.nbhds d (exposed (Θ.rule d) w h),
+          v = w.expose (exposed (Θ.rule d) w h) S ∧ w.m = v.m + 1 ∧ NearAt Θ n d G (v.m + 1) := by
+    intro hfb hd
+    cases hvis with
+    | root =>
+      obtain ⟨h1, h2'⟩ := root_not_fallback Θ h2 hd (by have := hD.ε_le; linarith) (by have := hD.K_ge; linarith)
+        hD.ηZ_pos.le hD.δZ_pos
+      rcases hfb with h | h
+      · exact absurd h h1
+      · exact absurd h h2'
+    | @child w _ hw hterm hc =>
+      have hfw := Θ.isFormula_of_not_terminal hterm
+      obtain ⟨h, S, hS, rfl⟩ := parent_info Θ hc
+      have hu := exposed_mem (Θ.rule d) w h
+      obtain ⟨hm0, -⟩ := Rare.formula_facts Θ d hfw
+      have hm3 : 3 ≤ w.m := lt_of_le_of_lt (le_trans (by omega) (le_max_right _ _)) hm0
+      have hwm : w.m = (w.expose (exposed (Θ.rule d) w h) S).m + 1 := by rw [m_expose hu]; omega
+      have hη1 : Θ.ηZ ≤ 1 := by have := hD.ηT_le; linarith
+      have hSc : S ⊆ w.cands d (exposed (Θ.rule d) w h) := (Finset.mem_powersetCard.1 hS).1
+      have hnear := near_of_fallback_child Θ h2 hfw hu hSc hm3 (lam_pos h2 hd) hD.ε_pos hD.K_ge hD.ηZ_pos.le hη1 hfb
+      have hGw : G ∈ w.completions d := Rare.completions_child_subset Θ d hc hG
+      exact ⟨w, hw, hfw, h, S, hS, rfl, hwm, w, ⟨hw, hGw⟩, hwm, hnear⟩
+
+/-- **The per-node bound (V.5).** Every node on the path of `G` at stage `m` costs at most
+`P(n) + Q(n) (E(m) [near at m] + E(m + 1) [near at m + 1])`. -/
+theorem node_bound (Θ : FullParams) (e Ks Kr Kc : ℕ) (CF : ℝ) (m₀F : ℕ) (hS : Setting Θ e Ks Kr Kc CF m₀F)
+    {d : ℕ} (h2 : 2 * d ≤ n - 1)
+    (hEx : ∀ v, Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → Θ.ExactConds n d v)
+    {v : RegNode n} (hvis : Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v)
+    {G : Fin n → Fin n → Bool} (hG : G ∈ v.completions d) :
+    nodeCost Θ e n d v ≤ ENNReal.ofReal ((Pn Θ e Ks Kr Kc n : ℝ) + (Qn Θ e Ks Kr Kc n : ℝ) *
+      (PathSum.E (kap Θ Ks CF) Θ.Cstar e (Rare.Dk n d v.m) v.m * ind (NearAt Θ n d G v.m) +
+        PathSum.E (kap Θ Ks CF) Θ.Cstar e (Rare.Dk n d (v.m + 1)) (v.m + 1) * ind (NearAt Θ n d G (v.m + 1)))) := by
+  classical
+  obtain ⟨hD, hC1, hCenv, hKs, hKr, hKc, hFS, hmF, hmX⟩ := hS
+  have hdn : d ≤ n := by omega
+  have hne : (v.completions d).Nonempty := ⟨G, hG⟩
+  have hcons : v.Consistent d := Θ.visitable_consistent d hvis
+  set κ := kap Θ Ks CF with hκ
+  set E1 := PathSum.E κ Θ.Cstar e (Rare.Dk n d v.m) v.m with hE1
+  set E2 := PathSum.E κ Θ.Cstar e (Rare.Dk n d (v.m + 1)) (v.m + 1) with hE2
+  set P := (Pn Θ e Ks Kr Kc n : ℝ) with hP
+  set Q := (Qn Θ e Ks Kr Kc n : ℝ) with hQ
+  have hE10 : 0 ≤ E1 := PathSum.E_nonneg _ _ _ _ _
+  have hE20 : 0 ≤ E2 := PathSum.E_nonneg _ _ _ _ _
+  have hQ0 : 0 ≤ Q := Nat.cast_nonneg _
+  have hi1 := ind_nonneg (NearAt Θ n d G v.m)
+  have hi2 := ind_nonneg (NearAt Θ n d G (v.m + 1))
+  have hR0 : 0 ≤ Q * (E1 * ind (NearAt Θ n d G v.m) + E2 * ind (NearAt Θ n d G (v.m + 1))) := by positivity
+  -- the right side dominates `P`, and `Q E_ℓ` at a near stage `ℓ`
+  have hRP : ∀ x : ℕ, x ≤ Pn Θ e Ks Kr Kc n → (x : ℝ≥0∞) ≤ ENNReal.ofReal (P + Q * (E1 * ind (NearAt Θ n d G v.m) +
+      E2 * ind (NearAt Θ n d G (v.m + 1)))) := fun x hx => by
+    rw [← ENNReal.ofReal_natCast]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have : (x : ℝ) ≤ P := by rw [hP]; exact_mod_cast hx
+    linarith
+  have hR1 : NearAt Θ n d G v.m → ∀ y : ℝ, y ≤ Q * E1 → ENNReal.ofReal y ≤ ENNReal.ofReal (P + Q *
+      (E1 * ind (NearAt Θ n d G v.m) + E2 * ind (NearAt Θ n d G (v.m + 1)))) := fun hn y hy => by
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [ind_of _ hn]
+    have : 0 ≤ P := Nat.cast_nonneg _
+    have : 0 ≤ Q * (E2 * ind (NearAt Θ n d G (v.m + 1))) := by positivity
+    nlinarith
+  have hR2 : NearAt Θ n d G (v.m + 1) → ∀ y : ℝ, y ≤ Q * E2 → ENNReal.ofReal y ≤ ENNReal.ofReal (P + Q *
+      (E1 * ind (NearAt Θ n d G v.m) + E2 * ind (NearAt Θ n d G (v.m + 1)))) := fun hn y hy => by
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [ind_of _ hn]
+    have : 0 ≤ P := Nat.cast_nonneg _
+    have : 0 ≤ Q * (E1 * ind (NearAt Θ n d G v.m)) := by positivity
+    nlinarith
+  have hPQ : Pn Θ e Ks Kr Kc n = baseCostN e n (Θ.m0 n) + FBpoly e n + PhiB Θ e Ks Kr Kc n n 0 (CS0 Θ n) := rfl
+  have hQn : Qn Θ e Ks Kr Kc n = PhiB Θ e Ks Kr Kc n n (kmax Θ n) (CS0 Θ n) * 3 ^ Ks +
+      PhiB Θ e Ks Kr Kc n n 0 (CS0 Θ n + (n + 1) ^ 4) + FBpoly e n + QbaseN e n := rfl
+  have hκ1 : (Ks : ℝ) * Real.log 3 * Θ.Cenv ≤ κ := by
+    rw [hκ, kap]
+    have : 0 ≤ max CF 0 * (4 * (Θ.K : ℝ)) := mul_nonneg (le_max_right _ _) (by
+      have : (2 : ℝ) ≤ Θ.K := by exact_mod_cast hD.K_ge
+      linarith)
+    linarith
+  have hκ2 : max CF 0 * (4 * (Θ.K : ℝ)) ≤ κ := by
+    rw [hκ, kap]
+    have : 0 ≤ (Ks : ℝ) * Real.log 3 * Θ.Cenv :=
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (Real.log_nonneg (by norm_num))) (by exact_mod_cast hCenv)
+    linarith
+  have hfall := fallback_parent Θ hD h2 hvis hG
+  unfold nodeCost
+  have hterm : (Θ.programs n d).isTerminal v = !(Θ.nodeType d v).isFormula := rfl
+  rcases hT : Θ.nodeType d v with _ | _ | _ | _ | _ | _
+  · -- base
+    rw [if_pos (by rw [hterm, hT]; rfl)]
+    refine (base_cost Θ d v e hT hne).trans (hRP _ (by rw [hPQ]; omega))
+  · -- baseFallback
+    rw [if_pos (by rw [hterm, hT]; rfl)]
+    have hd : 0 < d := by
+      rcases Nat.eq_zero_or_pos d with hd | hd
+      · exfalso
+        have hcb := bf_cond Θ hT
+        have hm0 : Θ.m0 n < v.m := by
+          by_contra hle; push Not at hle
+          unfold nodeType at hT; rw [if_pos hle] at hT; exact absurd hT (by simp)
+        have hD0 : Dm d v = 0 := by unfold Dm lam; rw [hd]; simp
+        rw [hD0] at hcb
+        have h1 : (1 : ℚ) ≤ (v.m : ℚ) := by exact_mod_cast (show 1 ≤ v.m by omega)
+        have hC2 : (1 : ℚ) ≤ Θ.Cstar ^ 2 := by rw [sq]; exact one_le_mul_of_one_le_of_one_le hC1 hC1
+        have h3 : (1 : ℚ) * 1 ≤ Θ.Cstar ^ 2 * (v.m : ℚ) := mul_le_mul hC2 h1 zero_le_one (by positivity)
+        have h4 : Θ.Cstar ^ 2 * (v.m : ℚ) ≤ 0 := by simpa using hcb
+        linarith
+      · exact hd
+    obtain ⟨w, hw, hfw, h, S, hS, hveq, hwm, hnear⟩ := hfall (Or.inr hT) hd
+    have hc := bf_cost Θ d v e hT hne
+    have hEge : (8 : ℝ) ^ ((e + 1) * (v.m + 1)) ≤ E2 := E_ge_base (bf_regime Θ h2 hT)
+    refine hc.trans ?_
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    refine hR2 hnear _ ?_
+    have hq : (QbaseN e n : ℝ) ≤ Q := by rw [hQ]; exact_mod_cast (by rw [hQn]; omega)
+    exact mul_le_mul hq hEge (by positivity) hQ0
+  · -- fbFallback
+    rw [if_pos (by rw [hterm, hT]; rfl)]
+    by_cases hd1 : d ≤ 1
+    · exact (fb_cost_small Θ hdn hd1 v e hT hcons hne).trans (hRP _ (by rw [hPQ]; omega))
+    have hd : 0 < d := by omega
+    obtain ⟨w, hw, hfw, h, S, hS, hveq, hwm, hnear⟩ := hfall (Or.inl hT) hd
+    obtain ⟨hm0, -⟩ := Rare.formula_facts Θ d hfw
+    have hm1 : Θ.m₁ ≤ Θ.m0 n := le_max_left _ _
+    have hm3 : 3 ≤ w.m := lt_of_le_of_lt (le_trans (by omega) (le_max_right _ _)) hm0
+    have hε : (0 : ℝ) < Θ.ε := by exact_mod_cast hD.ε_pos
+    have hη : (0 : ℝ) < Θ.ηZ := by exact_mod_cast hD.ηZ_pos
+    have hK : (2 : ℝ) ≤ Θ.K := by exact_mod_cast hD.K_ge
+    have hB : (0 : ℝ) < Θ.B := by exact_mod_cast hD.B_pos
+    have hX : 2 / (Θ.ηZ : ℝ) + 4 * (2 + 4 * (Θ.K : ℝ)) / Θ.ε + 1 ≤ 6 * (Θ.B : ℝ) * (w.m : ℝ) ^ ((1 : ℝ) / 8) :=
+      ExactDesign.rpow_eighth_ge (by positivity) hB (hmX.trans (by exact_mod_cast (show Θ.m₁ ≤ w.m by omega)))
+    have hm₀ : m₀F ≤ (w.expose (exposed (Θ.rule d) w h) S).m := by rw [← hveq]; omega
+    have hc := fb_child_cost Θ hD h2 hfw hm3 hX h hS (hveq ▸ hT) (hveq ▸ hcons) (hveq ▸ hne) CF m₀F (hFS n) hm₀ e
+    rw [← hveq, hwm] at hc
+    have hEge : Real.exp (max CF 0 * (4 * Θ.K) * Rare.Dk n d (v.m + 1)) ≤ E2 :=
+      E_ge_fb hκ2 (Dk_nonneg h2 _) (fb_regime Θ h2 (by linarith) hT)
+    refine hc.trans ?_
+    rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    refine hR2 hnear _ ?_
+    have hq : (FBpoly e n : ℝ) ≤ Q := by rw [hQ]; exact_mod_cast (by rw [hQn]; omega)
+    exact mul_le_mul hq hEge (by positivity) hQ0
+  · -- handoff
+    rw [if_pos (by rw [hterm, hT]; rfl)]
+    exact (handoff_cost Θ hdn v e hT).trans (hRP _ (by rw [hPQ]; omega))
+  all_goals
+    -- formula nodes
+    rw [if_neg (by rw [hterm, hT]; simp [NodeType.isFormula])]
+    have hform : (Θ.nodeType d v).isFormula = true := by rw [hT]; rfl
+    rcases formula_cost_cases Θ hD h2 hC1 hCenv e Ks Kr Kc hKs hKr hKc hcons (hEx v hvis) hform hne with
+      h1 | ⟨hn, hreg, hc⟩ | ⟨hn, hreg, hc⟩
+    · exact h1.trans (hRP _ (by rw [hPQ]; omega))
+    · have hnear : NearAt Θ n d G v.m := ⟨v, ⟨hvis, hG⟩, rfl, hn⟩
+      refine hc.trans (hR1 hnear _ ?_)
+      have hEge : Real.exp (Ks * Real.log 3 * Θ.Cenv * Rare.Dk n d v.m) ≤ E1 :=
+        E_ge_fb hκ1 (Dk_nonneg h2 _) hreg
+      have hq : (PhiB Θ e Ks Kr Kc n n (kmax Θ n) (CS0 Θ n) : ℝ) * 3 ^ Ks ≤ Q := by
+        rw [hQ]
+        have : PhiB Θ e Ks Kr Kc n n (kmax Θ n) (CS0 Θ n) * 3 ^ Ks ≤ Qn Θ e Ks Kr Kc n := by rw [hQn]; omega
+        exact_mod_cast this
+      exact mul_le_mul hq hEge (by positivity) hQ0
+    · have hnear : NearAt Θ n d G v.m := ⟨v, ⟨hvis, hG⟩, rfl, hn⟩
+      refine hc.trans (hR1 hnear _ ?_)
+      have hEge : (8 : ℝ) ^ ((e + 1) * v.m) ≤ E1 := E_ge_base hreg
+      have hq : (PhiB Θ e Ks Kr Kc n n 0 (CS0 Θ n + (n + 1) ^ 4) : ℝ) ≤ Q := by
+        rw [hQ]; exact_mod_cast (by rw [hQn]; omega)
+      exact mul_le_mul hq hEge (by positivity) hQ0
 
 end NodeBound
 
