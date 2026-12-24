@@ -95,19 +95,23 @@ noncomputable def regAdj (n d : ℕ) : Finset (Fin n → Fin n → Bool) :=
 
 /-- **The main statement** (proved as `exists_exact_poly_time_regular_sampler` in `RegularSampling/Main.lean`). There
 is one fair-coin machine `M` whose transition map is computable by a multi-tape Turing machine within polynomial time
-and space bounds `T` and `S`, and a polynomial `r`, such that for all `n` and `d` for which a d-regular graph on `n`
-vertices exists:
+and space bounds `T` and `S`, and a polynomial `r`, such that for all `n ≥ 1` and `d` for which a d-regular graph on
+`n` vertices exists:
 1. the expected running time (with a step from a state of length `ℓ` costing `T(ℓ + 1) + 1`) is at most `r(n)`;
 2. any two labelled d-regular graphs on `n` vertices are output with the same probability;
 3. `M` outputs a d-regular graph with probability 1.
 2 and 3 together say that the output is exactly uniform over labelled d-regular graphs (see
 `Sanity.uniform_of_main`). 3 is needed: without it, a machine that never outputs a regular graph would satisfy 2,
-with every probability 0. -/
+with every probability 0.
+
+`n = 0` is excluded: there the empty graph is d-regular for every `d` (vacuously), and the unary input has length
+`d + 1`, so no polynomial in `n` could bound the time needed to read it. For `n ≥ 1`, a d-regular graph forces
+`d ≤ n − 1`. -/
 def MainStatement : Prop :=
     ∃ M : CoinMachine, ∃ T S : Polynomial ℕ,
       Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
         (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ) ∧
-      ∃ r : Polynomial ℕ, ∀ n d : ℕ, (regAdj n d).Nonempty →
+      ∃ r : Polynomial ℕ, ∀ n d : ℕ, 0 < n → (regAdj n d).Nonempty →
         M.expectedCost (inputCode n d) (fun ℓ => T.eval (ℓ + 1) + 1) ≤ ((r.eval n : ℕ) : ℝ≥0∞) ∧
         (∀ A ∈ regAdj n d, ∀ B ∈ regAdj n d,
           M.outputProb (inputCode n d) n A = M.outputProb (inputCode n d) n B) ∧

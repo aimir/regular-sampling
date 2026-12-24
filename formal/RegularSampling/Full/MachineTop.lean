@@ -3,7 +3,7 @@
 
   `vm_sampler` is the remaining implementation leaf: for supported parameters, one VM program that, started from the
   input item `inItem (inputCode n d)`, simulates `Θ.sampler n d` (the top item of its result, read as an adjacency
-  matrix, has the sampler's law) with polynomial overhead and polynomially bounded results. `exists_machine'` derives
+  matrix, has the sampler's law) with polynomial overhead and polynomially bounded results. `exists_machine` derives
   the coin machine from it with `RM.vm_machine` (input and output phases, compilation, Turing-machine bound). Its
   overhead is polynomial in the input length `n + d`.
 -/
@@ -70,7 +70,7 @@ theorem length_inputCode (n d : ℕ) : (inputCode n d).length = n + d + 1 := by
 
 /-- **Implementation**, with overhead polynomial in the input length: one coin machine per supported parameter
 choice, with a polynomial-time transition map, realizing SAR-FULL's output distribution. -/
-theorem exists_machine' : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (M : CoinMachine) (T S k : Polynomial ℕ),
+theorem exists_machine : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (M : CoinMachine) (T S k : Polynomial ℕ),
     Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
       (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ) ∧
     ∀ n d, (regAdj n d).Nonempty →

@@ -2,7 +2,7 @@
   The main theorem, assembled from the top-level leaves of `Full/Leaves.lean`. This file contains no `sorry`; the
   remaining gaps are the leaves listed in formal/SKELETON.md.
 -/
-import RegularSampling.Full.Leaves
+import RegularSampling.Full.MachineTop
 
 namespace RegularSampling
 
@@ -34,12 +34,25 @@ theorem dist_map_complAdj {n : ℕ} (P : Rand (Fin n → Fin n → Bool)) (A : F
   have := Rand.map_dist_injective complAdj complAdj_injective P (complAdj A)
   rwa [complAdj_complAdj] at this
 
+/-- Polynomials with natural coefficients are monotone. -/
+theorem natPoly_eval_mono (p : Polynomial ℕ) {a b : ℕ} (h : a ≤ b) : p.eval a ≤ p.eval b := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp only [Polynomial.eval_add]; exact Nat.add_le_add hp hq
+  | monomial m c =>
+    simp only [Polynomial.eval_monomial]
+    exact Nat.mul_le_mul_left c (Nat.pow_le_pow_left h m)
+
 theorem exists_exact_poly_time_regular_sampler : MainStatement := by
   obtain ⟨e, hmach⟩ := FullParams.exists_machine
   obtain ⟨Θ, hsupp, hexact, r, hr⟩ := FullParams.exists_params e
   obtain ⟨M, T, S, k, hM, hreal⟩ := hmach Θ hsupp
-  refine ⟨M, T, S, hM, k * (r + 1), fun n d hne => ?_⟩
+  refine ⟨M, T, S, hM, k.comp (Polynomial.C 2 * Polynomial.X) * (r + 1), fun n d hn hne => ?_⟩
   obtain ⟨hout, htime⟩ := hreal n d hne
+  -- With `n ≥ 1`, a d-regular graph forces `d < n`, so the input length is at most `2n`.
+  have hkn : k.eval (n + d) ≤ (k.comp (Polynomial.C 2 * Polynomial.X)).eval n := by
+    have hd := le_of_regAdj_nonempty hn hne
+    simp only [Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
+    exact natPoly_eval_mono k (by omega)
   -- The sampler's output law on `regAdj n d` and its cost bound.
   have hlaw : (∀ A ∈ regAdj n d, ∀ B ∈ regAdj n d, (Θ.sampler n d).dist A = (Θ.sampler n d).dist B) ∧
       ∑ A ∈ regAdj n d, (Θ.sampler n d).dist A = 1 ∧ (Θ.sampler n d).cost e ≤ ((r.eval n : ℕ) : ℝ≥0∞) := by
@@ -65,9 +78,10 @@ theorem exists_exact_poly_time_regular_sampler : MainStatement := by
   obtain ⟨heq, hsum, hcost⟩ := hlaw
   refine ⟨?_, ?_, ?_⟩
   · calc M.expectedCost (inputCode n d) (fun ℓ => T.eval (ℓ + 1) + 1)
-        ≤ ((k.eval n : ℕ) : ℝ≥0∞) * ((Θ.sampler n d).cost e + 1) := htime
-      _ ≤ ((k.eval n : ℕ) : ℝ≥0∞) * (((r.eval n : ℕ) : ℝ≥0∞) + 1) := by gcongr
-      _ = (((k * (r + 1)).eval n : ℕ) : ℝ≥0∞) := by simp
+        ≤ ((k.eval (n + d) : ℕ) : ℝ≥0∞) * ((Θ.sampler n d).cost e + 1) := htime
+      _ ≤ (((k.comp (Polynomial.C 2 * Polynomial.X)).eval n : ℕ) : ℝ≥0∞) * (((r.eval n : ℕ) : ℝ≥0∞) + 1) := by
+          gcongr
+      _ = (((k.comp (Polynomial.C 2 * Polynomial.X) * (r + 1)).eval n : ℕ) : ℝ≥0∞) := by simp
   · intro A hA B hB
     rw [hout, hout]
     exact heq A hA B hB

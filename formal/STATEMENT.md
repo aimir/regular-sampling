@@ -12,13 +12,13 @@ The only `sorry` is the proof. Sanity checks of the definitions are in `formal/R
 There is a single randomized algorithm M with the following properties.
 - **Input:** n and d, written in unary.
 - **Randomness:** only fair coin flips.
-- **Guarantee:** for all n and d **such that a d-regular graph on n vertices exists**:
+- **Guarantee:** for all n ≥ 1 and d **such that a d-regular graph on n vertices exists**:
   - **Equal probabilities.** Any two labelled d-regular simple graphs on {0, …, n − 1} are output with the same
     probability.
   - **Total probability.** M outputs a d-regular graph with probability 1.
   - **Efficiency.** The expected running time on a multi-stack Turing machine is polynomial in n.
 
-The only hypothesis is that a d-regular graph exists (equivalently d ≤ n − 1 and nd even). The two probability
+The hypotheses are n ≥ 1 and that a d-regular graph exists (equivalently d ≤ n − 1 and nd even). The two probability
 clauses are equivalent to exact uniformity (`Sanity.uniform_of_main`, proved). The total-probability clause is needed:
 without it, a machine that never outputs a regular graph would satisfy "equal probabilities" with every probability 0.
 
@@ -27,7 +27,10 @@ without it, a machine that never outputs a regular graph would satisfy "equal pr
 1. **Labelled graphs.** A graph is an n×n Boolean adjacency matrix that is symmetric, has a zero diagonal and has row
    sums d (`IsRegAdj`). These are exactly the labelled d-regular simple graphs on `Fin n`. Uniformity is over labelled
    graphs, not isomorphism classes.
-2. **Range.** All n and d for which some d-regular graph on n vertices exists (`(regAdj n d).Nonempty`).
+2. **Range.** All n ≥ 1 and d for which some d-regular graph on n vertices exists (`0 < n` and
+   `(regAdj n d).Nonempty`). The case n = 0 is excluded (revised): the empty graph is d-regular for every d
+   (vacuously), and the unary input then has length d + 1, which no polynomial in n bounds, so the statement would be
+   false there.
 3. **Exactness is exact.** The probabilities of any two regular graphs are equal, as an equality of extended reals,
    and they sum to exactly 1. No approximation is involved. Halting with probability 1 and
    outputting only regular graphs follow.
@@ -45,7 +48,8 @@ without it, a machine that never outputs a regular graph would satisfy "equal pr
      time of the Turing machine that alternates reading a coin and applying `step`.
    - There is no worst-case bound on the state length (revised; see below). The state may grow on unlikely coin
      sequences, as long as the expected running time stays polynomial.
-   - The input is unary, and d < n under the hypothesis, so the time is polynomial in n, as in the original goal.
+   - The input is unary, and d < n under the hypotheses (n ≥ 1 and a d-regular graph exists), so the time is
+     polynomial in n, as in the original goal.
    - There is no separate initialisation map: the initial state is `false :: input`.
 6. **Uniformity of the algorithm.** There is one machine for all n and d. Neither the machine nor the polynomials may
    depend on n or d.

@@ -82,7 +82,7 @@ Proven (no `sorry`):
   `ν 0 ≠ 0`.
 - **Loops** (`NSim`): `Sim.loopA` — a test-first loop entered with the test true simulates `iter s body` through
   delayed iterations.
-- `exists_machine'` (`Full/MachineTop`): derived from the single leaf `vm_sampler`, which asks for an N-level program
+- `exists_machine` (`Full/MachineTop`): derived from the single leaf `vm_sampler`, which asks for an N-level program
   that `Sim`s `Θ.sampler n d` from `nInit k (bitsVal (inputCode n d))`, with polynomial overhead in `n + d`.
 
 Remaining leaf tree under `vm_sampler`:
@@ -100,5 +100,6 @@ Remaining leaf tree under `vm_sampler`:
 6. Certified numerics: enclosures of `β*` (Newton with QINV bounds), `exp`, `log`, `π`, `F_p` (cumulants by Wick
    sums), `esymm`, `Kfac`, and exact counts `N(c)`, `c_FB`, `c_FB′`.
 
-Open question for the user: the main statement is false at `n = 0` (see the session log). The fix is pending their
-choice; `exists_machine'` already uses overhead `k(n + d)`, which fits either fix.
+The main statement now assumes `0 < n` (the user's choice; at `n = 0` it was false, since the input length `d + 1`
+is unbounded in `n`). `exists_machine` (`Full/MachineTop`) has overhead `k(n + d)`, and `Main.lean` bounds it by
+`k(2n)` using `d < n`.
