@@ -49,3 +49,23 @@ The sampler is a mathematical `Rand` program. It branches on, and flips coins wi
 
 ## Scale
 Likely tens of thousands of lines (PLAN.md risk R3), the largest remaining part of the project.
+
+## Architecture as built (updated)
+Layers, each a refinement of the one below through `ACode` (law through an abstraction map, cost domination):
+- **L0 registers** (`Machine/RM/Core … Level0`): bit-sliced registers `Fin r → ℕ`. The micro-ops are copy, zero,
+  add, sub, shift and coin; the tests are `<`, `= 0` and odd. A coin-machine step is two subsequential transducers, so
+  it is TM-computable in linear time (`machine_computable`). `code_machine` turns any structured `Code` into a
+  coin machine with its law and cost.
+- **Composition** (`Abs`, `Det`, `DetA`, `Loop`, `LawCost`): abstract programs `ACode`, deterministic programs `DetA`
+  with ranked loops, and `Sim` (law through a map, cost domination), closed under bind and iteration.
+- **LS symbol stacks** (`Lift`, `Stack`): each register holds a stack over `{0, 1, sep}` (base-4 digits 2, 3, 1).
+  Push, pop and coin-push are two micro-ops each; tests read the two low bits.
+- **LV value-stack VM**: register 0 holds a stack of bit-string items. The other registers are scratch. Primitives
+  are item operations (push constant, drop, dup, swap, pick, append, reverse, cons/tail bit) and tests on the top bit.
+  Every primitive costs at most `vK(size)`, so a program costs at most (#steps) × vK(max size).
+- **Typed layer**: encodings of ℕ, ℤ, ℚ, pairs and lists into items. `Impl f N S`: the function `f` runs in `N`
+  steps and `S` extra space, with closure lemmas, so algorithms are ordinary Lean functions.
+- **Top level**: an `ACode` over the VM, mirroring `Θ.sampler` with `Sim` (bind ↦ seq, iter ↦ loop, real coins by
+  certified enclosures).
+`exists_machine` will be restated for parameter choices satisfying the design conditions (the ones `exists_params`
+produces), since certified numerics for `β*` need tameness at the visited formula nodes.
