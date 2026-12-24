@@ -180,10 +180,10 @@ theorem conn_sum_bound [Nonempty H] {X : Type*} [Fintype X] [Nonempty X] {r : �
     {vl : H → Fin (r + 1)} (hσ : IsPairing (hz A vl univ) σ) (hc : Conn A vl univ σ) (ρ : Fin (r + 1))
     (cv : X → X → ℂ) (g : X → X → ℝ) (Ac : ℝ) (hAc : 0 ≤ Ac) (hg0 : ∀ p q, 0 ≤ g p q) (hg1 : ∀ p q, g p q ≤ 1)
     (hgs : ∀ p q, g p q = g q p) (hcv : ∀ p q, ‖cv p q‖ ≤ Ac * g p q)
-    (w : Fin (r + 1) → X → ℝ) (hw : ∀ i p, 0 ≤ w i p) (Bρ Bo : ℝ) (hBρ : ∑ p, w ρ p ≤ Bρ)
-    (hBo : ∀ i, i ≠ ρ → ∀ q, ∑ p, w i p * g p q ≤ Bo) :
+    (w : Fin (r + 1) → X → ℝ) (hw : ∀ i p, 0 ≤ w i p) (Bρ : ℝ) (Bo : Fin (r + 1) → ℝ)
+    (hBρ : ∑ p, w ρ p ≤ Bρ) (hBo : ∀ i, i ≠ ρ → ∀ q, ∑ p, w i p * g p q ≤ Bo i) :
     ∑ f : Fin (r + 1) → X, (∏ i, w i (f i)) * ‖pw (fun x y => cv (f (vl x)) (f (vl y))) σ‖ ≤
-      Ac ^ (univ.filter (fun x => x < σ x)).card * (Bρ * Bo ^ r) := by
+      Ac ^ (univ.filter (fun x => x < σ x)).card * (Bρ * ∏ i, (if i = ρ then 1 else Bo i)) := by
   classical
   set F := univ.filter (fun x => x < σ x) with hF
   obtain ⟨s, hinj, hroot, hpar⟩ := greedy hσ hc ρ (r + 1) (by omega) (by simp)
@@ -231,12 +231,20 @@ theorem conn_sum_bound [Nonempty H] {X : Type*} [Fintype X] [Nonempty X] {r : �
           refine prod_congr rfl fun i _ => ?_
           rw [if_neg (Fin.succ_ne_zero i), if_neg (Fin.succ_ne_zero i)]
         rw [this]; ring
-    _ ≤ Ac ^ F.card * (Bρ * ∏ k : Fin (r + 1), (if k = 0 then 1 else Bo)) := by
+    _ ≤ Ac ^ F.card * (Bρ * ∏ k : Fin (r + 1), (if k = 0 then 1 else Bo (s k))) := by
         refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hAc _)
         refine tree_sum r par (fun k hk => hparlt k hk) (w ρ) (fun k x y => w (s k) x * g x y) (hw ρ)
-          (fun k x y => mul_nonneg (hw _ _) (hg0 _ _)) Bρ (fun _ => Bo) hBρ (fun k hk y => hBo _ ?_ y)
+          (fun k x y => mul_nonneg (hw _ _) (hg0 _ _)) Bρ (fun k => Bo (s k)) hBρ (fun k hk y => hBo _ ?_ y)
         intro h; apply hk; rw [← hs0] at h; exact hinj h
-    _ = Ac ^ F.card * (Bρ * Bo ^ r) := by rw [prod_ite_zero]
+    _ = Ac ^ F.card * (Bρ * ∏ i, (if i = ρ then 1 else Bo i)) := by
+        congr 2
+        rw [← es.prod_comp (fun i => if i = ρ then (1 : ℝ) else Bo i)]
+        refine prod_congr rfl fun k _ => ?_
+        have : (es k = ρ) ↔ k = 0 := by
+          rw [show es k = s k from rfl, ← hs0]; exact hinj.eq_iff
+        by_cases hk : k = 0
+        · rw [if_pos hk, if_pos (this.2 hk)]
+        · rw [if_neg hk, if_neg (fun h => hk (this.1 h))]; rfl
 
 end CumAux
 
