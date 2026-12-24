@@ -305,3 +305,10 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   or `|ζ| ≤ 1/10`), the generic box theorem `genbox` for both the tile and `J₀`, and the cumulant comparison
   `O(|J| + S₁ + ΛS₁²) = O(|J|)`. `IBoundDense.lean` is no longer used.
 - **Leaves now (1)**: `daughterthm` (L5).
+
+### `daughterthm` proved
+- [daughter] Theorem 1.2 is proved in the `D*` files of `Analysis/IMProof/` (`daughter_proof` in
+  `DaughterProof.lean`, plan and file map in `DAUGHTER_PLAN.md`). It uses a decomposition algebra, a Γ-calculus with
+  doubled Möbius coefficients, power-series exp/log, and majorant partial sums. The bound is `e^{n(16α)^{s+1}} − 1`
+  under `Σ_t 12^t Δ̂_t ≤ α ≤ 1/100`.
+- **Leaves now (0)**: [IM] Theorems 1.2 and 1.4 (`count_formula`, `edge_probability`) are proved without `sorry`.
