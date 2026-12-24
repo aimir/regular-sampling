@@ -1,14 +1,15 @@
 /-
   M5, top level: the coin machine of SAR-FULL from a value-stack (VM) program.
 
-  `vm_sampler` is the remaining implementation leaf: for supported parameters, one VM program that, started from the
-  input item `inItem (inputCode n d)`, simulates `Θ.sampler n d` (the top item of its result, read as an adjacency
-  matrix, has the sampler's law) with polynomial overhead and polynomially bounded results. `exists_machine` derives
-  the coin machine from it with `RM.vm_machine` (input and output phases, compilation, Turing-machine bound). Its
-  overhead is polynomial in the input length `n + d`.
+  `rs_sampler` is the remaining implementation leaf: for supported parameters, one random LOOP program (`RM.RS`)
+  whose meaning simulates `Θ.sampler n d` with polynomial overhead and polynomially bounded results; it is a
+  statement about `Rand` programs only. `vm_sampler` turns it into an N-level program on the assembly's initial
+  valuation (`RM.vmProg_sim`), and `exists_machine` derives the coin machine with `RM.vm_machineN` (input and output
+  phases, compilation, Turing-machine bound). The overhead is polynomial in the input length `n + d`.
 -/
 import RegularSampling.Full.Leaves
 import RegularSampling.Machine.RM.NAssemble
+import RegularSampling.Machine.RM.NBridge
 
 namespace RegularSampling
 
@@ -17,13 +18,15 @@ namespace FullParams
 open scoped ENNReal
 open RM Polynomial
 
-/-- **The VM sampler** (M5.5): for supported parameters, a program over `k + 1` natural-number variables that,
-started from the input number in variable 0, simulates SAR-FULL (variable 0 at exit holds the adjacency matrix),
-with polynomial overhead (in `n + d`) and polynomially bounded results. -/
-theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (k : ℕ) (B : NCode (k + 1)) (K V : Polynomial ℕ),
-    ∀ n d, (regAdj n d).Nonempty →
-      Sim (B.aden (nInit k (bitsVal (inputCode n d)))) (outN n) (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
-      ∀ ν, (B.aden (nInit k (bitsVal (inputCode n d)))).dist ν ≠ 0 → nsz ν ≤ V.eval (n + d) := by
+/-- **The sampler as a random LOOP program** (M5.5, the remaining implementation leaf): for supported parameters,
+one random LOOP program `p` over `a` variables whose meaning, started with the input number in variable `i₀`,
+simulates SAR-FULL (variable `o` at exit holds the adjacency matrix, row-major), with overhead polynomial in `n + d`,
+and whose variables at exit have polynomially many bits. Everything here is about `Rand` programs. -/
+theorem rs_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported →
+    ∃ (a : ℕ) (p : RS a) (i₀ o : Fin a) (K M : Polynomial ℕ), ∀ n d, (regAdj n d).Nonempty →
+      Sim (p.den (a + p.depth) (initVars i₀ (bitsVal (inputCode n d)))) (fun σ => outOf n [Nat.bits (σ o)])
+        (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
+      ∀ σ, (p.den (a + p.depth) (initVars i₀ (bitsVal (inputCode n d)))).dist σ ≠ 0 → msz σ ≤ M.eval (n + d) := by
   sorry
 
 /-! ### The phase costs as polynomials -/
@@ -67,6 +70,44 @@ theorem KprepP_eval (k m : ℕ) : (KprepP k).eval m = Kprep k m := by simp [Kpre
 
 theorem length_inputCode (n d : ℕ) : (inputCode n d).length = n + d + 1 := by
   simp [inputCode]; ring
+
+/-- `nA (k + 1)` as a polynomial. -/
+noncomputable def nAP (k : ℕ) : Polynomial ℕ := (X + C (30 * (k + 4) + 2)) ^ 12
+
+theorem nAP_eval (k B : ℕ) : (nAP k).eval B = nA (k + 1) B := by
+  simp only [nAP, eval_pow, eval_add, eval_X, eval_C, nA]; ring_nf
+
+/-- `opc k` as a polynomial. -/
+noncomputable def opcP (k : ℕ) : Polynomial ℕ :=
+  nAP k * (C (k + 1) * (X + 1) + 1) ^ 2 * WP.comp (nAP k * (C (k + 1) * (X + 1) + 1))
+
+theorem opcP_eval (k B : ℕ) : (opcP k).eval B = opc k B := by
+  simp only [opcP, opc, nK, eval_mul, eval_pow, eval_add, eval_C, eval_X, eval_one, eval_comp, nAP_eval, WP_eval]
+
+theorem opc_mono {k B B' : ℕ} (h : B ≤ B') : opc k B ≤ opc k B' :=
+  nK_mono (nA_le_of h) (Nat.mul_le_mul_left _ (by omega))
+
+/-- **The VM sampler**: for supported parameters, a program over `k + 1` natural-number variables that, started
+from the input number in variable 0, simulates SAR-FULL (variable 0 at exit holds the adjacency matrix), with
+polynomial overhead (in `n + d`) and polynomially bounded results. Derived from `rs_sampler` by `vmProg_sim`. -/
+theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (k : ℕ) (B : NCode (k + 1)) (K V : Polynomial ℕ),
+    ∀ n d, (regAdj n d).Nonempty →
+      Sim (B.aden (nInit k (bitsVal (inputCode n d)))) (outN n) (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
+      ∀ ν, (B.aden (nInit k (bitsVal (inputCode n d)))).dist ν ≠ 0 → nsz ν ≤ V.eval (n + d) := by
+  obtain ⟨e, h⟩ := rs_sampler
+  refine ⟨e, fun Θ hΘ => ?_⟩
+  obtain ⟨a, p, i₀, o, K, M, hp⟩ := h Θ hΘ
+  refine ⟨a + p.depth, vmProg p i₀ o, C 2 * (opcP (a + p.depth)).comp (X + 1) + (opcP (a + p.depth)).comp M + K,
+    C (a + p.depth + 1) * (M + 1), fun n d hne => ?_⟩
+  obtain ⟨hsim, hsz⟩ := hp n d hne
+  obtain ⟨hs, hv⟩ := vmProg_sim p i₀ o (fun x => outOf n [Nat.bits x]) _ (Θ.sampler n d) _ e (M.eval (n + d)) hsim hsz
+  refine ⟨hs.mono ?_, fun ν hν => ?_⟩
+  · have h1 : opc (a + p.depth) (max (Nat.size (bitsVal (inputCode n d))) 1) ≤ opc (a + p.depth) (n + d + 1) :=
+      opc_mono (max_le ((size_bitsVal_le _).trans (by rw [length_inputCode])) (by omega))
+    simp only [eval_add, eval_mul, eval_C, eval_comp, eval_X, eval_one, opcP_eval]
+    push_cast
+    gcongr
+  · simpa only [eval_mul, eval_C, eval_add, eval_one] using hv ν hν
 
 /-- **Implementation**, with overhead polynomial in the input length: one coin machine per supported parameter
 choice, with a polynomial-time transition map, realizing SAR-FULL's output distribution. -/

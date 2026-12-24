@@ -82,10 +82,20 @@ Proven (no `sorry`):
   `ν 0 ≠ 0`.
 - **Loops** (`NSim`): `Sim.loopA` — a test-first loop entered with the test true simulates `iter s body` through
   delayed iterations.
-- `exists_machine` (`Full/MachineTop`): derived from the single leaf `vm_sampler`, which asks for an N-level program
-  that `Sim`s `Θ.sampler n d` from `nInit k (bitsVal (inputCode n d))`, with polynomial overhead in `n + d`.
+- **LOOP programs** (`NLoop`): deterministic programs over `a` natural variables (assignments of `+ − × / % <`
+  expressions, conditionals, counted loops) with a total Lean semantics `LS.exec`. The compiler places the variables
+  in registers via an injection and uses the registers above them as scratch; `LS.code_det`: on clean states the code
+  computes `exec`, at cost at most `steps · opc k B` for values of at most `B` bits.
+- **Random LOOP programs** (`NRand`): coins, conditionals and while loops over LOOP blocks. `RS.den` is the meaning as
+  a `Rand` program over the variables (each compiled operation declares its cost as `work c 0`); `RS.ref`: the
+  compiled code refines it (same law through `put ρ 0`, cost at most).
+- **Bridge** (`NBridge`): `vmProg_sim` turns a `Sim` of `RS.den` against a target into the N-level `Sim` from
+  `nInit` that `vm_machineN` needs.
+- `exists_machine` (`Full/MachineTop`): derived from the single leaf `rs_sampler`, which asks for one random LOOP
+  program whose meaning `Sim`s `Θ.sampler n d` from the input number, with polynomial overhead in `n + d` and
+  polynomially bounded variables at exit. It is a statement about `Rand` programs only.
 
-Remaining leaf tree under `vm_sampler`:
+Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
    the `Sim` constant.
 2. The sampler loop (`Rand.loop (attempt …)`) and the attempt loop over nodes: `Sim.loopA` twice, given (3)–(4).

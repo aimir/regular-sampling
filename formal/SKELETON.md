@@ -25,8 +25,8 @@ formula nodes and their children) in `Full/FormulaNode.lean`. `pathCost_of_desig
 `P(n) + Q(n)(E(m)[near at m] + E(m+1)[near at m+1])` in `Full/NodeBound.lean` (`node_bound`; path helpers in
 `Full/PathBound.lean`), the summability of the near weights `E` against `Rare.near_rare` in `Analysis/NearSum.lean`, and
 polynomial bookkeeping in `Analysis/PolyBd.lean`.
-`lake build` reports 1 `declaration uses sorry`: `vm_sampler` in `Full/MachineTop.lean`, the implementation leaf
-behind `exists_machine` (Parts II and V are proved, `im1_tame` from
+`lake build` reports 1 `declaration uses sorry`: `rs_sampler` in `Full/MachineTop.lean`, the implementation leaf
+behind `exists_machine` (a statement about one random LOOP program's `Rand` meaning) (Parts II and V are proved, `im1_tame` from
 `count_formula`). [IM] is fully proved: `ibound` ([IM] Corollary `Ibound`) in `Analysis/IMProof/TileIBound.lean`,
 and `daughterthm` (L5, Isaev arXiv:2508.16952, Theorem 1.2) in the `D*` files (`DAUGHTER_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`
@@ -55,7 +55,7 @@ SWAP (i), QINV and Darroch's bound all proved.
 | Part II, nodes | `Full/Tilt.lean` (statements); proofs in `Full/TiltProof.lean`, `Full/CondBern.lean`, `Full/NodeCount.lean` | `tilt` (TILT, **proved** from SWAP (ii), MV, uniqueness), `rd_step` (RD (ii), **proved** from TILT and [Da]) | M4 |
 | Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER), `Full/NearRare.lean` ((Q) and (Z)) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z), **proved** from QUEUE, ORDER, KFOLD-λ, JOINT-λ) | M3.4 |
 | Part V | `Full/Split.lean` (statements); proofs in `Full/ExactDesign.lean`, `Full/FormulaNode.lean`, `Full/NodeCost.lean`, `Full/PathBound.lean`, `Full/NodeBound.lean`, `Full/PathSum.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5), `exists_design`, all **proved** | M3.4/M4 |
-| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2, in `Full/MachineTop.lean`, **proved** from the leaf `vm_sampler`) | M2, M3/M4, M5 |
+| Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2, in `Full/MachineTop.lean`, **proved** from the leaf `rs_sampler`) | M2, M3/M4, M5 |
 
 **How `exists_params` is assembled.** The constants are chosen in the order of V.1. Design constants
 `(ε, K, η_Z, δ_Z, B)` satisfy `Design` (V.1 (1)–(2), TAME-λ's conditions at `(ε/4, 4K)`); `exists_design` gives
