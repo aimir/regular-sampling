@@ -274,6 +274,19 @@ theorem nOp_msz {k : ℕ} {f : Val k → Val k} {A : ℕ} (impl : OpImpl (NAbs k
     dsimp only
     exact_mod_cast nK_le_msz A ν M hν⟩
 
+/-- An operation with uniform cost, as a constant-cost deterministic step on the states within `M` bits. -/
+theorem nOp_le {k : ℕ} {f : Val k → Val k} {A : ℕ} (impl : OpImpl (NAbs k) (NInv k) f (fun ν => nK A (nsz ν)))
+    (M : ℕ) : DetOn (.op f _ impl) (fun ν => msz ν ≤ M) f (fun _ => (nK A (k * (M + 1)) : ℝ≥0∞)) :=
+  fun ν hν => ⟨(DetA.op _ _ impl ν).1, by
+    refine ((DetA.op _ _ impl ν).2).trans ?_
+    dsimp only
+    exact_mod_cast nK_le_msz A ν M hν⟩
+
+theorem size_mul_le' (x y M : ℕ) (hx : Nat.size x ≤ M) (hy : Nat.size y ≤ M) : Nat.size (x * y) ≤ 2 * M + 1 := by
+  have := size_bits_mul x y
+  simp only [Nat.size_eq_bits_len] at *
+  omega
+
 theorem msz_update_le' {k : ℕ} {ν : Val k} {M : ℕ} (h : msz ν ≤ M) (i : Fin k) {x : ℕ} (hx : Nat.size x ≤ M) :
     msz (Function.update ν i x) ≤ M :=
   (msz_update_le ν i x).trans (max_le h hx)
