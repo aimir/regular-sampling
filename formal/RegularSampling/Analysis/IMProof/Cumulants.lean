@@ -7,7 +7,7 @@
   Leaves: [IM] Theorem `maxcumcor` (via Theorem `cums` and Lemma `exactcum`) and Theorem `cumdiff` for a common
   covariance (`μ = 0`), with existential constants (explicit ones: notes/im_explicit.md, Lemmas EC and ECD).
 -/
-import RegularSampling.Analysis.IMProof.Gauss
+import RegularSampling.Analysis.IMProof.CumBound
 
 namespace RegularSampling.IM
 
@@ -42,6 +42,87 @@ def CoefBounds {n : ℕ} (ℓhat : ℕ) (c : ℕ → Fin n → Fin n → ℂ) (C
 /-- `M` bounds `(Π_i C_{ℓ_i}) · w(ℓ⃗)` over all `ℓ⃗ ∈ [1, ℓ̂]^r` with `Σ_i ℓ_i` even. -/
 def ProdBound (r ℓhat : ℕ) (Cb : ℕ → ℝ) (w : (Fin r → ℕ) → ℝ) (M : ℝ) : Prop :=
   ∀ ℓv : Fin r → ℕ, (∀ i, 1 ≤ ℓv i ∧ ℓv i ≤ ℓhat) → Even (∑ i, ℓv i) → (∏ i, Cb (ℓv i)) * w ℓv ≤ M
+
+/-! ### `pairPoly` as a sum of products of linear forms -/
+
+/-- The coefficient vector of `Y_jk = τ^{1/2}(X_j + X_k)`. -/
+noncomputable def bvec {n : ℕ} (τ : ℝ) (p : Fin n × Fin n) : Fin n → ℂ :=
+  fun m => ((Real.sqrt τ : ℝ) : ℂ) * ((if m = p.1 then 1 else 0) + (if m = p.2 then 1 else 0))
+
+theorem Yv_eq_linF {n : ℕ} (τ : ℝ) (j k : Fin n) : Yv τ j k = linF (bvec τ (j, k)) := by
+  unfold Yv linF bvec
+  simp only [map_mul, map_add, mul_add, add_mul, sum_add_distrib, apply_ite C, map_one, map_zero]
+  simp only [mul_ite, mul_one, mul_zero, ite_mul, zero_mul, sum_ite_eq', mem_univ, if_true]
+
+theorem covL_bvec {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) {τ : ℝ} (hτ : 0 ≤ τ) (p q : Fin n × Fin n) :
+    covL S (bvec τ p) (bvec τ q) = ((τ * (S p.1 q.1 + S p.1 q.2 + S p.2 q.1 + S p.2 q.2) : ℝ) : ℂ) := by
+  unfold covL bvec
+  have hs : ((Real.sqrt τ : ℝ) : ℂ) * ((Real.sqrt τ : ℝ) : ℂ) = (τ : ℂ) := by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt hτ]
+  simp only [mul_add, add_mul, sum_add_distrib, ite_mul, mul_ite, mul_one, one_mul, mul_zero, zero_mul,
+    sum_ite_eq', sum_ite_eq, mem_univ, if_true]
+  push_cast
+  linear_combination ((S p.1 q.1 : ℂ) + S p.1 q.2 + S p.2 q.1 + S p.2 q.2) * hs
+
+/-- The coefficient of `Y_p^ℓ` in `pairPoly` (zero for pairs or degrees that do not occur). -/
+def coefW {n : ℕ} (ℓhat : ℕ) (c : ℕ → Fin n → Fin n → ℂ) (ℓ : ℕ) (p : Fin n × Fin n) : ℂ :=
+  if ℓ = 1 then (if p.1 = p.2 then c 1 p.1 p.2 else 0)
+  else if ℓ = 2 then (if p.1 ≤ p.2 then c 2 p.1 p.2 else 0)
+  else if 3 ≤ ℓ ∧ ℓ ≤ ℓhat then (if p.1 < p.2 then c ℓ p.1 p.2 else 0) else 0
+
+theorem coefW_one {n : ℕ} (ℓhat : ℕ) (c : ℕ → Fin n → Fin n → ℂ) (p : Fin n × Fin n) :
+    coefW ℓhat c 1 p = if p.1 = p.2 then c 1 p.1 p.2 else 0 := by simp [coefW]
+
+theorem coefW_two {n : ℕ} (ℓhat : ℕ) (c : ℕ → Fin n → Fin n → ℂ) (p : Fin n × Fin n) :
+    coefW ℓhat c 2 p = if p.1 ≤ p.2 then c 2 p.1 p.2 else 0 := by simp [coefW]
+
+theorem coefW_high {n : ℕ} {ℓhat ℓ : ℕ} (c : ℕ → Fin n → Fin n → ℂ) (hℓ : ℓ ∈ Icc 3 ℓhat) (p : Fin n × Fin n) :
+    coefW ℓhat c ℓ p = if p.1 < p.2 then c ℓ p.1 p.2 else 0 := by
+  obtain ⟨h3, h4⟩ := mem_Icc.1 hℓ
+  simp [coefW, show ℓ ≠ 1 by omega, show ℓ ≠ 2 by omega, h3, h4]
+
+theorem coefW_zero {n : ℕ} {ℓhat ℓ : ℕ} (c : ℕ → Fin n → Fin n → ℂ) (h1 : ℓ ≠ 1) (h2 : ℓ ≠ 2)
+    (h3 : ℓ ∉ Icc 3 ℓhat) (p : Fin n × Fin n) : coefW ℓhat c ℓ p = 0 := by
+  have h3' : ¬ (3 ≤ ℓ ∧ ℓ ≤ ℓhat) := fun h => h3 (mem_Icc.2 h)
+  simp [coefW, h1, h2, h3']
+
+theorem sum_C_ite {n : ℕ} {ι : Type*} (s : Finset ι) (P : ι → Prop) [DecidablePred P] (a : ι → ℂ)
+    (Y : ι → MvPolynomial (Fin n) ℂ) :
+    ∑ i ∈ s, C (if P i then a i else 0) * Y i = ∑ i ∈ s.filter P, C (a i) * Y i := by
+  rw [sum_filter]
+  refine sum_congr rfl fun i _ => ?_
+  split_ifs <;> simp
+
+theorem pairPoly_eq_sum {n : ℕ} (τ : ℝ) (ℓhat : ℕ) (c : ℕ → Fin n → Fin n → ℂ) :
+    pairPoly τ ℓhat c = ∑ t : Fin (max ℓhat 2 + 1) × (Fin n × Fin n),
+      C (coefW ℓhat c t.1 t.2) * Yv τ t.2.1 t.2.2 ^ (t.1 : ℕ) := by
+  classical
+  rw [Fintype.sum_prod_type, Fin.sum_univ_eq_sum_range
+    (fun ℓ => ∑ p : Fin n × Fin n, C (coefW ℓhat c ℓ p) * Yv τ p.1 p.2 ^ ℓ) (max ℓhat 2 + 1)]
+  have hS : insert 1 (insert 2 (Icc 3 ℓhat)) ⊆ range (max ℓhat 2 + 1) := by
+    intro ℓ hℓ
+    simp only [mem_insert, mem_Icc, mem_range] at hℓ ⊢
+    omega
+  rw [← sum_subset hS (fun ℓ _ hℓ => by
+    simp only [mem_insert, not_or] at hℓ
+    simp [coefW_zero c hℓ.1 hℓ.2.1 hℓ.2.2])]
+  rw [sum_insert (by simp), sum_insert (by simp), pairPoly, add_assoc]
+  congr 1
+  · simp_rw [coefW_one, pow_one]
+    rw [Fintype.sum_prod_type]
+    refine sum_congr rfl fun j _ => ?_
+    rw [sum_C_ite univ (fun k => j = k) (fun k => c 1 j k) (fun k => Yv τ j k), filter_eq, if_pos (mem_univ _),
+      sum_singleton]
+  · congr 1
+    · simp_rw [coefW_two]
+      rw [Fintype.sum_prod_type]
+      refine sum_congr rfl fun j _ => ?_
+      rw [sum_C_ite univ (fun k => j ≤ k) (fun k => c 2 j k) (fun k => Yv τ j k ^ 2)]
+    · refine sum_congr rfl fun ℓ hℓ => ?_
+      simp_rw [coefW_high c hℓ]
+      rw [Fintype.sum_prod_type]
+      refine sum_congr rfl fun j _ => ?_
+      rw [sum_C_ite univ (fun k => j < k) (fun k => c ℓ j k) (fun k => Yv τ j k ^ ℓ)]
 
 /-- **[IM] Theorem `maxcumcor`**: `|κ_r(Y)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r}`, the maximum over `ℓ⃗ ∈ [1, ℓ̂]^r` with
 even sum; the constant depends only on `r`, `ℓ̂` and the covariance constant `A`. -/
@@ -157,23 +238,6 @@ theorem cumulant_lip (r : ℕ) :
   exact ⟨c, fun μ μ' M δ hM hδ h1 h2 h3 => (h μ μ' M δ hM hδ h1 h2 h3 r le_rfl).2⟩
 
 /-! ### Linearity of `gaussExp`; the first cumulant -/
-
-theorem gaussExp_eq_sum {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (P : MvPolynomial (Fin n) ℂ) (s : Finset (Fin n →₀ ℕ))
-    (hs : P.support ⊆ s) :
-    gaussExp S P = ∑ e ∈ s, P.coeff e *
-      wick S ((Finset.univ : Finset (Fin n)).toList.flatMap fun j => List.replicate (e j) j) := by
-  unfold gaussExp
-  refine sum_subset hs fun e _ he => ?_
-  rw [MvPolynomial.notMem_support_iff.1 he, zero_mul]
-
-theorem gaussExp_add {n : ℕ} (S : Matrix (Fin n) (Fin n) ℝ) (P Q : MvPolynomial (Fin n) ℂ) :
-    gaussExp S (P + Q) = gaussExp S P + gaussExp S Q := by
-  classical
-  rw [gaussExp_eq_sum S (P + Q) (P.support ∪ Q.support) support_add,
-    gaussExp_eq_sum S P (P.support ∪ Q.support) subset_union_left,
-    gaussExp_eq_sum S Q (P.support ∪ Q.support) subset_union_right, ← sum_add_distrib]
-  refine sum_congr rfl fun e _ => ?_
-  rw [show (P + Q).coeff e = P.coeff e + Q.coeff e from rfl, add_mul]
 
 theorem length_flat {n : ℕ} (e : Fin n →₀ ℕ) :
     ((Finset.univ : Finset (Fin n)).toList.flatMap fun j => List.replicate (e j) j).length = ∑ j, e j := by

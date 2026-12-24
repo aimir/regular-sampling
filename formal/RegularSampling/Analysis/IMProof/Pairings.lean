@@ -186,6 +186,32 @@ theorem gaussExp_prod_linF {n : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.Po
     rw [ih ((Z.erase (Z.min' hZ)).erase y).card (by
       rw [← h, card_erase_of_mem hy, card_erase_of_mem (min'_mem Z hZ)]; have := hZ.card_pos; omega) _ rfl]
 
+/-- A finset with a pairing has even size. -/
+theorem IsPairing.even_card {Z : Finset H} {σ : Equiv.Perm H} (h : IsPairing Z σ) : Even Z.card := by
+  have hsplit : Z = Z.filter (fun x => x < σ x) ∪ Z.filter (fun x => σ x < x) := by
+    ext x
+    simp only [mem_union, mem_filter]
+    constructor
+    · intro hx
+      rcases lt_or_gt_of_ne (h.ne hx) with h1 | h1
+      · exact Or.inr ⟨hx, h1⟩
+      · exact Or.inl ⟨hx, h1⟩
+    · rintro (⟨hx, -⟩ | ⟨hx, -⟩) <;> exact hx
+  have hdisj : Disjoint (Z.filter (fun x => x < σ x)) (Z.filter (fun x => σ x < x)) := by
+    rw [disjoint_filter]; intro x _ h1 h2; exact lt_asymm h1 h2
+  have hcard : (Z.filter (fun x => σ x < x)).card = (Z.filter (fun x => x < σ x)).card := by
+    refine card_nbij' σ σ ?_ ?_ ?_ ?_
+    · intro x hx
+      obtain ⟨hxZ, hlt⟩ := mem_filter.1 hx
+      exact mem_filter.2 ⟨(h.mem_iff x).2 hxZ, by rw [h.1 x]; exact hlt⟩
+    · intro x hx
+      obtain ⟨hxZ, hlt⟩ := mem_filter.1 hx
+      exact mem_filter.2 ⟨(h.mem_iff x).2 hxZ, by rw [h.1 x]; exact hlt⟩
+    · intro x _; exact h.1 x
+    · intro x _; exact h.1 x
+  rw [hsplit, card_union_of_disjoint hdisj, hcard]
+  exact ⟨_, rfl⟩
+
 end CumAux
 
 end RegularSampling.IM
