@@ -69,3 +69,36 @@ Layers, each a refinement of the one below through `ACode` (law through an abstr
   certified enclosures).
 `exists_machine` will be restated for parameter choices satisfying the design conditions (the ones `exists_params`
 produces), since certified numerics for `β*` need tameness at the visited formula nodes.
+
+## Status (current)
+Proven (no `sorry`):
+- **VM arithmetic** (`VMNat`, `VMNat2`): canonical `+ − × divmod <` on bit-string items, with step and space bounds.
+- **Assembly** (`Assemble`, `NAssemble`): the input phase (raw input bits to the VM state `[bits x]`) and the output
+  phase (top item to raw output register 2), both at level 0. `vm_machine` / `vm_machineN`: a VM (resp. N-level)
+  program that `Sim`s `P` from the input state gives a coin machine realizing `P`. The overhead is `κ` × (input and
+  output phases + the `Sim` constant).
+- **N level** (`NCode`): programs over `k` natural-number variables kept on the VM stack (variable 0 on top). The
+  three-address operations `:= c`, `:= ν j`, `+ − × / % <` and coin cost `nK (nA k c) (nsz ν)`. The test is
+  `ν 0 ≠ 0`.
+- **Loops** (`NSim`): `Sim.loopA` — a test-first loop entered with the test true simulates `iter s body` through
+  delayed iterations.
+- `exists_machine'` (`Full/MachineTop`): derived from the single leaf `vm_sampler`, which asks for an N-level program
+  that `Sim`s `Θ.sampler n d` from `nInit k (bitsVal (inputCode n d))`, with polynomial overhead in `n + d`.
+
+Remaining leaf tree under `vm_sampler`:
+1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
+   the `Sim` constant.
+2. The sampler loop (`Rand.loop (attempt …)`) and the attempt loop over nodes: `Sim.loopA` twice, given (3)–(4).
+3. Node data: `RegNode n` = (exposed set `E`, decided entries `A`) as two naturals; the residual degrees, `m`, and the
+   classification `nodeType` (exact rational comparisons) as deterministic programs.
+4. Node programs:
+   - `termProg`: BASE (`uniform (completions)` via DP counting and unranking within `baseWork`), FB-fallback (loop
+     over `fbGraph`), HAND-OFF (`fbpGraph`).
+   - `stepProg`: Huber's factory over base coins (`proposal`, `coinFor`).
+5. Coins: rational `bernoulli`, `bits`/`uniform`, `bernoulliPow`, `realCoin x` by enclosures of `x` (law
+   `Bernoulli(clamp x)`, lazy comparison), and `condBernoulli` with weights `e^{β*}`.
+6. Certified numerics: enclosures of `β*` (Newton with QINV bounds), `exp`, `log`, `π`, `F_p` (cumulants by Wick
+   sums), `esymm`, `Kfac`, and exact counts `N(c)`, `c_FB`, `c_FB′`.
+
+Open question for the user: the main statement is false at `n = 0` (see the session log). The fix is pending their
+choice; `exists_machine'` already uses overhead `k(n + d)`, which fits either fix.
