@@ -31,7 +31,7 @@ inductive Code (r : ℕ) where
   | rnd (o : Bool → ColOp r)
   | seq (c₁ c₂ : Code r)
   | ite (t : ColOp r) (acc : OpSt r → Bool) (c₁ c₂ : Code r)
-  | loop (t : ColOp r) (acc : OpSt r → Bool) (c : Code r)
+  | loop (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r)
 
 namespace Code
 
@@ -41,14 +41,14 @@ def size : Code r → ℕ
   | rnd _ => 1
   | seq c₁ c₂ => c₁.size + c₂.size
   | ite _ _ c₁ c₂ => 1 + c₁.size + c₂.size
-  | loop _ _ c => 1 + c.size
+  | loop pre _ _ c => pre.size + 1 + c.size
 
 theorem size_pos : ∀ C : Code r, 0 < C.size
   | op _ => by simp [size]
   | rnd _ => by simp [size]
   | seq c₁ _ => by have := size_pos c₁; simp only [size]; omega
   | ite _ _ _ _ => by simp only [size]; omega
-  | loop _ _ _ => by simp only [size]; omega
+  | loop _ _ _ _ => by simp only [size]; omega
 
 /-- A program counter from an address. -/
 def toPc (P n : ℕ) : Fin (2 ^ P) := ⟨n % 2 ^ P, Nat.mod_lt _ (by positivity)⟩
@@ -62,9 +62,11 @@ def instrAt (P : ℕ) : Code r → ℕ → ℕ → ℕ → Instr r P
   | ite t acc c₁ c₂, a, e, pc =>
     if pc = a then .step ⟨fun _ => t, fun _ q => if acc q then toPc P (a + 1) else toPc P (a + 1 + c₁.size)⟩
     else if pc < a + 1 + c₁.size then instrAt P c₁ (a + 1) e pc else instrAt P c₂ (a + 1 + c₁.size) e pc
-  | loop t acc c, a, e, pc =>
-    if pc = a then .step ⟨fun _ => t, fun _ q => if acc q then toPc P (a + 1) else toPc P e⟩
-    else instrAt P c (a + 1) a pc
+  | loop pre t acc c, a, e, pc =>
+    if pc < a + pre.size then instrAt P pre a (a + pre.size) pc
+    else if pc = a + pre.size then
+      .step ⟨fun _ => t, fun _ q => if acc q then toPc P (a + pre.size + 1) else toPc P e⟩
+    else instrAt P c (a + pre.size + 1) a pc
 
 /-- The flat program of `C` with output register `o`: `C` at address `0`, then `halt o`. -/
 def compile (C : Code r) (o : Fin r) (P : ℕ) : Prog r P :=
@@ -77,8 +79,8 @@ noncomputable def den : Code r → List (Col r) → Rand (List (Col r))
   | seq c₁ c₂, cols => .bind (c₁.den cols) c₂.den
   | ite t acc c₁ c₂, cols => .bind (.work 1 cols.length) fun _ =>
     if acc (t.final cols) then c₁.den (t.apply cols) else c₂.den (t.apply cols)
-  | loop t acc c, cols => .iter cols fun x => .bind (.work 1 x.length) fun _ =>
-    if acc (t.final x) then Rand.map .inl (c.den (t.apply x)) else .pure (.inr (t.apply x))
+  | loop pre t acc c, cols => .iter cols fun x => .bind (pre.den x) fun x' => .bind (.work 1 x'.length) fun _ =>
+    if acc (t.final x') then Rand.map .inl (c.den (t.apply x')) else .pure (.inr (t.apply x'))
 
 /-- The expected value of `G` at exit when the fragment laid out from `a` is started at `pc`. -/
 noncomputable def contV : Code r → ℕ → ℕ → (List (Col r) → ℝ≥0∞) → List (Col r) → ℝ≥0∞
@@ -92,9 +94,14 @@ noncomputable def contV : Code r → ℕ → ℕ → (List (Col r) → ℝ≥0�
       (if acc (t.final cols) then contV c₁ (a + 1) (a + 1) G (t.apply cols)
         else contV c₂ (a + 1 + c₁.size) (a + 1 + c₁.size) G (t.apply cols))
     else if pc < a + 1 + c₁.size then contV c₁ (a + 1) pc G cols else contV c₂ (a + 1 + c₁.size) pc G cols
-  | loop t acc c, a, pc, G, cols =>
-    if pc = a then ∑' y, (den (loop t acc c) cols).dist y * G y
-    else contV c (a + 1) pc (fun x => ∑' y, (den (loop t acc c) x).dist y * G y) cols
+  | loop pre t acc c, a, pc, G, cols =>
+    if pc < a + pre.size then
+      contV pre a pc (fun x' => if acc (t.final x') then contV c (a + pre.size + 1) (a + pre.size + 1)
+        (fun x => ∑' y, (den (loop pre t acc c) x).dist y * G y) (t.apply x') else G (t.apply x')) cols
+    else if pc = a + pre.size then
+      (if acc (t.final cols) then contV c (a + pre.size + 1) (a + pre.size + 1)
+        (fun x => ∑' y, (den (loop pre t acc c) x).dist y * G y) (t.apply cols) else G (t.apply cols))
+    else contV c (a + pre.size + 1) pc (fun x => ∑' y, (den (loop pre t acc c) x).dist y * G y) cols
 
 /-- The expected cost until exit plus the expected value of `H` at exit, from `pc`. -/
 noncomputable def costV : Code r → ℕ → ℕ → (List (Col r) → ℝ≥0∞) → List (Col r) → ℝ≥0∞
@@ -109,9 +116,18 @@ noncomputable def costV : Code r → ℕ → ℕ → (List (Col r) → ℝ≥0�
       (cols.length + 1 : ℝ≥0∞) + (if acc (t.final cols) then costV c₁ (a + 1) (a + 1) H (t.apply cols)
         else costV c₂ (a + 1 + c₁.size) (a + 1 + c₁.size) H (t.apply cols))
     else if pc < a + 1 + c₁.size then costV c₁ (a + 1) pc H cols else costV c₂ (a + 1 + c₁.size) pc H cols
-  | loop t acc c, a, pc, H, cols =>
-    if pc = a then (den (loop t acc c) cols).cost 1 + ∑' y, (den (loop t acc c) cols).dist y * H y
-    else costV c (a + 1) pc (fun x => (den (loop t acc c) x).cost 1 + ∑' y, (den (loop t acc c) x).dist y * H y) cols
+  | loop pre t acc c, a, pc, H, cols =>
+    if pc < a + pre.size then
+      costV pre a pc (fun x' => (x'.length + 1 : ℝ≥0∞) + if acc (t.final x') then
+        costV c (a + pre.size + 1) (a + pre.size + 1)
+          (fun x => (den (loop pre t acc c) x).cost 1 + ∑' y, (den (loop pre t acc c) x).dist y * H y) (t.apply x')
+        else H (t.apply x')) cols
+    else if pc = a + pre.size then
+      (cols.length + 1 : ℝ≥0∞) + if acc (t.final cols) then costV c (a + pre.size + 1) (a + pre.size + 1)
+        (fun x => (den (loop pre t acc c) x).cost 1 + ∑' y, (den (loop pre t acc c) x).dist y * H y) (t.apply cols)
+        else H (t.apply cols)
+    else costV c (a + pre.size + 1) pc
+      (fun x => (den (loop pre t acc c) x).cost 1 + ∑' y, (den (loop pre t acc c) x).dist y * H y) cols
 
 end Code
 

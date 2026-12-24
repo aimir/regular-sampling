@@ -129,26 +129,36 @@ theorem step_contV (p : Prog r P) : ∀ (C : Code r) (a e : ℕ) (G : List (Col 
           pc cols (by omega) (by omega)
         · rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_neg (by omega)]
         · rw [hin q x (by omega) (by omega), contV, if_neg (by omega), if_neg (by omega)]
-  | loop t acc c, a, e, G, W, hag, hin, hex, pc, cols, h1, h2 => by
+  | loop pre t acc c, a, e, G, W, hag, hin, hex, pc, cols, h1, h2 => by
+    have hp := size_pos pre
+    have hc := size_pos c
     simp only [size] at h2 hin
-    by_cases hpa : pc = a
-    · subst hpa
-      have hs : instrAt P (loop t acc c) pc e pc = .step ⟨fun _ => t, fun _ q =>
-          if acc q then toPc P (pc + 1) else toPc P e⟩ := by rw [instrAt, if_pos rfl]
-      rw [stepRM_at p _ pc e pc hag le_rfl (by simp only [size]; omega) _ hs,
-        stepRM_at p _ pc e pc hag le_rfl (by simp only [size]; omega) _ hs]
-      simp only
-      rw [half_add_half, contV, if_pos rfl, loopV t acc c pc]
-      have hc := size_pos c
-      split_ifs with hacc
-      · rw [hin (pc + 1) _ (by omega) (by omega), contV, if_neg (by omega)]
-      · rw [hex]
-    · rw [contV, if_neg hpa]
-      refine step_contV p c (a + 1) a _ W (fun q hq1 hq2 => ?_) (fun q x hq1 hq2 => ?_) (fun x => ?_)
-        pc cols (by omega) (by omega)
-      · rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega)]
-      · rw [hin q x (by omega) (by omega), contV, if_neg (by omega)]
-      · rw [hin a x le_rfl (by omega), contV, if_pos rfl]
+    by_cases hpre : pc < a + pre.size
+    · rw [contV, if_pos hpre]
+      refine step_contV p pre a (a + pre.size) _ W (fun q hq1 hq2 => ?_) (fun q x hq1 hq2 => ?_) (fun x => ?_)
+        pc cols h1 hpre
+      · rw [hag q hq1 (by simp only [size]; omega), instrAt, if_pos hq2]
+      · rw [hin q x hq1 (by omega), contV, if_pos hq2]
+      · rw [hin _ x (by omega) (by omega), contV, if_neg (lt_irrefl _), if_pos rfl]
+    · by_cases htest : pc = a + pre.size
+      · subst htest
+        have hs : instrAt P (loop pre t acc c) a e (a + pre.size) = .step ⟨fun _ => t, fun _ q =>
+            if acc q then toPc P (a + pre.size + 1) else toPc P e⟩ := by
+          rw [instrAt, if_neg (lt_irrefl _), if_pos rfl]
+        rw [stepRM_at p _ a e _ hag h1 (by simp only [size]; omega) _ hs,
+          stepRM_at p _ a e _ hag h1 (by simp only [size]; omega) _ hs]
+        simp only
+        rw [half_add_half, contV, if_neg (lt_irrefl _), if_pos rfl]
+        split_ifs with hacc
+        · rw [hin (a + pre.size + 1) _ (by omega) (by omega), contV, if_neg (by omega), if_neg (by omega)]
+        · rw [hex]
+      · rw [contV, if_neg hpre, if_neg htest]
+        refine step_contV p c (a + pre.size + 1) a _ W (fun q hq1 hq2 => ?_) (fun q x hq1 hq2 => ?_)
+          (fun x => ?_) pc cols (by omega) (by omega)
+        · rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_neg (by omega)]
+        · rw [hin q x (by omega) (by omega), contV, if_neg (by omega), if_neg (by omega)]
+        · rw [hin a x le_rfl (by omega), contV, if_pos (by omega)]
+          exact (loopV pre t acc c a G x).symm
 
 /-- **The cost potential is a super-solution of the one-step cost equation inside a fragment.** -/
 theorem step_costV (p : Prog r P) : ∀ (C : Code r) (a e : ℕ) (H : List (Col r) → ℝ≥0∞)
@@ -216,56 +226,36 @@ theorem step_costV (p : Prog r P) : ∀ (C : Code r) (a e : ℕ) (H : List (Col 
           pc cols (by omega) (by omega)
         · rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_neg (by omega)]
         · rw [hin q x (by omega) (by omega), costV, if_neg (by omega), if_neg (by omega)]
-  | loop t acc c, a, e, H, W, hag, hin, hex, pc, cols, h1, h2 => by
+  | loop pre t acc c, a, e, H, W, hag, hin, hex, pc, cols, h1, h2 => by
+    have hp := size_pos pre
+    have hc := size_pos c
     simp only [size] at h2 hin
-    by_cases hpa : pc = a
-    · subst hpa
-      have hs : instrAt P (loop t acc c) pc e pc = .step ⟨fun _ => t, fun _ q =>
-          if acc q then toPc P (pc + 1) else toPc P e⟩ := by rw [instrAt, if_pos rfl]
-      rw [stepRM_at p _ pc e pc hag le_rfl (by simp only [size]; omega) _ hs,
-        stepRM_at p _ pc e pc hag le_rfl (by simp only [size]; omega) _ hs]
-      simp only
-      rw [half_add_half, costV, if_pos rfl, loopC t acc c pc]
-      have hc := size_pos c
-      split_ifs with hacc
-      · rw [hin (pc + 1) _ (by omega) (by omega), costV, if_neg (by omega)]
-      · rw [hex]
-    · rw [costV, if_neg hpa]
-      refine step_costV p c (a + 1) a _ W (fun q hq1 hq2 => ?_) (fun q x hq1 hq2 => ?_) (fun x => ?_)
-        pc cols (by omega) (by omega)
-      · rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega)]
-      · rw [hin q x (by omega) (by omega), costV, if_neg (by omega)]
-      · rw [hin a x le_rfl (by omega), costV, if_pos rfl]
-
-/-- The one-iteration body of a loop. -/
-noncomputable def loopBody (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (x : List (Col r)) :
-    Rand (List (Col r) ⊕ List (Col r)) :=
-  .bind (.work 1 x.length) fun _ =>
-    if acc (t.final x) then Rand.map .inl (c.den (t.apply x)) else .pure (.inr (t.apply x))
-
-theorem tsum_loopStep (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (V : List (Col r) → List (Col r) → ℝ≥0∞)
-    (cols : List (Col r)) (G : List (Col r) → ℝ≥0∞) :
-    ∑' y, stepOp (fun s z => (loopBody t acc c s).dist z) V cols y * G y =
-      if acc (t.final cols) then ∑' x, (c.den (t.apply cols)).dist x * ∑' y, V x y * G y
-      else G (t.apply cols) := by
-  have e : ∀ y, stepOp (fun s z => (loopBody t acc c s).dist z) V cols y * G y =
-      ∑' w, (loopBody t acc c cols).dist w * (Sum.elim (fun s' => V s' y) (dl y) w * G y) := by
-    intro y
-    rw [stepOp_eq, ← ENNReal.tsum_mul_right]
-    simp only [mul_assoc]
-  rw [tsum_congr e, ENNReal.tsum_comm]
-  simp_rw [ENNReal.tsum_mul_left]
-  have e2 : ∀ w : List (Col r) ⊕ List (Col r), ∑' y, Sum.elim (fun s' => V s' y) (dl y) w * G y =
-      Sum.elim (fun s' => ∑' y, V s' y * G y) G w := by
-    intro w
-    rcases w with s' | z
-    · rfl
-    · simp only [Sum.elim_inr]; exact tsum_dl z G
-  simp_rw [e2]
-  rw [loopBody, tsum_work]
-  split_ifs
-  · rw [tsum_rmap]; rfl
-  · rw [tsum_rpure]; rfl
+    by_cases hpre : pc < a + pre.size
+    · rw [costV, if_pos hpre]
+      refine step_costV p pre a (a + pre.size) _ W (fun q hq1 hq2 => ?_) (fun q x hq1 hq2 => ?_) (fun x => ?_)
+        pc cols h1 hpre
+      · rw [hag q hq1 (by simp only [size]; omega), instrAt, if_pos hq2]
+      · rw [hin q x hq1 (by omega), costV, if_pos hq2]
+      · rw [hin _ x (by omega) (by omega), costV, if_neg (lt_irrefl _), if_pos rfl]
+    · by_cases htest : pc = a + pre.size
+      · subst htest
+        have hs : instrAt P (loop pre t acc c) a e (a + pre.size) = .step ⟨fun _ => t, fun _ q =>
+            if acc q then toPc P (a + pre.size + 1) else toPc P e⟩ := by
+          rw [instrAt, if_neg (lt_irrefl _), if_pos rfl]
+        rw [stepRM_at p _ a e _ hag h1 (by simp only [size]; omega) _ hs,
+          stepRM_at p _ a e _ hag h1 (by simp only [size]; omega) _ hs]
+        simp only
+        rw [half_add_half, costV, if_neg (lt_irrefl _), if_pos rfl]
+        split_ifs with hacc
+        · rw [hin (a + pre.size + 1) _ (by omega) (by omega), costV, if_neg (by omega), if_neg (by omega)]
+        · rw [hex]
+      · rw [costV, if_neg hpre, if_neg htest]
+        refine step_costV p c (a + pre.size + 1) a _ W (fun q hq1 hq2 => ?_) (fun q x hq1 hq2 => ?_)
+          (fun x => ?_) pc cols (by omega) (by omega)
+        · rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_neg (by omega)]
+        · rw [hin q x (by omega) (by omega), costV, if_neg (by omega), if_neg (by omega)]
+        · rw [hin a x le_rfl (by omega), costV, if_pos (by omega)]
+          exact (loopC pre t acc c a H x).symm
 
 /-- **Lower bound**: the flat machine reaches every exit at least as likely as the denotation says. -/
 theorem le_iterLim (p : Prog r P) (y : List Bool) : ∀ (C : Code r) (a e : ℕ) (G : List (Col r) → ℝ≥0∞),
@@ -303,12 +293,17 @@ theorem le_iterLim (p : Prog r P) (y : List Bool) : ∀ (C : Code r) (a e : ℕ)
       rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_pos hq2]
     · refine le_iterLim p y c₂ (a + 1 + c₁.size) e G (fun q hq1 hq2 => ?_) hG _
       rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_neg (by omega)]
-  | loop t acc c, a, e, G, hag, hG, cols => by
-    have hs : instrAt P (loop t acc c) a e a = .step ⟨fun _ => t, fun _ q =>
-        if acc q then toPc P (a + 1) else toPc P e⟩ := by rw [instrAt, if_pos rfl]
-    have hagc : Agree p c (a + 1) a := fun q hq1 hq2 => by
-      rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega)]
-    have key : ∀ N cols, ∑' x, iterDistAux (fun s z => (loopBody t acc c s).dist z) N cols x * G x ≤
+  | loop pre t acc c, a, e, G, hag, hG, cols => by
+    have hp := size_pos pre
+    have hc := size_pos c
+    have hs : instrAt P (loop pre t acc c) a e (a + pre.size) = .step ⟨fun _ => t, fun _ q =>
+        if acc q then toPc P (a + pre.size + 1) else toPc P e⟩ := by
+      rw [instrAt, if_neg (lt_irrefl _), if_pos rfl]
+    have hagp : Agree p pre a (a + pre.size) := fun q hq1 hq2 => by
+      rw [hag q hq1 (by simp only [size]; omega), instrAt, if_pos hq2]
+    have hagc : Agree p c (a + pre.size + 1) a := fun q hq1 hq2 => by
+      rw [hag q (by omega) (by simp only [size]; omega), instrAt, if_neg (by omega), if_neg (by omega)]
+    have key : ∀ N cols, ∑' x, iterDistAux (fun s z => (loopBody pre t acc c s).dist z) N cols x * G x ≤
         iterLim p.kernel ⟨toPc P a, cols⟩ y := by
       intro N
       induction N with
@@ -316,17 +311,18 @@ theorem le_iterLim (p : Prog r P) (y : List Bool) : ∀ (C : Code r) (a e : ℕ)
       | succ N ih =>
         intro cols
         simp only [iterDistAux_succ]
-        rw [tsum_loopStep, iterLim_kernel,
-          stepRM_at p _ a e a hag le_rfl (by simp only [size]; omega) _ hs,
-          stepRM_at p _ a e a hag le_rfl (by simp only [size]; omega) _ hs]
+        rw [tsum_loopStep]
+        refine le_iterLim p y pre a (a + pre.size) _ hagp (fun x' => ?_) cols
+        rw [iterLim_kernel, stepRM_at p _ a e _ hag (by omega) (by simp only [size]; omega) _ hs,
+          stepRM_at p _ a e _ hag (by omega) (by simp only [size]; omega) _ hs]
         simp only [Sum.elim_inl]
         rw [half_add_half]
         split_ifs with hacc
-        · exact le_iterLim p y c (a + 1) a _ hagc (fun x => ih x) _
+        · exact le_iterLim p y c (a + pre.size + 1) a _ hagc (fun x => ih x) _
         · exact hG _
-    have hd : ∀ x, ((loop t acc c).den cols).dist x =
-        ⨆ N, iterDistAux (fun s z => (loopBody t acc c s).dist z) N cols x := by
-      intro x; rw [den, dist_iter]; rfl
+    have hd : ∀ x, ((loop pre t acc c).den cols).dist x =
+        ⨆ N, iterDistAux (fun s z => (loopBody pre t acc c s).dist z) N cols x := by
+      intro x; rw [den_loop, dist_iter]
     simp_rw [hd, ENNReal.iSup_mul]
     rw [tsum_iSup_of_monotone]
     · exact iSup_le fun N => key N cols

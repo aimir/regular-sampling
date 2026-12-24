@@ -67,43 +67,57 @@ theorem tsum_den_ite (t : ColOp r) (acc : OpSt r → Bool) (c₁ c₂ : Code r) 
   rw [den, tsum_work]
   split_ifs <;> rfl
 
-/-- The one-iteration law of a loop. -/
-theorem tsum_den_loop (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (cols : List (Col r))
-    (G : List (Col r) → ℝ≥0∞) :
-    ∑' y, ((loop t acc c).den cols).dist y * G y =
-      if acc (t.final cols) then ∑' x, (c.den (t.apply cols)).dist x * ∑' y, ((loop t acc c).den x).dist y * G y
-      else G (t.apply cols) := by
-  have hd : ∀ x y, ((loop t acc c).den x).dist y = iterLim (fun s z => (Rand.bind (Rand.work 1 s.length) fun _ =>
-      if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s)) else Rand.pure (Sum.inr (t.apply s))).dist z) x y := by
-    intro x y; rw [den, dist_iter]; rfl
-  simp_rw [hd]
-  have e : ∀ y, iterLim (fun s z => (Rand.bind (Rand.work 1 s.length) fun _ =>
-      if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s)) else Rand.pure (Sum.inr (t.apply s))).dist z) cols y
-      * G y = ∑' w, (Rand.bind (Rand.work 1 cols.length) fun _ =>
-      if acc (t.final cols) then Rand.map Sum.inl (c.den (t.apply cols)) else Rand.pure (Sum.inr (t.apply cols))).dist w *
-        (Sum.elim (fun s' => iterLim (fun s z => (Rand.bind (Rand.work 1 s.length) fun _ =>
-      if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s)) else Rand.pure (Sum.inr (t.apply s))).dist z) s' y)
-          (dl y) w * G y) := by
+/-- The one-iteration body of a loop. -/
+noncomputable def loopBody (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (x : List (Col r)) :
+    Rand (List (Col r) ⊕ List (Col r)) :=
+  .bind (pre.den x) fun x' => .bind (.work 1 x'.length) fun _ =>
+    if acc (t.final x') then Rand.map .inl (c.den (t.apply x')) else .pure (.inr (t.apply x'))
+
+theorem den_loop (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (cols : List (Col r)) :
+    (loop pre t acc c).den cols = Rand.iter cols (loopBody pre t acc c) := rfl
+
+theorem tsum_loopStep (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r)
+    (V : List (Col r) → List (Col r) → ℝ≥0∞) (cols : List (Col r)) (G : List (Col r) → ℝ≥0∞) :
+    ∑' y, stepOp (fun s z => (loopBody pre t acc c s).dist z) V cols y * G y =
+      ∑' x', (pre.den cols).dist x' * if acc (t.final x') then
+        ∑' x, (c.den (t.apply x')).dist x * ∑' y, V x y * G y else G (t.apply x') := by
+  have e : ∀ y, stepOp (fun s z => (loopBody pre t acc c s).dist z) V cols y * G y =
+      ∑' w, (loopBody pre t acc c cols).dist w * (Sum.elim (fun s' => V s' y) (dl y) w * G y) := by
     intro y
-    rw [iterLim_fix, stepOp_eq, ← ENNReal.tsum_mul_right]
+    rw [stepOp_eq, ← ENNReal.tsum_mul_right]
     simp only [mul_assoc]
   rw [tsum_congr e, ENNReal.tsum_comm]
   simp_rw [ENNReal.tsum_mul_left]
-  have e2 : ∀ w : List (Col r) ⊕ List (Col r), ∑' y, Sum.elim (fun s' => iterLim (fun s z =>
-      (Rand.bind (Rand.work 1 s.length) fun _ => if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s))
-        else Rand.pure (Sum.inr (t.apply s))).dist z) s' y) (dl y) w * G y =
-      Sum.elim (fun s' => ∑' y, iterLim (fun s z => (Rand.bind (Rand.work 1 s.length) fun _ =>
-        if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s)) else Rand.pure (Sum.inr (t.apply s))).dist z)
-          s' y * G y) G w := by
+  have e2 : ∀ w : List (Col r) ⊕ List (Col r), ∑' y, Sum.elim (fun s' => V s' y) (dl y) w * G y =
+      Sum.elim (fun s' => ∑' y, V s' y * G y) G w := by
     intro w
     rcases w with s' | z
     · rfl
     · simp only [Sum.elim_inr]; exact tsum_dl z G
   simp_rw [e2]
+  rw [loopBody, tsum_bind]
+  refine tsum_congr fun x' => ?_
+  congr 1
   rw [tsum_work]
   split_ifs
   · rw [tsum_rmap]; rfl
   · rw [tsum_rpure]; rfl
+
+/-- The one-iteration law of a loop. -/
+theorem tsum_den_loop (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (cols : List (Col r))
+    (G : List (Col r) → ℝ≥0∞) :
+    ∑' y, ((loop pre t acc c).den cols).dist y * G y =
+      ∑' x', (pre.den cols).dist x' * if acc (t.final x') then
+        ∑' x, (c.den (t.apply x')).dist x * ∑' y, ((loop pre t acc c).den x).dist y * G y
+        else G (t.apply x') := by
+  have hd : ∀ x y, ((loop pre t acc c).den x).dist y =
+      iterLim (fun s z => (loopBody pre t acc c s).dist z) x y := by
+    intro x y; rw [den_loop, dist_iter]; rfl
+  simp_rw [hd]
+  have e : ∀ y, iterLim (fun s z => (loopBody pre t acc c s).dist z) cols y * G y =
+      stepOp (fun s z => (loopBody pre t acc c s).dist z) (iterLim (fun s z => (loopBody pre t acc c s).dist z))
+        cols y * G y := fun y => by rw [← iterLim_fix]
+  rw [tsum_congr e, tsum_loopStep]
 
 theorem cost_den_op (o : ColOp r) (cols : List (Col r)) :
     ((op o).den cols).cost 1 = (cols.length + 1 : ℝ≥0∞) := by
@@ -125,19 +139,22 @@ theorem cost_den_ite (t : ColOp r) (acc : OpSt r → Bool) (c₁ c₂ : Code r) 
   rw [den, cost_bind_work]
   split_ifs <;> rfl
 
-theorem cost_den_loop (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (cols : List (Col r)) :
-    ((loop t acc c).den cols).cost 1 = (cols.length + 1 : ℝ≥0∞) +
-      if acc (t.final cols) then (c.den (t.apply cols)).cost 1 +
-        ∑' x, (c.den (t.apply cols)).dist x * ((loop t acc c).den x).cost 1
-      else 0 := by
-  have hc : ∀ x, ((loop t acc c).den x).cost 1 = iterCostLim (fun s z => (Rand.bind (Rand.work 1 s.length) fun _ =>
-      if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s)) else Rand.pure (Sum.inr (t.apply s))).dist z)
-      (fun s => (Rand.bind (Rand.work 1 s.length) fun _ =>
-      if acc (t.final s) then Rand.map Sum.inl (c.den (t.apply s)) else Rand.pure (Sum.inr (t.apply s))).cost 1) x := by
-    intro x; rw [den, cost_iter]; rfl
+theorem cost_den_loop (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (cols : List (Col r)) :
+    ((loop pre t acc c).den cols).cost 1 = (pre.den cols).cost 1 +
+      ∑' x', (pre.den cols).dist x' * ((x'.length + 1 : ℝ≥0∞) +
+        if acc (t.final x') then (c.den (t.apply x')).cost 1 +
+          ∑' x, (c.den (t.apply x')).dist x * ((loop pre t acc c).den x).cost 1
+        else 0) := by
+  have hc : ∀ x, ((loop pre t acc c).den x).cost 1 = iterCostLim (fun s z => (loopBody pre t acc c s).dist z)
+      (fun s => (loopBody pre t acc c s).cost 1) x := by
+    intro x; rw [den_loop, cost_iter]; rfl
   simp_rw [hc]
-  rw [iterCostLim_fix, costOp, cost_bind_work, tsum_bind, tsum_unit, dist_work, one_mul, add_assoc]
+  rw [iterCostLim_fix, costOp, loopBody, cost_bind, tsum_bind, add_assoc, ← ENNReal.tsum_add]
   congr 1
+  refine tsum_congr fun x' => ?_
+  rw [← mul_add, cost_bind_work, add_assoc]
+  congr 2
+  rw [tsum_work]
   split_ifs
   · rw [cost_map, tsum_rmap]; rfl
   · rw [cost_pure, tsum_rpure, zero_add]; rfl
@@ -152,7 +169,10 @@ theorem contV_entry : ∀ (C : Code r) (a : ℕ) (G : List (Col r) → ℝ≥0�
     simp_rw [contV_entry c₂]
   | ite t acc c₁ c₂, a, G, cols => by
     rw [contV, if_pos rfl, tsum_den_ite, contV_entry c₁, contV_entry c₂]
-  | loop t acc c, a, G, cols => by rw [contV, if_pos rfl]
+  | loop pre t acc c, a, G, cols => by
+    rw [contV, if_pos (by have := size_pos pre; omega), contV_entry pre, tsum_den_loop]
+    refine tsum_congr fun x' => ?_
+    split_ifs <;> simp only [contV_entry c]
 
 /-- Entry cost: the cost potential at the entry of a fragment is its cost plus the expected exit value. -/
 theorem costV_entry : ∀ (C : Code r) (a : ℕ) (H : List (Col r) → ℝ≥0∞) (cols : List (Col r)),
@@ -166,30 +186,37 @@ theorem costV_entry : ∀ (C : Code r) (a : ℕ) (H : List (Col r) → ℝ≥0�
   | ite t acc c₁ c₂, a, H, cols => by
     rw [costV, if_pos rfl, tsum_den_ite, costV_entry c₁, costV_entry c₂, cost_den_ite]
     split_ifs <;> ring
-  | loop t acc c, a, H, cols => by rw [costV, if_pos rfl]
+  | loop pre t acc c, a, H, cols => by
+    rw [costV, if_pos (by have := size_pos pre; omega), costV_entry pre, cost_den_loop, tsum_den_loop,
+      add_assoc ((pre.den cols).cost 1), ← ENNReal.tsum_add]
+    congr 1
+    refine tsum_congr fun x' => ?_
+    rw [← mul_add]
+    congr 1
+    split_ifs
+    · rw [costV_entry c]
+      simp_rw [mul_add]
+      rw [ENNReal.tsum_add]
+      ring
+    · ring
 
-/-- The loop value satisfies its one-iteration equation. -/
-theorem loopV (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (a : ℕ) (G : List (Col r) → ℝ≥0∞)
+/-- The loop value, at entry, is the value of `pre` followed by the test step. -/
+theorem loopV (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (a : ℕ) (G : List (Col r) → ℝ≥0∞)
     (cols : List (Col r)) :
-    ∑' y, ((loop t acc c).den cols).dist y * G y =
-      if acc (t.final cols) then contV c (a + 1) (a + 1) (fun x => ∑' y, ((loop t acc c).den x).dist y * G y)
-        (t.apply cols)
-      else G (t.apply cols) := by
-  rw [tsum_den_loop, contV_entry]
+    ∑' y, ((loop pre t acc c).den cols).dist y * G y =
+      contV pre a a (fun x' => if acc (t.final x') then contV c (a + pre.size + 1) (a + pre.size + 1)
+        (fun x => ∑' y, ((loop pre t acc c).den x).dist y * G y) (t.apply x') else G (t.apply x')) cols := by
+  rw [← contV_entry (loop pre t acc c) a, contV, if_pos (by have := size_pos pre; omega)]
 
-/-- The loop cost satisfies its one-iteration equation. -/
-theorem loopC (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (a : ℕ) (H : List (Col r) → ℝ≥0∞)
+/-- The loop cost, at entry, is the cost of `pre` followed by the test step. -/
+theorem loopC (pre : Code r) (t : ColOp r) (acc : OpSt r → Bool) (c : Code r) (a : ℕ) (H : List (Col r) → ℝ≥0∞)
     (cols : List (Col r)) :
-    ((loop t acc c).den cols).cost 1 + ∑' y, ((loop t acc c).den cols).dist y * H y =
-      (cols.length + 1 : ℝ≥0∞) + if acc (t.final cols) then costV c (a + 1) (a + 1)
-        (fun x => ((loop t acc c).den x).cost 1 + ∑' y, ((loop t acc c).den x).dist y * H y) (t.apply cols)
-      else H (t.apply cols) := by
-  rw [cost_den_loop, tsum_den_loop, costV_entry]
-  split_ifs
-  · simp_rw [mul_add]
-    rw [ENNReal.tsum_add]
-    ring
-  · ring
+    ((loop pre t acc c).den cols).cost 1 + ∑' y, ((loop pre t acc c).den cols).dist y * H y =
+      costV pre a a (fun x' => (x'.length + 1 : ℝ≥0∞) + if acc (t.final x') then
+        costV c (a + pre.size + 1) (a + pre.size + 1)
+          (fun x => ((loop pre t acc c).den x).cost 1 + ∑' y, ((loop pre t acc c).den x).dist y * H y) (t.apply x')
+        else H (t.apply x')) cols := by
+  rw [← costV_entry (loop pre t acc c) a, costV, if_pos (by have := size_pos pre; omega)]
 
 end Code
 
