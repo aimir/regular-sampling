@@ -228,7 +228,7 @@ theorem genbox (p : ℕ) (hp : 1 ≤ p) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (
   obtain ⟨κ, hκ, heq⟩ := eset_daughter (τ := τ) hlh Z hZm R₀ (fun x hx => (hpt x hx).1) D hD _ hDh s₁ hs₁1 hs₁m _
     hα0 hα1 hneed
   -- the three moment sequences
-  have hbc' : IsCompact (box lo hi) := isCompact_box lo hi
+  have hbc' : IsCompact (box lo hi) := isCompact_dbox lo hi
   set μ₁ : ℕ → ℂ := fun s => Eset τ (box lo hi) fun x => Z x ^ s with hμ₁
   set μ₂ : ℕ → ℂ := fun s => Eset τ (box lo hi) fun x => Z' x ^ s with hμ₂
   set ν : ℕ → ℂ := fun s => Efull τ fun x => Z' x ^ s with hν
@@ -260,7 +260,7 @@ theorem genbox (p : ℕ) (hp : 1 ≤ p) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (
     calc ρ ≤ B ^ (-(1 : ℝ) / 2) * (m : ℝ) ^ (-σ / 2 + ε) := hρB
       _ ≤ (B ^ (-(1 : ℝ) / 2) + 1) * (1 / (B ^ (-(1 : ℝ) / 2) + 1)) := by gcongr; linarith
       _ ≤ 3 := by rw [mul_one_div, div_self (by positivity)]; norm_num
-  have hun' := hun m (by omega) Λ E lin γ μ aL γL T (box lo hi) (measurableSet_box lo hi) hΛ hΛ1 hRG haLm hγLm
+  have hun' := hun m (by omega) Λ E lin γ μ aL γL T (box lo hi) (measurableSet_dbox lo hi) hΛ hΛ1 hRG haLm hγLm
     hrow hcb hρ3
   set δ' := (m : ℝ) ^ (-((p + s₁ : ℕ) : ℝ)) with hδ'
   have hδ'0 : 0 ≤ δ' := (Real.rpow_pos_of_pos hmr _).le

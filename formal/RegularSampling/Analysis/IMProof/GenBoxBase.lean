@@ -25,9 +25,9 @@ theorem ehat_eq_eset (τ ρ : ℝ) (h : (Fin m → ℝ) → ℂ) : Ehat τ ρ h 
 
 theorem cube_eq_box (ρ : ℝ) : cube m ρ = box (fun _ => -ρ) (fun _ => ρ) := rfl
 
-theorem isCompact_box (lo hi : Fin m → ℝ) : IsCompact (box lo hi) := isCompact_univ_pi fun _ => isCompact_Icc
+theorem isCompact_dbox (lo hi : Fin m → ℝ) : IsCompact (box lo hi) := isCompact_univ_pi fun _ => isCompact_Icc
 
-theorem measurableSet_box (lo hi : Fin m → ℝ) : MeasurableSet (box lo hi) :=
+theorem measurableSet_dbox (lo hi : Fin m → ℝ) : MeasurableSet (box lo hi) :=
   MeasurableSet.univ_pi fun _ => measurableSet_Icc
 
 theorem integrableOn_compact {τ : ℝ} (hτ : 0 ≤ τ) {S : Set (Fin m → ℝ)} (hSc : IsCompact S)
