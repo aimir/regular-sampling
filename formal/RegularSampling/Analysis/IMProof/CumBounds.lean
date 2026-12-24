@@ -395,7 +395,7 @@ theorem better (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
   obtain ⟨m₁, A, hcov⟩ := covbounds_Qw a b σ B C hσ0 hσ1 hB hC
   obtain ⟨m₂, hpar⟩ := param_bounds a b σ B C hσ0 hB hC
   have hK : ∀ r : ℕ, ∃ K : ℝ, 1 ≤ r → ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ)
-      (c : ℕ → Fin n → Fin n → ℂ) (Cb : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.IsSymm → 0 < τ → CovBounds S τ A →
+      (c : ℕ → Fin n → Fin n → ℂ) (Cb : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A →
         (∀ ℓ, 0 ≤ Cb ℓ) → CoefBounds ℓhat c Cb → ProdBound r ℓhat Cb (fun _ => 1) M →
           ‖kappaPoly S (pairPoly τ ℓhat c) r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
     intro r
@@ -406,7 +406,7 @@ theorem better (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
   choose Kf hKf using hK
   set c₀ := 25 * Real.exp (6 * C) with hc₀
   set Csh := (a / 2 + c₀) * (B ^ (-(1 / 2 : ℝ)) + B⁻¹) with hCsh
-  refine ⟨max (max m₁ m₂) 1, ∑ r ∈ Icc 1 rhat, |Kf r| * Csh ^ r, fun m hm G y β hcore ℓ hℓ r hr => ?_⟩
+  refine ⟨max (max m₁ m₂) 7, ∑ r ∈ Icc 1 rhat, |Kf r| * Csh ^ r, fun m hm G y β hcore ℓ hℓ r hr => ?_⟩
   have hm1 : 1 ≤ m := by omega
   have hx : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
   have hx1 : (1 : ℝ) ≤ m := by exact_mod_cast hm1
@@ -431,7 +431,7 @@ theorem better (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
   have hpb := prodBound_better (r := r) (ℓhat := ℓhat) hx1 hσ0.le hCsh hCb0
     (fun ℓ' h1 _ => CbR_factor hm1 ha hc₀0 hB hτ1 hτB ℓ' h1)
   have hmain := hKf r (mem_Icc.1 hr).1 m (Qw G β)⁻¹ τ (coefR G y β τ ℓ) (CbR m a (c₀ * τ / m) τ) _ hm1
-    (Qw_inv_symm G β) hτ (hcov m (by omega) G y β hcore) hCb0 hcb hpb
+    (MainAux.Qw_posDef G β (by omega) hcore.host).inv hτ (hcov m (by omega) G y β hcore) hCb0 hcb hpb
   rw [kappa_eq G y β hτ hℓ r]
   refine hmain.trans ?_
   -- `K_r m^{r+1} · m^{−r} C♯^r m^{−σ⌈r/2⌉} = K_r C♯^r m^{1−σ⌈r/2⌉}`

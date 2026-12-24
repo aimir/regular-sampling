@@ -80,7 +80,7 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
   set ℓ₀ := ell0 1 σ with hℓ₀
   set r₀ := ℓ₀ - 2
   have hK : ∀ r : ℕ, ∃ K : ℝ, 1 ≤ r → ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ)
-      (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.IsSymm → 0 < τ → CovBounds S τ A →
+      (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A →
         (∀ ℓ, 0 ≤ Cb ℓ) → (∀ ℓ, 0 ≤ μ ℓ) → CoefBounds ℓ₀ c Cb → CoefBounds ℓ₀ c' Cb →
         ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1 →
         ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2 →
@@ -96,7 +96,7 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
   set c₀ := 25 * Real.exp (6 * C) with hc₀
   set a' := a + 1 with ha'
   set D := a' / 2 + c₀ with hD
-  refine ⟨max (max m₁ m₂) 1, ∑ r ∈ Icc 1 r₀, |Kf r| * D ^ r * r * (2 / a'),
+  refine ⟨max (max m₁ m₂) 7, ∑ r ∈ Icc 1 r₀, |Kf r| * D ^ r * r * (2 / a'),
     fun m hm G y β hcore u w huw hcore'' => ?_⟩
   have hm1 : 1 ≤ m := by omega
   have hx : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
@@ -187,7 +187,7 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
     · rw [norm_div, Complex.norm_natCast]
       refine (div_le_self (norm_nonneg _) hfac).trans ?_
       rw [kappa_eq G y'' β hτ le_rfl, kappa_eq G y β hτ le_rfl]
-      refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (Qw_inv_symm G β) hτ (hcov m (by omega) G y β hcore)
+      refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (MainAux.Qw_posDef G β (by omega) hcore.host).inv hτ (hcov m (by omega) G y β hcore)
         hCb0 hμ0 hcb'' hcb d1 d2 d3 (hpb r hr1)).trans ?_
       have hτr : (τ ^ (-(1 / 2 : ℝ))) ^ (r : ℝ) ≤ τ⁻¹ := by
         rw [← Real.rpow_mul hτ.le, ← Real.rpow_neg_one]

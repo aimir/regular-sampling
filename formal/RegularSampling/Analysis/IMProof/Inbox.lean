@@ -533,7 +533,7 @@ theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (
     have : 0 < ⌈((1 + p : ℕ) : ℝ) / σ⌉₊ := Nat.ceil_pos.2 (by positivity)
     omega
   have hK : ∀ r : ℕ, ∃ K : ℝ, 1 ≤ r → ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ)
-      (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.IsSymm → 0 < τ → CovBounds S τ A →
+      (c c' : ℕ → Fin n → Fin n → ℂ) (Cb μ : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A →
         (∀ ℓ, 0 ≤ Cb ℓ) → (∀ ℓ, 0 ≤ μ ℓ) → CoefBounds ℓ₁ c Cb → CoefBounds ℓ₁ c' Cb →
         ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1 →
         ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2 →
@@ -549,7 +549,7 @@ theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (
   set c₀ := 25 * Real.exp (6 * C) with hc₀
   set D := a / 2 * B ^ (-(1 / 2 : ℝ)) + c₀ * (max 1 B⁻¹) ^ (ℓ₁ : ℝ) with hD
   intro _
-  refine ⟨1, one_pos, fun ε _ _ => ⟨max (max m₁ m₂) 1, ∑ r ∈ Icc 1 (r1 p σ), |Kf r| * D ^ r * r,
+  refine ⟨1, one_pos, fun ε _ _ => ⟨max (max m₁ m₂) 7, ∑ r ∈ Icc 1 (r1 p σ), |Kf r| * D ^ r * r,
     fun m hm G y β hcore T _ => ?_⟩⟩
   have hm1 : 1 ≤ m := by omega
   have hx : (0 : ℝ) < m := by exact_mod_cast (by omega : 0 < m)
@@ -630,7 +630,7 @@ theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (
           rw [norm_div, Complex.norm_natCast]
           refine (div_le_self (norm_nonneg _) hfac).trans ?_
           rw [kappa_eq G y β hτ le_rfl, kappa_eq G y β hτ h01]
-          refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (Qw_inv_symm G β) hτ (hcov m (by omega) G y β hcore)
+          refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (MainAux.Qw_posDef G β (by omega) hcore.host).inv hτ (hcov m (by omega) G y β hcore)
             hCb0 hμ0 hcb₁ hcb₀ d1 d2 d3 (hpb r hr1)).trans ?_
           -- `K m^{r+1} m^{−r} D^r m^{−σℓ₀/2} r ≤ |K| D^r r m^{−p}`
           have hexp : 1 - σ * ((ℓ₀ : ℝ) / 2) ≤ -(p : ℝ) := by
