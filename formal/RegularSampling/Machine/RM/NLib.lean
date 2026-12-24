@@ -216,6 +216,25 @@ theorem supp_two {α : Type} (p : Rand α) (x₀ x₁ : α)
     ∀ y, p.dist y ≠ 0 → y = x₀ ∨ y = x₁ :=
   supp_of_law2 p id x₀ x₁ h (fun y => y = x₀ ∨ y = x₁) (Or.inl rfl) (Or.inr rfl)
 
+/-- **Size-preserving operations**: an operation with uniform cost whose result keeps all variables within `M` bits
+is a constant-cost deterministic step on the states within `M` bits. -/
+theorem nOp_msz {k : ℕ} {f : Val k → Val k} {A : ℕ} (impl : OpImpl (NAbs k) (NInv k) f (fun ν => nK A (nsz ν)))
+    (M : ℕ) (hf : ∀ ν, msz ν ≤ M → msz (f ν) ≤ M) :
+    DetOn (.op f _ impl) (fun ν => msz ν ≤ M) f (fun _ => (nK A (k * (M + 1)) : ℝ≥0∞)) :=
+  fun ν hν => ⟨(DetA.op _ _ impl ν).1, by
+    refine ((DetA.op _ _ impl ν).2).trans ?_
+    dsimp only
+    exact_mod_cast nK_le_msz A ν M hν⟩
+
+theorem msz_update_le' {k : ℕ} {ν : Val k} {M : ℕ} (h : msz ν ≤ M) (i : Fin k) {x : ℕ} (hx : Nat.size x ≤ M) :
+    msz (Function.update ν i x) ≤ M :=
+  (msz_update_le ν i x).trans (max_le h hx)
+
+theorem size_toNat_le (b : Bool) : Nat.size b.toNat ≤ 1 := by cases b <;> simp
+
+theorem size_sub_le_msz {k : ℕ} (ν : Val k) (j l : Fin k) : Nat.size (ν j - ν l) ≤ msz ν :=
+  (Nat.size_le_size (Nat.sub_le _ _)).trans (size_le_msz ν j)
+
 /-! ### Random bits -/
 
 section Bits
