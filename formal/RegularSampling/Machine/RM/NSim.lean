@@ -203,6 +203,64 @@ theorem Sim.loopA {S β : Type} (tst : σ → Bool) (κ : σ → ℕ) (impl : Te
     exact tsum_congr fun b => by rw [dist_iter_delay]
   · rw [← cost_iter_delay body e (h a)]; exact hsim.2
 
+/-- **Unfolding a loop** (law): one test, then the body and the loop again, or exit. -/
+theorem tsum_aden_loop (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl abs Inv tst κ) (c : ACode abs Inv) (a : σ)
+    (G : σ → ℝ≥0∞) :
+    ∑' y, ((ACode.loop tst κ impl c).aden a).dist y * G y =
+      if tst a then ∑' a', (c.aden a).dist a' * ∑' y, ((ACode.loop tst κ impl c).aden a').dist y * G y
+      else G a := by
+  classical
+  set body : σ → Rand (σ ⊕ σ) := fun a => .bind (.work (κ a) 0) fun _ =>
+    if tst a then Rand.map .inl (c.aden a) else .pure (.inr a) with hbody
+  have hl : ∀ a, (ACode.loop tst κ impl c).aden a = Rand.iter a body := fun _ => rfl
+  have hd : ∀ a y, ((ACode.loop tst κ impl c).aden a).dist y = iterLim (fun s z => (body s).dist z) a y := by
+    intro a y; rw [hl, dist_iter]; rfl
+  simp_rw [hd]
+  have e : ∀ y, iterLim (fun s z => (body s).dist z) a y * G y =
+      ∑' z, (body a).dist z * (Sum.elim (fun s' => iterLim (fun s z => (body s).dist z) s' y)
+        (fun b => if b = y then 1 else 0) z * G y) := by
+    intro y
+    rw [iterLim_fix, stepOp, ← ENNReal.tsum_mul_right]
+    simp only [mul_assoc]
+  rw [tsum_congr e, ENNReal.tsum_comm]
+  simp_rw [ENNReal.tsum_mul_left]
+  have e2 : ∀ z : σ ⊕ σ, ∑' y, Sum.elim (fun s' => iterLim (fun s z => (body s).dist z) s' y)
+      (fun b => if b = y then 1 else 0) z * G y =
+      Sum.elim (fun s' => ∑' y, iterLim (fun s z => (body s).dist z) s' y * G y) G z := by
+    intro z
+    cases z with
+    | inl s' => rfl
+    | inr b => simp only [Sum.elim_inr]; exact tsum_dl b G
+  simp_rw [e2]
+  rw [hbody]
+  dsimp only
+  rw [tsum_work]
+  split_ifs
+  · rw [tsum_rmap]; rfl
+  · rw [tsum_rpure]; rfl
+
+/-- **Unfolding a loop** (cost). -/
+theorem cost_aden_loop (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl abs Inv tst κ) (c : ACode abs Inv) (a : σ) :
+    ((ACode.loop tst κ impl c).aden a).cost 0 = κ a +
+      if tst a then (c.aden a).cost 0 + ∑' a', (c.aden a).dist a' * ((ACode.loop tst κ impl c).aden a').cost 0
+      else 0 := by
+  classical
+  set body : σ → Rand (σ ⊕ σ) := fun a => .bind (.work (κ a) 0) fun _ =>
+    if tst a then Rand.map .inl (c.aden a) else .pure (.inr a) with hbody
+  have hl : ∀ a, ((ACode.loop tst κ impl c).aden a).cost 0 =
+      iterCostLim (fun s z => (body s).dist z) (fun s => (body s).cost 0) a := by
+    intro a; unfold iterCostLim; exact cost_iter 0 a body
+  rw [hl, iterCostLim_fix, costOp]
+  rw [hbody]
+  dsimp only
+  rw [ACode.cost_bind_work0, tsum_work, add_assoc]
+  congr 1
+  split_ifs
+  · rw [cost_map, tsum_rmap]
+    congr 1
+  · rw [cost_pure, tsum_rpure]
+    try simp
+
 end Loops
 
 end
