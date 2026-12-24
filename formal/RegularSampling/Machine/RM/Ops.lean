@@ -390,6 +390,80 @@ theorem trimOp_apply (cs : List (Col r)) :
     rw [if_neg (by decide), List.nil_append, trimOp_out cs c]
     simp
 
+/-! ### Shift right and oddness -/
+
+/-- `R_k := R_k / 2` (one-column delay). -/
+def shrOp (k : Fin r) : ColOp r where
+  start := (zcol, 0)
+  tr _ c := (c, 1)
+  emit q c := if q.2 = 1 then [q.1.set k (c k)] else []
+  fin q := if q.2 = 1 then [q.1.set k false] else []
+
+theorem shrOp_out (k : Fin r) : ∀ (cs : List (Col r)) (b : Col r),
+    ((shrOp k).out (b, 1) cs).length = cs.length + 1 ∧
+      val ((shrOp k).out (b, 1) cs) k = val (b :: cs) k / 2 ∧
+      ∀ l, l ≠ k → val ((shrOp k).out (b, 1) cs) l = val (b :: cs) l
+  | [], b => by
+    have e : (shrOp k).out (b, 1) [] = [b.set k false] := rfl
+    rw [e]
+    refine ⟨rfl, ?_, fun l hl => ?_⟩
+    · rw [val_cons, val_cons]; simp only [Col.set_same, val_nil]; cases b k <;> rfl
+    · rw [val_cons, val_cons, Col.set_ne _ _ hl]
+  | c :: cs, b => by
+    have e : (shrOp k).out (b, 1) (c :: cs) = [b.set k (c k)] ++ (shrOp k).out (c, 1) cs := rfl
+    rw [e]
+    obtain ⟨h1, h2, h3⟩ := shrOp_out k cs c
+    refine ⟨by simp [h1], ?_, fun l hl => ?_⟩
+    · rw [List.singleton_append, val_cons, h2, Col.set_same, val_cons, val_cons, val_cons]
+      have hb : (b k).toNat ≤ 1 := by cases b k <;> simp
+      have hc : (c k).toNat ≤ 1 := by cases c k <;> simp
+      omega
+    · rw [List.singleton_append, val_cons, h3 l hl, Col.set_ne _ _ hl, val_cons, val_cons, val_cons]
+
+theorem shrOp_spec (k : Fin r) (cs : List (Col r)) :
+    ((shrOp k).apply cs).length = cs.length ∧ val ((shrOp k).apply cs) k = val cs k / 2 ∧
+      ∀ l, l ≠ k → val ((shrOp k).apply cs) l = val cs l := by
+  rcases cs with _ | ⟨c, cs⟩
+  · have e : (shrOp k).apply ([] : List (Col r)) = [] := rfl
+    rw [e]; exact ⟨rfl, by simp, fun _ _ => rfl⟩
+  · have e : (shrOp k).apply (c :: cs) = (shrOp k).out (c, 1) cs := rfl
+    rw [e]
+    obtain ⟨h1, h2, h3⟩ := shrOp_out k cs c
+    exact ⟨by simp [h1], h2, h3⟩
+
+/-- Oddness of `R_i`: the state records the bit of the first column. -/
+def oddTest (i : Fin r) : ColOp r where
+  start := (zcol, 0)
+  tr q c := if q.2 = 0 then (zcol, if c i then 2 else 1) else q
+  emit _ c := [c]
+  fin _ := []
+
+/-- Acceptance of `oddTest`. -/
+def oddAcc (q : OpSt r) : Bool := decide (q.2 = 2)
+
+theorem oddTest_out (i : Fin r) : ∀ (cs : List (Col r)) (q : OpSt r), (oddTest i).out q cs = cs
+  | [], q => rfl
+  | c :: cs, q => by
+    simp only [ColOp.out, oddTest, List.singleton_append]; exact congrArg _ (oddTest_out i cs _)
+
+theorem oddTest_apply (i : Fin r) (cs : List (Col r)) : (oddTest i).apply cs = cs := oddTest_out i cs _
+
+theorem oddTest_run_fixed (i : Fin r) : ∀ (cs : List (Col r)) (q : OpSt r), q.2 ≠ 0 → (oddTest i).run q cs = q
+  | [], q, _ => rfl
+  | c :: cs, q, h => by
+    rw [ColOp.run]
+    have : (oddTest i).tr q c = q := by simp [oddTest, h]
+    rw [this, oddTest_run_fixed i cs q h]
+
+theorem oddAcc_final (i : Fin r) (cs : List (Col r)) :
+    oddAcc ((oddTest i).final cs) = decide (val cs i % 2 = 1) := by
+  rcases cs with _ | ⟨c, cs⟩
+  · simp [ColOp.final, ColOp.run, oddAcc, oddTest]
+  · rw [ColOp.final, ColOp.run]
+    have e : (oddTest i).tr (oddTest i).start c = (zcol, if c i then 2 else 1) := by simp [oddTest]
+    rw [e, oddTest_run_fixed i cs _ (by cases c i <;> simp), val_cons]
+    cases c i <;> simp [oddAcc] <;> omega
+
 /-- The identity (a step that does nothing). -/
 def nopOp : ColOp r := testOp false fun b _ => b
 
