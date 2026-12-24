@@ -112,6 +112,14 @@ theorem cost_iter_delay (e : ℕ) (s : σ) : (Rand.iter (.inl s) (delayBody body
 
 end Delay
 
+/-- A weighted sum below a bound on the support (total mass at most one). -/
+theorem tsum_mul_le_of_supp {α : Type} (p : Rand α) {H : α → ℝ≥0∞} {c : ℝ≥0∞}
+    (hH : ∀ y, p.dist y ≠ 0 → H y ≤ c) : ∑' y, p.dist y * H y ≤ c := by
+  refine (tsum_le_supp p.dist H (fun _ => c) hH).trans ?_
+  rw [ENNReal.tsum_mul_right]
+  calc (∑' y, p.dist y) * c ≤ 1 * c := by gcongr; exact mass_le_one p
+    _ = c := one_mul c
+
 /-! ### Loops of abstract programs -/
 
 section Loops
@@ -260,6 +268,39 @@ theorem cost_aden_loop (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl ab
     congr 1
   · rw [cost_pure, tsum_rpure]
     try simp
+
+/-- **Cost of a ranked loop with a budget**: if the test and each run of the body cost at most `C (B a)`, the body
+lowers the rank and does not raise the budget, the loop costs at most `(2 rank + 2) C (B a)`. -/
+theorem cost_loop_budget (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl abs Inv tst κ) (c : ACode abs Inv)
+    (rank B : σ → ℕ) (C : ℕ → ℝ≥0∞) (hC : Monotone C) (I : σ → Prop)
+    (hκ : ∀ a, I a → (κ a : ℝ≥0∞) ≤ C (B a)) (hc : ∀ a, I a → tst a = true → (c.aden a).cost 0 ≤ C (B a))
+    (hsupp : ∀ a, I a → tst a = true → ∀ a', (c.aden a).dist a' ≠ 0 → I a' ∧ rank a' < rank a ∧ B a' ≤ B a) :
+    ∀ a, I a → ((ACode.loop tst κ impl c).aden a).cost 0 ≤ (2 * rank a + 2 : ℕ) * C (B a) := by
+  intro a
+  induction hr : rank a using Nat.strong_induction_on generalizing a with
+  | _ R ih =>
+    intro ha
+    rw [cost_aden_loop]
+    by_cases ht : tst a = true
+    · rw [if_pos ht]
+      have hstep : ∑' a', (c.aden a).dist a' * ((ACode.loop tst κ impl c).aden a').cost 0 ≤
+          ((2 * R : ℕ) : ℝ≥0∞) * C (B a) := by
+        refine tsum_mul_le_of_supp _ fun a' ha' => ?_
+        obtain ⟨hI', hr', hB'⟩ := hsupp a ha ht a' ha'
+        calc ((ACode.loop tst κ impl c).aden a').cost 0 ≤ ((2 * rank a' + 2 : ℕ) : ℝ≥0∞) * C (B a') :=
+              ih (rank a') (hr ▸ hr') a' rfl hI'
+          _ ≤ ((2 * R : ℕ) : ℝ≥0∞) * C (B a) := by
+              gcongr
+              · exact_mod_cast (show 2 * rank a' + 2 ≤ 2 * R by omega)
+              · exact hC hB'
+      calc (κ a : ℝ≥0∞) + ((c.aden a).cost 0 + ∑' a', (c.aden a).dist a' * ((ACode.loop tst κ impl c).aden a').cost 0)
+          ≤ C (B a) + (C (B a) + ((2 * R : ℕ) : ℝ≥0∞) * C (B a)) :=
+            add_le_add (hκ a ha) (add_le_add (hc a ha ht) hstep)
+        _ = ((2 * R + 2 : ℕ) : ℝ≥0∞) * C (B a) := by push_cast; ring
+    · rw [if_neg ht, add_zero]
+      calc (κ a : ℝ≥0∞) ≤ C (B a) := hκ a ha
+        _ = (1 : ℕ) * C (B a) := by simp
+        _ ≤ ((2 * R + 2 : ℕ) : ℝ≥0∞) * C (B a) := by gcongr; exact_mod_cast (show 1 ≤ 2 * R + 2 by omega)
 
 end Loops
 
