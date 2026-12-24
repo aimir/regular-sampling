@@ -183,6 +183,39 @@ theorem nK_le_msz {k : ℕ} (A : ℕ) (ν : Val k) (M : ℕ) (h : msz ν ≤ M) 
     nK A (nsz ν) ≤ nK A (k * (M + 1)) :=
   nK_mono le_rfl ((nsz_le_msz ν).trans (Nat.mul_le_mul_left _ (by omega)))
 
+theorem one_le_nK (A V : ℕ) (hA : 1 ≤ A) : 1 ≤ nK A V := by
+  unfold nK
+  have h1 : 1 ≤ A * (V + 1) ^ 2 := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  have h2 : 1 ≤ W (A * (V + 1)) := Nat.one_le_iff_ne_zero.mpr (by unfold W U skW; positivity)
+  nlinarith
+
+theorem le_nK (A V : ℕ) : A ≤ nK A V := by
+  unfold nK
+  have h2 : 1 ≤ W (A * (V + 1)) := Nat.one_le_iff_ne_zero.mpr (by unfold W U skW; positivity)
+  have h3 : 1 ≤ (V + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+  calc A = A * 1 * 1 := by ring
+    _ ≤ A * (V + 1) ^ 2 * W (A * (V + 1)) := Nat.mul_le_mul (Nat.mul_le_mul_left _ h3) h2
+
+theorem two_le_nA (k c : ℕ) : 2 ≤ nA k c := by
+  unfold nA; exact le_trans (by norm_num) (Nat.pow_le_pow_left (show 2 ≤ 30 * (k + 3) + c + 2 by omega) 12)
+
+theorem U_le_nK (A V : ℕ) (hA : 1 ≤ A) : U V ≤ nK A V := by
+  unfold nK
+  have h1 := U_le_W V
+  have h2 := W_mono (show V ≤ A * (V + 1) by nlinarith)
+  have h3 : 1 ≤ A * (V + 1) ^ 2 := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  calc U V ≤ W (A * (V + 1)) := h1.trans h2
+    _ = 1 * W (A * (V + 1)) := (one_mul _).symm
+    _ ≤ A * (V + 1) ^ 2 * W (A * (V + 1)) := Nat.mul_le_mul_right _ h3
+
+theorem one_le_nA (k c : ℕ) : 1 ≤ nA k c := Nat.one_le_pow _ _ (by omega)
+
+/-- The support of a fair mixture of two points. -/
+theorem supp_two {α : Type} (p : Rand α) (x₀ x₁ : α)
+    (h : ∀ G : α → ℝ≥0∞, ∑' y, p.dist y * G y = 2⁻¹ * G x₀ + 2⁻¹ * G x₁) :
+    ∀ y, p.dist y ≠ 0 → y = x₀ ∨ y = x₁ :=
+  supp_of_law2 p id x₀ x₁ h (fun y => y = x₀ ∨ y = x₁) (Or.inl rfl) (Or.inr rfl)
+
 /-! ### Random bits -/
 
 section Bits
@@ -260,6 +293,12 @@ theorem bitsDet_det (ha0 : a ≠ 0) (hp0 : p ≠ 0) (ht0 : t ≠ 0) (hap : a ≠
       omega
     exact_mod_cast this
 
+/-- The cost bound of one round of the bits loop at budget `B`. -/
+def bitsC (k B : ℕ) : ℕ := 10 * nK (nA (k + 1) 0) ((k + 1) * (B + 3))
+
+theorem bitsC_mono (k : ℕ) : Monotone (bitsC k) := fun B B' h => by
+  unfold bitsC; exact Nat.mul_le_mul_left _ (nK_mono le_rfl (Nat.mul_le_mul_left _ (by omega)))
+
 variable (ha0 : a ≠ 0) (hp0 : p ≠ 0) (ht0 : t ≠ 0) (ho0 : o ≠ 0) (hap : a ≠ p) (hat : a ≠ t) (hpt : p ≠ t)
   (hao : a ≠ o) (hpo : p ≠ o) (hto : t ≠ o)
 include ha0 hp0 ht0 ho0 hap hat hpt hao hpo hto
@@ -313,7 +352,91 @@ theorem bitsLoop_law : ∀ (L : ℕ) (ν : Val (k + 1)), ν 0 = L → ν o = 1 �
     congr 2 <;> refine tsum_congr fun u => ?_ <;> congr 2 <;> funext i <;>
       simp only [bitsFin, Function.update_apply] <;> split_ifs <;> simp_all <;> ring
 
+/-- **The cost of the bits loop**: at most `(2L + 2)` rounds' worth at the initial budget `msz ν + L`. -/
+theorem bitsLoop_cost : ∀ ν : Val (k + 1), ν o = 1 → ν t = 0 →
+    ((bitsLoop a p t o).aden ν).cost 0 ≤ (2 * ν 0 + 2 : ℕ) * (bitsC k (msz ν + ν 0) : ℝ≥0∞) := by
+  intro ν ho ht
+  have hA := one_le_nA (k + 1) 0
+  refine cost_loop_budget _ _ (nTest k) (bitsBody a p t o) (fun ν => ν 0) (fun ν => msz ν + ν 0)
+    (fun B => (bitsC k B : ℝ≥0∞)) (fun B B' h => by dsimp only; exact_mod_cast bitsC_mono k h)
+    (fun ν => ν o = 1 ∧ ν t = 0) (fun ν hν => ?_) (fun ν hν htst => ?_) (fun ν hν htst ν' hν' => ?_) ν ⟨ho, ht⟩
+  · -- the test
+    have h1 := U_le_nK (nA (k + 1) 0) (nsz ν) hA
+    have h2 := nK_le_msz (nA (k + 1) 0) ν (msz ν + ν 0 + 2) (by omega)
+    have h3 : nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 2 + 1)) ≤ bitsC k (msz ν + ν 0) := by
+      unfold bitsC
+      have : (k + 1) * (msz ν + ν 0 + 2 + 1) = (k + 1) * (msz ν + ν 0 + 3) := by ring
+      rw [this]; omega
+    exact_mod_cast h1.trans (h2.trans h3)
+  · -- the body
+    have hd := bitsDet_det (o := o) ha0 hp0 ht0 hap hat hpt hao hpo hto
+    rw [bitsBody, N.coin, cost_aden_seq, cost_aden_rnd, tsum_aden_rnd]
+    have hB : msz ν + ν 0 = msz ν + ν 0 := rfl
+    have hb : ∀ b : Bool, ((bitsDet a p t o).aden (Function.update ν t b.toNat)).cost 0 ≤
+        5 * (nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) : ℝ≥0∞) := by
+      intro b
+      refine ((hd _ (by simp; exact Bool.toNat_le b)).2).trans ?_
+      dsimp only
+      have hm : msz (Function.update ν t b.toNat) ≤ msz ν + 1 :=
+        (msz_update_le _ _ _).trans (max_le (by omega) ((Nat.size_le_size (Bool.toNat_le b)).trans (by simp)))
+      have := nK_mono (A := nA (k + 1) 0) le_rfl
+        (show (k + 1) * (msz (Function.update ν t b.toNat) + 2) ≤ (k + 1) * (msz ν + ν 0 + 3) from
+          Nat.mul_le_mul_left _ (by omega))
+      exact_mod_cast Nat.mul_le_mul_left 5 this
+    have hcoin : 2 * U (nsz ν + 1) + 2 + nK (nA (k + 1) 0) (nsz ν + 2) ≤
+        4 * nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) := by
+      have hn : nsz ν + 2 ≤ (k + 1) * (msz ν + ν 0 + 3) := by
+        have h1 := nsz_le_msz ν
+        have h2 : (k + 1) * (msz ν + ν 0 + 3) = (k + 1) * (msz ν + 1) + (k + 1) * (ν 0 + 2) := by ring
+        have h3 : 2 ≤ (k + 1) * (ν 0 + 2) := by nlinarith
+        omega
+      have e1 := (U_le_nK (nA (k + 1) 0) (nsz ν + 1) hA).trans
+        (nK_mono le_rfl (show nsz ν + 1 ≤ (k + 1) * (msz ν + ν 0 + 3) by omega))
+      have e2 := nK_mono (A := nA (k + 1) 0) le_rfl hn
+      have e3 := (two_le_nA (k + 1) 0).trans (le_nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)))
+      omega
+    calc ((2 * U (nsz ν + 1) + 2 + nK (nA (k + 1) 0) (nsz ν + 2) : ℕ) : ℝ≥0∞) + 1 +
+          (2⁻¹ * ((bitsDet a p t o).aden (Function.update ν t (false : Bool).toNat)).cost 0 +
+            2⁻¹ * ((bitsDet a p t o).aden (Function.update ν t (true : Bool).toNat)).cost 0)
+        ≤ ((4 * nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) : ℕ) : ℝ≥0∞) + 1 +
+          (2⁻¹ * (5 * (nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) : ℝ≥0∞)) +
+            2⁻¹ * (5 * (nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) : ℝ≥0∞))) :=
+          add_le_add (add_le_add (by exact_mod_cast hcoin) le_rfl)
+            (add_le_add (mul_le_mul_right (hb false) _) (mul_le_mul_right (hb true) _))
+      _ ≤ (bitsC k (msz ν + ν 0) : ℝ≥0∞) := by
+          rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
+          have e3 := one_le_nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) hA
+          unfold bitsC
+          have : 4 * nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) + 1 +
+              5 * nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) ≤
+              10 * nK (nA (k + 1) 0) ((k + 1) * (msz ν + ν 0 + 3)) := by omega
+          exact_mod_cast this
+  · -- the support
+    obtain ⟨ho', ht'⟩ := hν
+    have hlaw := tsum_bitsBody ha0 hp0 ht0 ho0 hap hat hpt hao hpo hto ν
+    rcases supp_two _ _ _ hlaw ν' hν' with rfl | rfl <;>
+    · have h0 : ν 0 ≠ 0 := by simpa using htst
+      refine ⟨⟨by simp [ho', hpo.symm, hao.symm, hto.symm, ho0], by simp [hpt.symm, hat.symm, ht0]⟩,
+        by simp [ho']; omega, ?_⟩
+      have hp := size_le_msz ν p
+      have ha := size_le_msz ν a
+      have h00 := size_le_msz ν 0
+      have key : ∀ c : ℕ, c ≤ 1 → msz (Function.update (Function.update (Function.update (Function.update ν t 0) a
+          (ν a + c * ν p)) p (ν p + ν p)) 0 (ν 0 - ν o)) ≤ msz ν + 1 := by
+        intro c hc
+        refine (msz_update_le _ _ _).trans (max_le ((msz_update_le _ _ _).trans (max_le ((msz_update_le _ _ _).trans
+          (max_le ((msz_update_le _ _ _).trans (max_le (by omega) (by simp))) ?_)) ?_)) ?_)
+        · exact size_add_le' _ _ _ ha ((Nat.size_le_size (by nlinarith : c * ν p ≤ ν p)).trans hp)
+        · exact size_add_le' _ _ _ hp hp
+        · exact (Nat.size_le_size (Nat.sub_le _ _)).trans (h00.trans (by omega))
+      have e0 : ∀ c : ℕ, Function.update (Function.update (Function.update (Function.update ν t 0) a
+          (ν a + c * ν p)) p (ν p + ν p)) 0 (ν 0 - ν o) 0 = ν 0 - 1 := by intro c; simp [ho']
+      first
+        | (have := key 0 (by omega); have := e0 0; omega)
+        | (have := key 1 (by omega); have := e0 1; omega)
+
 end Bits
+
 
 
 
