@@ -95,6 +95,18 @@ Proven (no `sorry`):
   program whose meaning `Sim`s `Θ.sampler n d` from the input number, with polynomial overhead in `n + d` and
   polynomially bounded variables at exit. It is a statement about `Rand` programs only.
 
+### Component pattern (RS level)
+Each random primitive of `Θ.sampler` gets a random LOOP program over its own variables, embedded by renaming
+(`RS.den_rename`), and an `Impl` statement against the `Rand` program it replaces:
+- the law is proved compositionally with law-only implementations (`Impl … ⊤`), from the laws of sub-components;
+- the cost is bounded block by block (`NCost`, `NBound`, `NLoopCost`), and absorbed into the replaced program's
+  declared work with the scaling bounds of `NPoly` (`opc k B ≤ opc k 0 (B + 1)^53`), which needs `e ≥ 54`;
+- where the implementation's structure differs from the replaced program (e.g. unnormalized fractions), the
+  component first implements a *twin* with its own structure, and a `Rand`-level lemma relates the twin to the
+  replaced program (`Impl.trans_law`: same law, cost within a constant).
+
+Done: bit drawing (`RSBits`), bit length (`RSSize`), Bernoulli `N/D` (`RSBern`: `bernRS_bernoulli`).
+
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
    the `Sim` constant.
