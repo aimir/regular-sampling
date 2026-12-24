@@ -4,6 +4,7 @@
   renamed random LOOP program implements what the original implements, at the ambient bound of the outer state.
 -/
 import RegularSampling.Machine.RM.NLoopCost
+import RegularSampling.Prob.Inflate
 
 namespace RegularSampling
 
@@ -59,6 +60,30 @@ theorem pt_left {P : Rand α} {P₂ : α → Rand β} {q : Rand γ} {F : γ → 
   calc P.cost 0 + (P₂ a).cost 0 ≤ c * 1 + K * (q.cost e + 1) := add_le_add (by simpa using hc) h.2
     _ ≤ c * (q.cost e + 1) + K * (q.cost e + 1) := by gcongr; exact le_add_self
     _ = (c + K) * (q.cost e + 1) := by ring
+
+/-- **An implementation of `q` is one of `inflate a q`** once `(a + 1)^c` is in the constant, `q` costs at least `1`
+and the size exponent leaves room for `c`. -/
+theorem inflate_right {P : Rand α} {q : Rand β} {F : β → α} {K : ℝ≥0∞} {a c e₀ e : ℕ}
+    (h : Impl P q F (K * (((a + 1) ^ c : ℕ) : ℝ≥0∞)) e₀) (hce : c + e₀ ≤ e) (h1 : 1 ≤ q.cost e₀) :
+    Impl P (inflate a q) F (2 * K) e := by
+  refine ⟨fun G => by rw [h.1 G]; exact tsum_congr fun b => by rw [dist_inflate], ?_⟩
+  have hge : (((a + 1) ^ c : ℕ) : ℝ≥0∞) * q.cost e₀ ≤ (inflate a q).cost e := by
+    refine le_trans ?_ (cost_inflate_ge e c a (by omega) q)
+    gcongr
+    exact cost_mono_exp (by omega) q
+  calc P.cost 0 ≤ K * (((a + 1) ^ c : ℕ) : ℝ≥0∞) * (q.cost e₀ + 1) := h.2
+    _ ≤ K * (((a + 1) ^ c : ℕ) : ℝ≥0∞) * (q.cost e₀ + q.cost e₀) := by gcongr
+    _ = 2 * K * ((((a + 1) ^ c : ℕ) : ℝ≥0∞) * q.cost e₀) := by ring
+    _ ≤ 2 * K * ((inflate a q).cost e + 1) := by gcongr; exact hge.trans le_self_add
+
+/-- **Extra declared work on the implemented side** only weakens a bound. -/
+theorem work_right {P : Rand α} {q : Unit → Rand β} {F : β → α} {K : ℝ≥0∞} (c s : ℕ)
+    (h : Impl P (q ()) F K e) : Impl P (Rand.bind (Rand.work c s) q) F K e := by
+  refine ⟨fun G => by rw [h.1 G, tsum_work], ?_⟩
+  refine h.2.trans ?_
+  gcongr
+  rw [cost_bind, tsum_unit, dist_work, one_mul]
+  exact le_add_self
 
 end Impl
 

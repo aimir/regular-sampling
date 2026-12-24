@@ -141,6 +141,24 @@ theorem cost_inflate_ge (e c a : ℕ) (hc : c ≤ e) : ∀ {α : Type} (p : Rand
     rw [hD, ENNReal.mul_iSup]
     exact iSup_mono fun N => le_iterCostAux_mul _ _ _ _ (fun t => cost_inflate_ge e c a hc (f t)) N s
 
+/-- Costs grow with the size exponent. -/
+theorem cost_mono_exp {e e' : ℕ} (h : e ≤ e') : ∀ {α : Type} (p : Rand α), p.cost e ≤ p.cost e'
+  | _, .pure x => le_rfl
+  | _, .coin => le_rfl
+  | _, .work c s => by
+    show ((c * (s + 1) ^ e : ℕ) : ℝ≥0∞) ≤ ((c * (s + 1) ^ e' : ℕ) : ℝ≥0∞)
+    exact_mod_cast Nat.mul_le_mul_left c (Nat.pow_le_pow_right (by omega) h)
+  | _, .bind p k => by
+    show p.cost e + ∑' x, p.dist x * (k x).cost e ≤ p.cost e' + ∑' x, p.dist x * (k x).cost e'
+    exact add_le_add (cost_mono_exp h p) (ENNReal.tsum_le_tsum fun x => by gcongr; exact cost_mono_exp h (k x))
+  | _, .iter s f => by
+    show ⨆ N, iterCostAux (fun t x => (f t).dist x) (fun t => (f t).cost e) N s ≤
+      ⨆ N, iterCostAux (fun t x => (f t).dist x) (fun t => (f t).cost e') N s
+    refine iSup_mono fun N => ?_
+    have := iterCostAux_mul_le (fun t x => (f t).dist x) (fun t => (f t).cost e') (fun t => (f t).cost e) 1
+      (fun t => by rw [one_mul]; exact cost_mono_exp h (f t)) N s
+    rwa [one_mul] at this
+
 end Rand
 
 end RegularSampling
