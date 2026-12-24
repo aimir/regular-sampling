@@ -96,6 +96,41 @@ theorem bind {p : Rand α} {q : Rand β} {F : β → α} {K : ℝ≥0∞} (h : I
           · rw [add_assoc c₁]; exact le_add_self
       _ = (K + K') * (c₁ + c₂ + 1) := (add_mul _ _ _).symm
 
+/-- A deterministic step implements any program of total mass one. -/
+theorem det {p : Rand α} {b : α} (hpt : ∀ G : α → ℝ≥0∞, ∑' a, p.dist a * G a = G b) {q : Rand β}
+    (hq : ∑' u, q.dist u = 1) {K : ℝ≥0∞} (hc : p.cost 0 ≤ K * (q.cost e + 1)) : Impl p q (fun _ => b) K e := by
+  refine ⟨fun G => ?_, hc⟩
+  rw [hpt G, ENNReal.tsum_mul_right, hq, one_mul]
+
+/-- A deterministic step implements a point mass, through any map. -/
+theorem det_pure {p : Rand α} {x : β} {F : β → α} (hpt : ∀ G : α → ℝ≥0∞, ∑' a, p.dist a * G a = G (F x))
+    {K : ℝ≥0∞} (hc : p.cost 0 ≤ K * ((Rand.pure x : Rand β).cost e + 1)) : Impl p (Rand.pure x) F K e :=
+  ⟨fun G => by rw [hpt G, tsum_rpure], hc⟩
+
+theorem mass_work (c s : ℕ) : ∑' u, (Rand.work c s).dist u = 1 := by
+  rw [tsum_unit, dist_work]
+
+theorem mass_pure (x : α) : ∑' u, (Rand.pure x : Rand α).dist u = 1 := by
+  have := tsum_rpure x (fun _ => 1); simpa using this
+
+/-- From an implementation to a simulation of the program followed by a map. -/
+theorem toSim_map {p : Rand α} {q : Rand β} {F : β → α} {K : ℝ≥0∞} (h : Impl p q F K e) (f : α → γ) (m : β → γ)
+    (hf : ∀ b, q.dist b ≠ 0 → f (F b) = m b) : Sim p f (Rand.bind q fun b => Rand.pure (m b)) K e := by
+  refine ⟨fun G => ?_, ?_⟩
+  · rw [h.1 (fun a => G (f a)), tsum_bind]
+    simp_rw [tsum_rpure]
+    exact tsum_congr_supp _ _ _ fun b hb => by rw [hf b hb]
+  · rw [cost_bind]
+    simp only [cost_pure, mul_zero, tsum_zero, add_zero]
+    exact h.2
+
+/-- From a simulation whose support is recovered from the simulated result, an implementation. -/
+theorem _root_.RegularSampling.RM.Sim.toImpl {p : Rand α} {f : α → β} {q : Rand β} {K : ℝ≥0∞} (h : Sim p f q K e)
+    (F : β → α) (hF : ∀ a, p.dist a ≠ 0 → a = F (f a)) : Impl p q F K e := by
+  refine ⟨fun G => ?_, h.2⟩
+  rw [← h.1 (fun b => G (F b))]
+  exact tsum_congr_supp _ _ _ fun a ha => by rw [← hF a ha]
+
 end Impl
 
 /-! ### Laws and costs of the constructors -/
