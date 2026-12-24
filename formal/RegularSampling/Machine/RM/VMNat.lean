@@ -315,6 +315,79 @@ theorem addFold_spec : Spec (foldTop addBody) (fun vs => vs ≠ [] ∧ 3 ≤ vs.
       · simp [vsize_cons]; omega))
     (fun b t ht => by rcases t with _ | ⟨y, _ | ⟨ci, _ | ⟨zr, R⟩⟩⟩ <;> simp_all [addG])
 
+/-! ### Addition: the program -/
+
+theorem foldl_pres {α β : Type} (P : β → Prop) (f : β → α → β) (h : ∀ b a, P b → P (f b a)) :
+    ∀ (l : List α) (b : β), P b → P (l.foldl f b)
+  | [], _, hb => hb
+  | a :: l, b, hb => foldl_pres P f h l (f b a) (h b a hb)
+
+/-- **Addition**: `x :: y :: R ↦ (x + y) :: R`. -/
+def addP : VCode :=
+  .seq padP (.seq (progL [.push [], .push [], .roll 2, .roll 3, .roll 1]) (.seq (foldTop addBody)
+    (.seq (progL [.drop]) (.ite _ _ (vmTest kOne) (progL [.drop, .consB true, .rev]) (progL [.drop, .rev])))))
+
+theorem addP_spec : Spec addP (fun vs => 2 ≤ vs.length)
+    (fun vs => natAdd (vs.headD []) (vs.tail.headD []) :: vs.tail.tail)
+    (fun vs => 100 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have hfin := Spec.ite (pre := fun vs => 1 ≤ vs.length) kOne (Spec.progLin [.drop, .consB true, .rev] (fun _ => True))
+    (Spec.progLin [.drop, .rev] (fun _ => True)) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
+  have h4 := (Spec.progLin [.drop] (fun vs => 2 ≤ vs.length)).seq hfin (fun vs hv => by
+    rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all [Ins.sem])
+  have h3 := addFold_spec.seq h4 (fun vs hv => by
+    obtain ⟨h1, h2⟩ := hv
+    rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨c, _ | ⟨z, R⟩⟩⟩⟩
+    all_goals try (simp at h1 h2)
+    simp only [foldTopV, List.length_cons]
+    exact foldl_pres (fun t : VS => 2 ≤ t.length) (fun t a => addG a t)
+      (fun t a ht => by rcases t with _ | ⟨y', _ | ⟨c', _ | ⟨z', R'⟩⟩⟩ <;> simp_all [addG]) x _ (by simp))
+  have h2 := (Spec.progLin [.push [], .push [], .roll 2, .roll 3, .roll 1] (fun vs => 2 ≤ vs.length)).seq h3
+    (fun vs hv => by rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all [Ins.sem])
+  have h := padP_spec.seq h2 (fun vs hv => by rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have hf := addG_fold R (x ++ List.replicate y.length false) y [] false
+    simp only [citem, Bool.false_eq_true, if_false] at hf
+    simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
+      foldTopV, hf, List.tail_cons, kOne_vhead]
+    unfold natAdd
+    cases hc : (addLoop (x ++ List.replicate y.length false) y false).2 <;> simp [citem, cbit]
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have hn := Nat.mul_le_mul_left ((x ++ List.replicate y.length false).length + 1)
+      (Nat.add_le_add_right (foldN_const addG 25 (x ++ List.replicate y.length false) (y :: [] :: [] :: R)) 4)
+    simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
+      List.length_cons, List.length_nil] at hn ⊢
+    simp only [List.length_append, List.length_replicate] at hn ⊢
+    simp only [vsize_cons]
+    split_ifs <;> omega
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have hfS := foldS_le_lin addG (fun _ ℓ t => 30000 * (ℓ + vsize t + 3)) (fun t => 3 ≤ t.length) 60000 2
+      (by norm_num) (fun b t ht => by rcases t with _ | ⟨y', _ | ⟨c', _ | ⟨z', R'⟩⟩⟩ <;> simp_all [addG])
+      (fun b ℓ t _ => by omega) (fun b t _ => vsize_addG b t)
+      (x ++ List.replicate y.length false) (y :: [] :: [] :: R) (by simp)
+    have hf := addG_fold R (x ++ List.replicate y.length false) y [] false
+    simp only [citem, Bool.false_eq_true, if_false] at hf
+    have hlen := addLoop_length (x ++ List.replicate y.length false) y false
+    have hc : ∀ c : Bool, (if c = true then [true] else ([] : List Bool)).length ≤ 1 := fun c => by cases c <;> simp
+    have hd : (y.drop (x ++ List.replicate y.length false).length).length ≤ y.length := by simp
+    have e1 : spB [Ins.push [], Ins.push [], Ins.roll 2, Ins.roll 3, Ins.roll 1] = 4800 := by
+      simp [spB, Ins.spc, Ins.grow]
+    have e2 : spB [Ins.drop] = 1 := by simp [spB, Ins.spc, Ins.grow]
+    have e3 : spB [Ins.drop, Ins.consB true, Ins.rev] = 3 := by simp [spB, Ins.spc, Ins.grow]
+    have e4 : spB [Ins.drop, Ins.rev] = 1 := by simp [spB, Ins.spc, Ins.grow]
+    simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
+      foldTopV, hf, e1, e2, e3, e4] at hfS ⊢
+    simp only [vsize_cons, List.length_append, List.length_replicate, List.length_reverse, List.append_nil,
+      List.length_cons, List.length_nil] at hfS hlen hd ⊢
+    have := hc (addLoop (x ++ List.replicate y.length false) y false).2
+    split_ifs <;> (try simp only [vsize_cons, List.length_cons, List.tail_cons, List.length_reverse,
+      List.length_nil, if_true, if_false, Bool.false_eq_true] at this ⊢) <;>
+      refine max_le (by omega) (max_le (by omega) (max_le (hfS.trans (by omega)) (max_le (by omega)
+        (max_le (by omega) (by omega)))))
+
 end
 
 end RM
