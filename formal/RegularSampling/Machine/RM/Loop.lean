@@ -86,6 +86,10 @@ theorem DetA.while' (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl abs I
   DetA.loop tst κ impl h rank hrank _ (fun a => loopFin_eq tst F rank hrank a) _
     (fun a => le_of_eq (loopCost_eq tst F rank hrank (fun a => (κ a : ℝ≥0∞)) K a).symm)
 
+theorem DetA.congr {A : ACode abs Inv} {F F' : σ → σ} {K K' : σ → ℝ≥0∞} (h : DetA A F K)
+    (hF : ∀ a, F a = F' a) (hK : ∀ a, K a ≤ K' a) : DetA A F' K' :=
+  fun a => ⟨by rw [← hF]; exact (h a).1, (h a).2.trans (hK a)⟩
+
 /-- The negation of a test. -/
 def TestImpl.not {tst : σ → Bool} {κ : σ → ℕ} (impl : TestImpl abs Inv tst κ) :
     TestImpl abs Inv (fun a => !tst a) κ :=
