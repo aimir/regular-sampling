@@ -106,9 +106,10 @@ theorem foldN_rec (G : Bool → VS → VS) (β : Bool → VS → ℕ) (b : Bool)
 
 /-- **The fold template**: `foldTop B` on `x :: t` with `pre t`, where `B b` acts on `x' :: t'` (with `pre t'`) as
 `G b` below the top item. -/
-theorem Spec.foldTop (B : Bool → VCode) (pre : VS → Prop) (G : Bool → VS → VS) (β σ : Bool → VS → ℕ)
+theorem Spec.foldTop (B : Bool → VCode) (pre : VS → Prop) (G : Bool → VS → VS) (β : Bool → VS → ℕ)
+    (σ : Bool → ℕ → VS → ℕ)
     (hB : ∀ b, Spec (B b) (fun vs => vs ≠ [] ∧ pre vs.tail) (fun vs => vs.headD [] :: G b vs.tail)
-      (fun vs => β b vs.tail) (fun vs => (vs.headD []).length + 1 + σ b vs.tail))
+      (fun vs => β b vs.tail) (fun vs => σ b (vs.headD []).length vs.tail))
     (hpre : ∀ b t, pre t → pre (G b t)) :
     Spec (foldTop B) (fun vs => vs ≠ [] ∧ pre vs.tail) (foldTopV G)
       (fun vs => ((vs.headD []).length + 1) * (foldN G β (vs.headD []) vs.tail + 4) + 1)
@@ -178,10 +179,10 @@ theorem Spec.foldTop (B : Bool → VCode) (pre : VS → Prop) (G : Bool → VS �
       · rw [hF]
         refine ⟨?_, by simp [foldS]⟩
         have h1 : (if kOne (vhead ((c :: x) :: t)) = true then max (Ins.tailB.sp ((c :: x) :: t))
-            (((Ins.tailB.sem ((c :: x) :: t)).headD []).length + 1 + σ true (Ins.tailB.sem ((c :: x) :: t)).tail)
+            (σ true ((Ins.tailB.sem ((c :: x) :: t)).headD []).length (Ins.tailB.sem ((c :: x) :: t)).tail)
             else max (Ins.tailB.sp ((c :: x) :: t))
-            (((Ins.tailB.sem ((c :: x) :: t)).headD []).length + 1 + σ false (Ins.tailB.sem ((c :: x) :: t)).tail)) =
-            max (vsize ((c :: x) :: t)) (x.length + 1 + σ c t) := by
+            (σ false ((Ins.tailB.sem ((c :: x) :: t)).headD []).length (Ins.tailB.sem ((c :: x) :: t)).tail)) =
+            max (vsize ((c :: x) :: t)) (σ c x.length t) := by
           cases c <;> simp [kOne, vhead, Ins.sem, Ins.sp]
         simp only [List.headD_cons, List.tail_cons]
         rw [h1, foldS, vsize_cons]
