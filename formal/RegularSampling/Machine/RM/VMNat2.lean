@@ -127,6 +127,87 @@ theorem trimP_spec : Spec trimP (fun vs => 1 ≤ vs.length) (fun vs => trimF (vs
       simp only [runL_cons, runL_nil, Ins.sem, revV_cons, dropZerosV, e, vsize_cons, List.length_reverse] at hl ⊢
       refine max_le (by omega) (max_le (by omega) (by omega))
 
+/-! ### Fold bounds under an invariant -/
+
+theorem foldS_le_inv (G : Bool → VS → VS) (σ : Bool → ℕ → VS → ℕ) (J : ℕ → VS → Prop) (B : ℕ)
+    (hJ : ∀ b ℓ t, J (ℓ + 1) t → J ℓ (G b t)) (hσ : ∀ b ℓ t, J (ℓ + 1) t → σ b ℓ t ≤ B)
+    (hv : ∀ ℓ t, J ℓ t → vsize t + ℓ + 2 ≤ B) : ∀ (x : List Bool) (t : VS), J x.length t → foldS G σ x t ≤ B
+  | [], t, ht => by have := hv 0 t ht; simp [foldS]; omega
+  | b :: x, t, ht => by
+    rw [foldS]
+    have h1 := hv (x.length + 1) t ht
+    exact max_le (by omega) (max_le (hσ b x.length t ht) (foldS_le_inv G σ J B hJ hσ hv x (G b t) (hJ b _ t ht)))
+
+theorem foldN_le_inv (G : Bool → VS → VS) (β : Bool → ℕ → VS → ℕ) (J : ℕ → VS → Prop) (B : ℕ)
+    (hJ : ∀ b ℓ t, J (ℓ + 1) t → J ℓ (G b t)) (hβ : ∀ b ℓ t, J (ℓ + 1) t → β b ℓ t ≤ B) :
+    ∀ (x : List Bool) (t : VS), J x.length t → foldN G β x t ≤ B
+  | [], _, _ => Nat.zero_le _
+  | b :: x, t, ht => max_le (hβ b x.length t ht) (foldN_le_inv G β J B hJ hβ x (G b t) (hJ b _ t ht))
+
+/-! ### Canonical addition and subtraction -/
+
+/-- **Canonical addition**. -/
+def addN : VCode := .seq addP trimP
+
+theorem addN_spec : Spec addN (fun vs => 2 ≤ vs.length)
+    (fun vs => Nat.bits (bitsVal (vs.headD []) + bitsVal (vs.tail.headD [])) :: vs.tail.tail)
+    (fun vs => 120 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have h := addP_spec.seq trimP_spec (fun vs hv => by simp)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    simp [trimF_eq_bits, bitsVal_natAdd]
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have := length_natAdd x y
+    simp only [List.headD_cons, List.tail_cons, vsize_cons] at this ⊢
+    omega
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have := length_natAdd x y
+    simp only [List.headD_cons, List.tail_cons, vsize_cons] at this ⊢
+    exact max_le le_rfl (by omega)
+
+/-- **Canonical truncated subtraction**. -/
+def subN : VCode := .seq subP trimP
+
+theorem subN_spec : Spec subN (fun vs => 2 ≤ vs.length)
+    (fun vs => Nat.bits (bitsVal (vs.headD []) - bitsVal (vs.tail.headD [])) :: vs.tail.tail)
+    (fun vs => 120 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have h := subP_spec.seq trimP_spec (fun vs hv => by simp)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    simp [trimF_eq_bits, bitsVal_natSub]
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have := length_natSub x y
+    simp only [List.headD_cons, List.tail_cons, vsize_cons] at this ⊢
+    omega
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have := length_natSub x y
+    simp only [List.headD_cons, List.tail_cons, vsize_cons] at this ⊢
+    exact max_le le_rfl (by omega)
+
+theorem size_add_le (a b : ℕ) : Nat.size (a + b) ≤ max (Nat.size a) (Nat.size b) + 1 := by
+  refine Nat.size_le.mpr ?_
+  have ha := Nat.lt_size_self a
+  have hb := Nat.lt_size_self b
+  have h1 : 2 ^ Nat.size a ≤ 2 ^ max (Nat.size a) (Nat.size b) := Nat.pow_le_pow_right (by norm_num) (le_max_left _ _)
+  have h2 : 2 ^ Nat.size b ≤ 2 ^ max (Nat.size a) (Nat.size b) := Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)
+  rw [pow_succ]; omega
+
+theorem size_bitsVal_le (x : List Bool) : Nat.size (bitsVal x) ≤ x.length := Nat.size_le.mpr (bitsVal_lt_pow x)
+
+theorem length_bits_add (x y : List Bool) :
+    (Nat.bits (bitsVal x + bitsVal y)).length ≤ max x.length y.length + 1 := by
+  rw [Nat.size_eq_bits_len]
+  refine (size_add_le _ _).trans ?_
+  have := size_bitsVal_le x
+  have := size_bitsVal_le y
+  omega
+
 end
 
 end RM
