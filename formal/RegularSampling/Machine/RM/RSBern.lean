@@ -379,6 +379,138 @@ theorem bernStep_impl (k b₀ N D : ℕ) (hND : N ≤ D) {e : ℕ} (he : 54 ≤ 
     _ ≤ KR k b₀ * ((((Nat.size D + 1) ^ e : ℕ) : ℝ≥0∞) + Nat.size D + 1) := by
         push_cast; gcongr; rw [add_assoc]; exact le_self_add
 
+theorem bernPre_straight : bernPre.Straight := by simp [bernPre, LS.Straight]
+theorem bernPre_steps (σ : Fin 9 → ℕ) : bernPre.steps σ = 9 := by simp [bernPre, LS.steps, LE.steps]
+theorem bernPre_bm (M : ℕ) : bernPre.bm M ≤ M + 1 := by
+  simp only [bernPre, LS.bm, LS.bv, LE.bm, Nat.size_zero, Nat.size_one]; omega
+
+theorem bernSize_pt (k b₀ N D : ℕ) :
+    IsPt ((sizeRS.rename fSize).den k b₀ ![N, D, 1, 0, 0, D, 0, 0, 0]) (bernE N D) := by
+  intro G
+  rw [(RS.den_rename fSize_inj k 0 sizeRS b₀ _).1, bernPre_comp, sizeRS_law, merge_size, zero_add]
+  rfl
+
+/-- **The Bernoulli coin implements its twin.** -/
+theorem bernRS_impl (k b₀ N D : ℕ) (hND : N ≤ D) {e : ℕ} (he : 54 ≤ e) :
+    Impl (bernRS.den k b₀ (bernIn N D)) (bernTwin N D) (bernOut N D) (24 * KR k b₀) e := by
+  refine Impl.of_top (bernRS_law k b₀ N D) ?_
+  set L := Nat.size D with hL
+  set B := max b₀ (2 * L + 8) with hB
+  set T := (bernTwin N D).cost e with hT
+  have hTge : (((L + 1) ^ e : ℕ) : ℝ≥0∞) ≤ T := bernTwin_cost_ge N D e
+  have hKL : (((L + 40) * bitsC k B : ℕ) : ℝ≥0∞) ≤ KR k b₀ * T := by
+    have h := (absorb_bitsC k b₀ L).trans (Nat.mul_le_mul_left _ (pow54_le L e he))
+    calc (((L + 40) * bitsC k B : ℕ) : ℝ≥0∞) ≤ ((KR k b₀ * (L + 1) ^ e : ℕ) : ℝ≥0∞) := by exact_mod_cast h
+      _ ≤ KR k b₀ * T := by push_cast; gcongr; exact_mod_cast hTge
+  have hob := opc_le_bitsC k B
+  have hmszE : ∀ b, msz (bernX N D b) ≤ L + 1 := fun b =>
+    msz_bern_le hND _ (fun j => by fin_cases j <;> cases b <;> simp [bernX, hND])
+  have hmszE' : msz (bernE N D) ≤ L + 1 := msz_bern_le hND _ (fun j => by fin_cases j <;> simp [bernE, hND])
+  -- the loop
+  have hloop := RS.loop_cost_le (e := e) k b₀ (.var 2) bernRound (fun _ => loopBody (bernTwinRound N D))
+    (fun _ => bernE N D) (bernX N D) (fun _ => ()) (fun _ => rfl) (fun σ => decide (σ 3 = 1))
+    (fun b => by cases b <;> simp [bernX]) (fun _ => bernE_two N D) (bernX_two N D) (KR k b₀) (2 * KR k b₀)
+    (2 * opc k B) (fun _ => bernStep_impl k b₀ N D hND he)
+    (fun _ => by
+      rw [loopBody_cost, bernTwinRound_cost]
+      have h1 : opc k (bitsE b₀ (.var 2 : LE 9) (bernE N D)) ≤ opc k B :=
+        opc_mono' (by simp only [bitsE, LE.mb, hB]; omega)
+      have h2 := (absorb_bitsC k b₀ L).trans (Nat.mul_le_mul_left _ (pow54_le L e he))
+      have h3 : 2 * opc k (bitsE b₀ (.var 2 : LE 9) (bernE N D)) ≤ 2 * (KR k b₀ * (L + 1) ^ e) := by
+        have := Nat.mul_le_mul_left (bitsC k B) (show 1 ≤ L + 40 by omega)
+        nlinarith
+      calc (2 : ℝ≥0∞) * (opc k (bitsE b₀ (.var 2 : LE 9) (bernE N D)) : ℝ≥0∞) ≤
+            ((2 * (KR k b₀ * (L + 1) ^ e) : ℕ) : ℝ≥0∞) := by
+            exact_mod_cast h3
+        _ ≤ 2 * KR k b₀ * ((((L + 1) ^ e : ℕ) : ℝ≥0∞) + L + 1) := by
+            push_cast; rw [mul_assoc]; gcongr; rw [add_assoc]; exact le_self_add)
+    (fun b => by
+      have : opc k (bitsE b₀ (.var 2 : LE 9) (bernX N D b)) ≤ opc k B :=
+        opc_mono' (by have := hmszE b; simp only [bitsE, LE.mb, hB]; omega)
+      exact_mod_cast Nat.mul_le_mul_left 2 this)
+    (fun _ => by
+      rw [loopBody_cost, bernTwinRound_cost]
+      refine le_trans ?_ le_self_add
+      exact_mod_cast Nat.one_le_pow _ _ (by omega)) ()
+  have hloopT : (Rand.iter () fun _ => loopBody (bernTwinRound N D)).cost e = T := rfl
+  rw [hloopT] at hloop
+  -- the program
+  rw [bernRS]
+  refine (RS.cost_seq_le k b₀ _ _ _ (C := ((17 * (L + 2) * opc k B : ℕ) : ℝ≥0∞) + (((3 * opc k B : ℕ) : ℝ≥0∞) +
+      (2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) + (2 * opc k B : ℕ)) + (3 * opc k B : ℕ))) fun σ1 hσ1 => ?_).trans ?_
+  · rw [RS.dist_det _ _ _ _ _ hσ1, exec_bernPre]
+    refine (RS.cost_seq_le k b₀ _ _ _ (C := (((3 * opc k B : ℕ) : ℝ≥0∞) +
+        (2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) + (2 * opc k B : ℕ)) + (3 * opc k B : ℕ))) fun σ2 hσ2 => ?_).trans
+      (add_le_add ?_ le_rfl)
+    · have hσ2' : σ2 = bernE N D := (bernSize_pt k b₀ N D).dist_ne hσ2
+      subst hσ2'
+      refine (RS.cost_seq_le k b₀ _ _ _ (C := ((3 * opc k B : ℕ) : ℝ≥0∞)) fun σ3 hσ3 => ?_).trans
+        (add_le_add ?_ le_rfl)
+      · obtain ⟨b, -, rfl⟩ := (bernLoop_law k b₀ N D (e := 0)).supp (by
+          rw [RS.den] at hσ3; rwa [dist_bind_work] at hσ3)
+        rw [RS.cost_det]
+        have hsz : ∀ j, Nat.size (bernX N D b j) ≤ L + 1 := fun j => (size_le_msz _ j).trans (hmszE b)
+        have h1 := bitsS_le_of_straight (b₀ := b₀) (LS.assign 4 (.const 0) : LS 9) (by simp [LS.Straight]) _ hsz
+        have h2 : (LS.assign 4 (.const 0) : LS 9).bm (L + 1) = 0 := by simp [LS.bm, LE.bm]
+        have h3 : (LS.assign 4 (.const 0) : LS 9).steps (bernX N D b) = 3 := by simp [LS.steps, LE.steps]
+        rw [h3]
+        exact_mod_cast Nat.mul_le_mul_left 3 (opc_mono' (by omega))
+      · rw [RS.den, Rand.cost_bind_work]
+        simp only [pow_zero, mul_one]
+        refine add_le_add ?_ (by push_cast; exact hloop)
+        unfold condC
+        simp only [LE.steps]
+        exact_mod_cast Nat.mul_le_mul_left 3 (opc_mono' (by simp only [bitsE, LE.mb, hB]; omega))
+    · have hc := (RS.den_rename fSize_inj k 0 sizeRS b₀ ![N, D, 1, 0, 0, D, 0, 0, 0]).2
+      rw [zero_add, bernPre_comp] at hc
+      refine hc.trans ((sizeRS_cost k _ D 0).trans ?_)
+      have hout : mszOut fSize (![N, D, 1, 0, 0, D, 0, 0, 0] : Fin 9 → ℕ) ≤ L + 1 :=
+        (mszOut_le_msz _).trans (msz_bern_le hND _ (fun j => by fin_cases j <;> simp [hND]))
+      have : (Nat.size D + 2) * (17 * opc k (max (max b₀ (mszOut fSize (![N, D, 1, 0, 0, D, 0, 0, 0] : Fin 9 → ℕ)))
+          (Nat.size D + Nat.size 0 + 6))) ≤ 17 * (L + 2) * opc k B := by
+        have := opc_mono' (k := k) (show max (max b₀ (mszOut fSize (![N, D, 1, 0, 0, D, 0, 0, 0] : Fin 9 → ℕ)))
+          (Nat.size D + Nat.size 0 + 6) ≤ B by simp only [Nat.size_zero, hB]; omega)
+        calc (Nat.size D + 2) * (17 * opc k (max (max b₀ (mszOut fSize (![N, D, 1, 0, 0, D, 0, 0, 0] : Fin 9 → ℕ)))
+              (Nat.size D + Nat.size 0 + 6))) ≤ (L + 2) * (17 * opc k B) :=
+              Nat.mul_le_mul le_rfl (Nat.mul_le_mul_left 17 this)
+          _ = 17 * (L + 2) * opc k B := by ring
+      exact_mod_cast this
+  · rw [RS.cost_det, bernPre_steps]
+    have hsz : ∀ j, Nat.size (bernIn N D j) ≤ L + 1 := fun j =>
+      (size_le_msz _ j).trans (msz_bern_le hND _ (fun j => by fin_cases j <;> simp [bernIn, hND]))
+    have h1 := bitsS_le_of_straight (b₀ := b₀) bernPre bernPre_straight _ hsz
+    have h2 := bernPre_bm (L + 1)
+    have h3 : opc k (bitsS b₀ bernPre (bernIn N D)) ≤ opc k B := opc_mono' (by omega)
+    -- sum up
+    have h29 : 29 * opc k B ≤ bitsC k B := by unfold bitsC; omega
+    have hlin : 9 * opc k B + (17 * (L + 2) * opc k B + (3 * opc k B + 2 * opc k B + 3 * opc k B)) ≤
+        (L + 40) * bitsC k B := by
+      have h1 : L * (17 * opc k B) ≤ L * bitsC k B := Nat.mul_le_mul_left L (by omega)
+      calc 9 * opc k B + (17 * (L + 2) * opc k B + (3 * opc k B + 2 * opc k B + 3 * opc k B))
+          = L * (17 * opc k B) + 51 * opc k B := by ring
+        _ ≤ L * bitsC k B + 40 * bitsC k B := by omega
+        _ = (L + 40) * bitsC k B := by ring
+    have hlin' := ((Nat.cast_le (α := ℝ≥0∞)).2 hlin).trans hKL
+    calc ((9 * opc k (bitsS b₀ bernPre (bernIn N D)) : ℕ) : ℝ≥0∞) + (((17 * (L + 2) * opc k B : ℕ) : ℝ≥0∞) +
+          (((3 * opc k B : ℕ) : ℝ≥0∞) + (2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) + (2 * opc k B : ℕ)) +
+            (3 * opc k B : ℕ)))
+        ≤ (((9 * opc k B + (17 * (L + 2) * opc k B + (3 * opc k B + 2 * opc k B + 3 * opc k B)) : ℕ) : ℝ≥0∞) +
+          2 * (KR k b₀ + 2 * KR k b₀) * (T + 1)) := by
+          have : ((9 * opc k (bitsS b₀ bernPre (bernIn N D)) : ℕ) : ℝ≥0∞) ≤ ((9 * opc k B : ℕ) : ℝ≥0∞) := by
+            exact_mod_cast Nat.mul_le_mul_left 9 h3
+          calc _ ≤ ((9 * opc k B : ℕ) : ℝ≥0∞) + (((17 * (L + 2) * opc k B : ℕ) : ℝ≥0∞) +
+                (((3 * opc k B : ℕ) : ℝ≥0∞) + (2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) + (2 * opc k B : ℕ)) +
+                  (3 * opc k B : ℕ))) := by gcongr
+            _ = _ := by push_cast; ring
+      _ ≤ KR k b₀ * T + 2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) := by
+          gcongr
+      _ ≤ 24 * KR k b₀ * (T + 1) := by
+          have : KR k b₀ * T ≤ KR k b₀ * (T + 1) := by gcongr; exact le_self_add
+          calc KR k b₀ * T + 2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) ≤ KR k b₀ * (T + 1) +
+                2 * (KR k b₀ + 2 * KR k b₀) * (T + 1) := add_le_add this le_rfl
+            _ = 7 * KR k b₀ * (T + 1) := by ring
+            _ ≤ 24 * KR k b₀ * (T + 1) := by gcongr; norm_num
+
 end Comp
 
 end
