@@ -160,7 +160,8 @@ theorem toReal {f : ℕ → ℕ} (hf : PolyBdN f) : PolyBd (fun n => (f n : ℝ)
 end PolyBdN
 
 /-- Prove `PolyBdN f` for `f` built from `n`, constants, `+`, `*` and constant powers. -/
-macro "polybd" : tactic => `(tactic| repeat (first
+macro "polybd" : tactic => `(tactic| repeat' (first
+  | with_reducible assumption
   | with_reducible exact PolyBdN.id
   | with_reducible refine PolyBdN.add ?_ ?_
   | with_reducible refine PolyBdN.mul ?_ ?_

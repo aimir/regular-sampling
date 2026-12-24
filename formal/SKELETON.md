@@ -19,10 +19,15 @@ is proved too, through the Lu–Székely local lemma for canonical matching even
 (`exact_of_design`, `visit_of_design`, `pathCost_of_design`), `exists_design` (proved, `Full/Design.lean`) and
 `Sampler/PathCost.lean` (proved). `exact_of_design` (V.3) and `visit_of_design` (V.3 (ii), `A = 2Γe^{2(1+3c_p)}`)
 are proved in `Full/ExactDesign.lean` (`design_core`) from II.1, TILT and FB-SUCC′, with formula validity (TAME-λ at
-formula nodes and their children) in `Full/FormulaNode.lean`.
-`lake build` reports 9 `declaration uses sorry`: 7 [IM] leaves in `Analysis/IMProof/` (`maxcumcor`,
-`cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`),
-`pathCost_of_design` (`Split`), and `exists_machine` (Part II is proved, `im1_tame` from `count_formula`). `IM.count_formula` and `IM.edge_probability`
+formula nodes and their children) in `Full/FormulaNode.lean`. `pathCost_of_design` (V.5) is proved in
+`Full/PathSum.lean` (`pathCost_main`): node program costs in `Full/NodeCost.lean` (FB/FB′ run costs in
+`Graph/FBCost.lean`, switching-chain costs in `Sampler/SwitchCost.lean`), the per-node bound
+`P(n) + Q(n)(E(m)[near at m] + E(m+1)[near at m+1])` in `Full/NodeBound.lean` (`node_bound`; path helpers in
+`Full/PathBound.lean`), the summability of the near weights `E` against `Rare.near_rare` in `Analysis/NearSum.lean`, and
+polynomial bookkeeping in `Analysis/PolyBd.lean`.
+`lake build` reports 8 `declaration uses sorry`: 7 [IM] leaves in `Analysis/IMProof/` (`maxcumcor`,
+`cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `tile_sum`; `ibound`) and `exists_machine`
+(Parts II and V are proved, `im1_tame` from `count_formula`). `IM.count_formula` and `IM.edge_probability`
 are proved from those seven leaves (walking the dependency graph
 confirms exactly these) (M4 plan,
 `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
@@ -51,7 +56,7 @@ SWAP (i), QINV and Darroch's bound all proved.
 | Part II, sequences | `Analysis/Tame.lean` (statements); definitions and SWAP (i) in `Analysis/TameDefs.lean`; proofs in `Analysis/Qinv.lean` (QINV), `Analysis/MVProof.lean` (MV, uniqueness), `Analysis/TamePair.lean` (pair bounds), `Analysis/SwapProof.lean` (SWAP (ii)), `Analysis/TameLambda.lean` (TAME-λ), `Analysis/IM1Tame.lean` (II.1) and `Analysis/PoissonBinomial.lean` (Darroch's mode theorem) | `im1_tame` (II.1, **proved** from [IM] 1.2), `qinv` (QINV, **proved**), `mv` (MV, **proved**), `sol_unique` (**proved**), `tame_lambda` (TAME-λ, **proved**), `swap_identity` (SWAP (i), **proved**), `swap_asymp` (SWAP (ii), **proved** from [IM] 1.4), `pb_mode` ([Da] plus Chebyshev, for RD, **proved**) | M4 |
 | Part II, nodes | `Full/Tilt.lean` (statements); proofs in `Full/TiltProof.lean`, `Full/CondBern.lean`, `Full/NodeCount.lean` | `tilt` (TILT, **proved** from SWAP (ii), MV, uniqueness), `rd_step` (RD (ii), **proved** from TILT and [Da]) | M4 |
 | Part IV | `Full/Rare.lean` (statements; definitions in `Full/RareDefs.lean`); proofs in `Full/Hyp.lean` (HYP, via `Graph/NbhdSymm.lean` and `Prob/Hypergeom.lean`), `Full/RowDom.lean` + `Analysis/NearReg.lean` + `Full/KFold.lean` (RD along rows, KFOLD-λ), `Full/Joint.lean` (JOINT-λ), `Full/Queue.lean` (QUEUE), `Full/Order.lean` + `Full/OrderProb.lean` (ORDER), `Full/NearRare.lean` ((Q) and (Z)) | `hyp_dev`, `hyp_rate` (HYP, **proved**), `kfold` (KFOLD-λ, **proved** from `rd_step`, `mv`, `sol_unique`), `joint` (JOINT-λ, **proved** from the same), `queue` (QUEUE, deterministic, **proved**), `order` (ORDER, **proved** from KFOLD-λ and HYP), `near_rare` ((Q) and (Z), **proved** from QUEUE, ORDER, KFOLD-λ, JOINT-λ) | M3.4 |
-| Part V | `Full/Split.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5); `exists_design` **proved** | M3.4/M4 |
+| Part V | `Full/Split.lean` (statements); proofs in `Full/ExactDesign.lean`, `Full/FormulaNode.lean`, `Full/NodeCost.lean`, `Full/PathBound.lean`, `Full/NodeBound.lean`, `Full/PathSum.lean` | `exact_of_design` (V.3), `visit_of_design` (`U ≤ A·N`), `pathCost_of_design` (V.5), `exists_design`, all **proved** | M3.4/M4 |
 | Top level | `Full/Leaves.lean` | `exact_of_conds` (B4, **proved** in `Full/Exact.lean`), `exists_params` (**proved** from `Full/Split.lean` and `Sampler/PathCost.lean`), `exists_machine` (F4 with A2) | M2, M3/M4, M5 |
 
 **How `exists_params` is assembled.** The constants are chosen in the order of V.1. Design constants

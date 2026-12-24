@@ -83,6 +83,7 @@ import RegularSampling.Full.PathBound
 import RegularSampling.Analysis.PolyBd
 import RegularSampling.Analysis.NearSum
 import RegularSampling.Full.NodeBound
+import RegularSampling.Full.PathSum
 import RegularSampling.Full.Split
 import RegularSampling.Full.Tilt
 import RegularSampling.Full.Queue

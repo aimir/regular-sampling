@@ -16,6 +16,7 @@ import RegularSampling.Full.Exact
 import RegularSampling.Full.Design
 import RegularSampling.Full.ExactDesign
 import RegularSampling.Sampler.PathCost
+import RegularSampling.Full.PathSum
 
 namespace RegularSampling
 
@@ -61,8 +62,8 @@ theorem pathCost_of_design (e : ℕ) (ε K ηZ δZ B : ℚ) (hD : Design ε K η
             ∀ v, Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → Θ.ExactConds n d v) →
           ∃ r : Polynomial ℕ, ∀ n d, 2 * d ≤ n - 1 → (regAdj n d).Nonempty →
             ∑ G ∈ regAdj n d, pathCost e (Θ.tree n d) (Θ.programs n d) G (RegNode.root n) ≤
-              ((r.eval n : ℕ) : ℝ≥0∞) * (regAdj n d).card := by
-  sorry
+              ((r.eval n : ℕ) : ℝ≥0∞) * (regAdj n d).card :=
+  PathSumMain.pathCost_main e ε K ηZ δZ B hD
 
 end FullParams
 
