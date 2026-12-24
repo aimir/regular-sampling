@@ -85,9 +85,26 @@ The goal is `‖∫_{cuboid} F_β(T(w + y)) dy‖ ≤ C′e^{−c|J|m^ε}·|det 
   `‖covL S (b p) (b q)‖ ≤ A·gK p q`. Use the base Gaussian `X ~ N(0, I/τ)` (PosDef), with forms
   `b_p = τ^{1/2}(t_j + t_k)` for `R` and `b̃_p = b_p·P_{J^c}` for `f`.
 
-## Order of work
-1. LT, factorization, product bound (small, independent).
-2. Dense case (reuses ThirdCut).
-3. `linPairPoly` generalization of the cumulant bounds, then `cumdiff_cov`.
-4. The f-pipeline (daughter + truncation) for `φ(μ, λ, ·)` and `U`.
-5. Assembly of the sparse case; then `ibound`.
+## Revised architecture (supersedes the dense/sparse split)
+The λ̃-factorization works in **every** regime, edge by edge:
+- `λ ≤ ¼`: `|1 + λ(e^{iζ} − 1)| ≥ ½` and `|λ̃| ≤ 2λ`;
+- `λ ≥ ¾`: `|1 + λ(e^{iζ} − 1)| ≥ ½` and `1 − λ̃ = (1 − λ)/(1 + λ(e^{iζ} − 1))`, so `|1 − λ̃| ≤ 2(1 − λ)`;
+- `λ ∈ (¼, ¾)`: then `Λ ≥ (3/16)e^{−6C}`, so `|w_j|² ≤ 2m^{−σ+ε}/Λ` is tiny, `|ζ| ≤ 2K max|w|` is tiny, and
+  `|λ̃ − λ| ≤ 2λ(1 − λ)|ζ| ≤ 0.05`.
+In all cases `min(|λ̃|, |1 − λ̃|) ≤ 0.55` and `≤ 4λ(1 − λ)`. The Taylor coefficients of
+`log(1 + μ(e^{iz} − 1))` then satisfy `|c_ℓ(μ)| ≤ C min(|μ|, |1 − μ|)` for `ℓ ≥ 2` (Cauchy on `|z| = 1`; for
+`|1 − μ| ≤ 0.55` use `log(1 + μ(e^{iz} − 1)) = iz + log(1 + (1 − μ)(e^{−iz} − 1))`).
+
+Steps:
+1. `FlC.lean`: complex-parameter edge function, coefficient bounds, `c₁ = iμ`, `c₂ = −μ(1 − μ)/2`, Lipschitz in `μ`.
+2. Generic power-series derivative bounds (F3Deriv for any coefficient sequence).
+3. `RG lin Γ μ θ = Σ lin_j θ_j + θᵀΓθ + Σ_e f₃(μ_e, θ_e)`: derivative bounds, polynomial truncation, growth.
+4. `genbox`: daughter + truncation for `RG(T′x)` on a box `ρ/3 ≤ −lo, hi ≤ 2ρ`, any `T′` with row and column
+   sums `≤ K`, when `|lin| ρ, (row sums of Γ) ρ ≤ A₀ m^{−σ/2+ε}`. Used for both `J₀` (`T′ = T`, cube) and the tile
+   (`T′ = TP_{J^c}`, cuboid × dummy cube on `J`).
+5. Tile factorization with redistribution: on `range(TP)`, `Σ A_jθ_j = Σ α_jθ_j` with `α = T^{−ᵀ}PTᵀA`, and
+   `θᵀBθ = θᵀΓθ` with `Γ = T^{−ᵀ}(PTᵀBTP)T^{−1}`. Here `|α_j| = O(ΛS₁)`, `Γ` has row sums `O(ΛS₁)` and
+   off-diagonal entries `O(ΛS₁/m)`.
+6. Cumulant comparison: `cumdiff_forms` (forms `T → TP`), then `cumdiff_coef_lin` (coefficients). Total
+   `O(|J| + S₁ + ΛS₁²) = O(|J|)`, because `δ = O(1)` in `IMCore`.
+7. Product bound `|F(z)| ≤ e^{−c|J|m^{2ε}}` (`norm_Fbeta_le_cross`), then assembly.
