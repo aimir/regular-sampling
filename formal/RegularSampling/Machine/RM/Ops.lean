@@ -329,6 +329,67 @@ theorem ltTest_spec (i j : Fin r) (cs : List (Col r)) :
       rw [if_neg this]
       cases c i <;> cases c j <;> simp <;> omega
 
+/-! ### The top column -/
+
+/-- Test whether the top column is zero (state: the last column read, and whether one was read). -/
+def topTest : ColOp r where
+  start := (zcol, 0)
+  tr _ c := (c, 1)
+  emit _ c := [c]
+  fin _ := []
+
+/-- Acceptance of `topTest`: some column was read and the last one is zero. -/
+def topAcc (q : OpSt r) : Bool := decide (q.2 = 1 ∧ q.1 = zcol)
+
+theorem topTest_out : ∀ (cs : List (Col r)) (q : OpSt r), topTest.out q cs = cs
+  | [], q => rfl
+  | c :: cs, q => by simp only [ColOp.out, topTest, List.singleton_append]; exact congrArg _ (topTest_out cs _)
+
+theorem topTest_apply (cs : List (Col r)) : (topTest : ColOp r).apply cs = cs := topTest_out cs _
+
+theorem topTest_run : ∀ (cs : List (Col r)) (q : OpSt r) (h : cs ≠ []), topTest.run q cs = (cs.getLast h, 1)
+  | [c], q, _ => rfl
+  | c :: c' :: cs, q, _ => by
+    rw [ColOp.run, topTest_run (c' :: cs) _ (List.cons_ne_nil _ _), List.getLast_cons (List.cons_ne_nil _ _)]
+
+theorem topAcc_final (cs : List (Col r)) :
+    topAcc ((topTest : ColOp r).final cs) = decide (∃ h : cs ≠ [], cs.getLast h = zcol) := by
+  by_cases h : cs = []
+  · subst h; simp [ColOp.final, ColOp.run, topAcc, topTest]
+  · rw [ColOp.final, topTest_run cs _ h, topAcc]
+    simp [h]
+
+/-- Remove the top column if it is zero (one-column delay). -/
+def trimOp : ColOp r where
+  start := (zcol, 0)
+  tr _ c := (c, 1)
+  emit q c := if q.2 = 1 then [q.1] else []
+  fin q := if q.2 = 1 ∧ q.1 ≠ zcol then [q.1] else []
+
+theorem trimOp_out : ∀ (cs : List (Col r)) (b : Col r),
+    trimOp.out (b, 1) cs = if (b :: cs).getLast (List.cons_ne_nil _ _) = zcol then (b :: cs).dropLast else b :: cs
+  | [], b => by
+    rw [ColOp.out]
+    show (if (1 : Fin 8) = 1 ∧ b ≠ zcol then [b] else []) = _
+    simp only [List.getLast_singleton, List.dropLast_singleton]
+    by_cases hb : b = zcol <;> simp [hb]
+  | c :: cs, b => by
+    rw [ColOp.out]
+    show (if (1 : Fin 8) = 1 then [b] else []) ++ trimOp.out (c, 1) cs = _
+    rw [if_pos rfl, trimOp_out cs c, List.getLast_cons (List.cons_ne_nil _ _)]
+    split_ifs with h
+    · rw [List.dropLast_cons₂]; rfl
+    · rfl
+
+theorem trimOp_apply (cs : List (Col r)) :
+    (trimOp : ColOp r).apply cs = if ∃ h : cs ≠ [], cs.getLast h = zcol then cs.dropLast else cs := by
+  rcases cs with _ | ⟨c, cs⟩
+  · rfl
+  · rw [ColOp.apply, ColOp.out]
+    show (if ((0 : Fin 8) = 1) then [(zcol : Col r)] else []) ++ trimOp.out (c, 1) cs = _
+    rw [if_neg (by decide), List.nil_append, trimOp_out cs c]
+    simp
+
 /-- The identity (a step that does nothing). -/
 def nopOp : ColOp r := testOp false fun b _ => b
 
