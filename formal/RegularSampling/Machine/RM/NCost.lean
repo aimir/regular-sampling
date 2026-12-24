@@ -6,6 +6,7 @@
   (`RS.cost_loop_le`).
 -/
 import RegularSampling.Machine.RM.NImpl
+import RegularSampling.Prob.Chain
 
 namespace RegularSampling
 
@@ -42,6 +43,27 @@ theorem tsum_le_of_supp' {α : Type} (p : Rand α) (f : α → ℝ≥0∞) (C : 
     _ = (∑' a, p.dist a) * C := ENNReal.tsum_mul_right
     _ ≤ 1 * C := by gcongr; exact tsum_dist_le_one p
     _ = C := one_mul C
+
+/-- **Unfolding an iteration** (law): one step, then the iteration again or the result. -/
+theorem tsum_iter_unfold {S α : Type} (f : S → Rand (S ⊕ α)) (s : S) (G : α → ℝ≥0∞) :
+    ∑' y, (Rand.iter s f).dist y * G y =
+      ∑' x, (f s).dist x * Sum.elim (fun s' => ∑' y, (Rand.iter s' f).dist y * G y) G x := by
+  classical
+  set D : S → S ⊕ α → ℝ≥0∞ := fun s x => (f s).dist x with hD
+  have hd : ∀ s y, (Rand.iter s f).dist y = iterLim D s y := by intro s y; rw [dist_iter]; rfl
+  simp_rw [hd]
+  have e : ∀ y, iterLim D s y * G y =
+      ∑' z, D s z * (Sum.elim (fun s' => iterLim D s' y) (dl y) z * G y) := by
+    intro y
+    rw [iterLim_fix, stepOp_eq, ← ENNReal.tsum_mul_right]
+    simp only [mul_assoc]
+  rw [tsum_congr e, ENNReal.tsum_comm]
+  simp_rw [ENNReal.tsum_mul_left]
+  refine tsum_congr fun z => ?_
+  congr 1
+  cases z with
+  | inl s' => rfl
+  | inr b => simp only [Sum.elim_inr]; exact tsum_dl b G
 
 section Den
 
@@ -92,6 +114,22 @@ theorem loopBodyD_inl_exit (k b₀ : ℕ) (c : LE a) (P : (Fin a → ℕ) → Ra
     (hc : c.eval σ = 0) : (loopBodyD k b₀ c P σ).dist (.inl σ') = 0 := by
   unfold loopBodyD
   rw [if_neg (by simp [hc]), dist_bind, tsum_unit, dist_work, one_mul, dist_pure_ne (by simp)]
+
+/-- **Unfolding a loop of a random LOOP program** (law). -/
+theorem tsum_loopIter (k b₀ : ℕ) (c : LE a) (P : (Fin a → ℕ) → Rand (Fin a → ℕ)) (σ : Fin a → ℕ)
+    (G : (Fin a → ℕ) → ℝ≥0∞) :
+    ∑' y, (Rand.iter σ (loopBodyD k b₀ c P)).dist y * G y =
+      if c.eval σ ≠ 0 then ∑' σ', (P σ).dist σ' * ∑' y, (Rand.iter σ' (loopBodyD k b₀ c P)).dist y * G y
+      else G σ := by
+  rw [tsum_iter_unfold]
+  unfold loopBodyD
+  split_ifs with hc
+  · rw [tsum_work, tsum_rmap, tsum_bind]
+    refine tsum_congr fun σ' => ?_
+    rw [tsum_work, tsum_rpure]
+    rfl
+  · rw [tsum_work, tsum_rpure]
+    rfl
 
 /-- The cost of one loop iteration. -/
 theorem loopBodyD_cost (k b₀ : ℕ) (c : LE a) (P : (Fin a → ℕ) → Rand (Fin a → ℕ)) (σ : Fin a → ℕ) :
