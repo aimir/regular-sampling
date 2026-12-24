@@ -1,0 +1,339 @@
+/-
+  M5, layer F3: register micro-operations. Each is a column transducer (`ColOp`), with its effect on the register
+  values `val cols i` and on the width `cols.length`:
+  * Mealy machines with one bit of state: copy, zero, add (with carry), subtract (with borrow), shift left with an
+    incoming bit;
+  * one-column delays: shift right, trimming a zero top column;
+  * tests (identity on the columns, with a final state): zero, less-than, oddness, top column zero.
+-/
+import RegularSampling.Machine.RM.Code
+
+namespace RegularSampling
+
+namespace RM
+
+variable {r : ℕ}
+
+theorem bitsVal_cons (a : Bool) (l : List Bool) : bitsVal (a :: l) = a.toNat + 2 * bitsVal l := by
+  rw [bitsVal]; cases a <;> rfl
+
+@[simp] theorem val_nil (i : Fin r) : val ([] : List (Col r)) i = 0 := rfl
+
+theorem val_cons (c : Col r) (cs : List (Col r)) (i : Fin r) : val (c :: cs) i = (c i).toNat + 2 * val cs i := by
+  simp only [val, List.map_cons, bitsVal_cons]
+
+theorem val_lt (cs : List (Col r)) (i : Fin r) : val cs i < 2 ^ cs.length := by
+  have := bitsVal_lt (cs.map (· i)); simpa [val] using this
+
+/-- The zero column. -/
+def zcol : Col r := fun _ => false
+
+/-- A column with register `k` changed to `b`. -/
+def Col.set (c : Col r) (k : Fin r) (b : Bool) : Col r := Function.update c k b
+
+@[simp] theorem Col.set_same (c : Col r) (k : Fin r) (b : Bool) : c.set k b k = b := by simp [Col.set]
+
+@[simp] theorem Col.set_ne (c : Col r) {k l : Fin r} (b : Bool) (h : l ≠ k) : c.set k b l = c l := by
+  simp [Col.set, h]
+
+@[simp] theorem zcol_apply (i : Fin r) : (zcol : Col r) i = false := rfl
+
+theorem val_replicate_zero (n : ℕ) (i : Fin r) : val (List.replicate n (zcol : Col r)) i = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [List.replicate_succ, val_cons, ih]; simp
+
+/-! ### Mealy machines with one bit of state -/
+
+/-- The transducer state encoding a bit. -/
+def bst (b : Bool) : OpSt r := (zcol, if b then 1 else 0)
+
+/-- The bit encoded by a transducer state. -/
+def bof (q : OpSt r) : Bool := decide (q.2 = 1)
+
+@[simp] theorem bof_bst (b : Bool) : bof (bst b : OpSt r) = b := by cases b <;> rfl
+
+/-- A Mealy machine on columns with one bit of state and a final output. -/
+def mealy (q0 : Bool) (f : Bool → Col r → Bool × Col r) (fin : Bool → List (Col r)) : ColOp r where
+  start := bst q0
+  tr q c := bst (f (bof q) c).1
+  emit q c := [(f (bof q) c).2]
+  fin q := fin (bof q)
+
+/-- Its output, as a function. -/
+def mealyRun (f : Bool → Col r → Bool × Col r) (fin : Bool → List (Col r)) : Bool → List (Col r) → List (Col r)
+  | b, [] => fin b
+  | b, c :: cs => (f b c).2 :: mealyRun f fin (f b c).1 cs
+
+theorem mealy_out (q0 : Bool) (f : Bool → Col r → Bool × Col r) (fin : Bool → List (Col r)) :
+    ∀ (cs : List (Col r)) (b : Bool), (mealy q0 f fin).out (bst b) cs = mealyRun f fin b cs
+  | [], b => by simp [ColOp.out, mealy, mealyRun]
+  | c :: cs, b => by
+    simp only [ColOp.out, mealy, mealyRun, bof_bst, List.singleton_append]
+    exact congrArg _ (mealy_out q0 f fin cs _)
+
+theorem mealy_apply (q0 : Bool) (f : Bool → Col r → Bool × Col r) (fin : Bool → List (Col r))
+    (cs : List (Col r)) : (mealy q0 f fin).apply cs = mealyRun f fin q0 cs :=
+  mealy_out q0 f fin cs q0
+
+/-- A stateless column map. -/
+def colMap (g : Col r → Col r) : ColOp r := mealy false (fun b c => (b, g c)) fun _ => []
+
+theorem colMap_apply (g : Col r → Col r) (cs : List (Col r)) : (colMap g).apply cs = cs.map g := by
+  rw [colMap, mealy_apply]
+  induction cs with
+  | nil => rfl
+  | cons c cs ih => simp only [mealyRun, List.map_cons]; exact congrArg _ ih
+
+/-! ### Copy and zero -/
+
+/-- `R_k := R_i`. -/
+def copyOp (i k : Fin r) : ColOp r := colMap fun c => c.set k (c i)
+
+/-- `R_k := 0`. -/
+def zeroOp (k : Fin r) : ColOp r := colMap fun c => c.set k false
+
+theorem val_map_set (g : Col r → Bool) (k : Fin r) (cs : List (Col r)) :
+    val (cs.map fun c => c.set k (g c)) k = bitsVal (cs.map g) ∧
+      ∀ l, l ≠ k → val (cs.map fun c => c.set k (g c)) l = val cs l := by
+  induction cs with
+  | nil => exact ⟨rfl, fun _ _ => rfl⟩
+  | cons c cs ih =>
+    refine ⟨?_, fun l hl => ?_⟩
+    · rw [List.map_cons, val_cons, ih.1, Col.set_same, List.map_cons, bitsVal_cons]
+    · rw [List.map_cons, val_cons, ih.2 l hl, Col.set_ne _ _ hl, val_cons]
+
+theorem copyOp_spec (i k : Fin r) (cs : List (Col r)) :
+    ((copyOp i k).apply cs).length = cs.length ∧ val ((copyOp i k).apply cs) k = val cs i ∧
+      ∀ l, l ≠ k → val ((copyOp i k).apply cs) l = val cs l := by
+  rw [copyOp, colMap_apply]
+  exact ⟨List.length_map _, (val_map_set (fun c => c i) k cs).1, (val_map_set (fun c => c i) k cs).2⟩
+
+theorem zeroOp_spec (k : Fin r) (cs : List (Col r)) :
+    ((zeroOp k).apply cs).length = cs.length ∧ val ((zeroOp k).apply cs) k = 0 ∧
+      ∀ l, l ≠ k → val ((zeroOp k).apply cs) l = val cs l := by
+  rw [zeroOp, colMap_apply]
+  refine ⟨List.length_map _, ?_, (val_map_set (fun _ => false) k cs).2⟩
+  rw [(val_map_set (fun _ => false) k cs).1]
+  induction cs with
+  | nil => rfl
+  | cons c cs ih => rw [List.map_cons, bitsVal_cons, ih]; rfl
+
+/-! ### Addition -/
+
+/-- One column of ripple-carry addition `R_k := R_i + R_j`. -/
+def addF (i j k : Fin r) (carry : Bool) (c : Col r) : Bool × Col r :=
+  let s := (c i).toNat + (c j).toNat + carry.toNat
+  (decide (2 ≤ s), c.set k (decide (s % 2 = 1)))
+
+/-- `R_k := R_i + R_j`, with an extra column on overflow. -/
+def addOp (i j k : Fin r) : ColOp r :=
+  mealy false (addF i j k) fun carry => if carry then [zcol.set k true] else []
+
+theorem addRun_spec (i j k : Fin r) : ∀ (cs : List (Col r)) (carry : Bool),
+    val (mealyRun (addF i j k) (fun carry => if carry then [zcol.set k true] else []) carry cs) k =
+        val cs i + val cs j + carry.toNat ∧
+      (∀ l, l ≠ k → val (mealyRun (addF i j k) (fun carry => if carry then [zcol.set k true] else []) carry cs) l =
+        val cs l) ∧
+      (mealyRun (addF i j k) (fun carry => if carry then [zcol.set k true] else []) carry cs).length =
+        cs.length + (if 2 ^ cs.length ≤ val cs i + val cs j + carry.toNat then 1 else 0)
+  | [], carry => by
+    cases carry
+    · simp [mealyRun]
+    · refine ⟨by simp [mealyRun, val_cons], fun l hl => by simp [mealyRun, val_cons, hl], by simp [mealyRun]⟩
+  | c :: cs, carry => by
+    obtain ⟨h1, h2, h3⟩ := addRun_spec i j k cs (addF i j k carry c).1
+    have hlt := val_lt cs i
+    have hlt' := val_lt cs j
+    refine ⟨?_, fun l hl => ?_, ?_⟩
+    · rw [mealyRun, val_cons, h1, val_cons, val_cons]
+      simp only [addF, Col.set_same]
+      cases c i <;> cases c j <;> cases carry <;> simp <;> ring
+    · rw [mealyRun, val_cons, h2 l hl, val_cons]
+      simp only [addF, Col.set_ne _ _ hl]
+    · rw [mealyRun, List.length_cons, h3, List.length_cons, val_cons, val_cons, pow_succ]
+      have key : ∀ (a b cy : Bool) (V W L Q : ℕ), V < Q → W < Q →
+          (L + if Q ≤ V + W + (decide (2 ≤ a.toNat + b.toNat + cy.toNat)).toNat then 1 else 0) + 1 =
+            L + 1 + if Q * 2 ≤ a.toNat + 2 * V + (b.toNat + 2 * W) + cy.toNat then 1 else 0 := by
+        intro a b cy V W L Q hV hW
+        cases a <;> cases b <;> cases cy <;> simp <;> split_ifs <;> omega
+      exact key _ _ _ _ _ _ _ hlt hlt'
+
+theorem addOp_spec (i j k : Fin r) (cs : List (Col r)) :
+    val ((addOp i j k).apply cs) k = val cs i + val cs j ∧
+      (∀ l, l ≠ k → val ((addOp i j k).apply cs) l = val cs l) ∧
+      ((addOp i j k).apply cs).length = cs.length + (if 2 ^ cs.length ≤ val cs i + val cs j then 1 else 0) := by
+  rw [addOp, mealy_apply]
+  simpa using addRun_spec i j k cs false
+
+/-! ### Final states of Mealy machines -/
+
+/-- The final state of a one-bit Mealy machine. -/
+def mealyFin (f : Bool → Col r → Bool × Col r) : Bool → List (Col r) → Bool
+  | b, [] => b
+  | b, c :: cs => mealyFin f (f b c).1 cs
+
+theorem mealy_run (q0 : Bool) (f : Bool → Col r → Bool × Col r) (fin : Bool → List (Col r)) :
+    ∀ (cs : List (Col r)) (b : Bool), (mealy q0 f fin).run (bst b) cs = bst (mealyFin f b cs)
+  | [], b => rfl
+  | c :: cs, b => by
+    simp only [ColOp.run, mealy, bof_bst, mealyFin]
+    exact mealy_run q0 f fin cs _
+
+theorem bof_final (q0 : Bool) (f : Bool → Col r → Bool × Col r) (fin : Bool → List (Col r)) (cs : List (Col r)) :
+    bof ((mealy q0 f fin).final cs) = mealyFin f q0 cs := by
+  rw [ColOp.final]; change bof ((mealy q0 f fin).run (bst q0) cs) = _; rw [mealy_run, bof_bst]
+
+/-! ### Subtraction -/
+
+/-- One column of `R_k := R_i − R_j` with borrow. -/
+def subF (i j k : Fin r) (borrow : Bool) (c : Col r) : Bool × Col r :=
+  let s := (c i).toNat + 2 - (c j).toNat - borrow.toNat
+  (decide (s < 2), c.set k (decide (s % 2 = 1)))
+
+/-- `R_k := R_i − R_j` (correct when `R_j ≤ R_i`). -/
+def subOp (i j k : Fin r) : ColOp r := mealy false (subF i j k) fun _ => []
+
+theorem subRun_spec (i j k : Fin r) : ∀ (cs : List (Col r)) (borrow : Bool),
+    val (mealyRun (subF i j k) (fun _ => []) borrow cs) k + val cs j + borrow.toNat =
+        val cs i + 2 ^ cs.length * (mealyFin (subF i j k) borrow cs).toNat ∧
+      (∀ l, l ≠ k → val (mealyRun (subF i j k) (fun _ => []) borrow cs) l = val cs l) ∧
+      (mealyRun (subF i j k) (fun _ => []) borrow cs).length = cs.length
+  | [], borrow => by simp [mealyRun, mealyFin]
+  | c :: cs, borrow => by
+    obtain ⟨h1, h2, h3⟩ := subRun_spec i j k cs (subF i j k borrow c).1
+    refine ⟨?_, fun l hl => ?_, ?_⟩
+    · rw [mealyRun, val_cons, val_cons, val_cons, mealyFin, List.length_cons, pow_succ]
+      have key : ∀ (a b br : Bool) (V W X Y Q : ℕ),
+          X + W + (decide ((a.toNat + 2 - b.toNat - br.toNat) < 2)).toNat = V + Q * Y →
+          (decide ((a.toNat + 2 - b.toNat - br.toNat) % 2 = 1)).toNat + 2 * X + (b.toNat + 2 * W) + br.toNat =
+            a.toNat + 2 * V + Q * 2 * Y := by
+        intro a b br V W X Y Q h
+        have e : Q * 2 * Y = 2 * (Q * Y) := by ring
+        rw [e]
+        generalize Q * Y = Z at h ⊢
+        cases a <;> cases b <;> cases br <;> simp at h ⊢ <;> omega
+      simp only [subF, Col.set_same] at h1 ⊢
+      exact key _ _ _ _ _ _ _ _ h1
+    · rw [mealyRun, val_cons, h2 l hl, val_cons]
+      simp only [subF, Col.set_ne _ _ hl]
+    · rw [mealyRun, List.length_cons, h3, List.length_cons]
+
+theorem subOp_spec (i j k : Fin r) (cs : List (Col r)) (h : val cs j ≤ val cs i) :
+    val ((subOp i j k).apply cs) k = val cs i - val cs j ∧
+      (∀ l, l ≠ k → val ((subOp i j k).apply cs) l = val cs l) ∧
+      ((subOp i j k).apply cs).length = cs.length := by
+  rw [subOp, mealy_apply]
+  obtain ⟨h1, h2, h3⟩ := subRun_spec i j k cs false
+  refine ⟨?_, h2, h3⟩
+  have hlt := val_lt (mealyRun (subF i j k) (fun _ => []) false cs) k
+  rw [h3] at hlt
+  have hlt2 := val_lt cs i
+  simp only [Bool.toNat_false, add_zero] at h1
+  cases hb : mealyFin (subF i j k) false cs
+  · simp only [hb, Bool.toNat_false, mul_zero, add_zero] at h1; omega
+  · simp only [hb, Bool.toNat_true, mul_one] at h1; omega
+
+/-! ### Shift left with an incoming bit -/
+
+/-- One column of `R_k := 2 R_k + b`. -/
+def shlF (k : Fin r) (carry : Bool) (c : Col r) : Bool × Col r := (c k, c.set k carry)
+
+/-- `R_k := 2 R_k + b`, with an extra column on overflow. -/
+def shlOp (k : Fin r) (b : Bool) : ColOp r :=
+  mealy b (shlF k) fun carry => if carry then [zcol.set k true] else []
+
+theorem shlRun_spec (k : Fin r) : ∀ (cs : List (Col r)) (carry : Bool),
+    val (mealyRun (shlF k) (fun carry => if carry then [zcol.set k true] else []) carry cs) k =
+        2 * val cs k + carry.toNat ∧
+      (∀ l, l ≠ k → val (mealyRun (shlF k) (fun carry => if carry then [zcol.set k true] else []) carry cs) l =
+        val cs l) ∧
+      (mealyRun (shlF k) (fun carry => if carry then [zcol.set k true] else []) carry cs).length =
+        cs.length + (if 2 ^ cs.length ≤ 2 * val cs k + carry.toNat then 1 else 0)
+  | [], carry => by
+    cases carry
+    · simp [mealyRun]
+    · refine ⟨by simp [mealyRun, val_cons], fun l hl => by simp [mealyRun, val_cons, hl], by simp [mealyRun]⟩
+  | c :: cs, carry => by
+    obtain ⟨h1, h2, h3⟩ := shlRun_spec k cs (shlF k carry c).1
+    have hlt := val_lt cs k
+    refine ⟨?_, fun l hl => ?_, ?_⟩
+    · rw [mealyRun, val_cons, h1, val_cons]
+      simp only [shlF, Col.set_same]
+      ring
+    · rw [mealyRun, val_cons, h2 l hl, val_cons]
+      simp only [shlF, Col.set_ne _ _ hl]
+    · rw [mealyRun, List.length_cons, h3, List.length_cons, val_cons, pow_succ]
+      simp only [shlF]
+      have key : ∀ (a cy : Bool) (V L Q : ℕ), V < Q →
+          (L + if Q ≤ 2 * V + a.toNat then 1 else 0) + 1 = L + 1 + if Q * 2 ≤ 2 * (a.toNat + 2 * V) + cy.toNat
+            then 1 else 0 := by
+        intro a cy V L Q hV
+        cases a <;> cases cy <;> simp <;> split_ifs <;> omega
+      exact key _ _ _ _ _ hlt
+
+theorem shlOp_spec (k : Fin r) (b : Bool) (cs : List (Col r)) :
+    val ((shlOp k b).apply cs) k = 2 * val cs k + b.toNat ∧
+      (∀ l, l ≠ k → val ((shlOp k b).apply cs) l = val cs l) ∧
+      ((shlOp k b).apply cs).length = cs.length + (if 2 ^ cs.length ≤ 2 * val cs k + b.toNat then 1 else 0) := by
+  rw [shlOp, mealy_apply]
+  exact shlRun_spec k cs b
+
+/-! ### Tests -/
+
+/-- A test: identity on the columns, with a one-bit state. -/
+def testOp (q0 : Bool) (g : Bool → Col r → Bool) : ColOp r := mealy q0 (fun b c => (g b c, c)) fun _ => []
+
+theorem testOp_apply (q0 : Bool) (g : Bool → Col r → Bool) (cs : List (Col r)) : (testOp q0 g).apply cs = cs := by
+  rw [testOp, mealy_apply]
+  generalize q0 = b
+  induction cs generalizing b with
+  | nil => rfl
+  | cons c cs ih => simp only [mealyRun]; exact congrArg _ (ih _)
+
+/-- `R_i = 0`. -/
+def zeroTest (i : Fin r) : ColOp r := testOp true fun b c => b && !c i
+
+/-- `R_i < R_j`. -/
+def ltTest (i j : Fin r) : ColOp r := testOp false fun b c => if c i = c j then b else c j
+
+theorem zeroTest_spec (i : Fin r) (cs : List (Col r)) :
+    bof ((zeroTest i).final cs) = decide (val cs i = 0) := by
+  rw [zeroTest, testOp, bof_final]
+  suffices h : ∀ b, mealyFin (fun b (c : Col r) => (b && !c i, c)) b cs = (b && decide (val cs i = 0)) by
+    rw [h]; simp
+  induction cs with
+  | nil => intro b; simp [mealyFin]
+  | cons c cs ih =>
+    intro b
+    rw [mealyFin, ih, val_cons]
+    cases b <;> cases hc : c i <;> simp
+
+theorem ltTest_spec (i j : Fin r) (cs : List (Col r)) :
+    bof ((ltTest i j).final cs) = decide (val cs i < val cs j) := by
+  rw [ltTest, testOp, bof_final]
+  suffices h : ∀ b, mealyFin (fun b (c : Col r) => (if c i = c j then b else c j, c)) b cs =
+      if val cs i = val cs j then b else decide (val cs i < val cs j) by
+    rw [h]; split_ifs with h' <;> simp [h']
+  induction cs with
+  | nil => intro b; simp [mealyFin]
+  | cons c cs ih =>
+    intro b
+    rw [mealyFin, ih, val_cons, val_cons]
+    by_cases he : val cs i = val cs j
+    · rw [if_pos he, he]
+      cases c i <;> cases c j <;> simp
+    · rw [if_neg he]
+      have : ¬ (c i).toNat + 2 * val cs i = (c j).toNat + 2 * val cs j := by
+        cases c i <;> cases c j <;> simp <;> omega
+      rw [if_neg this]
+      cases c i <;> cases c j <;> simp <;> omega
+
+/-- The identity (a step that does nothing). -/
+def nopOp : ColOp r := testOp false fun b _ => b
+
+theorem nopOp_apply (cs : List (Col r)) : (nopOp : ColOp r).apply cs = cs := testOp_apply _ _ cs
+
+end RM
+
+end RegularSampling
