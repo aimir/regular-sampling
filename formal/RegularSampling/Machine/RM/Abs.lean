@@ -151,27 +151,29 @@ theorem IsPt.dist_ne {α : Type} {p : Rand α} {y₀ : α} (h : IsPt p y₀) {y 
   rw [tsum_eq_single y (fun z hz => by simp [hz]), if_pos rfl, mul_one, if_neg (Ne.symm hne)] at this
   exact hy this
 
-/-- A deterministic operation `f`, implemented with cost at most `κ`. -/
+/-- A deterministic operation `f`, implemented with cost at most `κ`: through `abs`, the law of the code is the
+point mass at `f`, its support satisfies the invariant. -/
 structure OpImpl (f : σ → σ) (κ : σ → ℕ) where
   code : Code r
-  spec : ∀ cs, Inv cs → ∃ cs', IsPt (code.den cs) cs' ∧ Inv cs' ∧ abs cs' = f (abs cs) ∧
-    (code.den cs).cost 1 ≤ κ (abs cs)
+  spec : ∀ cs, Inv cs → (∀ G : σ → ℝ≥0∞, ∑' y, (code.den cs).dist y * G (abs y) = G (f (abs cs))) ∧
+    (∀ y, (code.den cs).dist y ≠ 0 → Inv y) ∧ (code.den cs).cost 1 ≤ κ (abs cs)
 
 /-- A coin operation `f b`, implemented with cost at most `κ`. -/
 structure RndImpl (f : Bool → σ → σ) (κ : σ → ℕ) where
   code : Code r
-  spec : ∀ cs, Inv cs → ∃ c₀ c₁, (∀ G : List (Col r) → ℝ≥0∞, ∑' y, (code.den cs).dist y * G y =
-      2⁻¹ * G c₀ + 2⁻¹ * G c₁) ∧ Inv c₀ ∧ Inv c₁ ∧ abs c₀ = f false (abs cs) ∧ abs c₁ = f true (abs cs) ∧
-    (code.den cs).cost 1 ≤ κ (abs cs)
+  spec : ∀ cs, Inv cs → (∀ G : σ → ℝ≥0∞, ∑' y, (code.den cs).dist y * G (abs y) =
+      2⁻¹ * G (f false (abs cs)) + 2⁻¹ * G (f true (abs cs))) ∧
+    (∀ y, (code.den cs).dist y ≠ 0 → Inv y) ∧ (code.den cs).cost 1 ≤ κ (abs cs)
 
-/-- A test `tst`, implemented by a fragment `pre` that prepares the columns, then a test step `t` (the identity on
-the columns) with acceptance `acc`; the whole costs at most `κ`. -/
+/-- A test `tst`, implemented by a fragment `pre` that keeps the abstract state and prepares the columns, then a test
+step `t` (the identity on the prepared columns) with acceptance `acc`; the whole costs at most `κ`. -/
 structure TestImpl (tst : σ → Bool) (κ : σ → ℕ) where
   pre : Code r
   t : ColOp r
   acc : OpSt r → Bool
-  spec : ∀ cs, Inv cs → ∃ cs', IsPt (pre.den cs) cs' ∧ Inv cs' ∧ abs cs' = abs cs ∧
-    acc (t.final cs') = tst (abs cs) ∧ t.apply cs' = cs' ∧ (pre.den cs).cost 1 + (cs'.length + 1) ≤ κ (abs cs)
+  spec : ∀ cs, Inv cs → (∀ G : σ → ℝ≥0∞, ∑' y, (pre.den cs).dist y * G (abs y) = G (abs cs)) ∧
+    (∀ y, (pre.den cs).dist y ≠ 0 → Inv y ∧ abs y = abs cs ∧ acc (t.final y) = tst (abs cs) ∧ t.apply y = y) ∧
+    (pre.den cs).cost 1 + ∑' y, (pre.den cs).dist y * (y.length + 1 : ℝ≥0∞) ≤ κ (abs cs)
 
 /-- Abstract programs, carrying their implementations. -/
 inductive ACode : Type 1 where
@@ -219,6 +221,10 @@ theorem dist_bind_ne {α β : Type} {p : Rand α} {k : α → Rand β} {y : β} 
 theorem IsPt.tsum {α : Type} {p : Rand α} {y₀ : α} (h : IsPt p y₀) (G : α → ℝ≥0∞) :
     ∑' y, p.dist y * G y = G y₀ := h G
 
+theorem tsum_const_of_law {α : Type} (p : Rand α) (abs' : α → σ) (a : σ)
+    (h : ∀ G : σ → ℝ≥0∞, ∑' y, p.dist y * G (abs' y) = G a) (K : ℝ≥0∞) : ∑' y, p.dist y * K = K :=
+  h fun _ => K
+
 /-- **Refinement**: the concrete program has the abstract law (through `abs`), keeps the invariant on its support,
 and costs at most the abstract cost. -/
 theorem refine : ∀ (A : ACode abs Inv) (cs : List (Col r)), Inv cs →
@@ -226,28 +232,17 @@ theorem refine : ∀ (A : ACode abs Inv) (cs : List (Col r)), Inv cs →
     (∀ y, (A.code.den cs).dist y ≠ 0 → Inv y) ∧
     (A.code.den cs).cost 1 ≤ (A.aden (abs cs)).cost 0
   | op f κ impl, cs, hcs => by
-    obtain ⟨cs', hpt, hinv, habs, hcost⟩ := impl.spec cs hcs
-    refine ⟨fun G => ?_, fun y hy => ?_, ?_⟩
-    · rw [code, hpt (fun y => G (abs y)), aden, tsum_work, tsum_rpure, habs]
-    · rw [code] at hy; rw [hpt.dist_ne hy]; exact hinv
-    · rw [code, aden, cost_bind_work0, cost_pure, add_zero]; exact hcost
+    obtain ⟨hl, hs, hc⟩ := impl.spec cs hcs
+    refine ⟨fun G => ?_, hs, ?_⟩
+    · rw [code, hl, aden, tsum_work, tsum_rpure]
+    · rw [code, aden, cost_bind_work0, cost_pure, add_zero]; exact hc
   | rnd f κ impl, cs, hcs => by
-    obtain ⟨c₀, c₁, hG, hi₀, hi₁, ha₀, ha₁, hcost⟩ := impl.spec cs hcs
-    refine ⟨fun G => ?_, fun y hy => ?_, ?_⟩
-    · rw [code, hG, aden, tsum_work, tsum_coin, tsum_rpure, tsum_rpure, ha₀, ha₁]
-    · classical
-      rw [code] at hy
-      have := hG fun z => if z = y then 1 else 0
-      rw [tsum_eq_single y (fun z hz => by simp [hz]), if_pos rfl, mul_one] at this
-      rw [this] at hy
-      by_cases h0 : c₀ = y
-      · rw [← h0]; exact hi₀
-      · by_cases h1 : c₁ = y
-        · rw [← h1]; exact hi₁
-        · simp [h0, h1] at hy
+    obtain ⟨hl, hs, hc⟩ := impl.spec cs hcs
+    refine ⟨fun G => ?_, hs, ?_⟩
+    · rw [code, hl, aden, tsum_work, tsum_coin, tsum_rpure, tsum_rpure]
     · rw [code, aden, cost_bind_work0, cost_bind, cost_coin]
       simp only [cost_pure, mul_zero, tsum_zero, add_zero]
-      exact hcost.trans (le_self_add)
+      exact hc.trans (le_self_add)
   | seq c₁ c₂, cs, hcs => by
     obtain ⟨hl₁, hs₁, hc₁⟩ := refine c₁ cs hcs
     refine ⟨fun G => ?_, fun y hy => ?_, ?_⟩
@@ -265,51 +260,73 @@ theorem refine : ∀ (A : ACode abs Inv) (cs : List (Col r)), Inv cs →
             tsum_le_supp _ _ _ fun x hx => (refine c₂ x (hs₁ x hx)).2.2
         _ = _ := hl₁ fun a => (c₂.aden a).cost 0
   | ite tst κ impl c₁ c₂, cs, hcs => by
-    obtain ⟨cs', hpt, hinv, habs, hacc, happ, hcost⟩ := impl.spec cs hcs
-    obtain ⟨hl₁, hs₁, hc₁⟩ := refine c₁ cs' hinv
-    obtain ⟨hl₂, hs₂, hc₂⟩ := refine c₂ cs' hinv
-    rw [habs] at hl₁ hl₂ hc₁ hc₂
+    obtain ⟨hl, hs, hc⟩ := impl.spec cs hcs
+    have hit : ∀ x, (impl.pre.den cs).dist x ≠ 0 → ∀ G : List (Col r) → ℝ≥0∞,
+        ∑' y, ((Code.ite impl.t impl.acc c₁.code c₂.code).den x).dist y * G y =
+          if tst (abs cs) then ∑' y, (c₁.code.den x).dist y * G y else ∑' y, (c₂.code.den x).dist y * G y := by
+      intro x hx G
+      obtain ⟨-, -, hacc, happ⟩ := hs x hx
+      rw [Code.tsum_den_ite, hacc, happ]
     refine ⟨fun G => ?_, fun y hy => ?_, ?_⟩
-    · rw [code, Code.den, tsum_bind, hpt (fun x => ∑' y, ((Code.ite impl.t impl.acc c₁.code c₂.code).den x).dist
-        y * G (abs y)), Code.tsum_den_ite, aden, tsum_work, hacc, happ]
-      split_ifs
-      · exact hl₁ G
-      · exact hl₂ G
+    · rw [code, Code.den, tsum_bind, aden, tsum_work]
+      rw [tsum_congr_supp _ _ (fun _ => ∑' a, ((if tst (abs cs) then c₁.aden (abs cs) else c₂.aden (abs cs))).dist a
+          * G a) (fun x hx => ?_)]
+      · exact tsum_const_of_law _ abs _ hl _
+      · obtain ⟨hix, hax, -, -⟩ := hs x hx
+        rw [hit x hx]
+        split_ifs
+        · rw [(refine c₁ x hix).1 G, hax]
+        · rw [(refine c₂ x hix).1 G, hax]
     · rw [code, Code.den] at hy
       obtain ⟨x, hx, hxy⟩ := dist_bind_ne hy
-      rw [hpt.dist_ne hx, Code.den] at hxy
+      obtain ⟨hix, -, hacc, happ⟩ := hs x hx
+      rw [Code.den] at hxy
       obtain ⟨u, -, hxy⟩ := dist_bind_ne hxy
       rw [hacc, happ] at hxy
       split_ifs at hxy
-      · exact hs₁ y hxy
-      · exact hs₂ y hxy
-    · rw [code, Code.den, cost_bind, hpt (fun x => ((Code.ite impl.t impl.acc c₁.code c₂.code).den x).cost 1),
-        Code.cost_den_ite, aden, cost_bind_work0, hacc, happ, ← add_assoc]
-      refine add_le_add hcost ?_
-      split_ifs
-      · exact hc₁
-      · exact hc₂
+      · exact (refine c₁ x hix).2.1 y hxy
+      · exact (refine c₂ x hix).2.1 y hxy
+    · rw [code, Code.den, cost_bind, aden, cost_bind_work0]
+      calc (impl.pre.den cs).cost 1 + ∑' x, (impl.pre.den cs).dist x *
+            ((Code.ite impl.t impl.acc c₁.code c₂.code).den x).cost 1
+          ≤ (impl.pre.den cs).cost 1 + ∑' x, (impl.pre.den cs).dist x * ((x.length + 1 : ℝ≥0∞) +
+              (if tst (abs cs) then c₁.aden (abs cs) else c₂.aden (abs cs)).cost 0) := by
+            refine add_le_add le_rfl (tsum_le_supp _ _ _ fun x hx => ?_)
+            obtain ⟨hix, hax, hacc, happ⟩ := hs x hx
+            rw [Code.cost_den_ite, hacc, happ]
+            gcongr
+            split_ifs
+            · rw [← hax]; exact (refine c₁ x hix).2.2
+            · rw [← hax]; exact (refine c₂ x hix).2.2
+        _ = (impl.pre.den cs).cost 1 + ∑' x, (impl.pre.den cs).dist x * (x.length + 1 : ℝ≥0∞) +
+              (if tst (abs cs) then c₁.aden (abs cs) else c₂.aden (abs cs)).cost 0 := by
+            simp_rw [mul_add]
+            rw [ENNReal.tsum_add, tsum_const_of_law _ abs _ hl, add_assoc]
+        _ ≤ _ := by
+            gcongr
   | loop tst κ impl c, cs, hcs => by
     -- the one-iteration law and cost of the concrete loop
-    have hbody : ∀ x, Inv x → ∃ x', Inv x' ∧ abs x' = abs x ∧
-        (∀ H : List (Col r) ⊕ List (Col r) → ℝ≥0∞,
+    have hbody : ∀ x, Inv x → (∀ H : List (Col r) ⊕ List (Col r) → ℝ≥0∞,
           ∑' z, (Code.loopBody impl.pre impl.t impl.acc c.code x).dist z * H z =
-            if tst (abs x) then ∑' y, (c.code.den x').dist y * H (.inl y) else H (.inr x')) ∧
-        (Code.loopBody impl.pre impl.t impl.acc c.code x).cost 1 ≤
-          κ (abs x) + (if tst (abs x) then (c.code.den x').cost 1 else 0) := by
+            ∑' x', (impl.pre.den x).dist x' *
+              (if tst (abs x) then ∑' y, (c.code.den x').dist y * H (.inl y) else H (.inr x'))) ∧
+        (Code.loopBody impl.pre impl.t impl.acc c.code x).cost 1 ≤ (impl.pre.den x).cost 1 +
+          ∑' x', (impl.pre.den x).dist x' * ((x'.length + 1 : ℝ≥0∞) +
+            (if tst (abs x) then (c.code.den x').cost 1 else 0)) := by
       intro x hx
-      obtain ⟨x', hpt, hinv, habs, hacc, happ, hcost⟩ := impl.spec x hx
-      refine ⟨x', hinv, habs, fun H => ?_, ?_⟩
-      · rw [Code.loopBody, tsum_bind, hpt (fun x' => ∑' z, (Rand.bind (Rand.work 1 x'.length) fun _ =>
-          if impl.acc (impl.t.final x') then Rand.map Sum.inl (c.code.den (impl.t.apply x'))
-          else Rand.pure (Sum.inr (impl.t.apply x'))).dist z * H z), tsum_work, hacc, happ]
+      obtain ⟨-, hs, -⟩ := impl.spec x hx
+      refine ⟨fun H => ?_, ?_⟩
+      · rw [Code.loopBody, tsum_bind]
+        refine tsum_congr_supp _ _ _ fun x' hx' => ?_
+        obtain ⟨-, -, hacc, happ⟩ := hs x' hx'
+        rw [tsum_work, hacc, happ]
         split_ifs
         · rw [tsum_rmap]
         · rw [tsum_rpure]
-      · rw [Code.loopBody, cost_bind, hpt (fun x' => (Rand.bind (Rand.work 1 x'.length) fun _ =>
-          if impl.acc (impl.t.final x') then Rand.map Sum.inl (c.code.den (impl.t.apply x'))
-          else Rand.pure (Sum.inr (impl.t.apply x'))).cost 1), cost_bind_work, hacc, happ, ← add_assoc]
-        gcongr
+      · rw [Code.loopBody, cost_bind]
+        refine add_le_add le_rfl (le_of_eq (tsum_congr_supp _ _ _ fun x' hx' => ?_))
+        obtain ⟨-, -, hacc, happ⟩ := hs x' hx'
+        rw [cost_bind_work, hacc, happ]
         split_ifs
         · rw [cost_map]
         · rw [cost_pure]
@@ -333,53 +350,69 @@ theorem refine : ∀ (A : ACode abs Inv) (cs : List (Col r)), Inv cs →
         ∑' z, (Code.loopBody impl.pre impl.t impl.acc c.code x).dist z * H (Sum.map abs abs z) =
           ∑' w, (abody (abs x)).dist w * H w := by
       intro x hx H
-      obtain ⟨x', hi', ha', hb, -⟩ := hbody x hx
-      rw [hb (fun z => H (Sum.map abs abs z)), ha_law, ← ha']
-      split_ifs
-      · exact (refine c x' hi').1 fun a => H (.inl a)
-      · rfl
+      obtain ⟨hl, hs, -⟩ := impl.spec x hx
+      rw [(hbody x hx).1 (fun z => H (Sum.map abs abs z)), ha_law]
+      rw [tsum_congr_supp _ _ (fun _ => if tst (abs x) then ∑' a', (c.aden (abs x)).dist a' * H (.inl a')
+          else H (.inr (abs x))) (fun x' hx' => ?_)]
+      · exact tsum_const_of_law _ abs _ hl _
+      · obtain ⟨hix, hax, -, -⟩ := hs x' hx'
+        split_ifs
+        · rw [← hax]; exact (refine c x' hix).1 fun a => H (.inl a)
+        · simp only [Sum.map_inr, hax]
     have hsupp : ∀ x, Inv x → ∀ z, (Code.loopBody impl.pre impl.t impl.acc c.code x).dist z ≠ 0 →
         Sum.elim Inv Inv z := by
-      classical
       intro x hx z hz
-      obtain ⟨x', hi', -, hb, -⟩ := hbody x hx
-      have h1 := hb fun w => if w = z then 1 else 0
-      rw [tsum_eq_single z (fun w hw => by simp [hw]), if_pos rfl, mul_one] at h1
-      rw [h1] at hz
-      rcases z with x'' | y
-      · by_cases ht : tst (abs x) = true
-        · rw [if_pos ht] at hz
-          simp only [Sum.inl.injEq] at hz
-          rw [tsum_eq_single x'' (fun w hw => by simp [hw]), if_pos rfl, mul_one] at hz
-          exact (refine c x' hi').2.1 x'' hz
-        · rw [if_neg ht] at hz; simp at hz
-      · by_cases ht : tst (abs x) = true
-        · rw [if_pos ht] at hz; simp at hz
-        · rw [if_neg ht] at hz
-          simp only [Sum.inr.injEq] at hz
-          by_cases hxy : x' = y
-          · rw [← hxy]; exact hi'
-          · simp [hxy] at hz
+      obtain ⟨-, hs, -⟩ := impl.spec x hx
+      rw [Code.loopBody] at hz
+      obtain ⟨x', hx', hz⟩ := dist_bind_ne hz
+      obtain ⟨hix, -, hacc, happ⟩ := hs x' hx'
+      obtain ⟨u, -, hz⟩ := dist_bind_ne hz
+      rw [hacc, happ] at hz
+      split_ifs at hz
+      · rw [Rand.map] at hz
+        obtain ⟨y, hy, hz⟩ := dist_bind_ne hz
+        have : Sum.inl y = z := by
+          by_contra hne; exact hz (dist_pure_ne hne)
+        rw [← this]; exact (refine c x' hix).2.1 y hy
+      · have : Sum.inr x' = z := by
+          by_contra hne; exact hz (dist_pure_ne hne)
+        rw [← this]; exact hix
     have hinv : ∀ x, Inv x → ∀ x', (Code.loopBody impl.pre impl.t impl.acc c.code x).dist (.inl x') ≠ 0 → Inv x' :=
       fun x hx x' h => hsupp x hx (.inl x') h
     refine ⟨fun G => ?_, fun y hy => ?_, ?_⟩
-    · have := iterLim_sim (fun s z => (Code.loopBody impl.pre impl.t impl.acc c.code s).dist z)
+    · exact iterLim_sim (fun s z => (Code.loopBody impl.pre impl.t impl.acc c.code s).dist z)
         (fun a w => (abody a).dist w) abs abs Inv hsim hinv cs hcs G
-      exact this
     · exact iterLim_supp (fun s z => (Code.loopBody impl.pre impl.t impl.acc c.code s).dist z) Inv Inv hsupp cs hcs
         y hy
-    · have := iterCostLim_sim (fun s z => (Code.loopBody impl.pre impl.t impl.acc c.code s).dist z)
+    · refine iterCostLim_sim (fun s z => (Code.loopBody impl.pre impl.t impl.acc c.code s).dist z)
         (fun a w => (abody a).dist w) abs abs Inv
         (fun s => (Code.loopBody impl.pre impl.t impl.acc c.code s).cost 1) (fun a => (abody a).cost 0)
-        (fun x hx => by
-          obtain ⟨x', hi', ha', -, hc⟩ := hbody x hx
-          refine hc.trans ?_
-          rw [ha_cost, ← ha']
-          gcongr
-          split_ifs
-          · exact (refine c x' hi').2.2
-          · exact le_rfl) hsim hinv cs hcs
-      exact this
+        (fun x hx => ?_) hsim hinv cs hcs
+      obtain ⟨hl, hs, hc⟩ := impl.spec x hx
+      refine (hbody x hx).2.trans ?_
+      rw [ha_cost]
+      calc (impl.pre.den x).cost 1 + ∑' x', (impl.pre.den x).dist x' * ((x'.length + 1 : ℝ≥0∞) +
+            (if tst (abs x) then (c.code.den x').cost 1 else 0))
+          ≤ (impl.pre.den x).cost 1 + ∑' x', (impl.pre.den x).dist x' * ((x'.length + 1 : ℝ≥0∞) +
+              (if tst (abs x) then (c.aden (abs x)).cost 0 else 0)) := by
+            refine add_le_add le_rfl (tsum_le_supp _ _ _ fun x' hx' => ?_)
+            obtain ⟨hix, hax, -, -⟩ := hs x' hx'
+            gcongr
+            split_ifs
+            · rw [← hax]; exact (refine c x' hix).2.2
+            · exact le_rfl
+        _ = (impl.pre.den x).cost 1 + ∑' x', (impl.pre.den x).dist x' * (x'.length + 1 : ℝ≥0∞) +
+              (if tst (abs x) then (c.aden (abs x)).cost 0 else 0) := by
+            simp_rw [mul_add]
+            rw [ENNReal.tsum_add, tsum_const_of_law _ abs _ hl, add_assoc]
+        _ ≤ _ := by gcongr
+
+/-- **Collapse**: a deterministic abstract program is an operation of the same level. -/
+def toOpImpl (A : ACode abs Inv) (F : σ → σ) (κ : σ → ℕ) (hF : ∀ a, IsPt (A.aden a) (F a))
+    (hκ : ∀ a, (A.aden a).cost 0 ≤ κ a) : OpImpl abs Inv F κ :=
+  ⟨A.code, fun cs hcs => by
+    obtain ⟨hl, hs, hc⟩ := refine A cs hcs
+    exact ⟨fun G => by rw [hl, hF], hs, hc.trans (hκ _)⟩⟩
 
 end ACode
 
