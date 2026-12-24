@@ -177,6 +177,146 @@ theorem kappaPoly_expand {n r : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.Po
   have hne : (univ : Finset (Fin r)).Nonempty := ⟨⟨0, hr⟩, mem_univ _⟩
   exact jk_eq_ConnW hS (halfE α) vlab (fun x => bvec τ (α (vlab x)).2) _ (monomial_eq_prod τ α) univ hne
 
+/-! ### Per-vertex bounds -/
+
+/-- `C_ℓ` for the degrees that occur in `pairPoly`, and `0` otherwise. -/
+def Cval (ℓhat : ℕ) (Cb : ℕ → ℝ) (ℓ : ℕ) : ℝ :=
+  if ℓ = 1 ∨ ℓ = 2 ∨ (3 ≤ ℓ ∧ ℓ ≤ ℓhat) then Cb ℓ else 0
+
+/-- The tree kernel: `1` if the index pairs meet, `1/n` otherwise. -/
+noncomputable def gK {n : ℕ} (p q : Fin n × Fin n) : ℝ :=
+  if p.1 = q.1 ∨ p.1 = q.2 ∨ p.2 = q.1 ∨ p.2 = q.2 then 1 else 1 / n
+
+theorem coefW_norm_le {n : ℕ} {ℓhat : ℕ} {c : ℕ → Fin n → Fin n → ℂ} {Cb : ℕ → ℝ} (hCb : ∀ ℓ, 0 ≤ Cb ℓ)
+    (hc : CoefBounds ℓhat c Cb) (ℓ : ℕ) (p : Fin n × Fin n) :
+    ‖coefW ℓhat c ℓ p‖ ≤ (if p.1 = p.2 then (n : ℝ) else 1) * Cval ℓhat Cb ℓ := by
+  obtain ⟨h1, h2, h2', h3⟩ := hc
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  unfold coefW Cval
+  by_cases hl1 : ℓ = 1
+  · subst hl1
+    simp only [if_true, true_or]
+    split_ifs with hp
+    · obtain ⟨j, k⟩ := p; simp only at hp; subst hp; exact h1 j
+    · simp only [norm_zero]; exact mul_nonneg (by positivity) (hCb _)
+  by_cases hl2 : ℓ = 2
+  · subst hl2
+    simp only [show (2 : ℕ) ≠ 1 by norm_num, if_false, if_true, true_or, or_true]
+    split_ifs with hle heq heq
+    · obtain ⟨j, k⟩ := p; simp only at heq; subst heq; exact h2 j
+    · exact (h2' p.1 p.2 (lt_of_le_of_ne hle heq)).trans (by simp)
+    · simp only [norm_zero]; exact mul_nonneg (by positivity) (hCb _)
+    · simp only [norm_zero]; exact mul_nonneg (by positivity) (hCb _)
+  by_cases hl3 : 3 ≤ ℓ ∧ ℓ ≤ ℓhat
+  · simp only [hl1, hl2, if_false, hl3, and_self, if_true, or_true]
+    split_ifs with hlt heq
+    · exact absurd heq (ne_of_lt hlt)
+    · exact (h3 ℓ (mem_Icc.2 hl3) p.1 p.2 hlt).trans (by simp)
+    · simp only [norm_zero]; exact mul_nonneg (by positivity) (hCb _)
+    · simp only [norm_zero]; exact mul_nonneg (by positivity) (hCb _)
+  · simp [hl1, hl2, hl3]
+
+theorem Cval_nonneg {ℓhat : ℕ} {Cb : ℕ → ℝ} (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (ℓ : ℕ) : 0 ≤ Cval ℓhat Cb ℓ := by
+  unfold Cval; split_ifs <;> simp [hCb]
+
+theorem root_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n → Fin n → ℂ} {Cb : ℕ → ℝ}
+    (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (hc : CoefBounds ℓhat c Cb) (ℓ : ℕ) :
+    ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖ ≤ 2 * (n : ℝ) ^ 2 * Cval ℓhat Cb ℓ := by
+  have hC := Cval_nonneg (ℓhat := ℓhat) hCb ℓ
+  calc ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖
+      ≤ ∑ p : Fin n × Fin n, (if p.1 = p.2 then (n : ℝ) else 1) * Cval ℓhat Cb ℓ :=
+        sum_le_sum fun p _ => coefW_norm_le hCb hc ℓ p
+    _ ≤ ∑ p : Fin n × Fin n, ((if p.1 = p.2 then (n : ℝ) else 0) + 1) * Cval ℓhat Cb ℓ :=
+        sum_le_sum fun p _ => mul_le_mul_of_nonneg_right (by split_ifs <;> simp) hC
+    _ = (∑ j : Fin n, ∑ k : Fin n, ((if j = k then (n : ℝ) else 0) + 1)) * Cval ℓhat Cb ℓ := by
+        rw [← sum_mul, Fintype.sum_prod_type]
+    _ = 2 * (n : ℝ) ^ 2 * Cval ℓhat Cb ℓ := by
+        congr 1
+        simp only [sum_add_distrib, sum_ite_eq, mem_univ, if_true, sum_const, card_univ, Fintype.card_fin,
+          nsmul_eq_mul, mul_one]
+        ring
+
+theorem gK_le {n : ℕ} (p q : Fin n × Fin n) :
+    gK p q ≤ (if p.1 = q.1 then 1 else 0) + (if p.1 = q.2 then 1 else 0) + (if p.2 = q.1 then 1 else 0) +
+      (if p.2 = q.2 then 1 else 0) + 1 / (n : ℝ) := by
+  have hi : ∀ (P : Prop) [Decidable P], (0 : ℝ) ≤ if P then 1 else 0 := fun P _ => by split_ifs <;> simp
+  have h0 : (0 : ℝ) ≤ 1 / n := by positivity
+  have a1 := hi (p.1 = q.1); have a2 := hi (p.1 = q.2); have a3 := hi (p.2 = q.1); have a4 := hi (p.2 = q.2)
+  unfold gK
+  by_cases h : p.1 = q.1 ∨ p.1 = q.2 ∨ p.2 = q.1 ∨ p.2 = q.2
+  · rw [if_pos h]
+    rcases h with h | h | h | h
+    · rw [if_pos h]; linarith
+    · rw [if_pos h]; linarith
+    · rw [if_pos h]; linarith
+    · rw [if_pos h]; linarith
+  · rw [if_neg h]; linarith
+
+theorem gK_nonneg {n : ℕ} (p q : Fin n × Fin n) : 0 ≤ gK p q := by
+  unfold gK; split_ifs <;> positivity
+
+theorem gK_le_one {n : ℕ} (hn : 1 ≤ n) (p q : Fin n × Fin n) : gK p q ≤ 1 := by
+  unfold gK
+  split_ifs
+  · exact le_rfl
+  · rw [div_le_one (by exact_mod_cast hn)]; exact_mod_cast hn
+
+theorem gK_symm {n : ℕ} (p q : Fin n × Fin n) : gK p q = gK q p := by
+  unfold gK
+  congr 1
+  apply propext
+  constructor <;> rintro (h | h | h | h) <;> simp_all
+
+theorem other_bound {n : ℕ} (hn : 1 ≤ n) {ℓhat : ℕ} {c : ℕ → Fin n → Fin n → ℂ} {Cb : ℕ → ℝ}
+    (hCb : ∀ ℓ, 0 ≤ Cb ℓ) (hc : CoefBounds ℓhat c Cb) (ℓ : ℕ) (q : Fin n × Fin n) :
+    ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖ * gK p q ≤ 10 * (n : ℝ) * Cval ℓhat Cb ℓ := by
+  have hC := Cval_nonneg (ℓhat := ℓhat) hCb ℓ
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
+  -- the diagonal and the off-diagonal sums of the kernel
+  have hdiag : ∑ j : Fin n, gK (j, j) q ≤ 5 := by
+    calc ∑ j : Fin n, gK (j, j) q ≤ ∑ j : Fin n, ((if j = q.1 then 1 else 0) + (if j = q.2 then 1 else 0) +
+          (if j = q.1 then 1 else 0) + (if j = q.2 then 1 else 0) + 1 / (n : ℝ)) :=
+          sum_le_sum fun j _ => gK_le (j, j) q
+      _ = 5 := by
+          simp only [sum_add_distrib, sum_ite_eq', mem_univ, if_true, sum_const, card_univ, Fintype.card_fin,
+            nsmul_eq_mul]
+          field_simp; ring
+  have hall : ∑ p : Fin n × Fin n, gK p q ≤ 5 * n := by
+    calc ∑ p : Fin n × Fin n, gK p q ≤ ∑ p : Fin n × Fin n, ((if p.1 = q.1 then 1 else 0) +
+          (if p.1 = q.2 then 1 else 0) + (if p.2 = q.1 then 1 else 0) + (if p.2 = q.2 then 1 else 0) + 1 / (n : ℝ)) :=
+          sum_le_sum fun p _ => gK_le p q
+      _ = 5 * n := by
+          have e1 : ∀ a : Fin n, ∑ p : Fin n × Fin n, (if p.1 = a then (1 : ℝ) else 0) = n := fun a => by
+            rw [Fintype.sum_prod_type]
+            show ∑ x : Fin n, ∑ _y : Fin n, (if x = a then (1 : ℝ) else 0) = n
+            have : ∀ x : Fin n, (∑ _y : Fin n, (if x = a then (1 : ℝ) else 0)) = (n : ℝ) * (if x = a then 1 else 0) :=
+              fun x => by rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+            rw [sum_congr rfl fun x _ => this x, ← mul_sum, sum_ite_eq']; simp
+          have e2 : ∀ a : Fin n, ∑ p : Fin n × Fin n, (if p.2 = a then (1 : ℝ) else 0) = n := fun a => by
+            rw [Fintype.sum_prod_type]; simp
+          have e3 : ∑ _p : Fin n × Fin n, 1 / (n : ℝ) = n := by
+            rw [sum_const, card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul]; push_cast; field_simp
+          rw [sum_add_distrib, sum_add_distrib, sum_add_distrib, sum_add_distrib, e1, e1, e2, e2, e3]; ring
+  calc ∑ p : Fin n × Fin n, ‖coefW ℓhat c ℓ p‖ * gK p q
+      ≤ ∑ p : Fin n × Fin n, ((if p.1 = p.2 then (n : ℝ) else 0) * gK p q + gK p q) * Cval ℓhat Cb ℓ := by
+        refine sum_le_sum fun p _ => ?_
+        have h1 := mul_le_mul_of_nonneg_right (coefW_norm_le hCb hc ℓ p) (gK_nonneg p q)
+        refine h1.trans ?_
+        have hg := gK_nonneg p q
+        split_ifs
+        · nlinarith [mul_nonneg hg hC]
+        · nlinarith [mul_nonneg hg hC]
+    _ = ((n : ℝ) * ∑ j : Fin n, gK (j, j) q + ∑ p : Fin n × Fin n, gK p q) * Cval ℓhat Cb ℓ := by
+        rw [← sum_mul, sum_add_distrib, Fintype.sum_prod_type (fun p => (if p.1 = p.2 then (n : ℝ) else 0) * gK p q),
+          mul_sum]
+        congr 2
+        refine sum_congr rfl fun j _ => ?_
+        simp only [ite_mul, zero_mul]
+        rw [sum_ite_eq]; simp
+    _ ≤ ((n : ℝ) * 5 + 5 * n) * Cval ℓhat Cb ℓ := by
+        gcongr
+    _ = 10 * (n : ℝ) * Cval ℓhat Cb ℓ := by ring
+
 /-- **[IM] Theorem `maxcumcor`**: `|κ_r(Y)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r}`, the maximum over `ℓ⃗ ∈ [1, ℓ̂]^r` with
 even sum; the constant depends only on `r`, `ℓ̂` and the covariance constant `A`. -/
 theorem maxcumcor (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
