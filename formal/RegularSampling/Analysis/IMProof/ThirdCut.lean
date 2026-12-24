@@ -289,6 +289,133 @@ theorem norm_Fbeta_le_third (G : Host m) (hG : G.IsNearComplete 2) (y : Fin m �
   rw [hFe, ← prod_filter_mul_prod_filter_not (FourierAux.edges G) (fun p => p.1 ∉ S ∧ p.2 ∉ S), ← hE₁, mul_comm]
   exact mul_le_mul (hrest.trans hE₂b) hE₁b (prod_nonneg fun p _ => norm_nonneg _) (Real.exp_pos _).le
 
+theorem sum_subtype_S (S : Finset (Fin m)) (θ : Fin m → ℝ) :
+    ∑ i : {i : Fin m // ¬ i ∉ S}, θ i ^ 2 = ∑ j ∈ S, θ j ^ 2 := by
+  rw [Finset.sum_subtype (p := fun i => ¬ i ∉ S) S (fun x => by simp)]
+
+/-- **One set `S`** (notes/im_explicit.md, CUT3 (1)–(3)): on the part of `𝓑‴` where `{j : |θ_j| > t} = S`, `|F_β|` is
+dominated by a product function whose integral is `e^{−κ(cap + |S|t²)/3} (3π/κ)^{|S|/2} e^{K/L}` times the restricted
+Gaussian integral, which `gauss_compare` bounds by `∫ e^{−θᵀQθ/2}`. -/
+theorem thirdcut_piece (G : Host m) (hG : G.IsNearComplete 2) (y : Fin m → ℕ) (β : Fin m → ℝ)
+    (S : Finset (Fin m)) {wlo whi t g cap κ KQ L : ℝ} (hwlo : 0 < wlo)
+    (hw : ∀ j k, wlo ≤ lam β j k * (1 - lam β j k) ∧ lam β j k * (1 - lam β j k) ≤ whi)
+    (ht : 0 ≤ t) (htπ : t ≤ Real.pi) (hκ : 0 < κ) (hκle : κ ≤ wlo / (2 * Real.pi ^ 2) * ((m : ℝ) - g - 3))
+    (hcap : 0 ≤ cap) (hN : 12 ≤ (Sᶜ).card)
+    (hQ : ∫ φ in Set.univ.pi (fun _ : Fin (Sᶜ).card => Set.Icc (-t) t),
+        Real.exp (-(GaussAux.qf (Qw (induceHost G (ec S)) (β ∘ ec S)) φ) / 2 + Vq (induceHost G (ec S)) (β ∘ ec S) φ) ≤
+      Real.exp (KQ / L) * ∫ φ, GaussAux.gw (Qw (induceHost G (ec S)) (β ∘ ec S)) φ) :
+    ∃ M : (Fin m → ℝ) → ENNReal, Measurable M ∧
+      (∀ θ ∈ Bcut3 m t g cap, (∀ j, j ∈ S ↔ t < |θ j|) → ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖ ≤ M θ) ∧
+      ∫⁻ θ, M θ ≤ ENNReal.ofReal (Real.exp (-(κ / 3 * (cap + S.card * t ^ 2))) * Real.sqrt (3 * Real.pi / κ) ^ S.card *
+        (Real.exp (KQ / L) * (Real.exp (whi / wlo * S.card) * Real.sqrt (2 * whi * m / (2 * Real.pi)) ^ S.card *
+          ∫ θ, GaussAux.gw (Qw G β) θ))) := by
+  classical
+  set N := (Sᶜ).card with hNdef
+  set s := S.card with hsdef
+  set Q' := Qw (induceHost G (ec S)) (β ∘ ec S) with hQ'
+  set box : Set (Fin N → ℝ) := Set.univ.pi (fun _ : Fin N => Set.Icc (-t) t) with hbox
+  set Gq : (Fin N → ℝ) → ℝ := fun φ => Real.exp (-(GaussAux.qf Q' φ) / 2 + Vq (induceHost G (ec S)) (β ∘ ec S) φ)
+    with hGq
+  set K₀ := Real.exp (-(κ / 3 * (cap + s * t ^ 2))) with hK₀
+  set P : ({i : Fin m // ¬ i ∉ S} → ℝ) → ℝ := fun x => ∏ i, Real.exp (-(κ / 3 * x i ^ 2)) with hP
+  set B : (Fin N → ℝ) → ℝ := box.indicator Gq with hB
+  have hP0 : ∀ x, 0 ≤ P x := fun x => prod_nonneg fun i _ => (Real.exp_pos _).le
+  have hB0 : ∀ φ, 0 ≤ B φ := fun φ => Set.indicator_nonneg (fun _ _ => (Real.exp_pos _).le) φ
+  have hboxm : MeasurableSet box := MeasurableSet.univ_pi fun _ => measurableSet_Icc
+  have hGqc : Continuous Gq := by simp only [hGq, Vq, GaussAux.qf]; fun_prop
+  have hPm : Measurable P := Finset.measurable_prod _ fun i _ => by fun_prop
+  have hBm : Measurable B := hGqc.measurable.indicator hboxm
+  refine ⟨fun θ => ENNReal.ofReal K₀ * (ENNReal.ofReal (P (fun i => θ i)) * ENNReal.ofReal (B (fun a => θ (ec S a)))),
+    ?_, fun θ hθ hS => ?_, ?_⟩
+  · exact measurable_const.mul ((ENNReal.measurable_ofReal.comp (hPm.comp (measurable_pi_iff.mpr fun i =>
+      measurable_pi_apply _))).mul (ENNReal.measurable_ofReal.comp (hBm.comp (measurable_pi_iff.mpr fun a =>
+        measurable_pi_apply _))))
+  · -- the pointwise bound
+    beta_reduce
+    obtain ⟨hbox3, hcnt, hsq⟩ := hθ
+    have hwlo' : ∀ j k, wlo ≤ lam β j k * (1 - lam β j k) := fun j k => (hw j k).1
+    have hF := norm_Fbeta_le_third G hG y β θ S hwlo.le hwlo' ht htπ hbox3 hS
+    set U := ((univ.filter fun j => |θ j| ≤ t / 2).card : ℝ) with hU
+    set Ss := ∑ j ∈ S, θ j ^ 2 with hSs
+    have hS0 : 0 ≤ Ss := sum_nonneg fun j _ => sq_nonneg _
+    have hsqS : sqOut t θ = Ss := by
+      unfold sqOut
+      rw [hSs, ← sum_filter]
+      congr 1; ext j; simp [hS j]
+    have hcapS : cap < Ss := hsqS ▸ hsq
+    have hst : (s : ℝ) * t ^ 2 ≤ Ss := by
+      have e : (s : ℝ) * t ^ 2 = ∑ _j ∈ S, t ^ 2 := by rw [sum_const, nsmul_eq_mul]
+      rw [e, hSs]
+      refine sum_le_sum fun j hj => ?_
+      have := (hS j).1 hj
+      have h2 := pow_le_pow_left₀ ht this.le 2
+      rwa [sq_abs] at h2
+    have hrate : κ * Ss ≤ wlo / (2 * Real.pi ^ 2) * (U - 3) * Ss := by
+      refine mul_le_mul_of_nonneg_right (hκle.trans (mul_le_mul_of_nonneg_left (by linarith) (by positivity))) hS0
+    have h1 : Real.exp (-(wlo / (2 * Real.pi ^ 2) * (U - 3) * Ss)) ≤ K₀ * P (fun i => θ i) := by
+      simp only [hK₀, hP]
+      rw [← Real.exp_sum, ← Real.exp_add, Real.exp_le_exp]
+      have e : ∑ i : {i : Fin m // ¬ i ∉ S}, -(κ / 3 * θ i ^ 2) = -(κ / 3 * Ss) := by
+        rw [sum_neg_distrib, ← mul_sum, sum_subtype_S]
+      rw [e]
+      nlinarith
+    have h2 : Gq (fun a => θ (ec S a)) = B (fun a => θ (ec S a)) := by
+      rw [hB, Set.indicator_of_mem]
+      intro a _
+      have hna : ec S a ∉ S := ec_not_mem S a
+      have := mt (hS (ec S a)).2 hna
+      exact abs_le.1 (not_lt.1 this)
+    have hF' : ‖FourierAux.Fbeta G y β θ‖ ≤ K₀ * P (fun i => θ i) * B (fun a => θ (ec S a)) := by
+      refine hF.trans ?_
+      rw [← h2]
+      exact mul_le_mul_of_nonneg_right h1 (Real.exp_pos _).le
+    calc ENNReal.ofReal ‖FourierAux.Fbeta G y β θ‖ ≤ ENNReal.ofReal (K₀ * P (fun i => θ i) * B (fun a => θ (ec S a))) :=
+          ENNReal.ofReal_le_ofReal hF'
+      _ = _ := by
+          rw [ENNReal.ofReal_mul (mul_nonneg (Real.exp_pos _).le (hP0 _)), ENNReal.ofReal_mul (Real.exp_pos _).le,
+            mul_assoc]
+  · -- the integral
+    beta_reduce
+    have hsplit := lintegral_split S (fun x => ENNReal.ofReal (P x)) (fun φ => ENNReal.ofReal (B φ))
+      (ENNReal.measurable_ofReal.comp hPm) (ENNReal.measurable_ofReal.comp hBm)
+    have hm : Measurable fun θ : Fin m → ℝ =>
+        ENNReal.ofReal (P fun i => θ i) * ENNReal.ofReal (B fun a => θ (ec S a)) :=
+      (ENNReal.measurable_ofReal.comp (hPm.comp (measurable_pi_iff.mpr fun i => measurable_pi_apply _))).mul
+        (ENNReal.measurable_ofReal.comp (hBm.comp (measurable_pi_iff.mpr fun a => measurable_pi_apply _)))
+    rw [lintegral_const_mul _ hm, hsplit]
+    have hPint : ∫⁻ x, ENNReal.ofReal (P x) = ENNReal.ofReal (Real.sqrt (3 * Real.pi / κ) ^ s) := by
+      have hint : Integrable P :=
+        Integrable.fintype_prod (f := fun _ u => Real.exp (-(κ / 3 * u ^ 2))) fun _ => by
+          have := integrable_exp_neg_mul_sq (b := κ / 3) (by positivity)
+          refine this.congr (Filter.Eventually.of_forall fun u => ?_)
+          simp only; congr 1; ring
+      rw [← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall hP0), hP,
+        integral_fintype_prod_volume_eq_prod (fun _ u => Real.exp (-(κ / 3 * u ^ 2))), prod_const]
+      have hcard : Fintype.card {i : Fin m // ¬ i ∉ S} = s := by
+        rw [Fintype.card_subtype]; congr 1; ext x; simp
+      have h1d : ∫ u : ℝ, Real.exp (-(κ / 3 * u ^ 2)) = Real.sqrt (3 * Real.pi / κ) := by
+        have := integral_gaussian (κ / 3)
+        have e : (fun u : ℝ => Real.exp (-(κ / 3 * u ^ 2))) = fun u => Real.exp (-(κ / 3) * u ^ 2) := by
+          funext u; congr 1; ring
+        rw [e, this]; congr 1; field_simp
+      rw [card_univ, hcard, h1d]
+    have hBint : ∫⁻ φ, ENNReal.ofReal (B φ) = ENNReal.ofReal (∫ φ in box, Gq φ) := by
+      have hint : Integrable B := by
+        rw [hB, integrable_indicator_iff hboxm]
+        exact hGqc.continuousOn.integrableOn_compact (isCompact_univ_pi fun _ => isCompact_Icc)
+      rw [← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall hB0), hB,
+        integral_indicator hboxm]
+    have hK0 : 0 ≤ K₀ := (Real.exp_pos _).le
+    rw [hPint, hBint, ← mul_assoc, ← ENNReal.ofReal_mul hK0, ← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have hGC := gauss_compare hG hwlo (fun j k => hw j k) S hN
+    have hI0 : 0 ≤ ∫ φ in box, Gq φ := setIntegral_nonneg hboxm fun _ _ => (Real.exp_pos _).le
+    have hpos : 0 ≤ K₀ * Real.sqrt (3 * Real.pi / κ) ^ s := by positivity
+    calc K₀ * Real.sqrt (3 * Real.pi / κ) ^ s * ∫ φ in box, Gq φ
+        ≤ K₀ * Real.sqrt (3 * Real.pi / κ) ^ s * (Real.exp (KQ / L) * ∫ φ, GaussAux.gw Q' φ) :=
+          mul_le_mul_of_nonneg_left hQ hpos
+      _ ≤ _ := by gcongr
+
 section Leaves
 
 variable (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (hC : 0 < C)
