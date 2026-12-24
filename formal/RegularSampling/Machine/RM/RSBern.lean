@@ -511,6 +511,90 @@ theorem bernRS_impl (k b₀ N D : ℕ) (hND : N ≤ D) {e : ℕ} (he : 54 ≤ e)
             _ = 7 * KR k b₀ * (T + 1) := by ring
             _ ≤ 24 * KR k b₀ * (T + 1) := by gcongr; norm_num
 
+/-! ### The twin and `Rand.bernoulli` -/
+
+theorem two_pow_size_le {D : ℕ} (hD : 0 < D) : 2 ^ Nat.size D ≤ 2 * D := by
+  have h := Nat.lt_size.1 (show Nat.size D - 1 < Nat.size D by have := Nat.size_pos.2 hD; omega)
+  calc 2 ^ Nat.size D = 2 * 2 ^ (Nat.size D - 1) := by
+        rw [← pow_succ']; congr 1; have := Nat.size_pos.2 hD; omega
+    _ ≤ 2 * D := by gcongr
+
+theorem bernTwin_none_card (D : ℕ) (N : ℕ) :
+    ((Finset.range (2 ^ Nat.size D)).filter fun u =>
+      (if u < D then some (decide (u < N)) else none) = none).card = 2 ^ Nat.size D - D := by
+  rw [← card_range_filter_not_lt]; congr 1; ext u; simp
+
+/-- The law of the twin. -/
+theorem bernTwin_dist (N D : ℕ) (hD : 0 < D) (hND : N ≤ D) (b : Bool) :
+    (bernTwin N D).dist b = ENNReal.ofReal (if b then (N : ℝ) / D else 1 - (N : ℝ) / D) := by
+  have hcN : D ≤ 2 ^ Nat.size D := (Nat.lt_size_self D).le
+  rw [bernTwin, bernTwinRound, dist_loop_bits _ _ _ D hD hcN (bernTwin_none_card D N)]
+  cases b with
+  | true =>
+    rw [show ((Finset.range (2 ^ Nat.size D)).filter fun u =>
+        (if u < D then some (decide (u < N)) else none) = some true) =
+        (Finset.range (2 ^ Nat.size D)).filter fun u => u < N by
+      ext u; simp only [Finset.mem_filter, Finset.mem_range]; split_ifs with h
+      · simp
+      · simp; omega,
+      card_range_filter_lt _ _ (hND.trans hcN)]
+    simp only [ite_true]
+    rw [ofReal_natdiv _ _ hD]
+  | false =>
+    rw [show ((Finset.range (2 ^ Nat.size D)).filter fun u =>
+        (if u < D then some (decide (u < N)) else none) = some false) =
+        ((Finset.range D).filter fun u => ¬ u < N) by
+      ext u; simp only [Finset.mem_filter, Finset.mem_range]; split_ifs with h <;> simp <;> omega,
+      card_range_filter_not_lt]
+    simp only [Bool.false_eq_true, ite_false]
+    rw [show (1 : ℝ) - (N : ℝ) / D = ((D - N : ℕ) : ℝ) / (D : ℝ) by
+      rw [Nat.cast_sub hND, sub_div, div_self (by exact_mod_cast hD.ne')], ofReal_natdiv _ _ hD]
+
+/-- The cost of the twin. -/
+theorem bernTwin_cost (N D e : ℕ) (hD : 0 < D) :
+    (bernTwin N D).cost e ≤ ((2 * ((Nat.size D + 1) ^ e + Nat.size D) : ℕ) : ℝ≥0∞) :=
+  cost_loop_bits_le e _ _ _ D hD (Nat.lt_size_self D).le (two_pow_size_le hD) (bernTwin_none_card D N)
+
+/-- `Rand.bernoulli q` costs at least its declared work. -/
+theorem bernoulli_cost_ge (q : ℚ) (e : ℕ) : (((bitSize q + 1) ^ e : ℕ) : ℝ≥0∞) ≤ (Rand.bernoulli q).cost e := by
+  rw [Rand.bernoulli, cost_loop, Rand.cost_bind_work]
+  refine le_trans ?_ (le_mul_of_one_le_right' (ENNReal.one_le_inv.2 tsub_le_self))
+  rw [one_mul]
+  exact le_self_add
+
+/-- A law-preserving change of the implemented program with a cost ratio. -/
+theorem Impl.trans_law {α β : Type} {p : Rand α} {q r : Rand β} {F : β → α} {K K' : ℝ≥0∞} {e : ℕ}
+    (h : Impl p q F K e) (hl : ∀ b, q.dist b = r.dist b) (hc : q.cost e ≤ K' * (r.cost e + 1)) :
+    Impl p r F (K * (K' + 1)) e := by
+  refine ⟨fun G => by rw [h.1 G]; exact tsum_congr fun b => by rw [hl b], ?_⟩
+  calc p.cost 0 ≤ K * (q.cost e + 1) := h.2
+    _ ≤ K * (K' * (r.cost e + 1) + 1) := by gcongr
+    _ ≤ K * (K' * (r.cost e + 1) + (r.cost e + 1)) := by gcongr; exact le_add_self
+    _ = K * (K' + 1) * (r.cost e + 1) := by ring
+
+/-- **The Bernoulli coin implements `Rand.bernoulli q`** when `N / D = q` and `D` has at most `c₁ (bitSize q + 1)`
+bits (plus one). -/
+theorem bernRS_bernoulli (k b₀ N D : ℕ) (q : ℚ) (hD : 0 < D) (hND : N ≤ D) (hq : ((N : ℚ) / D) = q) (c₁ : ℕ)
+    (hc₁ : Nat.size D + 1 ≤ c₁ * (bitSize q + 1)) {e : ℕ} (he : 54 ≤ e) :
+    Impl (bernRS.den k b₀ (bernIn N D)) (Rand.bernoulli q) (bernOut N D) (24 * KR k b₀ * (4 * c₁ ^ e + 1)) e := by
+  have h0 : 0 ≤ q := by rw [← hq]; positivity
+  have h1 : q ≤ 1 := by
+    rw [← hq, div_le_one (by exact_mod_cast hD)]; exact_mod_cast hND
+  refine Impl.trans_law (bernRS_impl k b₀ N D hND he) (fun b => ?_) ?_
+  · rw [bernTwin_dist N D hD hND, bernoulli_dist q h0 h1, ← hq]
+    push_cast; rfl
+  · refine (bernTwin_cost N D e hD).trans ?_
+    have hg := bernoulli_cost_ge q e
+    have hpow : (Nat.size D + 1) ^ e ≤ c₁ ^ e * (bitSize q + 1) ^ e := by
+      rw [← mul_pow]; exact Nat.pow_le_pow_left hc₁ e
+    have hL : Nat.size D ≤ (Nat.size D + 1) ^ e := le_trans (by omega) (Nat.le_self_pow (by omega) _)
+    calc ((2 * ((Nat.size D + 1) ^ e + Nat.size D) : ℕ) : ℝ≥0∞) ≤ ((4 * (c₁ ^ e * (bitSize q + 1) ^ e) : ℕ) : ℝ≥0∞) := by
+          exact_mod_cast (by omega : 2 * ((Nat.size D + 1) ^ e + Nat.size D) ≤ 4 * (c₁ ^ e * (bitSize q + 1) ^ e))
+      _ ≤ 4 * c₁ ^ e * ((Rand.bernoulli q).cost e + 1) := by
+          push_cast; rw [mul_assoc]; gcongr
+          exact (by exact_mod_cast hg : (((bitSize q + 1) ^ e : ℕ) : ℝ≥0∞) ≤ _).trans' (by push_cast; rfl)
+            |>.trans le_self_add
+
 end Comp
 
 end
