@@ -221,6 +221,67 @@ theorem exec_walkPost (Cn Cd kn kd i : ℕ) (B : Bool) (G : ℕ) (hkd : 0 < kd) 
     · rw [if_pos ((hk t).1 hkt), if_pos hkt, exec_wp4]; rfl
     · rw [if_neg (fun h => hkt ((hk t).2 h)), if_neg hkt, exec_wp4]; rfl
 
+/-! ### Law of a walk step -/
+
+theorem merge_comp_map {a b c : ℕ} {f : Fin b → Fin c} {g : Fin a → Fin b} (hf : Function.Injective f)
+    (hg : Function.Injective g) (τ : Fin c → ℕ) (σ : Fin a → ℕ) :
+    merge (f ∘ g) τ σ = merge f τ (merge g (τ ∘ f) σ) := by
+  funext j
+  by_cases h : ∃ t, f t = j
+  · obtain ⟨t, rfl⟩ := h
+    rw [merge_apply hf]
+    by_cases h' : ∃ u, g u = t
+    · obtain ⟨u, rfl⟩ := h'
+      rw [merge_apply hg, show f (g u) = (f ∘ g) u from rfl, merge_apply (hf.comp hg)]
+    · push_neg at h'
+      rw [merge_apply_of _ _ h', merge_apply_of]
+      · rfl
+      · intro u e; exact h' u (hf e)
+  · push_neg at h
+    rw [merge_apply_of _ _ h, merge_apply_of]
+    intro u e; exact h (g u) e
+
+variable {ab : ℕ}
+
+theorem merge_hvfG (h : Fin 22 → ℕ) (σ : Fin ab → ℕ) (g' : Fin 11 → ℕ) :
+    merge (hv ab ∘ fG) (Fin.append h σ) g' = Fin.append (merge fG h g') σ := by
+  rw [merge_comp_map (hv_inj ab) fG_inj, append_comp_hv, merge_hv]
+
+theorem append_comp_hvfG (h : Fin 22 → ℕ) (σ : Fin ab → ℕ) : Fin.append h σ ∘ (hv ab ∘ fG) = h ∘ fG := by
+  rw [← Function.comp_assoc, append_comp_hv]
+
+/-- **The law of a walk step.** -/
+theorem walkStep_law (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab → ℕ) (ho : σin o = 0)
+    (base : Rand Bool)
+    (hbase : ∀ b, ∀ H : (Fin ab → ℕ) → ℝ≥0∞, ∑' τ, (baseRS.den k b σin).dist τ * H τ =
+      ∑' B, base.dist B * H (Function.update σin o B.toNat))
+    (Cn Cd kn kd : ℕ) (hkd : 0 < kd) (hCd : 0 < Cd) (hCC : Cd ≤ Cn) (C : ℚ) (hC : (Cn : ℚ) / Cd = C)
+    (hcop : Nat.Coprime Cn Cd) (sz i : ℕ) (G : (Fin (22 + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ', ((walkStep baseRS o).den k b₀ (Fin.append (walkH Cn Cd kn kd i 1 0) σin)).dist σ' * G σ' =
+      ∑' y, (walkBody base C ((kn : ℚ) / kd) sz i).dist y * G (Fin.append (walkEnc Cn Cd kn kd y) σin) := by
+  have hCn : 0 < Cn := lt_of_lt_of_le hCd hCC
+  have hq : (((Cn - Cd : ℕ) : ℚ) / Cn) = (C - 1) / C := by
+    rw [← hC, Nat.cast_sub hCC]
+    field_simp
+  rw [walkStep, RS.den, tsum_bind, (RS.den_rename (bvv_inj ab) k 0 baseRS b₀ _).1, append_comp_bvv, hbase]
+  rw [walkBody, tsum_work, tsum_bind]
+  refine tsum_congr fun B => ?_
+  rw [dist_inflate]
+  congr 1
+  rw [merge_bvv, RS.den, tsum_bind, RS.den, tsum_work, tsum_rpure, exec_readB o Cn Cd kn kd i σin B ho, RS.den,
+    tsum_bind, (RS.den_rename ((hv_inj ab).comp fG_inj) k 0 geomRS b₀ _).1, append_comp_hvfG, hs_comp_fG]
+  have hgeom := (geomRS_geometric k (max b₀ (mszOut (hv ab ∘ fG)
+    (Fin.append (hs Cn Cd kn kd 0 i B.toNat 0 1 0 0) σin)))
+    (Cn - Cd) Cn ((C - 1) / C) hCn (Nat.sub_le _ _) hq (Nat.size Cn + 1)
+    (Nat.le_mul_of_pos_right _ (by omega)) (e := 107) le_rfl).1
+  rw [tsum_bind, hgeom]
+  refine tsum_congr fun g => ?_
+  rw [dist_inflate]
+  congr 1
+  dsimp only
+  rw [merge_hvfG, merge_walkG, RS.den, tsum_work, tsum_rpure, LS.exec_rename (hv_inj ab), append_comp_hv,
+    exec_walkPost Cn Cd kn kd i B g hkd, merge_hv, tsum_rpure]
+
 end Comp
 end
 end RM
