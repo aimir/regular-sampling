@@ -31,21 +31,22 @@ noncomputable def RT (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (T : 
     (J : Finset (Fin m)) (z : Fin m → ℝ) (θ : Fin m → ℝ) : ℂ :=
   RG (FourierAux.edges G) (linR G y β z (PiM T J)) (gamR G β z (PiM T J)) (fun q => lamT β z q.1 q.2) θ
 
-/-- **The tile integrand.** -/
+/-- **The tile integrand**, at a base point `z` with `F_β(Tw + ·) = F_β(z + ·)` (e.g. `z ≡ Tw` mod `2π`). -/
 theorem tile_integrand (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (T : Matrix (Fin m) (Fin m) ℝ)
     (hdet : T.det ≠ 0) {τ : ℝ} (hTQT : T.transpose * Qw G β * T = τ • (1 : Matrix (Fin m) (Fin m) ℝ))
-    (J : Finset (Fin m)) (w x : Fin m → ℝ) (hx : Pm J *ᵥ x = x)
-    (hreg : ∀ p ∈ FourierAux.edges G, Regime (lam β p.1 p.2) ((T *ᵥ w) p.1 + (T *ᵥ w) p.2))
+    (J : Finset (Fin m)) (w z x : Fin m → ℝ)
+    (hz : ∀ u, FourierAux.Fbeta G y β (T *ᵥ w + u) = FourierAux.Fbeta G y β (z + u)) (hx : Pm J *ᵥ x = x)
+    (hreg : ∀ p ∈ FourierAux.edges G, Regime (lam β p.1 p.2) (z p.1 + z p.2))
     (hsmall : ∀ p ∈ FourierAux.edges G, |(T *ᵥ x) p.1 + (T *ᵥ x) p.2| ≤ 1) :
-    FourierAux.Fbeta G y β (T *ᵥ (w + x)) = FourierAux.Fbeta G y β (T *ᵥ w) *
-      (Complex.exp (RT G y β T J (T *ᵥ w) ((T * Pm J) *ᵥ x)) * (gwt τ x : ℂ)) := by
+    FourierAux.Fbeta G y β (T *ᵥ (w + x)) = FourierAux.Fbeta G y β z *
+      (Complex.exp (RT G y β T J z ((T * Pm J) *ᵥ x)) * (gwt τ x : ℂ)) := by
   have hTx : (T * Pm J) *ᵥ x = T *ᵥ x := by rw [← mulVec_mulVec, hx]
-  rw [mulVec_add, Fbeta_add G y β (T *ᵥ w) (T *ᵥ x) (fun p hp =>
+  rw [mulVec_add, hz, Fbeta_add G y β z (T *ᵥ x) (fun p hp =>
     denom_ne_zero (lam_mem β p.1 p.2).1.le (lam_mem β p.1 p.2).2.le (hreg p hp))]
   congr 1
-  rw [Ftil_eq_exp G y β (T *ᵥ w) (T *ᵥ x) hreg hsmall]
+  rw [Ftil_eq_exp G y β z (T *ᵥ x) hreg hsmall]
   unfold RT
-  rw [RG_redist G y β (T *ᵥ w) (PiM T J) _ _ (PiM_fix hdet J x), hTx, qf_T _ _ hTQT]
+  rw [RG_redist G y β z (PiM T J) _ _ (PiM_fix hdet J x), hTx, qf_T _ _ hTQT]
   rw [gwt, Complex.ofReal_exp, ← Complex.exp_add]
   congr 1
   unfold RG pairForm
@@ -63,24 +64,25 @@ theorem RT_Pm (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (T : Matrix 
 /-- **The tile integral as a truncated Gaussian expectation.** -/
 theorem sliceInt_eq (G : Host m) (y : Fin m → ℕ) (β : Fin m → ℝ) (T : Matrix (Fin m) (Fin m) ℝ)
     (hdet : T.det ≠ 0) {τ : ℝ} (hTQT : T.transpose * Qw G β * T = τ • (1 : Matrix (Fin m) (Fin m) ℝ))
-    (J : Finset (Fin m)) (lo hi w : Fin m → ℝ) {r : ℝ} (hr : 0 < r) (hlh : ∀ j, j ∉ J → lo j < hi j)
-    (hreg : ∀ p ∈ FourierAux.edges G, Regime (lam β p.1 p.2) ((T *ᵥ w) p.1 + (T *ᵥ w) p.2))
+    (J : Finset (Fin m)) (lo hi w z : Fin m → ℝ) {r : ℝ} (hr : 0 < r) (hlh : ∀ j, j ∉ J → lo j < hi j)
+    (hz : ∀ u, FourierAux.Fbeta G y β (T *ᵥ w + u) = FourierAux.Fbeta G y β (z + u))
+    (hreg : ∀ p ∈ FourierAux.edges G, Regime (lam β p.1 p.2) (z p.1 + z p.2))
     (hsmall : ∀ b ∈ cubJc J lo hi, ∀ p ∈ FourierAux.edges G,
       |(T *ᵥ extJ J b) p.1 + (T *ᵥ extJ J b) p.2| ≤ 1) :
     sliceInt (fun φ => FourierAux.Fbeta G y β (T *ᵥ φ)) J lo hi w =
-      FourierAux.Fbeta G y β (T *ᵥ w) * (((∫ b in cubJc J lo hi, gwt τ (extJ J b) : ℝ) : ℂ) *
-        Eset τ (boxJ J lo hi r) (fun x => Complex.exp (RT G y β T J (T *ᵥ w) ((T * Pm J) *ᵥ x)))) := by
+      FourierAux.Fbeta G y β z * (((∫ b in cubJc J lo hi, gwt τ (extJ J b) : ℝ) : ℂ) *
+        Eset τ (boxJ J lo hi r) (fun x => Complex.exp (RT G y β T J z ((T * Pm J) *ᵥ x)))) := by
   unfold sliceInt
   have hm : MeasurableSet (cubJc J lo hi) := MeasurableSet.univ_pi fun _ => measurableSet_Icc
   have hcong : ∫ b in Set.univ.pi (fun j : {j // j ∉ J} => Set.Icc (lo j) (hi j)),
       FourierAux.Fbeta G y β (T *ᵥ (w + extJ J b)) =
-      ∫ b in cubJc J lo hi, FourierAux.Fbeta G y β (T *ᵥ w) *
-        (Complex.exp (RT G y β T J (T *ᵥ w) ((T * Pm J) *ᵥ extJ J b)) * (gwt τ (extJ J b) : ℂ)) :=
+      ∫ b in cubJc J lo hi, FourierAux.Fbeta G y β z *
+        (Complex.exp (RT G y β T J z ((T * Pm J) *ᵥ extJ J b)) * (gwt τ (extJ J b) : ℂ)) :=
     setIntegral_congr_fun hm fun b hb =>
-      tile_integrand G y β T hdet hTQT J w (extJ J b) (Pm_extJ J b) hreg (hsmall b hb)
+      tile_integrand G y β T hdet hTQT J w z (extJ J b) hz (Pm_extJ J b) hreg (hsmall b hb)
   rw [hcong, integral_const_mul]
   have hs := slice_eset (τ := τ) J lo hi hr hlh
-    (fun x => Complex.exp (RT G y β T J (T *ᵥ w) ((T * Pm J) *ᵥ x))) (fun x => by rw [RT_Pm])
+    (fun x => Complex.exp (RT G y β T J z ((T * Pm J) *ᵥ x))) (fun x => by rw [RT_Pm])
   beta_reduce at hs
   rw [hs]
 
