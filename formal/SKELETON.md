@@ -25,12 +25,11 @@ formula nodes and their children) in `Full/FormulaNode.lean`. `pathCost_of_desig
 `P(n) + Q(n)(E(m)[near at m] + E(m+1)[near at m+1])` in `Full/NodeBound.lean` (`node_bound`; path helpers in
 `Full/PathBound.lean`), the summability of the near weights `E` against `Rare.near_rare` in `Analysis/NearSum.lean`, and
 polynomial bookkeeping in `Analysis/PolyBd.lean`.
-`lake build` reports 3 `declaration uses sorry`: 2 [IM] leaves in `Analysis/IMProof/` (`daughterthm` (L5);
-`ibound`) and `exists_machine` (Parts II and V are proved, `im1_tame` from `count_formula`;
-L4 `maxcumcor`/`cumdiff_coef` and `goodplaces_b` (with a new `thirdcut`) are proved). `IM.count_formula` and
-`IM.edge_probability` are proved from those four leaves (walking the dependency graph
-confirms exactly these) (M4 plan,
-`IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
+`lake build` reports 2 `declaration uses sorry`: the [IM] leaf `daughterthm` (L5, Isaev arXiv:2508.16952,
+Theorem 1.2) in `Analysis/IMProof/Daughter.lean`, and `exists_machine` (Parts II and V are proved, `im1_tame` from
+`count_formula`). `ibound` ([IM] Corollary `Ibound`) is proved in `Analysis/IMProof/TileIBound.lean`.
+Walking the dependency graph of `IM.count_formula`, `IM.edge_probability` and `ibound` for declarations whose
+proofs use `sorryAx` finds exactly `daughterthm` (M4 plan, `IM_PLAN.md`). **Part IV and the node lemmas are proved modulo [IM] Theorem 1.4 only**: before the spine was added,
 walking the dependency graph of `Rare.near_rare`, `order`, `kfold`, `joint` for declarations that use `sorryAx`
 found exactly `IM.edge_probability`. The chain is RD ← TILT ← SWAP (ii) ← [IM] 1.4, with MV, uniqueness,
 SWAP (i), QINV and Darroch's bound all proved.

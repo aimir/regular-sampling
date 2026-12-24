@@ -108,3 +108,16 @@ Steps:
 6. Cumulant comparison: `cumdiff_forms` (forms `T → TP`), then `cumdiff_coef_lin` (coefficients). Total
    `O(|J| + S₁ + ΛS₁²) = O(|J|)`, because `δ = O(1)` in `IMCore`.
 7. Product bound `|F(z)| ≤ e^{−c|J|m^{2ε}}` (`norm_Fbeta_le_cross`), then assembly.
+
+## Status: proved (`TileIBound.lean`, `ibound_proof`; `Near0.ibound` is now a one-line application)
+File map of the proof (all in `Analysis/IMProof/`):
+- `FlC`, `GenDeriv`, `GenR`, `GenBoxBase`, `GenBoxArith`, `GenBox`: the complex edge function, `R̃`, and `genbox`.
+- `TileLT` (λ̃ in the three regimes), `TileAlg` (pair forms, polarization, redistribution identities),
+  `TileExp` (`F̃ = exp(−qf/2 + R̃)`, `RG_redist`), `TileMat` (`P`, `Π = TPT⁻¹`), `TileBounds` (sizes of `A`, `B`, `Π`).
+- `TileCum` (cumulants of `R̃_ℓ(T′X)` as `kappaPoly` of `linPoly`), `TileCov` (covariances of the forms),
+  `LinCum.cumdiff_forms`, `TileCmp` (abstract comparison with the parity bound).
+- `TileFub` (Gaussian dummies on `J`), `TileInt` (the tile integral as `F(θ)·Z_{J^c}·E exp R̃(TPX̂)`),
+  `TileGauss` (periodicity, `wrapPi`, product bound, Gaussian normalizations).
+- `TileHyp` (`RGHyp` for tile and base), `TileCoef` (`CoefBounds`, `L₁`, `L₂`, `L₃`; comparison uses `B`, genbox
+  uses `Γ`), `TileKappa` (cumulant comparison), `TileGeom` (base-point geometry), `TileArith`, `TileFinal`.
+- Constants in the final bound: `C′ = 6`, `c = c₀/2`, `c₀ = e^{−6C}/(1296π²κ⁴K²)` (with `K ≥ 1`).

@@ -8,6 +8,8 @@
   the edges leaving `J` (`TileGauss.tile_prod`).
 -/
 import RegularSampling.Analysis.IMProof.TileFinal
+import RegularSampling.Analysis.IMProof.QwBounds
+import RegularSampling.Analysis.IMProof.BoxingDefs
 
 namespace RegularSampling.IM
 

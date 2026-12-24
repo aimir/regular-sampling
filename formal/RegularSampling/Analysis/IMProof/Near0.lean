@@ -13,6 +13,7 @@ import RegularSampling.Analysis.IMProof.GoodPlaces
 import RegularSampling.Analysis.IMProof.MishaMagic
 import RegularSampling.Analysis.IMProof.TileSum
 import RegularSampling.Analysis.IMProof.Asymp
+import RegularSampling.Analysis.IMProof.TileIBound
 
 namespace RegularSampling.IM
 
@@ -502,8 +503,8 @@ theorem ibound (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 0 
           (∀ j, j ∉ J → w j = 0) → (∀ j ∈ J, rho G y ε / (9 * κ ^ 2) < |w j|) →
           ∑ j ∈ J, w j ^ 2 ≤ 2 * ((m : ℝ) ^ (-σ + ε) / bigLambda G y) →
             ‖sliceInt (fun φ => FourierAux.Fbeta G y β (T *ᵥ φ)) J lo hi w‖ ≤
-              C' * Real.exp (-(c * J.card * (m : ℝ) ^ ε)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) := by
-  sorry
+              C' * Real.exp (-(c * J.card * (m : ℝ) ^ ε)) * (|T.det|⁻¹ * ‖J0 G y β T (rho G y ε)‖) :=
+  IBoundAux.ibound_proof a b σ B C hσ0 hσ1 hB hC κ hκ K
 
 end Leaves
 

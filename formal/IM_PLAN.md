@@ -299,3 +299,9 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   (definitions only now) to `MishaMagic.lean`.
 - **Leaves now (2)**: `daughterthm` (L5); `ibound`.
 
+### `ibound` proved
+- [IM] Corollary `Ibound` is proved in `Analysis/IMProof/TileIBound.lean` (`IBoundAux.ibound_proof`), following the
+  revised architecture of `IBOUND_PLAN.md`: one λ̃-factorization for all densities (regimes `λ ≤ ¼`, `λ ≥ ¾`,
+  or `|ζ| ≤ 1/10`), the generic box theorem `genbox` for both the tile and `J₀`, and the cumulant comparison
+  `O(|J| + S₁ + ΛS₁²) = O(|J|)`. `IBoundDense.lean` is no longer used.
+- **Leaves now (1)**: `daughterthm` (L5).

@@ -4,7 +4,6 @@
   `T′ = T P`, and `Π = T P T⁻¹`, which fixes the range of `T′`.
 -/
 import RegularSampling.Analysis.IMProof.TileAlg
-import RegularSampling.Analysis.IMProof.Near0
 
 namespace RegularSampling.IM
 
