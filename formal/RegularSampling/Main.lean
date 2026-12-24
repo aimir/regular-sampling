@@ -36,8 +36,8 @@ theorem dist_map_complAdj {n : ℕ} (P : Rand (Fin n → Fin n → Bool)) (A : F
 
 theorem exists_exact_poly_time_regular_sampler : MainStatement := by
   obtain ⟨e, hmach⟩ := FullParams.exists_machine
-  obtain ⟨Θ, hexact, r, hr⟩ := FullParams.exists_params e
-  obtain ⟨M, T, S, k, hM, hreal⟩ := hmach Θ
+  obtain ⟨Θ, hsupp, hexact, r, hr⟩ := FullParams.exists_params e
+  obtain ⟨M, T, S, k, hM, hreal⟩ := hmach Θ hsupp
   refine ⟨M, T, S, hM, k * (r + 1), fun n d hne => ?_⟩
   obtain ⟨hout, htime⟩ := hreal n d hne
   -- The sampler's output law on `regAdj n d` and its cost bound.
