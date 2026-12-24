@@ -124,6 +124,59 @@ theorem pairPoly_eq_sum {n : ℕ} (τ : ℝ) (ℓhat : ℕ) (c : ℕ → Fin n �
       refine sum_congr rfl fun j _ => ?_
       rw [sum_C_ite univ (fun k => j < k) (fun k => c ℓ j k) (fun k => Yv τ j k ^ ℓ)]
 
+/-! ### The expansion of `κ_r(pairPoly)` into connected Wick sums -/
+
+/-- The half-edges of a choice `α` of monomials: `(i, h)` with `h < ℓ_i`. -/
+def halfE {n r L : ℕ} (α : Fin r → Fin L × (Fin n × Fin n)) : Finset (Fin r ×ₗ Fin L) :=
+  univ.filter fun x => ((ofLex x).2 : ℕ) < ((α (ofLex x).1).1 : ℕ)
+
+/-- The vertex of a half-edge. -/
+def vlab {r L : ℕ} (x : Fin r ×ₗ Fin L) : Fin r := (ofLex x).1
+
+theorem fiber_halfE {n r L : ℕ} (α : Fin r → Fin L × (Fin n × Fin n)) (i : Fin r) :
+    (halfE α).filter (fun x => vlab x = i) =
+      (univ.filter fun h : Fin L => (h : ℕ) < ((α i).1 : ℕ)).image (fun h => toLex (i, h)) := by
+  ext x
+  rw [mem_filter, mem_image]
+  constructor
+  · rintro ⟨h1, h2⟩
+    have h1' : ((ofLex x).2 : ℕ) < ((α (ofLex x).1).1 : ℕ) := (mem_filter.1 h1).2
+    have h2' : (ofLex x).1 = i := h2
+    refine ⟨(ofLex x).2, mem_filter.2 ⟨mem_univ _, by rw [← h2']; exact h1'⟩, ?_⟩
+    rw [← h2']; rfl
+  · rintro ⟨h, hh, rfl⟩
+    refine ⟨mem_filter.2 ⟨mem_univ _, ?_⟩, rfl⟩
+    exact (mem_filter.1 hh).2
+
+theorem monomial_eq_prod {n r L : ℕ} (τ : ℝ) (α : Fin r → Fin L × (Fin n × Fin n)) (i : Fin r) :
+    Yv τ (α i).2.1 (α i).2.2 ^ ((α i).1 : ℕ) =
+      ∏ x ∈ (halfE α).filter (fun x => vlab x = i), linF (bvec τ (α (vlab x)).2) := by
+  rw [fiber_halfE, prod_image (fun a _ b _ h => by simpa using h)]
+  simp only [vlab, ofLex_toLex]
+  rw [prod_const, Fin.card_filter_val_lt, min_eq_right (α i).1.isLt.le, Yv_eq_linF]
+
+/-- **The expansion** ([IM] Theorem `maxcumcor`, step 1): `κ_r(pairPoly) = Σ_α (Π_i c_{α_i}) W_conn(α)`. -/
+theorem kappaPoly_expand {n r : ℕ} {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef) (hr : 1 ≤ r) (τ : ℝ) (ℓhat : ℕ)
+    (c : ℕ → Fin n → Fin n → ℂ) :
+    kappaPoly S (pairPoly τ ℓhat c) r =
+      ∑ α : Fin r → Fin (max ℓhat 2 + 1) × (Fin n × Fin n), (∏ i, coefW ℓhat c (α i).1 (α i).2) *
+        ConnW (fun x y => covL S (bvec τ (α (vlab x)).2) (bvec τ (α (vlab y)).2)) (halfE α) vlab univ := by
+  classical
+  have h1 : kappaPoly S (pairPoly τ ℓhat c) r = jkML S (fun _ : Fin r => pairPoly τ ℓhat c) := by
+    show _ = jk S (fun _ : Fin r => pairPoly τ ℓhat c) univ
+    rw [jk_const, card_univ, Fintype.card_fin]; rfl
+  rw [h1, pairPoly_eq_sum, MultilinearMap.map_sum_finset, Fintype.piFinset_univ]
+  refine sum_congr rfl fun α _ => ?_
+  have h2 : (fun i => C (coefW ℓhat c (α i).1 (α i).2) * Yv τ (α i).2.1 (α i).2.2 ^ ((α i).1 : ℕ)) =
+      fun i => coefW ℓhat c (α i).1 (α i).2 • Yv τ (α i).2.1 (α i).2.2 ^ ((α i).1 : ℕ) := by
+    funext i; rw [smul_eq_C_mul]
+  rw [h2, MultilinearMap.map_smul_univ, smul_eq_mul]
+  simp only [RingHom.id_apply]
+  congr 1
+  show jk S (fun i => Yv τ (α i).2.1 (α i).2.2 ^ ((α i).1 : ℕ)) univ = _
+  have hne : (univ : Finset (Fin r)).Nonempty := ⟨⟨0, hr⟩, mem_univ _⟩
+  exact jk_eq_ConnW hS (halfE α) vlab (fun x => bvec τ (α (vlab x)).2) _ (monomial_eq_prod τ α) univ hne
+
 /-- **[IM] Theorem `maxcumcor`**: `|κ_r(Y)| = O(n^{r+1}) max_{ℓ⃗} C_{ℓ_1} ⋯ C_{ℓ_r}`, the maximum over `ℓ⃗ ∈ [1, ℓ̂]^r` with
 even sum; the constant depends only on `r`, `ℓ̂` and the covariance constant `A`. -/
 theorem maxcumcor (r ℓhat : ℕ) (hr : 1 ≤ r) (A : ℝ) :
