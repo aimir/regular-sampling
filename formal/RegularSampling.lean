@@ -79,6 +79,7 @@ import RegularSampling.Full.Design
 import RegularSampling.Full.FormulaNode
 import RegularSampling.Full.ExactDesign
 import RegularSampling.Full.NodeCost
+import RegularSampling.Full.PathBound
 import RegularSampling.Full.Split
 import RegularSampling.Full.Tilt
 import RegularSampling.Full.Queue

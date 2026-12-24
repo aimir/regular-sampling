@@ -286,6 +286,69 @@ theorem proposal_cost_le (e Kc : ℕ) (hKc : ∀ {α : Type} [DecidableEq α] (l
         add_le_add t1 t2
     _ = _ := add_comm _ _
 
+/-- The exponent `k` of the envelope `B̃ = B* · 3^k`. -/
+noncomputable def envExp (u : Fin n) : ℕ := if Θ.mayFB d v u then ⌈Θ.Cenv * Dm d v⌉₊ else 0
+
+theorem Btilde_eq (u : Fin n) : Θ.Btilde d v u = Θ.Bstar * 3 ^ envExp Θ d v u := by
+  unfold Btilde envExp; split_ifs <;> simp
+
+/-- **Cost of a formula step**, assembled: formula work, plus `K_s (B̃/δ · bits)^{K_s}` times the proposal, the
+coins (at most `FBc` for FB-fallback children and `K_r (CS + 1)^{e+1}` otherwise) and `1`. -/
+theorem formula_cost_le (e Ks Kr Kc : ℕ)
+    (hKs : ∀ {ι : Type} (q : Rand ι) (coinFor : ι → Rand Bool) (Bt ε : ℚ) (c : ℝ≥0∞),
+      q.mass = 1 → (∀ i, (coinFor i).mass = 1) → 2 ≤ Bt → 0 < ε → ε < 1 →
+      ENNReal.ofReal Bt * (Rand.bind q coinFor).dist true ≤ ENNReal.ofReal (1 - ε) →
+      (∀ i, q.dist i ≠ 0 → (coinFor i).cost e ≤ c) →
+        (sarbfStep q coinFor Bt ε).cost e ≤
+          Ks * (ENNReal.ofReal (Bt / ε) * ((Rand.bitSize Bt + Rand.bitSize ε : ℕ) : ℝ≥0∞)) ^ Ks * (q.cost e + c + 1))
+    (hKr : ∀ (x : ℝ) (c : ℕ), (Rand.realCoin x c).cost e ≤ (Kr * (c + 1) ^ (e + 1) : ℕ))
+    (hKc : ∀ {α : Type} [DecidableEq α] (l : List α) (x : α → ℝ) (k c : ℕ),
+      (Rand.condBernoulli l x k c).cost e ≤ (Kc * (l.length + 1) * (c + 1) ^ (e + 1) : ℕ))
+    (hv : v.Consistent d) (hc : Θ.ExactConds n d v) (hU : 0 < Θ.Ureal d v)
+    (hform : (Θ.nodeType d v).isFormula = true) (h : v.residual.Nonempty)
+    (CS : ℕ) (hCS : ∀ S ∈ v.nbhds d (RegNode.exposed (Θ.rule d) v h),
+      Θ.coinSize d (v.expose (RegNode.exposed (Θ.rule d) v h) S) ≤ CS) (hfw : formulaWork v ≤ CS)
+    (FBc : ℝ≥0∞) (hFB : ∀ S ∈ v.nbhds d (RegNode.exposed (Θ.rule d) v h),
+      Θ.nodeType d (v.expose (RegNode.exposed (Θ.rule d) v h) S) = .fbFallback →
+        (resDS d (v.expose (RegNode.exposed (Θ.rule d) v h) S)).fbGraph.cost e ≤ FBc) :
+    (Θ.stepProg d v).cost e ≤ (formulaWork v * (formulaWork v + 1) ^ e : ℕ) +
+      Ks * (ENNReal.ofReal (Θ.Bstar * 3 ^ envExp Θ d v (RegNode.exposed (Θ.rule d) v h) * (2 * v.m ^ 2)) *
+        ((Rand.bitSize Θ.Bstar + 2 * envExp Θ d v (RegNode.exposed (Θ.rule d) v h) + 2 * v.m ^ 2 + 3 : ℕ) : ℝ≥0∞)) ^ Ks *
+        (((4 * 42 ^ (e + 1) : ℕ) : ℝ≥0∞) + ((Kc * (n + 1) * (formulaWork v + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) +
+          ((4 * (n + 2) ^ (e + 1) : ℕ) : ℝ≥0∞) + (FBc + (Kr * (CS + 1) ^ (e + 1) : ℕ)) + 1) := by
+  classical
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hstep := stepProg_cost_le Θ d v e Ks hKs hv hc hU hform h (FBc + (Kr * (CS + 1) ^ (e + 1) : ℕ))
+    (fun S hS => coinFor_cost_le Θ d v e Kr hKr u S CS (hCS S hS) hfw FBc (hFB S hS))
+  have hA : ENNReal.ofReal ((Θ.Btilde d v u : ℝ) / (slack v : ℝ)) ≤
+      ENNReal.ofReal (Θ.Bstar * 3 ^ envExp Θ d v u * (2 * v.m ^ 2)) := by
+    rw [Btilde_eq]
+    refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
+    unfold slack; push_cast; field_simp
+  have hB : ((Rand.bitSize (Θ.Btilde d v u) + Rand.bitSize (slack v) : ℕ) : ℝ≥0∞) ≤
+      ((Rand.bitSize Θ.Bstar + 2 * envExp Θ d v u + 2 * v.m ^ 2 + 3 : ℕ) : ℝ≥0∞) := by
+    have h1 := bitSize_mul_three_pow Θ.Bstar (envExp Θ d v u)
+    have h2 := bitSize_slack v
+    rw [← Btilde_eq] at h1
+    exact_mod_cast (by omega : Rand.bitSize (Θ.Btilde d v u) + Rand.bitSize (slack v) ≤
+      Rand.bitSize Θ.Bstar + 2 * envExp Θ d v u + 2 * v.m ^ 2 + 3)
+  have hQ : (proposal d v u).cost e ≤ ((4 * 42 ^ (e + 1) : ℕ) : ℝ≥0∞) +
+      ((Kc * (n + 1) * (formulaWork v + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) + ((4 * (n + 2) ^ (e + 1) : ℕ) : ℝ≥0∞) := by
+    have hcover := (RegNode.completions_partition d (Θ.rule d) v h).2
+    obtain ⟨hiff, -⟩ := formula_conds Θ d v hform hc
+    have hcard : 0 < (v.completions d).card := hiff.2 hU
+    have hnb : (v.nbhds d u).Nonempty := by
+      have hch : RegNode.children d (Θ.rule d) v = (v.nbhds d u).image (v.expose u) := by
+        unfold RegNode.children; rw [dif_pos h]
+      obtain ⟨G, hG⟩ := Finset.card_pos.1 hcard
+      rw [hcover, hch] at hG
+      obtain ⟨c, hc', -⟩ := Finset.mem_biUnion.1 hG
+      obtain ⟨S, hS, -⟩ := Finset.mem_image.1 hc'
+      exact ⟨S, hS⟩
+    exact proposal_cost_le d v e Kc hKc u hnb
+  refine hstep.trans (add_le_add le_rfl (mul_le_mul' (mul_le_mul' le_rfl
+    (pow_le_pow_left' (mul_le_mul' hA hB) Ks)) (add_le_add (add_le_add hQ le_rfl) le_rfl)))
+
 end NodeCost
 
 end RegularSampling
