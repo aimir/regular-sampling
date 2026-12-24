@@ -75,6 +75,100 @@ theorem greedy {σ : Equiv.Perm H} (hσ : IsPairing (hz A vl univ) σ) (hc : Con
         · rw [Fin.snoc_castSucc, hy1]
         · rw [Fin.snoc_castSucc, hy2]
 
+/-! ### The weight of a connected pairing along a spanning tree -/
+
+/-- The representative `min(y, σ y)` of the pair of `y`. -/
+def rep (σ : Equiv.Perm H) (y : H) : H := min y (σ y)
+
+theorem rep_mem_F {Z : Finset H} {σ : Equiv.Perm H} (h : IsPairing Z σ) {y : H} (hy : y ∈ Z) :
+    rep σ y ∈ univ.filter (fun x => x < σ x) := by
+  have hne := h.ne hy
+  rw [mem_filter]
+  refine ⟨mem_univ _, ?_⟩
+  unfold rep
+  rcases lt_or_gt_of_ne hne with hlt | hlt
+  · rw [min_eq_right hlt.le, h.1 y]; exact hlt
+  · rw [min_eq_left hlt.le]; exact hlt
+
+theorem rep_pair {σ : Equiv.Perm H} (h : ∀ x, σ (σ x) = x) (y : H) :
+    (rep σ y = y ∧ σ (rep σ y) = σ y) ∨ (rep σ y = σ y ∧ σ (rep σ y) = y) := by
+  unfold rep
+  rcases le_total y (σ y) with hle | hle
+  · left; rw [min_eq_left hle]; exact ⟨rfl, rfl⟩
+  · right; rw [min_eq_right hle, h y]; exact ⟨rfl, rfl⟩
+
+/-- **The weight along a tree**: if each later vertex `k` of an ordering `s` is joined by the pair of the half-edge
+`e k` to `s (par k)`, and `|c| ≤ A g` with `0 ≤ g ≤ 1` symmetric, then
+`|pw c σ| ≤ A^{#pairs} Π_{k ≠ 0} g(s k, s (par k))` (for `c` depending on the vertex labels only). -/
+theorem pw_le_tree {r : ℕ} {σ : Equiv.Perm H} {Z : Finset H} (hσ : IsPairing Z σ) (vl : H → V)
+    (s : Fin (r + 1) → V) (hinj : Function.Injective s) (par : Fin (r + 1) → Fin (r + 1))
+    (hpar : ∀ k : Fin (r + 1), k ≠ 0 → par k < k) (e : Fin (r + 1) → H)
+    (he : ∀ k : Fin (r + 1), k ≠ 0 → e k ∈ Z ∧ vl (e k) = s k ∧ vl (σ (e k)) = s (par k))
+    (cv : V → V → ℂ) (g : V → V → ℝ) (Ac : ℝ) (hAc : 0 ≤ Ac) (hg0 : ∀ p q, 0 ≤ g p q) (hg1 : ∀ p q, g p q ≤ 1)
+    (hgs : ∀ p q, g p q = g q p) (hcv : ∀ p q, ‖cv p q‖ ≤ Ac * g p q) :
+    ‖pw (fun x y => cv (vl x) (vl y)) σ‖ ≤
+      Ac ^ (univ.filter (fun x => x < σ x)).card * ∏ k, (if k = 0 then 1 else g (s k) (s (par k))) := by
+  classical
+  set F := univ.filter (fun x => x < σ x) with hF
+  set K := (univ : Finset (Fin (r + 1))).filter (fun k => k ≠ 0) with hK
+  set G : H → ℝ := fun x => g (vl x) (vl (σ x)) with hG
+  -- the tree pairs are distinct
+  have hrepinj : Set.InjOn (fun k => rep σ (e k)) K := by
+    intro k hk k' hk' hkk
+    have hk0 : k ≠ 0 := (mem_filter.1 hk).2
+    have hk0' : k' ≠ 0 := (mem_filter.1 hk').2
+    obtain ⟨-, h1, h2⟩ := he k hk0
+    obtain ⟨-, h1', h2'⟩ := he k' hk0'
+    simp only at hkk
+    rcases rep_pair hσ.1 (e k) with ⟨a, b⟩ | ⟨a, b⟩ <;> rcases rep_pair hσ.1 (e k') with ⟨a', b'⟩ | ⟨a', b'⟩
+    · have h3 : e k = e k' := by rw [← a, ← a', hkk]
+      exact hinj (show s k = s k' by rw [← h1, ← h1', h3])
+    · have h3 : e k = σ (e k') := by rw [← a, ← a', hkk]
+      have e1 : k = par k' := hinj (show s k = s (par k') by rw [← h1, h3, h2'])
+      have h5 : σ (e k) = e k' := by rw [h3, hσ.1]
+      have e2 : par k = k' := hinj (show s (par k) = s k' by rw [← h2, h5, h1'])
+      have h7 := hpar k hk0; have h8 := hpar k' hk0'
+      rw [e2] at h7; rw [← e1] at h8
+      exact absurd (lt_trans h8 h7) (lt_irrefl _)
+    · have h3 : σ (e k) = e k' := by rw [← a, ← a', hkk]
+      have e2 : par k = k' := hinj (show s (par k) = s k' by rw [← h2, h3, h1'])
+      have h5 : e k = σ (e k') := by rw [← h3, hσ.1]
+      have e1 : k = par k' := hinj (show s k = s (par k') by rw [← h1, h5, h2'])
+      have h7 := hpar k hk0; have h8 := hpar k' hk0'
+      rw [e2] at h7; rw [← e1] at h8
+      exact absurd (lt_trans h8 h7) (lt_irrefl _)
+    · have h3 : σ (e k) = σ (e k') := by rw [← a, ← a', hkk]
+      exact hinj (show s k = s k' by rw [← h1, ← h1', σ.injective h3])
+  have hsub : K.image (fun k => rep σ (e k)) ⊆ F := by
+    intro x hx
+    obtain ⟨k, hk, rfl⟩ := mem_image.1 hx
+    exact rep_mem_F hσ (he k (mem_filter.1 hk).2).1
+  have hGrep : ∀ k ∈ K, G (rep σ (e k)) = g (s k) (s (par k)) := fun k hk => by
+    obtain ⟨-, h1, h2⟩ := he k (mem_filter.1 hk).2
+    rcases rep_pair hσ.1 (e k) with ⟨a, b⟩ | ⟨a, b⟩
+    · simp only [hG]; rw [b, a, h1, h2]
+    · simp only [hG]; rw [b, a, h2, h1, hgs]
+  calc ‖pw (fun x y => cv (vl x) (vl y)) σ‖ = ∏ x ∈ F, ‖cv (vl x) (vl (σ x))‖ := by
+        rw [pw, norm_prod]
+    _ ≤ ∏ x ∈ F, Ac * G x := Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun x _ => hcv _ _
+    _ = Ac ^ F.card * ∏ x ∈ F, G x := by rw [prod_mul_distrib, prod_const]
+    _ ≤ Ac ^ F.card * ∏ x ∈ K.image (fun k => rep σ (e k)), G x := by
+        refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hAc _)
+        rw [← prod_sdiff hsub]
+        have h1 : ∏ x ∈ F \ K.image (fun k => rep σ (e k)), G x ≤ 1 :=
+          Finset.prod_le_one₀ (fun x _ => hg0 _ _) (fun x _ => hg1 _ _)
+        have h2 : 0 ≤ ∏ x ∈ K.image (fun k => rep σ (e k)), G x := prod_nonneg fun x _ => hg0 _ _
+        nlinarith
+    _ = Ac ^ F.card * ∏ k ∈ K, g (s k) (s (par k)) := by
+        rw [prod_image hrepinj]
+        congr 1
+        exact prod_congr rfl hGrep
+    _ = Ac ^ F.card * ∏ k, (if k = 0 then 1 else g (s k) (s (par k))) := by
+        congr 1
+        rw [hK, prod_filter]
+        refine prod_congr rfl fun k _ => ?_
+        by_cases hk : k = 0 <;> simp [hk]
+
 end CumAux
 
 end RegularSampling.IM
