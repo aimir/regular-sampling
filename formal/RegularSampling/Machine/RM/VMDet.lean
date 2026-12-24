@@ -136,6 +136,23 @@ theorem roll (k : ℕ) : VDet (.op _ _ (rollI k)) (rollV k) (fun _ => 1) (fun vs
 theorem bury (k : ℕ) : VDet (.op _ _ (buryI k)) (buryV k) (fun _ => 1) (fun vs => 30 * (k + 1) * (vsize vs + 1)) :=
   op _ _ (fun vs => vk_le_W_mul (by omega) vs)
 
+/-- **While loops with non-increasing bounds.** `nb` bounds the body's steps and `sb` the space, both
+non-increasing along the loop; the loop takes at most `(rank + 1)(nb + 2)` steps in space `sb`. -/
+theorem while' (k : Option (Option Bool) → Bool) (h : VDet P F N S) (rank : VS → ℕ)
+    (hrank : ∀ vs, k (vhead vs) = true → rank (F vs) < rank vs) (nb sb : VS → ℕ)
+    (hS0 : ∀ vs, vsize vs ≤ sb vs)
+    (hb : ∀ vs, k (vhead vs) = true → N vs ≤ nb vs ∧ S vs ≤ sb vs ∧ nb (F vs) ≤ nb vs ∧ sb (F vs) ≤ sb vs) :
+    VDet (.loop _ _ (vmTest k) P) (loopFin (fun vs => k (vhead vs)) F rank hrank)
+      (fun vs => (rank vs + 1) * (nb vs + 2)) sb := by
+  refine loop k h rank hrank _ (fun vs => loopFin_eq _ F rank hrank vs) _ _ (fun vs hk => ?_)
+    (fun vs => by nlinarith) hS0 (fun vs hk => ⟨(hb vs hk).2.1, (hb vs hk).2.2.2⟩)
+  obtain ⟨h1, -, h3, -⟩ := hb vs hk
+  have h4 := hrank vs hk
+  have : rank (F vs) + 1 ≤ rank vs := h4
+  calc 1 + N vs + (rank (F vs) + 1) * (nb (F vs) + 2) ≤ 1 + nb vs + (rank (F vs) + 1) * (nb vs + 2) := by
+        gcongr
+    _ ≤ (rank vs + 1) * (nb vs + 2) := by nlinarith
+
 end VDet
 
 end
