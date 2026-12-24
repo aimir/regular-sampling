@@ -25,8 +25,8 @@ formula nodes and their children) in `Full/FormulaNode.lean`. `pathCost_of_desig
 `P(n) + Q(n)(E(m)[near at m] + E(m+1)[near at m+1])` in `Full/NodeBound.lean` (`node_bound`; path helpers in
 `Full/PathBound.lean`), the summability of the near weights `E` against `Rare.near_rare` in `Analysis/NearSum.lean`, and
 polynomial bookkeeping in `Analysis/PolyBd.lean`.
-`lake build` reports 4 `declaration uses sorry`: 3 [IM] leaves in `Analysis/IMProof/` (`daughterthm` (L5);
-`mishaMagic`; `ibound`) and `exists_machine` (Parts II and V are proved, `im1_tame` from `count_formula`;
+`lake build` reports 3 `declaration uses sorry`: 2 [IM] leaves in `Analysis/IMProof/` (`daughterthm` (L5);
+`ibound`) and `exists_machine` (Parts II and V are proved, `im1_tame` from `count_formula`;
 L4 `maxcumcor`/`cumdiff_coef` and `goodplaces_b` (with a new `thirdcut`) are proved). `IM.count_formula` and
 `IM.edge_probability` are proved from those four leaves (walking the dependency graph
 confirms exactly these) (M4 plan,

@@ -1,8 +1,8 @@
 /-
   [IM] Appendix B (Isaev–McKay, arXiv:2508.18731, https://arxiv.org/abs/2508.18731): Theorem `MishaMagic`, a bound for
   `|∫_{B − U_n(ρ)} H|` for a lattice-periodic `H`, in the appendix's own notation (independent of the rest of the paper).
-  Leaf: `mishaMagic`. Explicit smallness conditions (Z0–Z6′, R1–R3) and Corrections 9, 10 are in
-  `notes/im_explicit.md`, Step 5b.
+  This file holds the definitions; the theorem is `MishaMagic.lean` (proved there, via a partition into pieces of
+  minimal type).
 -/
 import Mathlib
 
@@ -55,21 +55,6 @@ structure Tile (M : Matrix (Fin n) (Fin n) ℝ) (ρ : ℝ) (Babs : Set (Fin n �
   supp : ∀ j, j ∉ J → w j = 0
   big : ∀ j ∈ J, ρ * M j j / (9 * ⨆ i, M i i) < |w j|
   hit : ∃ y ∈ UJ J (2 * ρ), wrapB M (w + y) ∈ cellB M \ Babs
-
-/-- **[IM] Theorem `MishaMagic`** (Appendix B). If `M` satisfies `(M_property)` and `ζ, ρ` are small enough
-(depending only on `κ`), `H` is bounded, measurable and `𝓛`-periodic, `B_abs ⊆ B` contains every `x ∈ B` with
-`Σ_j |x_j| 1_{|x_j| > ρ/3} > ζnρ/3` (`(S_property)`), and every tile integral is at most `L(|J|)`, then
-`|∫_{B − U_n(ρ)} H| ≤ ∫_{B_abs} |H| + Σ_{j=1}^n (n ‖M‖_∞)^j L(j)`; here `‖M‖_∞ ≤ 2κ`. -/
-theorem mishaMagic (κ : ℝ) (hκ : 1 ≤ κ) : ∃ ζs > 0, ∃ ρs > 0, ∀ (n : ℕ) (M : Matrix (Fin n) (Fin n) ℝ),
-    MProp κ M → ∀ ζ ρ : ℝ, 0 < ζ → ζ ≤ ζs → 0 < ρ → ρ ≤ ρs →
-    ∀ H : (Fin n → ℝ) → ℂ, Measurable H → (∃ C, ∀ x, ‖H x‖ ≤ C) →
-      (∀ x (k : Fin n → ℤ), H (x + M *ᵥ fun j => (k j : ℝ)) = H x) →
-    ∀ Babs : Set (Fin n → ℝ), MeasurableSet Babs → Babs ⊆ cellB M →
-      {x | x ∈ cellB M ∧ ζ * n * ρ / 3 < ∑ j, if ρ / 3 < |x j| then |x j| else 0} ⊆ Babs →
-    ∀ L : ℕ → ℝ, (∀ j, 0 ≤ L j) →
-      (∀ J lo hi w, 1 ≤ J.card → Tile M ρ Babs J lo hi w → ‖sliceInt H J lo hi w‖ ≤ L J.card) →
-        ‖∫ x in cellB M \ Ucube n ρ, H x‖ ≤ (∫ x in Babs, ‖H x‖) + ∑ j ∈ Icc 1 n, (2 * κ * n) ^ j * L j := by
-  sorry
 
 end MishaAux
 

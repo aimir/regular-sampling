@@ -10,7 +10,7 @@
     (i) of `MishaMagic` gives (Correction 8 of `notes/im_explicit.md`).
 -/
 import RegularSampling.Analysis.IMProof.GoodPlaces
-import RegularSampling.Analysis.IMProof.Misha
+import RegularSampling.Analysis.IMProof.MishaMagic
 import RegularSampling.Analysis.IMProof.TileSum
 import RegularSampling.Analysis.IMProof.Asymp
 

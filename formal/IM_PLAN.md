@@ -279,3 +279,23 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
     - Sum over `S` (`thirdcut_cover`, `sum_pow_card_le`): `Σ_S x^{|S|} ≤ 2mx`. This is compared with
       `|J₀| ≥ e^{−K m^{1−σ}} ∫ e^{−θᵀQθ/2}` (`J0_lower_sharp`, from `inbox` and `better`).
 - **Leaves now (3)**: `daughterthm` (L5); `mishaMagic`; `ibound`.
+
+**Appendix B (`mishaMagic`) proved**, without inclusion–exclusion (`MishaGeom`, `MishaNest`, `MishaPiece`, `MishaFD`,
+`MishaInt`, `MishaMagic`).
+- [IM]'s own Lemma `l:inter` already makes the pieces `S_J` pairwise disjoint:
+  - if a `J`-fiber meets a `K`-fiber, the whole `J`-fiber lies in a `(J ∩ K)`-fiber;
+  - by minimality of the type, `J ∩ K = J = K`.
+  So Lemma `l:manyU` and S-lemma (c, d) are not needed. The pieces are the points of minimal type (`Piece J`), and each
+  piece is replaced by its slab (`Slab J`, whole fibers). This gives a second fundamental domain `D*` of `𝓛`.
+- P2 and P3 are replaced by explicit *sliding* conditions on the base coefficients `t`:
+  - `Σ|t_j| ≤ (κζn + ζn − |J|)ρ`;
+  - `|t_j| > ρ(1 + |J|/(2ζn))/(6μ)` on `J`.
+  Both are hereditary under nesting (`nest`), and every set is Borel. Measurability of the tubes and slabs uses
+  Lusin–Souslin (`MeasurableSet.image_of_continuousOn_injOn`), with injectivity from uniqueness (`uniq`).
+- Fibers that miss `B − B_abs` are bounded by `∫_{fiber} |H|·1_{B_abs}∘τ_B` (`inner_bound`), so the slab sets need no
+  "hit" condition. These error terms and `∫_{rest}|H|` add up to `∫_{B_abs}|H|`, by the same change of fundamental
+  domain.
+- Explicit smallness: `ζ ≤ 1/(100κ⁴)`, `ρ ≤ 1/(10κ)`. The statement is unchanged; it moved from `Misha.lean`
+  (definitions only now) to `MishaMagic.lean`.
+- **Leaves now (2)**: `daughterthm` (L5); `ibound`.
+
