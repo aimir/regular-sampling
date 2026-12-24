@@ -144,6 +144,11 @@ theorem foldN_le_inv (G : Bool → VS → VS) (β : Bool → ℕ → VS → ℕ)
   | [], _, _ => Nat.zero_le _
   | b :: x, t, ht => max_le (hβ b x.length t ht) (foldN_le_inv G β J B hJ hβ x (G b t) (hJ b _ t ht))
 
+theorem foldl_pres_idx {α β : Type} (J : ℕ → β → Prop) (f : β → α → β) (h : ∀ b a ℓ, J (ℓ + 1) b → J ℓ (f b a)) :
+    ∀ (l : List α) (b : β), J l.length b → J 0 (l.foldl f b)
+  | [], _, hb => hb
+  | a :: l, b, hb => foldl_pres_idx J f h l (f b a) (h b a l.length hb)
+
 /-! ### Canonical addition and subtraction -/
 
 /-- **Canonical addition**. -/
@@ -207,6 +212,164 @@ theorem length_bits_add (x y : List Bool) :
   have := size_bitsVal_le x
   have := size_bitsVal_le y
   omega
+
+/-! ### Multiplication -/
+
+/-- The multiplication body for a `1` bit, on `x :: y :: acc :: R`: `acc += y`, then `y := 2y`. -/
+def nmulT : VCode := .seq (progL [.roll 1, .dup, .roll 3]) (.seq addN (progL [.bury 2, .consB false, .bury 1]))
+
+/-- The multiplication body for a `0` bit: `y := 2y`. -/
+def nmulF : VCode := progL [.roll 1, .consB false, .bury 1]
+
+/-- The multiplication body. -/
+def nmulBody (b : Bool) : VCode := if b then nmulT else nmulF
+
+/-- Its action below the top item. -/
+def nmulG (b : Bool) : VS → VS
+  | y :: acc :: R => (false :: y) :: (if b then Nat.bits (bitsVal acc + bitsVal y) else acc) :: R
+  | t => t
+
+theorem nmulBody_spec (b : Bool) : Spec (nmulBody b) (fun vs => vs ≠ [] ∧ 2 ≤ vs.tail.length)
+    (fun vs => vs.headD [] :: nmulG b vs.tail) (fun vs => 250 * ((vs.headD []).length + vsize vs.tail + 2))
+    (fun vs => 2000000 * ((vs.headD []).length + vsize vs.tail + 2)) := by
+  cases b
+  · refine (Spec.progLin [.roll 1, .consB false, .bury 1] _).mono (fun _ _ => trivial) (fun vs hv => ?_)
+      (fun vs hv => by simp only [List.length_cons, List.length_nil]; omega) (fun vs hv => ?_)
+    · obtain ⟨h1, h2⟩ := hv
+      rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨a, R⟩⟩⟩
+      all_goals try (simp at h1 h2)
+      simp [Ins.sem, nmulG]
+    · rcases vs with _ | ⟨x, t⟩
+      · exact absurd rfl hv.1
+      · have e : spB [Ins.roll 1, Ins.consB false, Ins.bury 1] = 540 := by simp [spB, Ins.spc, Ins.grow]
+        simp only [e, List.headD_cons, List.tail_cons, vsize_cons]; omega
+  · have h := (Spec.progLin [.roll 1, .dup, .roll 3] (fun vs => vs ≠ [] ∧ 2 ≤ vs.tail.length)).seq
+      (addN_spec.seq (Spec.progLin [.bury 2, .consB false, .bury 1] (fun _ => True)) (fun _ _ => trivial))
+      (fun vs hv => by
+        obtain ⟨h1, h2⟩ := hv
+        rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨a, R⟩⟩⟩
+        all_goals try (simp at h1 h2)
+        simp [Ins.sem])
+    refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+    · obtain ⟨h1, h2⟩ := hv
+      rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨a, R⟩⟩⟩
+      all_goals try (simp at h1 h2)
+      simp [Ins.sem, nmulG]
+    · obtain ⟨h1, h2⟩ := hv
+      rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨a, R⟩⟩⟩
+      all_goals try (simp at h1 h2)
+      simp only [runL_cons, runL_nil, Ins.sem, rollV_one, dupV_cons, rollV_three, List.headD_cons, List.tail_cons,
+        vsize_cons, List.length_cons, List.length_nil]
+      omega
+    · obtain ⟨h1, h2⟩ := hv
+      rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨a, R⟩⟩⟩
+      all_goals try (simp at h1 h2)
+      have e1 : spB [Ins.roll 1, Ins.dup, Ins.roll 3] = 720 := by simp [spB, Ins.spc, Ins.grow]
+      have e2 : spB [Ins.bury 2, Ins.consB false, Ins.bury 1] = 720 := by simp [spB, Ins.spc, Ins.grow]
+      have hl := length_bits_add a y
+      simp only [runL_cons, runL_nil, Ins.sem, rollV_one, dupV_cons, rollV_three, List.headD_cons, List.tail_cons,
+        e1, e2, vsize_cons] at hl ⊢
+      refine max_le (by omega) (max_le (by omega) (by omega))
+
+theorem nmulG_fold (R : VS) : ∀ (x y acc : List Bool),
+    ∃ acc', x.foldl (fun t b => nmulG b t) (y :: acc :: R) = (List.replicate x.length false ++ y) :: acc' :: R ∧
+      bitsVal acc' = bitsVal acc + bitsVal x * bitsVal y
+  | [], y, acc => ⟨acc, by simp⟩
+  | b :: x, y, acc => by
+    rw [List.foldl_cons]
+    have e : nmulG b (y :: acc :: R) = (false :: y) :: (if b then Nat.bits (bitsVal acc + bitsVal y) else acc) :: R :=
+      rfl
+    rw [e]
+    obtain ⟨acc', h1, h2⟩ := nmulG_fold R x (false :: y) (if b then Nat.bits (bitsVal acc + bitsVal y) else acc)
+    refine ⟨acc', ?_, ?_⟩
+    · rw [h1]; simp [List.replicate_succ']
+    · rw [h2, bitsVal_cons', bitsVal_cons']
+      cases b <;> simp [bitsVal_bits] <;> ring
+
+/-- **Multiplication**: `x :: y :: R ↦ bits (x · y) :: R`. -/
+def mulP : VCode := .seq (progL [.push [], .bury 2]) (.seq (foldTop nmulBody) (.seq (progL [.drop]) trimP))
+
+theorem mulP_spec : Spec mulP (fun vs => 2 ≤ vs.length)
+    (fun vs => Nat.bits (bitsVal (vs.headD []) * bitsVal (vs.tail.headD [])) :: vs.tail.tail)
+    (fun vs => 5000 * (vsize vs + 1) ^ 2) (fun vs => 20000000 * (vsize vs + 1)) := by
+  have hfold := Spec.foldTop nmulBody (fun t => 2 ≤ t.length) nmulG
+    (fun _ ℓ t => 250 * (ℓ + vsize t + 2)) (fun _ ℓ t => 2000000 * (ℓ + vsize t + 2)) nmulBody_spec
+    (fun b t ht => by rcases t with _ | ⟨y, _ | ⟨a, R⟩⟩ <;> simp_all [nmulG])
+  have h := (Spec.progLin [.push [], .bury 2] (fun vs => 2 ≤ vs.length)).seq
+    (hfold.seq ((Spec.progLin [.drop] (fun vs => 2 ≤ vs.length)).seq trimP_spec (fun vs hv => by
+      rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all [Ins.sem])) (fun vs hv => by
+        obtain ⟨h1, h2⟩ := hv
+        rcases vs with _ | ⟨x, t⟩
+        · exact absurd rfl h1
+        · simp only [foldTopV, List.tail_cons] at h2 ⊢
+          have := foldl_pres (fun t : VS => 2 ≤ t.length) (fun t b => nmulG b t)
+            (fun t b ht => by rcases t with _ | ⟨y, _ | ⟨a, R⟩⟩ <;> simp_all [nmulG]) x t h2
+          omega))
+    (fun vs hv => by rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all [Ins.sem])
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    obtain ⟨acc', h1, h2⟩ := nmulG_fold R x y []
+    simp only [runL_cons, runL_nil, Ins.sem, buryV_two, foldTopV, h1, List.headD_cons, List.tail_cons,
+      trimF_eq_bits, h2, bitsVal_nil, zero_add]
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    set J : ℕ → VS → Prop := fun ℓ t => ∃ y' acc, t = y' :: acc :: R ∧ acc.length ≤ y'.length ∧
+      y'.length + ℓ = y.length + x.length with hJ
+    have hJs : ∀ b ℓ t, J (ℓ + 1) t → J ℓ (nmulG b t) := by
+      rintro b ℓ t ⟨y', acc, rfl, h1, h2⟩
+      refine ⟨false :: y', if b then Nat.bits (bitsVal acc + bitsVal y') else acc, rfl, ?_, by simp; omega⟩
+      cases b
+      · simp; omega
+      · have := length_bits_add acc y'; simp; omega
+    have hN := foldN_le_inv nmulG (fun _ ℓ t => 250 * (ℓ + vsize t + 2)) J
+      (250 * (3 * x.length + 2 * y.length + vsize R + 4)) hJs
+      (fun b ℓ t ht => by
+        obtain ⟨y', acc, rfl, h1, h2⟩ := ht
+        simp only [vsize_cons]; omega) x (y :: [] :: R) ⟨y, [], rfl, by simp, by simp⟩
+    obtain ⟨acc', h1, h2⟩ := nmulG_fold R x y []
+    have hfin := foldl_pres_idx J (fun t b => nmulG b t) (fun t b ℓ ht => hJs b ℓ t ht) x (y :: [] :: R)
+      ⟨y, [], rfl, by simp, by simp⟩
+    rw [h1] at hfin
+    obtain ⟨y'', acc'', he, hl1, hl2⟩ := hfin
+    simp only [List.cons.injEq] at he
+    obtain ⟨-, rfl, -⟩ := he
+    simp only [runL_cons, runL_nil, Ins.sem, buryV_two, foldTopV, h1, List.headD_cons, List.tail_cons,
+      List.length_cons, List.length_nil] at hN hl1 hl2 ⊢
+    have hb := Nat.mul_le_mul_left (x.length + 1) (Nat.add_le_add_right hN 4)
+    simp only [List.length_append, List.length_replicate, vsize_cons] at hl1 hl2 ⊢
+    nlinarith
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    set J : ℕ → VS → Prop := fun ℓ t => ∃ y' acc, t = y' :: acc :: R ∧ acc.length ≤ y'.length ∧
+      y'.length + ℓ = y.length + x.length with hJ
+    have hJs : ∀ b ℓ t, J (ℓ + 1) t → J ℓ (nmulG b t) := by
+      rintro b ℓ t ⟨y', acc, rfl, h1, h2⟩
+      refine ⟨false :: y', if b then Nat.bits (bitsVal acc + bitsVal y') else acc, rfl, ?_, by simp; omega⟩
+      cases b
+      · simp; omega
+      · have := length_bits_add acc y'; simp; omega
+    have hS := foldS_le_inv nmulG (fun _ ℓ t => 2000000 * (ℓ + vsize t + 2)) J
+      (2000000 * (3 * x.length + 2 * y.length + vsize R + 4)) hJs
+      (fun b ℓ t ht => by
+        obtain ⟨y', acc, rfl, h1, h2⟩ := ht
+        simp only [vsize_cons]; omega)
+      (fun ℓ t ht => by
+        obtain ⟨y', acc, rfl, h1, h2⟩ := ht
+        simp only [vsize_cons]; omega) x (y :: [] :: R) ⟨y, [], rfl, by simp, by simp⟩
+    obtain ⟨acc', h1, h2⟩ := nmulG_fold R x y []
+    have hfin := foldl_pres_idx J (fun t b => nmulG b t) (fun t b ℓ ht => hJs b ℓ t ht) x (y :: [] :: R)
+      ⟨y, [], rfl, by simp, by simp⟩
+    rw [h1] at hfin
+    obtain ⟨y'', acc'', he, hl1, hl2⟩ := hfin
+    simp only [List.cons.injEq] at he
+    obtain ⟨-, rfl, -⟩ := he
+    have e1 : spB [Ins.push [], Ins.bury 2] = 180 := by simp [spB, Ins.spc, Ins.grow]
+    have e2 : spB [Ins.drop] = 1 := by simp [spB, Ins.spc, Ins.grow]
+    simp only [runL_cons, runL_nil, Ins.sem, buryV_two, foldTopV, h1, List.headD_cons, List.tail_cons,
+      e1, e2] at hS ⊢
+    simp only [List.length_append, List.length_replicate, vsize_cons, List.length_cons] at hl1 hl2 hS ⊢
+    refine max_le (by omega) (max_le (hS.trans (by omega)) (max_le (by omega) (by omega)))
 
 end
 
