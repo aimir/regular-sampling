@@ -420,6 +420,114 @@ theorem addP_spec : Spec addP (fun vs => 2 ≤ vs.length)
     simp only [List.headD_cons, List.tail_cons, e3, e4, vsize_cons, List.length_reverse] at hl ⊢
     split_ifs <;> exact max_le (by omega) (max_le (by omega) (by omega))
 
+/-! ### Subtraction and comparison -/
+
+/-- One full-subtractor step: (difference bit, borrow). -/
+def subStep (a b c : Bool) : Bool × Bool := (xor (xor a b) c, (!a && b) || (c && !(xor a b)))
+
+theorem subLoop_val : ∀ (x y : List Bool) (c : Bool), y.length ≤ x.length →
+    bitsVal (zipLoop subStep x y c).1 + bitsVal y + c.toNat =
+      bitsVal x + 2 ^ x.length * (zipLoop subStep x y c).2.toNat
+  | [], y, c, h => by
+    have : y = [] := List.eq_nil_of_length_eq_zero (by simpa using h)
+    subst this; simp [zipLoop]
+  | a :: x, y, c, h => by
+    simp only [zipLoop]
+    rcases y with _ | ⟨b, y⟩
+    · have ih := subLoop_val x [] (subStep a false c).2 (by simp)
+      simp only [List.headD_nil, List.tail_nil, bitsVal_cons', List.length_cons, pow_succ] at ih ⊢
+      cases a <;> cases c <;> simp [subStep] at ih ⊢ <;> nlinarith
+    · have ih := subLoop_val x y (subStep a b c).2 (by simpa using h)
+      simp only [List.headD_cons, List.tail_cons, bitsVal_cons', List.length_cons, pow_succ] at ih ⊢
+      cases a <;> cases b <;> cases c <;> simp [subStep] at ih ⊢ <;> nlinarith
+
+theorem bitsVal_lt_pow (l : List Bool) : bitsVal l < 2 ^ l.length := by
+  induction l with
+  | nil => simp
+  | cons a l ih => rw [bitsVal_cons', List.length_cons, pow_succ]; cases a <;> simp <;> omega
+
+/-- The borrow of `x − y` is `x < y`. -/
+theorem zipRun_sub (x y : List Bool) :
+    (zipRun subStep x y).2 = decide (bitsVal x < bitsVal y) ∧
+      ((zipRun subStep x y).2 = false → bitsVal (zipRun subStep x y).1 = bitsVal x - bitsVal y) := by
+  have h := subLoop_val (x ++ List.replicate y.length false) y false (by simp)
+  have hb := bitsVal_lt_pow (zipLoop subStep (x ++ List.replicate y.length false) y false).1
+  rw [zipLoop_length] at hb
+  rw [bitsVal_pad] at h
+  unfold zipRun
+  cases hc : (zipLoop subStep (x ++ List.replicate y.length false) y false).2
+  · simp only [hc, Bool.toNat_false, mul_zero, add_zero, Bool.toNat_false] at h
+    constructor
+    · simp; omega
+    · intro _; omega
+  · simp only [hc, Bool.toNat_true, mul_one, Bool.toNat_false, add_zero] at h
+    have hx : bitsVal x < 2 ^ (x ++ List.replicate y.length false).length := by
+      have := bitsVal_lt_pow (x ++ List.replicate y.length false); rwa [bitsVal_pad] at this
+    refine ⟨by simp; omega, fun h => by simp at h⟩
+
+/-- **Comparison**: `x :: y :: R ↦ citem (x < y) :: R`. -/
+def ltP : VCode := .seq (zipCoreP subStep) (progL [.roll 1, .drop])
+
+theorem ltP_spec : Spec ltP (fun vs => 2 ≤ vs.length)
+    (fun vs => citem (decide (bitsVal (vs.headD []) < bitsVal (vs.tail.headD []))) :: vs.tail.tail)
+    (fun vs => 100 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have h := (zipCore_spec subStep).seq (Spec.progLin [.roll 1, .drop] (fun _ => True)) (fun _ _ => trivial)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    simp [Ins.sem, (zipRun_sub x y).1]
+  · simp only [List.length_cons, List.length_nil]; omega
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have hl := zipRun_length subStep x y
+    have hc : ∀ c : Bool, (citem c).length ≤ 1 := fun c => by cases c <;> simp [citem]
+    have := hc (zipRun subStep x y).2
+    have e : spB [Ins.roll 1, Ins.drop] = 60 := by simp [spB, Ins.spc, Ins.grow]
+    simp only [List.headD_cons, List.tail_cons, e, vsize_cons, List.length_reverse] at hl ⊢
+    exact max_le (by omega) (by omega)
+
+/-- Truncated subtraction of bit lists. -/
+def natSub (x y : List Bool) : List Bool := if (zipRun subStep x y).2 then [] else (zipRun subStep x y).1
+
+theorem bitsVal_natSub (x y : List Bool) : bitsVal (natSub x y) = bitsVal x - bitsVal y := by
+  obtain ⟨h1, h2⟩ := zipRun_sub x y
+  unfold natSub
+  cases hc : (zipRun subStep x y).2
+  · simp [h2 hc]
+  · rw [hc] at h1; simp at h1; simp; omega
+
+theorem length_natSub (x y : List Bool) : (natSub x y).length ≤ x.length + y.length := by
+  unfold natSub; split_ifs <;> simp [zipRun_length]
+
+/-- **Truncated subtraction**: `x :: y :: R ↦ (x ∸ y) :: R`. -/
+def subP : VCode :=
+  .seq (zipCoreP subStep) (.ite _ _ (vmTest kOne) (progL [.drop, .drop, .push []]) (progL [.drop, .rev]))
+
+theorem subP_spec : Spec subP (fun vs => 2 ≤ vs.length)
+    (fun vs => natSub (vs.headD []) (vs.tail.headD []) :: vs.tail.tail)
+    (fun vs => 100 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have hfin := Spec.ite (pre := fun vs => 1 ≤ vs.length) kOne (Spec.progLin [.drop, .drop, .push []] (fun _ => True))
+    (Spec.progLin [.drop, .rev] (fun _ => True)) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
+  have h := (zipCore_spec subStep).seq hfin (fun vs hv => by simp)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    simp only [List.headD_cons, List.tail_cons, kOne_vhead, cbit_citem]
+    unfold natSub
+    cases hc : (zipRun subStep x y).2 <;> simp [Ins.sem]
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    split_ifs <;> simp only [List.length_cons, List.length_nil, vsize_cons] <;> omega
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have hl := zipRun_length subStep x y
+    have hc : ∀ c : Bool, (citem c).length ≤ 1 := fun c => by cases c <;> simp [citem]
+    have := hc (zipRun subStep x y).2
+    have e3 : spB [Ins.drop, Ins.drop, Ins.push []] = 2 := by simp [spB, Ins.spc, Ins.grow]
+    have e4 : spB [Ins.drop, Ins.rev] = 1 := by simp [spB, Ins.spc, Ins.grow]
+    simp only [List.headD_cons, List.tail_cons, e3, e4, vsize_cons, List.length_reverse] at hl ⊢
+    split_ifs <;> exact max_le (by omega) (max_le (by omega) (by omega))
+
 end
 
 end RM
