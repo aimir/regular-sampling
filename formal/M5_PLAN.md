@@ -110,14 +110,22 @@ below `D` and `Rand.uniform s` through an indexing of `s` (`RSUnif`: `unifRS_uni
 
 **Ambient size (design note).** Every machine operation costs a polynomial in the size of the *whole* state (the
 L0 coin machine scans the full tape each step), so a component's constant has the form `K⁰ · (b₀ + 1)^c`, where `b₀`
-bounds the variables outside the component (e.g. `KR k b₀`). Inside loops whose live variables stay `poly(n + d)`
-bits, the factor is absorbed by the top-level polynomial `K(n + d)`. Huber's factory is the exception: its phase
-constants and walk counter have `Θ(j)` bits in phase `j`, and they are live while the (expensive) base coins run. The
-real cost is then `≈ (n + j)^c × (base coin cost)` per walk step, while the declared work is `j^e + (base coin cost)`.
-No uniform `K` makes this hold step by step (large base cost, large `j`), although it holds in expectation. So the
-Huber implementation needs a dedicated expected-cost lemma: the phase index has polynomial moments under the walk-step
-weights (`E[Σ_steps (1 + j)^c] ≤ K_H · E[#steps]`, uniformly in the base coin's bias), proved from the analysis in
-`FactoryCost`. Everything else composes step by step.
+bounds the variables outside the component (e.g. `KR k b₀`). Two ways to pay for `b₀` inside a loop whose live
+variables grow:
+- *absolute costs*: components whose expected cost is a fixed-degree polynomial in their parameter sizes (Bernoulli,
+  uniform, geometric with bias `≥ 1/2`) are used through that polynomial (e.g. `bernRS_cost_abs`); a product
+  `(b₀ + 1)^c · poly(L)` is then at most `(b₀ + 1)^{2c} + poly(L)^2`, paid by the enclosing round's declared work
+  once `e` is large (`RSPow`, `RSGeom`);
+- *inflation*: where a sub-program's cost is not a fixed polynomial (Huber's base coin), the algorithm declares the
+  surrounding size: `Rand.inflate a p` (`Prob/Inflate`) raises every declared size of `p` by `a`, keeps the law, and
+  costs at least `(a + 1)^c · cost_{e−c}(p)`. Huber's walk inflates its base coin and geometric draw by
+  `sz + log₂ ⌈k⌉`, and each phase its coin `R` by the phase size (`Factory`); `huber_cost` keeps its statement.
+Loops whose result stays in the state pay the final test in the exiting round (`RS.loop_cost_le_x`).
+
+Done since: `Bernoulli(q^i)` (`RSPow`), geometric draws (`RSGeom`), Euclid's algorithm (`RSGcd`).
+
+Next: Huber's factory (walk step → walk loop → phase → phase loop, rationals kept normalized with `gcdRS`), then
+`sarbfStep`, then the deterministic library (node data, counts) and the real coins.
 
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
