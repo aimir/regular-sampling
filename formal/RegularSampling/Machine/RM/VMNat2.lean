@@ -466,6 +466,171 @@ theorem divBody_spec (c : Bool) : Spec (divBody c) (fun vs => vs ≠ [] ∧ 3 �
     have := hc (decide (bitsVal (Nat.bits (bitsVal (c :: r))) < bitsVal b))
     split_ifs <;> simp only [vsize_cons, List.length_cons, max_le_iff] at hr hs this ⊢ <;> omega
 
+theorem bitsVal_reverse_cons (c : Bool) (l : List Bool) :
+    bitsVal (c :: l).reverse = bitsVal l.reverse + c.toNat * 2 ^ l.length := by
+  rw [List.reverse_cons, bitsVal_append, List.length_reverse, bitsVal_cons']; simp; ring
+
+theorem bits_canon (x : List Bool) : Nat.bits (bitsVal (Nat.bits (bitsVal x))) = Nat.bits (bitsVal x) := by
+  rw [bitsVal_bits]
+
+/-- **The long-division invariant**: processing bits `l` (most significant first) from `r`, `q` with `r < b`. -/
+theorem divG_fold (b : List Bool) (R : VS) (hb : 0 < bitsVal b) : ∀ (l r q : List Bool),
+    bitsVal r < bitsVal b → r = Nat.bits (bitsVal r) →
+    ∃ r' q', l.foldl (fun t c => divG c t) (r :: q :: b :: R) = r' :: q' :: b :: R ∧
+      r' = Nat.bits ((bitsVal r * 2 ^ l.length + bitsVal l.reverse) % bitsVal b) ∧
+      bitsVal q' = bitsVal q * 2 ^ l.length + (bitsVal r * 2 ^ l.length + bitsVal l.reverse) / bitsVal b ∧
+      q'.length = q.length + l.length
+  | [], r, q, h1, h2 => ⟨r, q, rfl, by simp [Nat.mod_eq_of_lt h1, ← h2], by simp [Nat.div_eq_of_lt h1], by simp⟩
+  | c :: l, r, q, h1, h2 => by
+    rw [List.foldl_cons]
+    set r1 := Nat.bits (bitsVal (c :: r)) with hr1
+    have hv1 : bitsVal r1 = c.toNat + 2 * bitsVal r := by rw [hr1, bitsVal_bits, bitsVal_cons']
+    by_cases hlt : bitsVal r1 < bitsVal b
+    · have e : divG c (r :: q :: b :: R) = r1 :: (false :: q) :: b :: R := by simp [divG, ← hr1, hlt]
+      rw [e]
+      obtain ⟨r', q', h3, h4, h5, h6⟩ := divG_fold b R hb l r1 (false :: q) hlt (by rw [hr1, bitsVal_bits])
+      refine ⟨r', q', h3, ?_, ?_, by rw [h6]; simp; omega⟩
+      · rw [h4, hv1, bitsVal_reverse_cons, List.length_cons, pow_succ]; congr 2; cases c <;> simp <;> ring
+      · rw [h5, hv1, bitsVal_cons', bitsVal_reverse_cons, List.length_cons, pow_succ]
+        simp only [Bool.toNat_false, zero_add]
+        congr 1
+        · ring
+        · congr 1; cases c <;> simp <;> ring
+    · have e : divG c (r :: q :: b :: R) = Nat.bits (bitsVal r1 - bitsVal b) :: (true :: q) :: b :: R := by
+        simp [divG, ← hr1, hlt]
+      rw [e]
+      have hlt2 : bitsVal (Nat.bits (bitsVal r1 - bitsVal b)) < bitsVal b := by
+        rw [bitsVal_bits, hv1]; have : c.toNat ≤ 1 := by cases c <;> simp
+        omega
+      obtain ⟨r', q', h3, h4, h5, h6⟩ := divG_fold b R hb l (Nat.bits (bitsVal r1 - bitsVal b)) (true :: q) hlt2
+        (by simp only [bitsVal_bits])
+      have hge : bitsVal b ≤ bitsVal r1 := by omega
+      refine ⟨r', q', h3, ?_, ?_, by rw [h6]; simp; omega⟩
+      · rw [h4, bitsVal_bits, bitsVal_reverse_cons, List.length_cons, pow_succ]
+        congr 1
+        have : (bitsVal r1 - bitsVal b) * 2 ^ l.length + bitsVal l.reverse + bitsVal b * 2 ^ l.length =
+            bitsVal r * (2 ^ l.length * 2) + (bitsVal l.reverse + c.toNat * 2 ^ l.length) := by
+          rw [Nat.sub_mul, hv1]
+          have h7 : bitsVal b * 2 ^ l.length ≤ (c.toNat + 2 * bitsVal r) * 2 ^ l.length :=
+            Nat.mul_le_mul_right _ (hv1 ▸ hge)
+          have h8 : (c.toNat + 2 * bitsVal r) * 2 ^ l.length = bitsVal r * (2 ^ l.length * 2) + c.toNat * 2 ^ l.length := by
+            ring
+          omega
+        rw [← this, Nat.add_mul_mod_self_left]
+      · rw [h5, bitsVal_bits, bitsVal_cons', bitsVal_reverse_cons, List.length_cons, pow_succ]
+        have key : (bitsVal r1 - bitsVal b) * 2 ^ l.length + bitsVal l.reverse + bitsVal b * 2 ^ l.length =
+            bitsVal r * (2 ^ l.length * 2) + (bitsVal l.reverse + c.toNat * 2 ^ l.length) := by
+          rw [Nat.sub_mul, hv1]
+          have h7 : bitsVal b * 2 ^ l.length ≤ (c.toNat + 2 * bitsVal r) * 2 ^ l.length :=
+            Nat.mul_le_mul_right _ (hv1 ▸ hge)
+          have h8 : (c.toNat + 2 * bitsVal r) * 2 ^ l.length = bitsVal r * (2 ^ l.length * 2) + c.toNat * 2 ^ l.length := by
+            ring
+          omega
+        rw [← key, Nat.add_mul_div_left _ _ hb]
+        simp only [Bool.toNat_true]
+        ring
+
+/-- **Division with remainder**: `a :: b :: R ↦ bits (a / b) :: bits (a % b) :: R` (for `b > 0`). -/
+def divmodP : VCode :=
+  .seq (progL [.push [], .push [], .roll 2, .rev]) (.seq (foldTop divBody) (.seq (progL [.roll 2, .drop, .swap]) trimP))
+
+theorem divmodP_spec : Spec divmodP (fun vs => 2 ≤ vs.length ∧ 0 < bitsVal (vs.tail.headD []))
+    (fun vs => Nat.bits (bitsVal (vs.headD []) / bitsVal (vs.tail.headD [])) ::
+      Nat.bits (bitsVal (vs.headD []) % bitsVal (vs.tail.headD [])) :: vs.tail.tail)
+    (fun vs => 100000 * (vsize vs + 1) ^ 2) (fun vs => 100000000 * (vsize vs + 1)) := by
+  have hpres : ∀ c (t : VS), 3 ≤ t.length → 3 ≤ (divG c t).length := by
+    intro c t ht
+    rcases t with _ | ⟨r, _ | ⟨q, _ | ⟨b, R⟩⟩⟩
+    all_goals try (simp at ht)
+    simp only [divG]; split_ifs <;> simp
+  have hfold := Spec.foldTop divBody (fun t => 3 ≤ t.length) divG
+    (fun _ ℓ t => 2000 * (ℓ + vsize t + 2)) (fun _ ℓ t => 10000000 * (ℓ + vsize t + 2)) divBody_spec hpres
+  have h := (Spec.progLin [.push [], .push [], .roll 2, .rev]
+    (fun vs => 2 ≤ vs.length ∧ 0 < bitsVal (vs.tail.headD []))).seq
+    (hfold.seq ((Spec.progLin [.roll 2, .drop, .swap] (fun vs => 3 ≤ vs.length)).seq
+      (trimP_spec.weaken (pre' := fun vs => 2 ≤ vs.length) (fun vs hv => by omega))
+      (fun vs hv => by rcases vs with _ | ⟨a, _ | ⟨b, _ | ⟨c, R⟩⟩⟩ <;> simp_all [Ins.sem]))
+      (fun vs hv => by
+        obtain ⟨h1, h2⟩ := hv
+        rcases vs with _ | ⟨x, t⟩
+        · exact absurd rfl h1
+        · simp only [foldTopV, List.tail_cons] at h2 ⊢
+          exact foldl_pres (fun t : VS => 3 ≤ t.length) (fun t c => divG c t) (fun t c ht => hpres c t ht) x t h2))
+    (fun vs hv => by
+      obtain ⟨h1, -⟩ := hv
+      rcases vs with _ | ⟨a, _ | ⟨b, R⟩⟩
+      all_goals try (simp at h1)
+      simp [Ins.sem])
+  -- the invariant along the fold
+  have hJ : ∀ (a b : List Bool) (R : VS), 0 < bitsVal b → ∀ c ℓ (t : VS),
+      (∃ r q, t = r :: q :: b :: R ∧ bitsVal r < bitsVal b ∧ r = Nat.bits (bitsVal r) ∧ q.length + (ℓ + 1) = a.length) →
+      ∃ r q, divG c t = r :: q :: b :: R ∧ bitsVal r < bitsVal b ∧ r = Nat.bits (bitsVal r) ∧ q.length + ℓ = a.length := by
+    rintro a b R hb c ℓ t ⟨r, q, rfl, h1, h2, h3⟩
+    obtain ⟨r', q', e, h4, h5, h6⟩ := divG_fold b R hb [c] r q h1 h2
+    simp only [List.foldl_cons, List.foldl_nil] at e
+    refine ⟨r', q', e, ?_, ?_, by simp at h6; omega⟩
+    · rw [h4, bitsVal_bits]; exact Nat.mod_lt _ hb
+    · rw [h4, bitsVal_bits]
+  have hlen : ∀ (r b : List Bool), bitsVal r < bitsVal b → r = Nat.bits (bitsVal r) → r.length ≤ b.length := by
+    intro r b h1 h2
+    rw [h2, Nat.size_eq_bits_len]
+    exact (Nat.size_le_size h1.le).trans (size_bitsVal_le b)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · obtain ⟨h1, hb⟩ := hv
+    rcases vs with _ | ⟨a, _ | ⟨b, R⟩⟩
+    all_goals try (simp at h1)
+    simp only [List.tail_cons, List.headD_cons] at hb
+    obtain ⟨r', q', e, h4, h5, -⟩ := divG_fold b R hb a.reverse [] [] (by simpa using hb) (by simp)
+    simp only [runL_cons, runL_nil, Ins.sem, rollV_two, revV_cons, foldTopV, e, List.headD_cons, List.tail_cons,
+      rollV_two, swapV_cons, trimF_eq_bits, h5, h4, bitsVal_nil, zero_mul, zero_add, List.reverse_reverse]
+  · obtain ⟨h1, hb⟩ := hv
+    rcases vs with _ | ⟨a, _ | ⟨b, R⟩⟩
+    all_goals try (simp at h1)
+    simp only [List.tail_cons, List.headD_cons] at hb
+    set J : ℕ → VS → Prop := fun ℓ t => ∃ r q, t = r :: q :: b :: R ∧ bitsVal r < bitsVal b ∧
+      r = Nat.bits (bitsVal r) ∧ q.length + ℓ = a.length
+    have hN := foldN_le_inv divG (fun _ ℓ t => 2000 * (ℓ + vsize t + 2)) J
+      (2000 * (3 * a.length + 2 * b.length + vsize R + 5)) (fun c ℓ t ht => hJ a b R hb c ℓ t ht)
+      (fun c ℓ t ht => by
+        obtain ⟨r, q, rfl, h1, h2, h3⟩ := ht
+        have := hlen r b h1 h2
+        simp only [vsize_cons]; omega) a.reverse ([] :: [] :: b :: R)
+      ⟨[], [], rfl, by simpa using hb, by simp, by simp⟩
+    obtain ⟨r', q', e, h4, h5, h6⟩ := divG_fold b R hb a.reverse [] [] (by simpa using hb) (by simp)
+    have hr' : r'.length ≤ b.length := hlen r' b (by rw [h4, bitsVal_bits]; exact Nat.mod_lt _ hb)
+      (by rw [h4, bitsVal_bits])
+    simp only [runL_cons, runL_nil, Ins.sem, rollV_two, revV_cons, foldTopV, e, List.headD_cons, List.tail_cons,
+      swapV_cons, List.length_cons, List.length_nil, List.length_reverse] at hN h6 ⊢
+    have hb2 := Nat.mul_le_mul_left (a.length + 1) (Nat.add_le_add_right hN 4)
+    simp only [vsize_cons] at hb2 ⊢
+    nlinarith
+  · obtain ⟨h1, hb⟩ := hv
+    rcases vs with _ | ⟨a, _ | ⟨b, R⟩⟩
+    all_goals try (simp at h1)
+    simp only [List.tail_cons, List.headD_cons] at hb
+    set J : ℕ → VS → Prop := fun ℓ t => ∃ r q, t = r :: q :: b :: R ∧ bitsVal r < bitsVal b ∧
+      r = Nat.bits (bitsVal r) ∧ q.length + ℓ = a.length
+    have hS := foldS_le_inv divG (fun _ ℓ t => 10000000 * (ℓ + vsize t + 2)) J
+      (10000000 * (3 * a.length + 2 * b.length + vsize R + 5)) (fun c ℓ t ht => hJ a b R hb c ℓ t ht)
+      (fun c ℓ t ht => by
+        obtain ⟨r, q, rfl, h1, h2, h3⟩ := ht
+        have := hlen r b h1 h2
+        simp only [vsize_cons]; omega)
+      (fun ℓ t ht => by
+        obtain ⟨r, q, rfl, h1, h2, h3⟩ := ht
+        have := hlen r b h1 h2
+        simp only [vsize_cons]; omega) a.reverse ([] :: [] :: b :: R)
+      ⟨[], [], rfl, by simpa using hb, by simp, by simp⟩
+    obtain ⟨r', q', e, h4, h5, h6⟩ := divG_fold b R hb a.reverse [] [] (by simpa using hb) (by simp)
+    have hr' : r'.length ≤ b.length := hlen r' b (by rw [h4, bitsVal_bits]; exact Nat.mod_lt _ hb)
+      (by rw [h4, bitsVal_bits])
+    have e1 : spB [Ins.push [], Ins.push [], Ins.roll 2, Ins.rev] = 360 := by simp [spB, Ins.spc, Ins.grow]
+    have e2 : spB [Ins.roll 2, Ins.drop, Ins.swap] = 90 := by simp [spB, Ins.spc, Ins.grow]
+    simp only [runL_cons, runL_nil, Ins.sem, rollV_two, revV_cons, foldTopV, e, List.headD_cons, List.tail_cons,
+      swapV_cons, List.length_cons, List.length_nil, List.length_reverse, e1, e2] at hS h6 ⊢
+    simp only [vsize_cons, List.length_cons, List.length_nil, List.length_reverse, max_le_iff] at hS h6 ⊢
+    omega
+
 end
 
 end RM
