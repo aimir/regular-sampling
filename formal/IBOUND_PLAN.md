@@ -69,6 +69,22 @@ The goal is `‖∫_{cuboid} F_β(T(w + y)) dy‖ ≤ C′e^{−c|J|m^ε}·|det 
      `|tile| ≤ |P(w)|·(2π/τ)^{−|J|/2}·2·e^{K|J|m^ε}·|E e^{R(TX̂)}|·…`, and inbox gives
      `|det T|^{−1}|J₀| = (2π/τ)^{m/2}P(X ∈ U)·|E e^{R(TX̂)}|`.
 
+## `cumdiff_cov`, in detail (checked against `Cumulants.lean`/`CumBound.lean`)
+- `kappaPoly_expand` gives `κ_r = Σ_α Πcoef·ConnW(cov)` with `ConnW = Σ_{σ ∈ connPairs} pw(cov)(σ)`. `pw` is a
+  product over the pairs of σ.
+- Telescoping (`norm_prod_sub_prod_le` already exists): `pw(c) − pw(c′)` is a sum over marked pairs, with
+  `c` before and `c′` after the mark.
+- Bound every unmarked factor by `A·gK`, and the marked factor `|cov − cov′|(p, q)` by `A·gK(p, q)·η(p, q)`, where
+  `η ≤ Σ_{v ∈ p ∪ q} 1[v ∈ J] + |J|/n`.
+- Bound the coefficients by the relabeling-invariant `U(p) = (n if p₁ = p₂ else 1)·Cval`. The summand `G(f)·η(f)` is
+  then invariant except for `η`. Average over `π ∈ Perm(Fin n)`: `(1/n!)Σ_π 1[π v ∈ J] = |J|/n`. So the sum is
+  `≤ (C|J|/n)·Σ_f G(f)`.
+- Finish with `conn_sum_bound` and `cv := A·gK` (pointwise `|cv| ≤ A·gK`).
+- Linear forms: `conn_sum_bound` is already abstract in `cv`. `kappaPoly_expand` goes through `jk_eq_ConnW` with
+  arbitrary forms `b`. Only `covL_le` (CovBounds) is specific to `bvec`. Replace it by the hypothesis
+  `‖covL S (b p) (b q)‖ ≤ A·gK p q`. Use the base Gaussian `X ~ N(0, I/τ)` (PosDef), with forms
+  `b_p = τ^{1/2}(t_j + t_k)` for `R` and `b̃_p = b_p·P_{J^c}` for `f`.
+
 ## Order of work
 1. LT, factorization, product bound (small, independent).
 2. Dense case (reuses ThirdCut).
