@@ -42,15 +42,17 @@ section Loop
 
 variable {a : ℕ} {e : ℕ}
 
-/-- **The cost of a loop against an iteration**, with the exit overhead paid additively. -/
-theorem RS.loop_cost_le {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body : S → Rand (S ⊕ β))
+/-- **The cost of a loop against an iteration**, with the exit overhead paid additively; the exit overhead need
+only be bounded on outputs the body can produce (`Pout`). -/
+theorem RS.loop_cost_le' {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body : S → Rand (S ⊕ β))
     (E : S → Fin a → ℕ) (Eout : β → Fin a → ℕ) (dE : (Fin a → ℕ) → S) (hdE : ∀ s, dE (E s) = s)
     (dOut : (Fin a → ℕ) → β) (hdOut : ∀ b, dOut (Eout b) = b)
     (hcE : ∀ s, c.eval (E s) ≠ 0) (hcOut : ∀ b, c.eval (Eout b) = 0) (K K₀ K₁ : ℝ≥0∞)
     (hstep : ∀ s, Impl (Rand.bind (p.den k b₀ (E s)) fun σ' => Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ =>
       Rand.pure σ') (body s) (Sum.elim E Eout) K e)
     (hov : ∀ s, (2 * opc k (bitsE b₀ c (E s)) : ℝ≥0∞) ≤ K₀ * ((body s).cost e + 1))
-    (hovOut : ∀ b, (2 * opc k (bitsE b₀ c (Eout b)) : ℝ≥0∞) ≤ K₁)
+    (Pout : β → Prop) (hPout : ∀ s b, (body s).dist (.inr b) ≠ 0 → Pout b)
+    (hovOut : ∀ b, Pout b → (2 * opc k (bitsE b₀ c (Eout b)) : ℝ≥0∞) ≤ K₁)
     (hcost : ∀ s, 1 ≤ (body s).cost e) (s₀ : S) :
     (Rand.iter (E s₀) (loopBodyD k b₀ c (p.den k b₀))).cost 0 ≤
       2 * (K + K₀) * ((Rand.iter s₀ body).cost e + 1) + K₁ := by
@@ -80,47 +82,57 @@ theorem RS.loop_cost_le {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body
   set Kc : (Fin a → ℕ) → ℝ≥0∞ := fun σ => (loopBodyD k b₀ c (p.den k b₀) σ).cost 0
   set Da : S ⊕ β → (S ⊕ β) ⊕ β → ℝ≥0∞ := fun x z => (delayBody body x).dist z
   set Ka : S ⊕ β → ℝ≥0∞ := fun x => (delayBody body x).cost e
-  let Reach : (Fin a → ℕ) → Prop := fun σ => ∃ x, σ = F x
+  let RP : S ⊕ β → Prop := Sum.elim (fun _ => True) Pout
+  let Reach : (Fin a → ℕ) → Prop := fun σ => ∃ x, RP x ∧ σ = F x
   have hsim : ∀ σ, Reach σ → ∀ H : (S ⊕ β) ⊕ β → ℝ≥0∞,
       ∑' z, Dc σ z * H (Sum.map fi dOut z) = ∑' w, Da (fi σ) w * H w := by
-    rintro σ ⟨x, rfl⟩ H
+    rintro σ ⟨x, -, rfl⟩ H
     simp only [Dc, Da]
     rw [(hlaw x).1 (fun z => H (Sum.map fi dOut z)), hfi]
     refine tsum_congr fun w => ?_
     rcases w with w | w <;> simp [hfi, hdOut]
   have hinv : ∀ σ, Reach σ → ∀ σ', Dc σ (.inl σ') ≠ 0 → Reach σ' := by
-    rintro σ ⟨x, rfl⟩ σ' hσ'
-    obtain ⟨w, -, hw⟩ := (hlaw x).supp hσ'
+    rintro σ ⟨x, hx, rfl⟩ σ' hσ'
+    obtain ⟨w, hw0, hw⟩ := (hlaw x).supp hσ'
     rcases w with w | w
-    · exact ⟨w, by simpa using hw⟩
+    · refine ⟨w, ?_, by simpa using hw⟩
+      rcases x with s | b
+      · rcases w with s' | b'
+        · trivial
+        · refine hPout s b' ?_
+          have : (Rand.map Sum.inl (body s) : Rand ((S ⊕ β) ⊕ β)).dist (.inl (.inr b')) = (body s).dist (.inr b') := by
+            rw [dist_map_eq]; simp
+          rw [delayBody, this] at hw0; exact hw0
+      · exfalso; apply hw0; rw [delayBody]; exact dist_pure_ne (by simp)
     · simp at hw
   -- split the cost into continuing and exit parts
   let Kcont : (Fin a → ℕ) → ℝ≥0∞ := fun σ => if c.eval σ ≠ 0 then Kc σ else 0
-  let Kexit : (Fin a → ℕ) → ℝ≥0∞ := fun σ => if (∃ b, σ = Eout b) then Kc σ else 0
+  let Kexit : (Fin a → ℕ) → ℝ≥0∞ := fun σ => if (∃ b, Pout b ∧ σ = Eout b) then Kc σ else 0
   have hsplit : iterCostLim Dc Kc (E s₀) ≤ iterCostLim Dc (fun σ => Kcont σ + Kexit σ) (E s₀) := by
     have := iterCostLim_sim Dc Dc id id Reach Kc (fun σ => Kcont σ + Kexit σ) (fun σ hσ => by
-        obtain ⟨x, rfl⟩ := hσ
+        obtain ⟨x, hx, rfl⟩ := hσ
         rcases x with s | b
         · simp [Kcont, F, hcE s]
-        · have : ∃ b', F (.inr b) = Eout b' := ⟨b, rfl⟩
-          simp [Kexit, F, hcOut b])
-      (fun σ _ H => by simp) hinv (E s₀) ⟨.inl s₀, rfl⟩
+        · have : ∃ b', Pout b' ∧ id (Eout b) = Eout b' := ⟨b, hx, rfl⟩
+          simp only [Kcont, Kexit, F, Sum.elim_inr, id, hcOut b, ne_eq, not_true_eq_false, if_false, zero_add] at this ⊢
+          rw [if_pos this])
+      (fun σ _ H => by simp) hinv (E s₀) ⟨.inl s₀, trivial, rfl⟩
     simpa using this
   have hexit : iterCostLim Dc Kexit (E s₀) ≤ K₁ := by
     refine iterCostLim_exit_le Dc Kexit (fun σ => c.eval σ = 0) K₁ (fun σ => tsum_dist_le_one _)
       (fun σ hσ σ' => loopBodyD_inl_exit k b₀ c _ σ σ' hσ) (fun σ => ?_) (fun σ hσ => ?_) (E s₀)
     · simp only [Kexit]
       split_ifs with h
-      · obtain ⟨b, rfl⟩ := h
+      · obtain ⟨b, hb, rfl⟩ := h
         simp only [Kc, loopBodyD_cost, hcOut b, ne_eq, not_true_eq_false, if_false, add_zero]
-        exact_mod_cast hovOut b
+        exact_mod_cast hovOut b hb
       · exact zero_le
     · simp only [Kexit]
       rw [if_neg]
-      rintro ⟨b, rfl⟩
+      rintro ⟨b, -, rfl⟩
       exact hσ (hcOut b)
   have hcont := Sim.iterCost_dom Dc Da Kcont Ka fi dOut Reach (K + K₀) (fun σ hσ => by
-      obtain ⟨x, rfl⟩ := hσ
+      obtain ⟨x, -, rfl⟩ := hσ
       rcases x with s | b
       · have hfiE : fi (E s) = .inl s := hfi (.inl s)
         show Kcont (E s) ≤ (K + K₀) * (Ka (fi (E s)) + 1)
@@ -140,7 +152,7 @@ theorem RS.loop_cost_le {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body
               exact_mod_cast hov s
           _ = (K + K₀) * ((body s).cost e + 1) := by ring
       · simp [Kcont, F, hcOut b])
-    hsim hinv (dist_delay_inl_le body e hcost) (E s₀) ⟨.inl s₀, rfl⟩
+    hsim hinv (dist_delay_inl_le body e hcost) (E s₀) ⟨.inl s₀, trivial, rfl⟩
   have hc0 : (Rand.iter (E s₀) (loopBodyD k b₀ c (p.den k b₀))).cost 0 = iterCostLim Dc Kc (E s₀) := by
     unfold iterCostLim; exact cost_iter 0 _ _
   have hca : iterCostLim Da Ka (fi (E s₀)) = (Rand.iter s₀ body).cost e := by
@@ -152,6 +164,21 @@ theorem RS.loop_cost_le {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body
         hsplit.trans (Sim.iterCostLim_add Dc Kcont Kexit (E s₀))
     _ ≤ 2 * (K + K₀) * (iterCostLim Da Ka (fi (E s₀)) + 1) + K₁ := add_le_add hcont hexit
     _ = _ := by rw [hca]
+
+/-- **The cost of a loop against an iteration**, with the exit overhead paid additively. -/
+theorem RS.loop_cost_le {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body : S → Rand (S ⊕ β))
+    (E : S → Fin a → ℕ) (Eout : β → Fin a → ℕ) (dE : (Fin a → ℕ) → S) (hdE : ∀ s, dE (E s) = s)
+    (dOut : (Fin a → ℕ) → β) (hdOut : ∀ b, dOut (Eout b) = b)
+    (hcE : ∀ s, c.eval (E s) ≠ 0) (hcOut : ∀ b, c.eval (Eout b) = 0) (K K₀ K₁ : ℝ≥0∞)
+    (hstep : ∀ s, Impl (Rand.bind (p.den k b₀ (E s)) fun σ' => Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ =>
+      Rand.pure σ') (body s) (Sum.elim E Eout) K e)
+    (hov : ∀ s, (2 * opc k (bitsE b₀ c (E s)) : ℝ≥0∞) ≤ K₀ * ((body s).cost e + 1))
+    (hovOut : ∀ b, (2 * opc k (bitsE b₀ c (Eout b)) : ℝ≥0∞) ≤ K₁)
+    (hcost : ∀ s, 1 ≤ (body s).cost e) (s₀ : S) :
+    (Rand.iter (E s₀) (loopBodyD k b₀ c (p.den k b₀))).cost 0 ≤
+      2 * (K + K₀) * ((Rand.iter s₀ body).cost e + 1) + K₁ :=
+  RS.loop_cost_le' k b₀ c p body E Eout dE hdE dOut hdOut hcE hcOut K K₀ K₁ hstep hov (fun _ => True)
+    (fun _ _ _ => trivial) (fun b _ => hovOut b) hcost s₀
 
 end Loop
 
