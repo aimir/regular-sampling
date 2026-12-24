@@ -12,7 +12,7 @@ noncomputable section
 
 /-! ### Generic fold bounds -/
 
-theorem foldN_const (G : Bool → VS → VS) (k : ℕ) : ∀ (x : List Bool) (t : VS), foldN G (fun _ _ => k) x t ≤ k
+theorem foldN_const (G : Bool → VS → VS) (k : ℕ) : ∀ (x : List Bool) (t : VS), foldN G (fun _ _ _ => k) x t ≤ k
   | [], _ => Nat.zero_le _
   | b :: x, t => max_le le_rfl (foldN_const G k x (G b t))
 
@@ -149,9 +149,9 @@ theorem padG_fold (R : VS) : ∀ (y y' xr : List Bool),
     simp [List.replicate_succ']
 
 theorem padFold_spec : Spec (foldTop padBody) (fun vs => vs ≠ [] ∧ 2 ≤ vs.tail.length) (foldTopV padG)
-    (fun vs => ((vs.headD []).length + 1) * (foldN padG (fun _ _ => 5) (vs.headD []) vs.tail + 4) + 1)
+    (fun vs => ((vs.headD []).length + 1) * (foldN padG (fun _ _ _ => 5) (vs.headD []) vs.tail + 4) + 1)
     (fun vs => foldS padG (fun _ ℓ t => 1080 * (ℓ + vsize t + 2)) (vs.headD []) vs.tail) :=
-  Spec.foldTop padBody (fun t => 2 ≤ t.length) padG (fun _ _ => 5) (fun _ ℓ t => 1080 * (ℓ + vsize t + 2))
+  Spec.foldTop padBody (fun t => 2 ≤ t.length) padG (fun _ _ _ => 5) (fun _ ℓ t => 1080 * (ℓ + vsize t + 2))
     padBody_spec (fun b t ht => by rcases t with _ | ⟨y, _ | ⟨xr, R⟩⟩ <;> simp_all [padG])
 
 /-- Zero-extend the top item to at least the length of the second. -/
@@ -319,9 +319,9 @@ theorem vsize_addG (a : Bool) (t : VS) : vsize (addG st a t) ≤ vsize t + 2 := 
   omega
 
 theorem addFold_spec : Spec (foldTop (addBody st)) (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length) (foldTopV (addG st))
-    (fun vs => ((vs.headD []).length + 1) * (foldN (addG st) (fun _ _ => 25) (vs.headD []) vs.tail + 4) + 1)
+    (fun vs => ((vs.headD []).length + 1) * (foldN (addG st) (fun _ _ _ => 25) (vs.headD []) vs.tail + 4) + 1)
     (fun vs => foldS (addG st) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3)) (vs.headD []) vs.tail) :=
-  Spec.foldTop (addBody st) (fun t => 3 ≤ t.length) (addG st) (fun _ _ => 25) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3))
+  Spec.foldTop (addBody st) (fun t => 3 ≤ t.length) (addG st) (fun _ _ _ => 25) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3))
     (fun b => (addBody_spec st b).mono (fun _ h => h) (fun _ _ => rfl) (fun _ _ => le_rfl) (fun vs hv => by
       rcases vs with _ | ⟨x, t⟩
       · exact absurd rfl hv.1

@@ -34,20 +34,10 @@ def foldTopV (G : Bool → VS → VS) : VS → VS
   | [] => []
   | x :: t => x.foldl (fun t b => G b t) t
 
-/-- The potential step bound along a fold. -/
-def foldN (G : Bool → VS → VS) (β : Bool → VS → ℕ) : List Bool → VS → ℕ
+/-- The potential step bound along a fold; `β b ℓ t` bounds the body's steps when `ℓ` bits remain. -/
+def foldN (G : Bool → VS → VS) (β : Bool → ℕ → VS → ℕ) : List Bool → VS → ℕ
   | [], _ => 0
-  | b :: x, t => max (β b t) (foldN G β x (G b t))
-
-theorem foldN_le (G : Bool → VS → VS) (β : Bool → VS → ℕ) (B : ℕ) :
-    ∀ (x : List Bool) (t : VS), (∀ (i : ℕ) (b : Bool), i < x.length →
-      β b ((x.take i).foldl (fun t b => G b t) t) ≤ B) → foldN G β x t ≤ B
-  | [], _, _ => Nat.zero_le _
-  | b :: x, t, h => by
-    rw [foldN]
-    refine max_le (by simpa using h 0 b (by simp)) (foldN_le G β B x (G b t) fun i b' hi => ?_)
-    have := h (i + 1) b' (by simp; omega)
-    simpa using this
+  | b :: x, t => max (β b x.length t) (foldN G β x (G b t))
 
 /-- The potential space bound along a fold; `σ b ℓ t` bounds the body's space when `ℓ` bits remain. -/
 def foldS (G : Bool → VS → VS) (σ : Bool → ℕ → VS → ℕ) : List Bool → VS → ℕ

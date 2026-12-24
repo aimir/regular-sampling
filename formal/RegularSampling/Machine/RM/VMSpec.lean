@@ -100,16 +100,16 @@ end Spec
 /-! ### The fold template with an invariant -/
 
 /-- The bound on the fold's loop steps. -/
-theorem foldN_rec (G : Bool → VS → VS) (β : Bool → VS → ℕ) (b : Bool) (x : List Bool) (t : VS) :
-    β b t ≤ foldN G β (b :: x) t ∧ foldN G β x (G b t) ≤ foldN G β (b :: x) t :=
+theorem foldN_rec (G : Bool → VS → VS) (β : Bool → ℕ → VS → ℕ) (b : Bool) (x : List Bool) (t : VS) :
+    β b x.length t ≤ foldN G β (b :: x) t ∧ foldN G β x (G b t) ≤ foldN G β (b :: x) t :=
   ⟨le_max_left _ _, le_max_right _ _⟩
 
 /-- **The fold template**: `foldTop B` on `x :: t` with `pre t`, where `B b` acts on `x' :: t'` (with `pre t'`) as
 `G b` below the top item. -/
-theorem Spec.foldTop (B : Bool → VCode) (pre : VS → Prop) (G : Bool → VS → VS) (β : Bool → VS → ℕ)
+theorem Spec.foldTop (B : Bool → VCode) (pre : VS → Prop) (G : Bool → VS → VS) (β : Bool → ℕ → VS → ℕ)
     (σ : Bool → ℕ → VS → ℕ)
     (hB : ∀ b, Spec (B b) (fun vs => vs ≠ [] ∧ pre vs.tail) (fun vs => vs.headD [] :: G b vs.tail)
-      (fun vs => β b vs.tail) (fun vs => σ b (vs.headD []).length vs.tail))
+      (fun vs => β b (vs.headD []).length vs.tail) (fun vs => σ b (vs.headD []).length vs.tail))
     (hpre : ∀ b t, pre t → pre (G b t)) :
     Spec (foldTop B) (fun vs => vs ≠ [] ∧ pre vs.tail) (foldTopV G)
       (fun vs => ((vs.headD []).length + 1) * (foldN G β (vs.headD []) vs.tail + 4) + 1)
@@ -160,8 +160,10 @@ theorem Spec.foldTop (B : Bool → VCode) (pre : VS → Prop) (G : Bool → VS �
       · simp [kBit, vhead] at hk
       · rw [hF]
         obtain ⟨h1, h2⟩ := foldN_rec G β c x t
-        have h3 : (if kOne (vhead ((c :: x) :: t)) = true then 1 + β true (Ins.tailB.sem ((c :: x) :: t)).tail
-            else 1 + β false (Ins.tailB.sem ((c :: x) :: t)).tail) = 1 + β c t := by
+        have h3 : (if kOne (vhead ((c :: x) :: t)) = true then
+            1 + β true ((Ins.tailB.sem ((c :: x) :: t)).headD []).length (Ins.tailB.sem ((c :: x) :: t)).tail
+            else 1 + β false ((Ins.tailB.sem ((c :: x) :: t)).headD []).length (Ins.tailB.sem ((c :: x) :: t)).tail)
+            = 1 + β c x.length t := by
           cases c <;> simp [kOne, vhead, Ins.sem]
         simp only [List.headD_cons, List.tail_cons, List.length_cons]
         rw [h3]
