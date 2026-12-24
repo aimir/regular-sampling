@@ -243,6 +243,239 @@ def revI : OpImpl VAbs VInvC revV (vk 20) :=
       · simp [movWhileF, stOf, vsize]
       · simp [movWhileF, stOf, encVS_cons, takeWhile_item, dropWhile_item, vsize]; omega))
 
+/-! ### Moving one item off stack 0 -/
+
+/-- Move the top item of stack 0 (with its separator) onto stack `j`, reversed. -/
+def itemTo (j : Fin 8) : SCode 8 := .seq (movWhile 0 j isBit) (mov1 0 j)
+
+/-- Its action. -/
+def itemToF (j : Fin 8) (s : Stk 8) : Stk 8 := mov1F 0 j (movWhileF 0 j isBit s)
+
+theorem itemTo_det (j : Fin 8) (hj : (0 : Fin 8) ≠ j) :
+    DetN (itemTo j) (itemToF j) fun s => 5 * (s 0).length + 1 + 4 := by
+  have h := (movWhile_det 0 j hj isBit).seq (mov1_det 0 j hj)
+  exact h
+
+theorem itemToF_enc (j : Fin 8) (hj : (0 : Fin 8) ≠ j) (s : Stk 8) (vs : VS) (h : s 0 = encVS vs) :
+    itemToF j s = Function.update (Function.update s 0 (encVS vs.tail)) j
+      ((itemSyms (vs.headD []) ++ [Sym.sep]).reverse ++ s j) := by
+  funext i
+  rcases vs with _ | ⟨x, vs⟩
+  · by_cases hi0 : i = 0
+    · subst hi0; simp [itemToF, mov1F, movWhileF, h, Function.update_of_ne hj.symm, hj]
+    · by_cases hij : i = j
+      · subst hij; simp [itemToF, mov1F, movWhileF, h, topS, Function.update_of_ne hj.symm, hj]
+      · simp [itemToF, mov1F, movWhileF, Function.update_of_ne hi0, Function.update_of_ne hij]
+  · by_cases hi0 : i = 0
+    · subst hi0; simp [itemToF, mov1F, movWhileF, h, encVS_cons, takeWhile_item, dropWhile_item,
+        Function.update_of_ne hj.symm, hj]
+    · by_cases hij : i = j
+      · subst hij; simp [itemToF, mov1F, movWhileF, h, encVS_cons, takeWhile_item, dropWhile_item, topS,
+          Function.update_of_ne hj.symm, hj]
+      · simp [itemToF, mov1F, movWhileF, Function.update_of_ne hi0, Function.update_of_ne hij]
+
+theorem itemToF_len (j : Fin 8) (hj : (0 : Fin 8) ≠ j) (s : Stk 8) : (itemToF j s 0).length ≤ (s 0).length := by
+  simp only [itemToF, mov1F, movWhileF, Function.update_self, Function.update_of_ne hj, List.length_tail]
+  have := (List.dropWhile_suffix isBit (l := s 0)).length_le
+  omega
+
+/-! ### Stashing `k` items on stack 7 -/
+
+/-- Move the top `k` items of stack 0 onto stack 7 (missing items count as empty). -/
+def stashN : ℕ → SCode 8
+  | 0 => nopS 6
+  | k + 1 => .seq (stashN k) (itemTo 7)
+
+/-- Its action. -/
+def stashF : ℕ → Stk 8 → Stk 8
+  | 0 => id
+  | k + 1 => fun s => itemToF 7 (stashF k s)
+
+theorem stashF_len : ∀ (k : ℕ) (s : Stk 8), (stashF k s 0).length ≤ (s 0).length
+  | 0, _ => le_rfl
+  | k + 1, s => (itemToF_len 7 (by decide) _).trans (stashF_len k s)
+
+theorem stashN_det : ∀ k : ℕ, DetN (stashN k) (stashF k) fun s => k * (5 * (s 0).length + 5) + 2
+  | 0 => (nopS_det 6).mono (fun _ => by simp)
+  | k + 1 => by
+    refine ((stashN_det k).seq (itemTo_det 7 (by decide))).mono (fun s => ?_)
+    have := stashF_len k s
+    nlinarith
+
+theorem vsize_nil : vsize [] = 0 := rfl
+
+theorem vsize_append (us vs : VS) : vsize (us ++ vs) = vsize us + vsize vs := by
+  simp [vsize, encVS_append]
+
+theorem vsize_drop_le : ∀ (k : ℕ) (vs : VS), vsize (vs.drop k) ≤ vsize vs
+  | 0, _ => le_rfl
+  | k + 1, [] => le_rfl
+  | k + 1, x :: vs => by rw [List.drop_succ_cons, vsize_cons]; have := vsize_drop_le k vs; omega
+
+theorem len_getElem?_le : ∀ (k : ℕ) (vs : VS), (vs[k]?.getD []).length + 1 ≤ vsize vs + 1
+  | _, [] => by simp
+  | 0, x :: vs => by simp [vsize_cons]; try omega
+  | k + 1, x :: vs => by
+    simp only [List.getElem?_cons_succ]; rw [vsize_cons]; have := len_getElem?_le k vs; omega
+
+theorem len_headD_le (vs : VS) : (vs.head?.getD []).length + 1 + vsize vs.tail ≤ vsize vs + 1 := by
+  rcases vs with _ | ⟨x, vs⟩
+  · simp [vsize_nil]
+  · simp [vsize_cons]; try omega
+
+/-- The `k` padded items. -/
+def padTake (k : ℕ) (vs : VS) : VS := (List.range k).map fun j => vs.getD j []
+
+theorem padTake_succ (k : ℕ) (vs : VS) : padTake (k + 1) vs = padTake k vs ++ [vs.getD k []] := by
+  simp [padTake, List.range_succ]
+
+theorem headD_drop : ∀ (k : ℕ) (vs : VS), (vs.drop k).headD [] = vs.getD k []
+  | 0, [] => rfl
+  | 0, _ :: _ => rfl
+  | k + 1, [] => rfl
+  | k + 1, _ :: vs => headD_drop k vs
+
+theorem vsize_padTake : ∀ (k : ℕ) (vs : VS), vsize (padTake k vs) ≤ vsize vs + k
+  | 0, _ => by simp [padTake, vsize]
+  | k + 1, [] => by
+    have := vsize_padTake k []
+    rw [padTake_succ, vsize_append, vsize_cons, vsize_nil] at *
+    simp
+    omega
+  | k + 1, x :: vs => by
+    have e : padTake (k + 1) (x :: vs) = x :: padTake k vs := by
+      simp [padTake, List.range_succ_eq_map, Function.comp_def]
+    rw [e, vsize_cons, vsize_cons]
+    have := vsize_padTake k vs
+    omega
+
+theorem stashF_enc : ∀ (k : ℕ) (s : Stk 8) (vs : VS), s 0 = encVS vs →
+    stashF k s = Function.update (Function.update s 0 (encVS (vs.drop k))) 7 ((encVS (padTake k vs)).reverse ++ s 7)
+  | 0, s, vs, h => by
+    funext i; by_cases hi : i = 0
+    · subst hi; simp [stashF, h]
+    · by_cases hi7 : i = 7
+      · subst hi7; simp [stashF, padTake]
+      · simp [stashF, Function.update_of_ne hi, Function.update_of_ne hi7]
+  | k + 1, s, vs, h => by
+    have ih := stashF_enc k s vs h
+    have h0 : stashF k s 0 = encVS (vs.drop k) := by rw [ih]; simp
+    have h7 : stashF k s 7 = (encVS (padTake k vs)).reverse ++ s 7 := by rw [ih]; simp
+    show itemToF 7 (stashF k s) = _
+    rw [itemToF_enc 7 (by decide) _ _ h0, h7, List.tail_drop, headD_drop, padTake_succ, encVS_append, encVS_cons]
+    funext i; by_cases hi : i = 0
+    · subst hi; simp [ih]
+    · by_cases hi7 : i = 7
+      · subst hi7; simp
+      · simp [ih, Function.update_of_ne hi, Function.update_of_ne hi7]
+
+/-! ### roll and bury -/
+
+/-- Move the `k`-th item (from the top, from 0) to the top. -/
+def rollS (k : ℕ) : SCode 8 :=
+  .seq (stashN k) (.seq (itemTo 4) (.seq (movWhile 7 0 allP) (movWhile 4 0 allP)))
+
+/-- Its action (missing items are empty). -/
+def rollV (k : ℕ) (vs : VS) : VS := vs.getD k [] :: (padTake k vs ++ vs.drop (k + 1))
+
+/-- **roll k**. -/
+def rollI (k : ℕ) : OpImpl VAbs VInvC (rollV k) (vk (30 * (k + 1))) :=
+  vmOp (rollS k) _ _ ((stashN_det k).seq ((itemTo_det 4 (by decide)).seq ((movWhile_det 7 0 (by decide) allP).seq
+    (movWhile_det 4 0 (by decide) allP)))) (rollV k)
+    (fun vs => by
+      have h1 := stashF_enc k (stOf vs) vs rfl
+      have h2 := itemToF_enc 4 (by decide) (stashF k (stOf vs)) (vs.drop k) (by rw [h1]; simp)
+      rw [h2, h1]
+      funext i
+      fin_cases i <;> simp [movWhileF, stOf, rollV, encVS_cons, encVS_append, List.tail_drop, headD_drop])
+    _ (fun vs => vk_of (by
+      have h1 := stashF_enc k (stOf vs) vs rfl
+      have h2 := itemToF_enc 4 (by decide) (stashF k (stOf vs)) (vs.drop k) (by rw [h1]; simp)
+      rw [h2, h1]
+      simp only [movWhileF, stOf, Function.update_self, Function.update_apply]
+      simp [encVS_cons]
+      have hp := vsize_padTake k vs
+      have hd := vsize_drop_le k vs
+      have hg := len_getElem?_le k vs
+      simp only [vsize] at hp hd hg ⊢
+      generalize (encVS vs).length = E at *
+      nlinarith))
+
+/-- Move the top item to position `k` (from the top, from 0). -/
+def buryS (k : ℕ) : SCode 8 :=
+  .seq (itemTo 4) (.seq (stashN k) (.seq (movWhile 4 0 allP) (movWhile 7 0 allP)))
+
+/-- Its action (missing items are empty). -/
+def buryV (k : ℕ) (vs : VS) : VS := padTake k vs.tail ++ vs.headD [] :: vs.tail.drop k
+
+/-- **bury k**. -/
+def buryI (k : ℕ) : OpImpl VAbs VInvC (buryV k) (vk (30 * (k + 1))) :=
+  vmOp (buryS k) _ _ ((itemTo_det 4 (by decide)).seq ((stashN_det k).seq ((movWhile_det 4 0 (by decide) allP).seq
+    (movWhile_det 7 0 (by decide) allP)))) (buryV k)
+    (fun vs => by
+      have h1 := itemToF_enc 4 (by decide) (stOf vs) vs rfl
+      have h2 := stashF_enc k (itemToF 4 (stOf vs)) vs.tail (by rw [h1]; simp)
+      rw [h2, h1]
+      funext i
+      fin_cases i <;> simp [movWhileF, stOf, buryV, encVS_cons, encVS_append])
+    _ (fun vs => vk_of (by
+      have h1 := itemToF_enc 4 (by decide) (stOf vs) vs rfl
+      have h2 := stashF_enc k (itemToF 4 (stOf vs)) vs.tail (by rw [h1]; simp)
+      rw [h2, h1]
+      simp only [movWhileF, stOf, Function.update_self, Function.update_apply]
+      simp [encVS_cons]
+      have hp := vsize_padTake k vs.tail
+      have hd := vsize_drop_le k vs.tail
+      have ht := len_headD_le vs
+      simp only [vsize] at hp hd ht ⊢
+      generalize (encVS vs).length = E at *
+      nlinarith))
+
+/-! ### The coin -/
+
+/-- Push a separator, then a random bit. -/
+def coinS : SCode 8 := .seq (.op _ _ (pushI 0 .sep)) (.rnd _ _ (coinPushI 0))
+
+/-- **coin**: push a one-bit item with a fair random bit. -/
+def vcoinI : RndImpl VAbs VInvC (fun b vs => [b] :: vs) fun vs => 2 * U (vsize vs + 1) + 1 :=
+  ACode.liftRnd coinS absV VInv
+    (fun b s => Function.update (Function.update s 0 (Sym.sep :: s 0)) 0
+      (Sym.ofBool b :: (Function.update s 0 (Sym.sep :: s 0)) 0)) (fun b vs => [b] :: vs) _
+    (fun s hs => by
+      refine ⟨fun G => ?_, ?_⟩
+      · simp only [coinS, ACode.aden]
+        rw [tsum_bind, tsum_work, tsum_rpure, tsum_work, tsum_coin, tsum_rpure, tsum_rpure]
+      · simp only [coinS, ACode.aden]
+        rw [cost_bind, ACode.cost_bind_work0, cost_pure, add_zero, tsum_work, tsum_rpure,
+          ACode.cost_bind_work0, cost_bind, cost_coin, tsum_fintype, Fintype.sum_bool]
+        simp only [cost_pure, mul_zero, add_zero]
+        rw [hs, absV_stOf]
+        have h1 := lsK_le (stOf (absV s))
+        have h2 := lsK_le (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0))
+        have e : tot (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)) = vsize (absV s) + 1 := by
+          have := tot_update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)
+          simp only [tot_stOf, stOf_zero, List.length_cons] at this ⊢; unfold vsize at *; omega
+        rw [tot_stOf] at h1
+        rw [e] at h2
+        have h3 := U_mono (show vsize (absV s) ≤ vsize (absV s) + 1 by omega)
+        have : lsK (stOf (absV s)) + (lsK (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)) + 1) ≤
+            2 * U (vsize (absV s) + 1) + 1 := by omega
+        exact_mod_cast this)
+    (fun s b hs => by
+      rw [hs]
+      have : Function.update (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)) 0
+          (Sym.ofBool b :: (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)) 0) =
+            stOf ([b] :: absV s) := by
+        rw [← update_stOf (absV s) ([b] :: absV s)]; simp [encVS_cons]
+      rw [this]; exact vinv_stOf _)
+    (fun s b hs => by
+      rw [hs]
+      have : Function.update (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)) 0
+          (Sym.ofBool b :: (Function.update (stOf (absV s)) 0 (Sym.sep :: stOf (absV s) 0)) 0) =
+            stOf ([b] :: absV s) := by
+        rw [← update_stOf (absV s) ([b] :: absV s)]; simp [encVS_cons]
+      rw [this, absV_stOf, absV_stOf])
+
 end
 
 end RM
