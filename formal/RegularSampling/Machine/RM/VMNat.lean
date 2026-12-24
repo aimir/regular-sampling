@@ -66,21 +66,24 @@ def cbit (l : List Bool) : Bool := l.headD false
 
 @[simp] theorem cbit_citem (c : Bool) : cbit (citem c) = c := by cases c <;> rfl
 
-/-- Ripple-carry over the bits of `x`, with `y`'s bits (zero past its end): outputs in order, and the final carry. -/
-def addLoop : List Bool → List Bool → Bool → List Bool × Bool
+/-- A one-bit-state transducer over the bits of `x` and `y` (zero past its end): outputs in order, final state. -/
+def zipLoop (st : Bool → Bool → Bool → Bool × Bool) : List Bool → List Bool → Bool → List Bool × Bool
   | [], _, c => ([], c)
   | a :: x, y, c =>
-    let p := addStep a (y.headD false) c
-    let q := addLoop x y.tail p.2
+    let p := st a (y.headD false) c
+    let q := zipLoop st x y.tail p.2
     (p.1 :: q.1, q.2)
+
+/-- Ripple-carry addition. -/
+abbrev addLoop := zipLoop addStep
 
 theorem addLoop_val : ∀ (x y : List Bool) (c : Bool), y.length ≤ x.length →
     bitsVal (addLoop x y c).1 + 2 ^ x.length * (addLoop x y c).2.toNat = bitsVal x + bitsVal y + c.toNat
   | [], y, c, h => by
     have : y = [] := List.eq_nil_of_length_eq_zero (by simpa using h)
-    subst this; simp [addLoop]
+    subst this; simp [addLoop, zipLoop]
   | a :: x, y, c, h => by
-    simp only [addLoop]
+    simp only [addLoop, zipLoop]
     rcases y with _ | ⟨b, y⟩
     · have ih := addLoop_val x [] (addStep a false c).2 (by simp)
       simp only [List.headD_nil, List.tail_nil, bitsVal_cons', List.length_cons, pow_succ] at ih ⊢
@@ -89,9 +92,12 @@ theorem addLoop_val : ∀ (x y : List Bool) (c : Bool), y.length ≤ x.length �
       simp only [List.headD_cons, List.tail_cons, bitsVal_cons', List.length_cons, pow_succ] at ih ⊢
       cases a <;> cases b <;> cases c <;> simp [addStep] at ih ⊢ <;> nlinarith
 
-theorem addLoop_length : ∀ (x y : List Bool) (c : Bool), (addLoop x y c).1.length = x.length
+theorem zipLoop_length (st : Bool → Bool → Bool → Bool × Bool) :
+    ∀ (x y : List Bool) (c : Bool), (zipLoop st x y c).1.length = x.length
   | [], _, _ => rfl
-  | a :: x, y, c => by simp [addLoop, addLoop_length x]
+  | a :: x, y, c => by simp [zipLoop, zipLoop_length st x]
+
+theorem addLoop_length (x y : List Bool) (c : Bool) : (addLoop x y c).1.length = x.length := zipLoop_length _ x y c
 
 /-- Addition of bit lists. -/
 def natAdd (x y : List Bool) : List Bool :=
@@ -194,23 +200,25 @@ theorem padP_spec : Spec padP (fun vs => 2 ≤ vs.length)
 
 /-! ### Addition: the ripple-carry loop -/
 
-/-- Replace the carry and emit the sum bit, on `ci :: x :: y :: zr :: R`. -/
-def addL (a b c : Bool) : List Ins :=
-  [.drop, .push (citem (addStep a b c).2), .bury 2, .roll 3, .consB (addStep a b c).1, .bury 3]
+variable (st : Bool → Bool → Bool → Bool × Bool)
 
-/-- With `y`'s bit `b` known: branch on the carry. -/
+/-- Replace the state and emit the output bit, on `ci :: x :: y :: zr :: R`. -/
+def addL (a b c : Bool) : List Ins :=
+  [.drop, .push (citem (st a b c).2), .bury 2, .roll 3, .consB (st a b c).1, .bury 3]
+
+/-- With `y`'s bit `b` known: branch on the state. -/
 def addH (a b : Bool) : VCode :=
-  .seq (progL [.roll 2]) (.ite _ _ (vmTest kOne) (progL (addL a b true)) (progL (addL a b false)))
+  .seq (progL [.roll 2]) (.ite _ _ (vmTest kOne) (progL (addL st a b true)) (progL (addL st a b false)))
 
 /-- The loop body for bit `a` of `x`, on `x :: y :: ci :: zr :: R`. -/
 def addBody (a : Bool) : VCode :=
-  .seq (progL [.roll 1]) (.ite _ _ (vmTest kOne) (.seq (progL [.tailB, .bury 1]) (addH a true))
-    (.seq (progL [.tailB, .bury 1]) (addH a false)))
+  .seq (progL [.roll 1]) (.ite _ _ (vmTest kOne) (.seq (progL [.tailB, .bury 1]) (addH st a true))
+    (.seq (progL [.tailB, .bury 1]) (addH st a false)))
 
 /-- Its action below the top item. -/
 def addG (a : Bool) : VS → VS
   | y :: ci :: zr :: R =>
-    y.tail :: citem (addStep a (y.headD false) (cbit ci)).2 :: ((addStep a (y.headD false) (cbit ci)).1 :: zr) :: R
+    y.tail :: citem (st a (y.headD false) (cbit ci)).2 :: ((st a (y.headD false) (cbit ci)).1 :: zr) :: R
   | t => t
 
 theorem kOne_vhead (x : List Bool) (t : VS) : kOne (vhead (x :: t)) = cbit x := by
@@ -218,16 +226,20 @@ theorem kOne_vhead (x : List Bool) (t : VS) : kOne (vhead (x :: t)) = cbit x := 
   · rfl
   · cases b <;> rfl
 
-theorem spB_addL (a b c : Bool) : spB (addL a b c) ≤ 21600 := by
-  cases a <;> cases b <;> cases c <;> simp [spB, addL, Ins.spc, Ins.grow, addStep, citem]
+theorem spB_addL (a b c : Bool) : spB (addL st a b c) ≤ 21600 := by
+  have h : (citem (st a b c).2).length ≤ 1 := by cases (st a b c).2 <;> simp [citem]
+  simp only [spB, addL, Ins.spc, Ins.grow]
+  simp only [Nat.max_def]
+  split_ifs <;> omega
 
-theorem addH_spec (a b : Bool) : Spec (addH a b) (fun vs => 4 ≤ vs.length)
+theorem addH_spec (a b : Bool) : Spec (addH st a b) (fun vs => 4 ≤ vs.length)
     (fun vs => match vs with
-      | x :: y :: ci :: zr :: R => x :: y :: citem (addStep a b (cbit ci)).2 :: ((addStep a b (cbit ci)).1 :: zr) :: R
+      | x :: y :: ci :: zr :: R => x :: y :: citem (st a b (cbit ci)).2 :: ((st a b (cbit ci)).1 :: zr) :: R
       | vs => vs)
     (fun _ => 12) (fun vs => 30000 * (vsize vs + 2)) := by
   have h := (Spec.progLin [.roll 2] (fun vs => 4 ≤ vs.length)).seq
-    (Spec.ite (pre := fun vs => 4 ≤ vs.length) kOne (Spec.progLin (addL a b true) _) (Spec.progLin (addL a b false) _)
+    (Spec.ite (pre := fun vs => 4 ≤ vs.length) kOne (Spec.progLin (addL st a b true) _)
+      (Spec.progLin (addL st a b false) _)
       (fun _ _ _ => trivial) (fun _ _ _ => trivial)) (fun vs hv => by rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨c, _ | ⟨z, R⟩⟩⟩⟩ <;> simp_all [Ins.sem])
   refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
   · rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨ci, _ | ⟨zr, R⟩⟩⟩⟩
@@ -238,8 +250,8 @@ theorem addH_spec (a b : Bool) : Spec (addH a b) (fun vs => 4 ≤ vs.length)
   · rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨ci, _ | ⟨zr, R⟩⟩⟩⟩
     all_goals try (simp at hv)
     simp only [runL_cons, runL_nil, Ins.sem, rollV_two]
-    have e1 := spB_addL a b true
-    have e2 := spB_addL a b false
+    have e1 := spB_addL st a b true
+    have e2 := spB_addL st a b false
     have e3 : spB [Ins.roll 2] = 90 := by simp [spB, Ins.spc, Ins.grow]
     rw [e3]
     have hv : vsize (ci :: x :: y :: zr :: R) = vsize (x :: y :: ci :: zr :: R) := by simp only [vsize_cons]; omega
@@ -248,13 +260,14 @@ theorem addH_spec (a b : Bool) : Spec (addH a b) (fun vs => 4 ≤ vs.length)
     · refine max_le (by omega) (max_le (by omega) ((Nat.mul_le_mul_right _ e1).trans (by omega)))
     · refine max_le (by omega) (max_le (by omega) ((Nat.mul_le_mul_right _ e2).trans (by omega)))
 
-theorem addBody_spec (a : Bool) : Spec (addBody a) (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length)
-    (fun vs => vs.headD [] :: addG a vs.tail) (fun _ => 25) (fun vs => 30000 * (vsize vs + 2)) := by
-  have hT := (Spec.progLin [.tailB, .bury 1] (fun vs => 4 ≤ vs.length ∧ kOne (vhead vs) = true)).seq (addH_spec a true)
+theorem addBody_spec (a : Bool) : Spec (addBody st a) (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length)
+    (fun vs => vs.headD [] :: addG st a vs.tail) (fun _ => 25) (fun vs => 30000 * (vsize vs + 2)) := by
+  have hT := (Spec.progLin [.tailB, .bury 1] (fun vs => 4 ≤ vs.length ∧ kOne (vhead vs) = true)).seq
+    (addH_spec st a true)
     (fun vs hv => by obtain ⟨h1, -⟩ := hv; rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨c, _ | ⟨z, R⟩⟩⟩⟩ <;>
       simp_all [Ins.sem] <;> (rcases x with _ | ⟨b, x⟩ <;> simp [Ins.sem]))
   have hF := (Spec.progLin [.tailB, .bury 1] (fun vs => 4 ≤ vs.length ∧ kOne (vhead vs) = false)).seq
-    (addH_spec a false)
+    (addH_spec st a false)
     (fun vs hv => by obtain ⟨h1, -⟩ := hv; rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨c, _ | ⟨z, R⟩⟩⟩⟩ <;>
       simp_all [Ins.sem] <;> (rcases x with _ | ⟨b, x⟩ <;> simp [Ins.sem]))
   have h := (Spec.progLin [.roll 1] (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length)).seq
@@ -284,32 +297,32 @@ theorem addBody_spec (a : Bool) : Spec (addBody a) (fun vs => vs ≠ [] ∧ 3 �
         exact max_le (by omega) (max_le (by omega) (max_le (by omega) (by omega)))
 
 theorem addG_fold (R : VS) : ∀ (x y zr : List Bool) (c : Bool),
-    x.foldl (fun t a => addG a t) (y :: citem c :: zr :: R) =
-      y.drop x.length :: citem (addLoop x y c).2 :: ((addLoop x y c).1.reverse ++ zr) :: R
-  | [], y, zr, c => by simp [addLoop]
+    x.foldl (fun t a => addG st a t) (y :: citem c :: zr :: R) =
+      y.drop x.length :: citem (zipLoop st x y c).2 :: ((zipLoop st x y c).1.reverse ++ zr) :: R
+  | [], y, zr, c => by simp [zipLoop]
   | a :: x, y, zr, c => by
     rw [List.foldl_cons]
-    have e : addG a (y :: citem c :: zr :: R) =
-        y.tail :: citem (addStep a (y.headD false) c).2 :: ((addStep a (y.headD false) c).1 :: zr) :: R := by
+    have e : addG st a (y :: citem c :: zr :: R) =
+        y.tail :: citem (st a (y.headD false) c).2 :: ((st a (y.headD false) c).1 :: zr) :: R := by
       simp [addG]
     rw [e, addG_fold R x y.tail _ _]
-    simp [addLoop, List.drop_drop, List.tail_drop, Nat.add_comm]
+    simp [zipLoop, List.drop_drop, List.tail_drop, Nat.add_comm]
 
-theorem vsize_addG (a : Bool) (t : VS) : vsize (addG a t) ≤ vsize t + 2 := by
+theorem vsize_addG (a : Bool) (t : VS) : vsize (addG st a t) ≤ vsize t + 2 := by
   rcases t with _ | ⟨y, _ | ⟨ci, _ | ⟨zr, R⟩⟩⟩
   all_goals try (simp [addG])
   simp only [vsize_cons, List.length_cons]
   have h1 : ∀ c : Bool, (citem c).length ≤ 1 := fun c => by cases c <;> simp [citem]
   have h2 : y.tail.length ≤ y.length := by simp
-  have := h1 (addStep a (y.head?.getD false) (cbit ci)).2
-  have := h1 (addStep a (y.headD false) (cbit ci)).2
+  have := h1 (st a (y.head?.getD false) (cbit ci)).2
+  have := h1 (st a (y.headD false) (cbit ci)).2
   omega
 
-theorem addFold_spec : Spec (foldTop addBody) (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length) (foldTopV addG)
-    (fun vs => ((vs.headD []).length + 1) * (foldN addG (fun _ _ => 25) (vs.headD []) vs.tail + 4) + 1)
-    (fun vs => foldS addG (fun _ ℓ t => 30000 * (ℓ + vsize t + 3)) (vs.headD []) vs.tail) :=
-  Spec.foldTop addBody (fun t => 3 ≤ t.length) addG (fun _ _ => 25) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3))
-    (fun b => (addBody_spec b).mono (fun _ h => h) (fun _ _ => rfl) (fun _ _ => le_rfl) (fun vs hv => by
+theorem addFold_spec : Spec (foldTop (addBody st)) (fun vs => vs ≠ [] ∧ 3 ≤ vs.tail.length) (foldTopV (addG st))
+    (fun vs => ((vs.headD []).length + 1) * (foldN (addG st) (fun _ _ => 25) (vs.headD []) vs.tail + 4) + 1)
+    (fun vs => foldS (addG st) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3)) (vs.headD []) vs.tail) :=
+  Spec.foldTop (addBody st) (fun t => 3 ≤ t.length) (addG st) (fun _ _ => 25) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3))
+    (fun b => (addBody_spec st b).mono (fun _ h => h) (fun _ _ => rfl) (fun _ _ => le_rfl) (fun vs hv => by
       rcases vs with _ | ⟨x, t⟩
       · exact absurd rfl hv.1
       · simp [vsize_cons]; omega))
@@ -322,71 +335,90 @@ theorem foldl_pres {α β : Type} (P : β → Prop) (f : β → α → β) (h : 
   | [], _, hb => hb
   | a :: l, b, hb => foldl_pres P f h l (f b a) (h b a hb)
 
-/-- **Addition**: `x :: y :: R ↦ (x + y) :: R`. -/
-def addP : VCode :=
-  .seq padP (.seq (progL [.push [], .push [], .roll 2, .roll 3, .roll 1]) (.seq (foldTop addBody)
-    (.seq (progL [.drop]) (.ite _ _ (vmTest kOne) (progL [.drop, .consB true, .rev]) (progL [.drop, .rev])))))
+/-- **The transducer core**: `x :: y :: R ↦ citem c :: outs.reverse :: R`, for `x` zero-padded to `y`'s length. -/
+def zipCoreP : VCode :=
+  .seq padP (.seq (progL [.push [], .push [], .roll 2, .roll 3, .roll 1]) (.seq (foldTop (addBody st)) (progL [.drop])))
 
-theorem addP_spec : Spec addP (fun vs => 2 ≤ vs.length)
-    (fun vs => natAdd (vs.headD []) (vs.tail.headD []) :: vs.tail.tail)
-    (fun vs => 100 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
-  have hfin := Spec.ite (pre := fun vs => 1 ≤ vs.length) kOne (Spec.progLin [.drop, .consB true, .rev] (fun _ => True))
-    (Spec.progLin [.drop, .rev] (fun _ => True)) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
-  have h4 := (Spec.progLin [.drop] (fun vs => 2 ≤ vs.length)).seq hfin (fun vs hv => by
-    rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all [Ins.sem])
-  have h3 := addFold_spec.seq h4 (fun vs hv => by
-    obtain ⟨h1, h2⟩ := hv
-    rcases vs with _ | ⟨x, _ | ⟨y, _ | ⟨c, _ | ⟨z, R⟩⟩⟩⟩
-    all_goals try (simp at h1 h2)
-    simp only [foldTopV, List.length_cons]
-    exact foldl_pres (fun t : VS => 2 ≤ t.length) (fun t a => addG a t)
-      (fun t a ht => by rcases t with _ | ⟨y', _ | ⟨c', _ | ⟨z', R'⟩⟩⟩ <;> simp_all [addG]) x _ (by simp))
+/-- The transducer's run on `x` (zero-padded) and `y`. -/
+def zipRun (x y : List Bool) : List Bool × Bool := zipLoop st (x ++ List.replicate y.length false) y false
+
+theorem zipRun_length (x y : List Bool) : (zipRun st x y).1.length = x.length + y.length := by
+  simp [zipRun, zipLoop_length]
+
+theorem zipCore_spec : Spec (zipCoreP st) (fun vs => 2 ≤ vs.length)
+    (fun vs => citem (zipRun st (vs.headD []) (vs.tail.headD [])).2 ::
+      (zipRun st (vs.headD []) (vs.tail.headD [])).1.reverse :: vs.tail.tail)
+    (fun vs => 90 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have h3 := (addFold_spec st).seq (Spec.progLin [.drop] (fun _ => True)) (fun _ _ => trivial)
   have h2 := (Spec.progLin [.push [], .push [], .roll 2, .roll 3, .roll 1] (fun vs => 2 ≤ vs.length)).seq h3
     (fun vs hv => by rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all [Ins.sem])
   have h := padP_spec.seq h2 (fun vs hv => by rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩ <;> simp_all)
   refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
   · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
     all_goals try (simp at hv)
-    have hf := addG_fold R (x ++ List.replicate y.length false) y [] false
+    have hf := addG_fold st R (x ++ List.replicate y.length false) y [] false
     simp only [citem, Bool.false_eq_true, if_false] at hf
     simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
-      foldTopV, hf, List.tail_cons, kOne_vhead]
-    unfold natAdd
-    cases hc : (addLoop (x ++ List.replicate y.length false) y false).2 <;> simp [citem, cbit]
+      foldTopV, hf, List.tail_cons, zipRun, List.append_nil]
+    rfl
   · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
     all_goals try (simp at hv)
     have hn := Nat.mul_le_mul_left ((x ++ List.replicate y.length false).length + 1)
-      (Nat.add_le_add_right (foldN_const addG 25 (x ++ List.replicate y.length false) (y :: [] :: [] :: R)) 4)
+      (Nat.add_le_add_right (foldN_const (addG st) 25 (x ++ List.replicate y.length false) (y :: [] :: [] :: R)) 4)
     simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
       List.length_cons, List.length_nil] at hn ⊢
     simp only [List.length_append, List.length_replicate] at hn ⊢
     simp only [vsize_cons]
-    split_ifs <;> omega
+    omega
   · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
     all_goals try (simp at hv)
-    have hfS := foldS_le_lin addG (fun _ ℓ t => 30000 * (ℓ + vsize t + 3)) (fun t => 3 ≤ t.length) 60000 2
+    have hfS := foldS_le_lin (addG st) (fun _ ℓ t => 30000 * (ℓ + vsize t + 3)) (fun t => 3 ≤ t.length) 60000 2
       (by norm_num) (fun b t ht => by rcases t with _ | ⟨y', _ | ⟨c', _ | ⟨z', R'⟩⟩⟩ <;> simp_all [addG])
-      (fun b ℓ t _ => by omega) (fun b t _ => vsize_addG b t)
+      (fun b ℓ t _ => by omega) (fun b t _ => vsize_addG st b t)
       (x ++ List.replicate y.length false) (y :: [] :: [] :: R) (by simp)
-    have hf := addG_fold R (x ++ List.replicate y.length false) y [] false
+    have hf := addG_fold st R (x ++ List.replicate y.length false) y [] false
     simp only [citem, Bool.false_eq_true, if_false] at hf
-    have hlen := addLoop_length (x ++ List.replicate y.length false) y false
+    have hlen := zipLoop_length st (x ++ List.replicate y.length false) y false
     have hc : ∀ c : Bool, (if c = true then [true] else ([] : List Bool)).length ≤ 1 := fun c => by cases c <;> simp
     have hd : (y.drop (x ++ List.replicate y.length false).length).length ≤ y.length := by simp
     have e1 : spB [Ins.push [], Ins.push [], Ins.roll 2, Ins.roll 3, Ins.roll 1] = 4800 := by
       simp [spB, Ins.spc, Ins.grow]
     have e2 : spB [Ins.drop] = 1 := by simp [spB, Ins.spc, Ins.grow]
+    simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
+      foldTopV, hf, e1, e2] at hfS ⊢
+    simp only [vsize_cons, List.length_append, List.length_replicate, List.length_reverse, List.append_nil,
+      List.length_nil] at hfS hlen hd ⊢
+    have := hc (zipLoop st (x ++ List.replicate y.length false) y false).2
+    exact max_le (by omega) (max_le (by omega) (max_le (hfS.trans (by omega)) (by omega)))
+
+/-- **Addition**: `x :: y :: R ↦ (x + y) :: R`. -/
+def addP : VCode :=
+  .seq (zipCoreP addStep) (.ite _ _ (vmTest kOne) (progL [.drop, .consB true, .rev]) (progL [.drop, .rev]))
+
+theorem addP_spec : Spec addP (fun vs => 2 ≤ vs.length)
+    (fun vs => natAdd (vs.headD []) (vs.tail.headD []) :: vs.tail.tail)
+    (fun vs => 100 * (vsize vs + 1)) (fun vs => 400000 * (vsize vs + 1)) := by
+  have hfin := Spec.ite (pre := fun vs => 1 ≤ vs.length) kOne (Spec.progLin [.drop, .consB true, .rev] (fun _ => True))
+    (Spec.progLin [.drop, .rev] (fun _ => True)) (fun _ _ _ => trivial) (fun _ _ _ => trivial)
+  have h := (zipCore_spec addStep).seq hfin (fun vs hv => by simp)
+  refine h.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    simp only [List.headD_cons, List.tail_cons, kOne_vhead, cbit_citem]
+    unfold natAdd
+    cases hc : (zipRun addStep x y).2 <;> simp [Ins.sem, citem, zipRun] at hc ⊢ <;> simp [hc]
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    split_ifs <;> simp only [List.length_cons, List.length_nil, vsize_cons] <;> omega
+  · rcases vs with _ | ⟨x, _ | ⟨y, R⟩⟩
+    all_goals try (simp at hv)
+    have hl := zipRun_length addStep x y
+    have hc : ∀ c : Bool, (citem c).length ≤ 1 := fun c => by cases c <;> simp [citem]
+    have := hc (zipRun addStep x y).2
     have e3 : spB [Ins.drop, Ins.consB true, Ins.rev] = 3 := by simp [spB, Ins.spc, Ins.grow]
     have e4 : spB [Ins.drop, Ins.rev] = 1 := by simp [spB, Ins.spc, Ins.grow]
-    simp only [List.headD_cons, List.tail_cons, runL_cons, runL_nil, Ins.sem, rollV_two, rollV_three, rollV_one,
-      foldTopV, hf, e1, e2, e3, e4] at hfS ⊢
-    simp only [vsize_cons, List.length_append, List.length_replicate, List.length_reverse, List.append_nil,
-      List.length_cons, List.length_nil] at hfS hlen hd ⊢
-    have := hc (addLoop (x ++ List.replicate y.length false) y false).2
-    split_ifs <;> (try simp only [vsize_cons, List.length_cons, List.tail_cons, List.length_reverse,
-      List.length_nil, if_true, if_false, Bool.false_eq_true] at this ⊢) <;>
-      refine max_le (by omega) (max_le (by omega) (max_le (hfS.trans (by omega)) (max_le (by omega)
-        (max_le (by omega) (by omega)))))
+    simp only [List.headD_cons, List.tail_cons, e3, e4, vsize_cons, List.length_reverse] at hl ⊢
+    split_ifs <;> exact max_le (by omega) (max_le (by omega) (by omega))
 
 end
 
