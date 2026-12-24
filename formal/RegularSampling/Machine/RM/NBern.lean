@@ -120,6 +120,23 @@ theorem bernPost_det (M : ℕ) (hM : 1 ≤ M) : DetOn (bernPost (k := k)) (fun �
     have e : ((k + 16) * (M + 1)) = (k + 16) * (M + 1) := rfl
     push_cast; ring_nf; exact le_rfl
 
+/-- The state after the preparation. -/
+def bernPreF (ν : Val (k + 16)) : Val (k + 16) :=
+  Function.update (Function.update (Function.update ν 0 (ν (sc k 8))) (sc k 1) 0) (sc k 2) 1
+
+theorem bernRound_out (q : ℚ) (h1 : q ≤ 1) (ν : Val (k + 16)) (hν : BernReady q ν) (u : ℕ) :
+    bernPostF (bitsFin (sc k 1) (sc k 2) (bernPreF ν) (Nat.log2 q.den + 1) u) =
+      bernOut ν (if u < q.den then some (decide (u < q.num.toNat)) else none) := by
+  obtain ⟨h3, h4, h6, h7, h8⟩ := hν
+  have hnd : q.num.toNat ≤ q.den := by
+    have : q.num ≤ q.den := Rat.num_le_denom_iff.2 h1
+    omega
+  unfold bernPostF bitsFin bernPreF bernOut
+  funext i
+  rcases fin_cases9 i with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8⟩
+  all_goals simp [Function.update_apply, *]
+  all_goals by_cases hu : u < q.den <;> by_cases hn : (u : ℤ) < q.num <;> simp [hu, hn] <;> omega
+
 end Bern
 
 end

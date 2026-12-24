@@ -302,6 +302,34 @@ theorem cost_loop_budget (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl 
         _ = (1 : ℕ) * C (B a) := by simp
         _ ≤ ((2 * R + 2 : ℕ) : ℝ≥0∞) * C (B a) := by gcongr; exact_mod_cast (show 1 ≤ 2 * R + 2 by omega)
 
+/-- **The support of a loop**: from a state satisfying an invariant preserved by the body, every result satisfies
+the invariant and fails the test. -/
+theorem supp_aden_loop (tst : σ → Bool) (κ : σ → ℕ) (impl : TestImpl abs Inv tst κ) (c : ACode abs Inv) (I : σ → Prop)
+    (hinv : ∀ a, I a → tst a = true → ∀ a', (c.aden a).dist a' ≠ 0 → I a') :
+    ∀ a, I a → ∀ y, ((ACode.loop tst κ impl c).aden a).dist y ≠ 0 → I y ∧ tst y = false := by
+  classical
+  intro a ha y hy
+  set body : σ → Rand (σ ⊕ σ) := fun a => .bind (.work (κ a) 0) fun _ =>
+    if tst a then Rand.map .inl (c.aden a) else .pure (.inr a) with hbody
+  have hd : ((ACode.loop tst κ impl c).aden a).dist y = iterLim (fun s z => (body s).dist z) a y := by
+    show (Rand.iter a body).dist y = _
+    rw [dist_iter]; rfl
+  rw [hd] at hy
+  refine iterLim_supp (fun s z => (body s).dist z) I (fun y => I y ∧ tst y = false) (fun x hx z hz => ?_) a ha y hy
+  simp only [hbody] at hz
+  rw [dist_bind, tsum_unit, dist_work, one_mul] at hz
+  by_cases ht : tst x = true
+  · rw [if_pos ht, dist_map_eq] at hz
+    obtain ⟨w, hw⟩ : ∃ w, (if (Sum.inl w : σ ⊕ σ) = z then (c.aden x).dist w else 0) ≠ 0 :=
+      not_forall.mp (fun hn => hz (ENNReal.tsum_eq_zero.mpr hn))
+    by_cases hwz : (Sum.inl w : σ ⊕ σ) = z
+    · rw [if_pos hwz] at hw; subst hwz; exact hinv x hx ht w hw
+    · rw [if_neg hwz] at hw; exact absurd rfl hw
+  · rw [if_neg ht] at hz
+    by_cases hz' : (Sum.inr x : σ ⊕ σ) = z
+    · subst hz'; exact ⟨hx, by simpa using ht⟩
+    · rw [dist_pure_ne hz'] at hz; exact absurd rfl hz
+
 end Loops
 
 end
