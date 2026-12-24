@@ -105,7 +105,19 @@ Each random primitive of `Θ.sampler` gets a random LOOP program over its own va
   component first implements a *twin* with its own structure, and a `Rand`-level lemma relates the twin to the
   replaced program (`Impl.trans_law`: same law, cost within a constant).
 
-Done: bit drawing (`RSBits`), bit length (`RSSize`), Bernoulli `N/D` (`RSBern`: `bernRS_bernoulli`).
+Done: bit drawing (`RSBits`), bit length (`RSSize`), Bernoulli `N/D` (`RSBern`: `bernRS_bernoulli`), uniform index
+below `D` and `Rand.uniform s` through an indexing of `s` (`RSUnif`: `unifRS_uniform`).
+
+**Ambient size (design note).** Every machine operation costs a polynomial in the size of the *whole* state (the
+L0 coin machine scans the full tape each step), so a component's constant has the form `K⁰ · (b₀ + 1)^c`, where `b₀`
+bounds the variables outside the component (e.g. `KR k b₀`). Inside loops whose live variables stay `poly(n + d)`
+bits, the factor is absorbed by the top-level polynomial `K(n + d)`. Huber's factory is the exception: its phase
+constants and walk counter have `Θ(j)` bits in phase `j`, and they are live while the (expensive) base coins run. The
+real cost is then `≈ (n + j)^c × (base coin cost)` per walk step, while the declared work is `j^e + (base coin cost)`.
+No uniform `K` makes this hold step by step (large base cost, large `j`), although it holds in expectation. So the
+Huber implementation needs a dedicated expected-cost lemma: the phase index has polynomial moments under the walk-step
+weights (`E[Σ_steps (1 + j)^c] ≤ K_H · E[#steps]`, uniformly in the base coin's bias), proved from the analysis in
+`FactoryCost`. Everything else composes step by step.
 
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
