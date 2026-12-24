@@ -129,6 +129,67 @@ theorem exec_bernPost (N D r : ℕ) :
 theorem exec_bernFin (N D : ℕ) (b : Bool) : (LS.assign 4 (.const 0)).exec (bernX N D b) = bernOut N D b := by
   funext j; fin_cases j <;> simp [LS.exec, LE.eval, bernX, bernOut, Function.update_apply]
 
+/-! ### Law -/
+
+theorem law_bernRound (k b₀ N D : ℕ) {e : ℕ} (G : (Fin 9 → ℕ) → ℝ≥0∞) :
+    ∑' σ', (bernRound.den k b₀ (bernE N D)).dist σ' * G σ' =
+      ∑' r, (bits (Nat.size D)).dist r * G (if r < D then bernX N D (decide (r < N)) else bernE N D) := by
+  rw [bernRound, RS.den, tsum_bind, RS.den, tsum_work, tsum_rpure, exec_bernSetup, RS.den, tsum_bind]
+  rw [(RS.den_rename fBits_inj k e bitsRS b₀ _).1]
+  rw [bernSetup_comp, (bitsRS_law k _ (Nat.size D) (e := e)).1]
+  refine tsum_congr fun r => ?_
+  congr 1
+  rw [merge_bits, RS.den, tsum_work, tsum_rpure, exec_bernPost]
+
+theorem law_bernTwinBody (N D : ℕ) (G : (Fin 9 → ℕ) → ℝ≥0∞) :
+    ∑' x, (loopBody (bernTwinRound N D)).dist x * G (Sum.elim (fun _ => bernE N D) (bernX N D) x) =
+      ∑' r, (bits (Nat.size D)).dist r * G (if r < D then bernX N D (decide (r < N)) else bernE N D) := by
+  rw [loopBody, tsum_bind, bernTwinRound, tsum_work, tsum_bind]
+  refine tsum_congr fun r => ?_
+  rw [tsum_rpure, tsum_rpure]
+  congr 1
+  split_ifs <;> rfl
+
+/-- One round with the condition's re-evaluation implements one step of the twin (law). -/
+theorem bernStep_law (k b₀ N D : ℕ) {e : ℕ} :
+    Impl (Rand.bind (bernRound.den k b₀ (bernE N D)) fun σ' => Rand.bind (Rand.work (condC k b₀ (.var 2) σ') 0)
+      fun _ => Rand.pure σ') (loopBody (bernTwinRound N D)) (Sum.elim (fun _ => bernE N D) (bernX N D)) ⊤ e := by
+  refine Impl.top_of_law fun G => ?_
+  rw [tsum_bind]
+  simp_rw [tsum_work, tsum_rpure]
+  rw [law_bernRound k b₀ N D (e := e), law_bernTwinBody]
+
+theorem bernE_two (N D : ℕ) : (LE.var 2 : LE 9).eval (bernE N D) ≠ 0 := by simp [LE.eval, bernE]
+theorem bernX_two (N D : ℕ) (b : Bool) : (LE.var 2 : LE 9).eval (bernX N D b) = 0 := by simp [LE.eval, bernX]
+
+/-- The loop of the Bernoulli coin implements the twin (law). -/
+theorem bernLoop_law (k b₀ N D : ℕ) {e : ℕ} :
+    Impl (Rand.iter (bernE N D) (loopBodyD k b₀ (.var 2) (bernRound.den k b₀))) (bernTwin N D) (bernX N D) ⊤ e := by
+  have h := RS.impl_loop (e := e) k b₀ (.var 2) bernRound (fun _ => loopBody (bernTwinRound N D))
+    (fun _ => bernE N D) (bernX N D) (fun _ => ()) (fun _ => rfl) (fun σ => decide (σ 3 = 1))
+    (fun b => by cases b <;> simp [bernX]) (fun _ => bernE_two N D) (bernX_two N D) ⊤ ⊤ ⊤
+    (fun _ => bernStep_law k b₀ N D) (fun _ => by simp [ENNReal.top_mul]) (fun _ => le_top)
+    (fun _ => by
+      rw [loopBody, cost_bind, bernTwinRound, cost_bind, cost_work]
+      refine le_trans ?_ le_self_add
+      refine le_trans ?_ le_self_add
+      exact_mod_cast Nat.one_le_iff_ne_zero.2 (by positivity)) ()
+  refine Impl.top_of_law fun G => ?_
+  rw [h.1 G]
+  rfl
+
+/-- **The Bernoulli coin implements its twin** (law). -/
+theorem bernRS_law (k b₀ N D : ℕ) {e : ℕ} :
+    Impl (bernRS.den k b₀ (bernIn N D)) (bernTwin N D) (bernOut N D) ⊤ e := by
+  refine Impl.top_of_law fun G => ?_
+  rw [bernRS, RS.den, tsum_bind, RS.den, tsum_work, tsum_rpure, exec_bernPre, RS.den, tsum_bind]
+  rw [(RS.den_rename fSize_inj k e sizeRS b₀ _).1, bernPre_comp, sizeRS_law, merge_size, zero_add]
+  rw [RS.den, tsum_bind, RS.den, tsum_work]
+  have : (![N, D, 1, 0, Nat.size D, 0, 0, 0, 0] : Fin 9 → ℕ) = bernE N D := rfl
+  rw [this, (bernLoop_law k b₀ N D (e := e)).1]
+  refine tsum_congr fun b => ?_
+  rw [RS.den, tsum_work, tsum_rpure, exec_bernFin]
+
 end Comp
 
 end
