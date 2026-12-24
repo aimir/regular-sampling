@@ -85,7 +85,7 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
         ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1 →
         ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2 →
         (∀ ℓ ∈ Icc 2 ℓ₀, ∑ j, ∑ k ∈ univ.filter (j < ·), ‖c ℓ j k - c' ℓ j k‖ ≤ μ ℓ * (n : ℝ) ^ 2 * Cb ℓ) →
-        ProdBound r ℓ₀ Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
+        ProdBound r (max ℓ₀ 2) Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
           ‖kappaPoly S (pairPoly τ ℓ₀ c) r - kappaPoly S (pairPoly τ ℓ₀ c') r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
     intro r
     by_cases hr : 1 ≤ r
@@ -188,7 +188,10 @@ theorem cum_diff_proof (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 
       refine (div_le_self (norm_nonneg _) hfac).trans ?_
       rw [kappa_eq G y'' β hτ le_rfl, kappa_eq G y β hτ le_rfl]
       refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (MainAux.Qw_posDef G β (by omega) hcore.host).inv hτ (hcov m (by omega) G y β hcore)
-        hCb0 hμ0 hcb'' hcb d1 d2 d3 (hpb r hr1)).trans ?_
+        hCb0 hμ0 hcb'' hcb d1 d2 d3 (by
+          have h2 : 2 ≤ ℓ₀ := by
+            rw [hℓ₀, ell0]; have : 0 < ⌈((1 + 1 : ℕ) : ℝ) / σ⌉₊ := Nat.ceil_pos.2 (by positivity); omega
+          rw [max_eq_left h2]; exact hpb r hr1)).trans ?_
       have hτr : (τ ^ (-(1 / 2 : ℝ))) ^ (r : ℝ) ≤ τ⁻¹ := by
         rw [← Real.rpow_mul hτ.le, ← Real.rpow_neg_one]
         apply Real.rpow_le_rpow_of_exponent_le hτ1

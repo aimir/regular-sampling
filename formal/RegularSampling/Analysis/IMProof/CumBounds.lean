@@ -396,7 +396,7 @@ theorem better (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
   obtain ⟨m₂, hpar⟩ := param_bounds a b σ B C hσ0 hB hC
   have hK : ∀ r : ℕ, ∃ K : ℝ, 1 ≤ r → ∀ (n : ℕ) (S : Matrix (Fin n) (Fin n) ℝ) (τ : ℝ)
       (c : ℕ → Fin n → Fin n → ℂ) (Cb : ℕ → ℝ) (M : ℝ), 1 ≤ n → S.PosDef → 0 < τ → CovBounds S τ A →
-        (∀ ℓ, 0 ≤ Cb ℓ) → CoefBounds ℓhat c Cb → ProdBound r ℓhat Cb (fun _ => 1) M →
+        (∀ ℓ, 0 ≤ Cb ℓ) → CoefBounds ℓhat c Cb → ProdBound r (max ℓhat 2) Cb (fun _ => 1) M →
           ‖kappaPoly S (pairPoly τ ℓhat c) r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
     intro r
     by_cases hr : 1 ≤ r
@@ -428,7 +428,7 @@ theorem better (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hB : 0 < B) (
   have hcb := coefR_bounds G y β hτ hm1 hcore.delta_inf hcL ℓ ℓhat
   have hCb0 : ∀ ℓ', 0 ≤ CbR m a (c₀ * τ / m) τ ℓ' := by
     intro ℓ'; unfold CbR; split_ifs <;> positivity
-  have hpb := prodBound_better (r := r) (ℓhat := ℓhat) hx1 hσ0.le hCsh hCb0
+  have hpb := prodBound_better (r := r) (ℓhat := max ℓhat 2) hx1 hσ0.le hCsh hCb0
     (fun ℓ' h1 _ => CbR_factor hm1 ha hc₀0 hB hτ1 hτB ℓ' h1)
   have hmain := hKf r (mem_Icc.1 hr).1 m (Qw G β)⁻¹ τ (coefR G y β τ ℓ) (CbR m a (c₀ * τ / m) τ) _ hm1
     (MainAux.Qw_posDef G β (by omega) hcore.host).inv hτ (hcov m (by omega) G y β hcore) hCb0 hcb hpb

@@ -538,7 +538,7 @@ theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (
         ∑ j, ‖c 1 j j - c' 1 j j‖ ≤ μ 1 * (n : ℝ) ^ 2 * Cb 1 →
         ∑ j, ‖c 2 j j - c' 2 j j‖ ≤ μ 2 * (n : ℝ) ^ 2 * Cb 2 →
         (∀ ℓ ∈ Icc 2 ℓ₁, ∑ j, ∑ k ∈ univ.filter (j < ·), ‖c ℓ j k - c' ℓ j k‖ ≤ μ ℓ * (n : ℝ) ^ 2 * Cb ℓ) →
-        ProdBound r ℓ₁ Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
+        ProdBound r (max ℓ₁ 2) Cb (fun ℓv => ∑ i, μ (ℓv i)) M →
           ‖kappaPoly S (pairPoly τ ℓ₁ c) r - kappaPoly S (pairPoly τ ℓ₁ c') r‖ ≤ K * (n : ℝ) ^ (r + 1) * M := by
     intro r
     by_cases hr : 1 ≤ r
@@ -631,7 +631,7 @@ theorem cum_trunc (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (
           refine (div_le_self (norm_nonneg _) hfac).trans ?_
           rw [kappa_eq G y β hτ le_rfl, kappa_eq G y β hτ h01]
           refine (hKf r hr1 m (Qw G β)⁻¹ τ _ _ Cb μ _ hm1 (MainAux.Qw_posDef G β (by omega) hcore.host).inv hτ (hcov m (by omega) G y β hcore)
-            hCb0 hμ0 hcb₁ hcb₀ d1 d2 d3 (hpb r hr1)).trans ?_
+            hCb0 hμ0 hcb₁ hcb₀ d1 d2 d3 (by rw [max_eq_left (hℓ₀2.trans h01)]; exact hpb r hr1)).trans ?_
           -- `K m^{r+1} m^{−r} D^r m^{−σℓ₀/2} r ≤ |K| D^r r m^{−p}`
           have hexp : 1 - σ * ((ℓ₀ : ℝ) / 2) ≤ -(p : ℝ) := by
             have := exponent_drop p hσ0 (r := ℓ₀ - 1) (by omega)
