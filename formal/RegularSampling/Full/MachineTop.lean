@@ -8,7 +8,7 @@
   overhead is polynomial in the input length `n + d`.
 -/
 import RegularSampling.Full.Leaves
-import RegularSampling.Machine.RM.Assemble
+import RegularSampling.Machine.RM.NAssemble
 
 namespace RegularSampling
 
@@ -17,12 +17,13 @@ namespace FullParams
 open scoped ENNReal
 open RM Polynomial
 
-/-- **The VM sampler** (M5.5): for supported parameters, a VM program simulating SAR-FULL from the input item, with
-polynomial overhead (in `n + d`) and polynomially bounded results. -/
-theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (A : VCode) (K V : Polynomial ℕ),
+/-- **The VM sampler** (M5.5): for supported parameters, a program over `k + 1` natural-number variables that,
+started from the input number in variable 0, simulates SAR-FULL (variable 0 at exit holds the adjacency matrix),
+with polynomial overhead (in `n + d`) and polynomially bounded results. -/
+theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (k : ℕ) (B : NCode (k + 1)) (K V : Polynomial ℕ),
     ∀ n d, (regAdj n d).Nonempty →
-      Sim (A.aden [inItem (inputCode n d)]) (outOf n) (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
-      ∀ vs, (A.aden [inItem (inputCode n d)]).dist vs ≠ 0 → vsize vs ≤ V.eval (n + d) := by
+      Sim (B.aden (nInit k (bitsVal (inputCode n d)))) (outN n) (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
+      ∀ ν, (B.aden (nInit k (bitsVal (inputCode n d)))).dist ν ≠ 0 → nsz ν ≤ V.eval (n + d) := by
   sorry
 
 /-! ### The phase costs as polynomials -/
@@ -54,6 +55,16 @@ noncomputable def LfinP : Polynomial ℕ := 12 * X + 2
 
 theorem LfinP_eval (m : ℕ) : LfinP.eval m = Lfin m := by simp [LfinP, Lfin]
 
+/-- `W` as a polynomial. -/
+noncomputable def WP : Polynomial ℕ := 40 * (X + 1) * UP.comp (41 * (X + 1))
+
+theorem WP_eval (V : ℕ) : WP.eval V = W V := by simp [WP, W, UP_eval]
+
+/-- `Kprep k` as a polynomial. -/
+noncomputable def KprepP (k : ℕ) : Polynomial ℕ := C (k + 3) * WP.comp (C (spB (prepL k)) * (X + 3))
+
+theorem KprepP_eval (k m : ℕ) : (KprepP k).eval m = Kprep k m := by simp [KprepP, Kprep, WP_eval]
+
 theorem length_inputCode (n d : ℕ) : (inputCode n d).length = n + d + 1 := by
   simp [inputCode]; ring
 
@@ -67,17 +78,17 @@ theorem exists_machine' : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃
         ((k.eval (n + d) : ℕ) : ℝ≥0∞) := by
   obtain ⟨e, hvm⟩ := vm_sampler
   refine ⟨e, fun Θ hΘ => ?_⟩
-  obtain ⟨A, K, V, hA⟩ := hvm Θ hΘ
-  obtain ⟨M, T, κ, hT, hM⟩ := vm_machine A
-  set Q : Polynomial ℕ := X + 2 + KinP.comp (X + 1) + KfinP.comp V + LfinP.comp V + 1
+  obtain ⟨k, B, K, V, hB⟩ := hvm Θ hΘ
+  obtain ⟨M, T, κ, hT, hM⟩ := vm_machineN B
+  set Q : Polynomial ℕ := X + 2 + KinP.comp (X + 1) + (KprepP k).comp (X + 1) + KfinP.comp V + LfinP.comp V + 1
   refine ⟨M, T, 0, Polynomial.C κ * (Q + K), hT, fun n d hne => ?_⟩
-  obtain ⟨hsim, hsize⟩ := hA n d hne
+  obtain ⟨hsim, hsize⟩ := hB n d hne
   have h := hM (inputCode n d) n (Θ.sampler n d) _ e (V.eval (n + d)) (fun b => marker_inputCode b n d) hsim hsize
   have hk : ((((Polynomial.C κ * (Q + K)).eval (n + d)) : ℕ) : ℝ≥0∞) =
-      κ * ((((inputCode n d).length + 1 + Kin (inputCode n d).length + Kfin (V.eval (n + d)) +
-        Lfin (V.eval (n + d)) + 1 : ℕ) : ℝ≥0∞) + ((K.eval (n + d) : ℕ) : ℝ≥0∞)) := by
+      κ * ((((inputCode n d).length + 1 + Kin (inputCode n d).length + Kprep k (inputCode n d).length +
+        Kfin (V.eval (n + d)) + Lfin (V.eval (n + d)) + 1 : ℕ) : ℝ≥0∞) + ((K.eval (n + d) : ℕ) : ℝ≥0∞)) := by
     simp only [Q, eval_mul, eval_C, eval_add, eval_comp, eval_X, eval_one, eval_ofNat, KinP_eval, KfinP_eval,
-      LfinP_eval, length_inputCode]
+      LfinP_eval, KprepP_eval, length_inputCode]
     push_cast; ring
   rw [hk]
   exact h
