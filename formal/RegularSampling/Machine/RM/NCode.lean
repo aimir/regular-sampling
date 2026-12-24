@@ -403,6 +403,350 @@ def nLtI (i j l : Fin k) :
     (fun vs => by nlinarith) (fun vs => by omega)
     (fun a b => by cases h : decide (a < b) <;> simp) i j l
 
+/-- **An N-level operation** from a VM program with uniform bounds `C (V+1)²` steps, space `C (V+1)` on canonical
+stacks. -/
+def nOpK (P : VCode) (F : VS → VS) {n s : VS → ℕ} (C : ℕ) (h : Spec P (NCanon k) F n s)
+    (hn : ∀ ν : Val k, n (encN ν) ≤ C * (nsz ν + 1) ^ 2) (hs : ∀ ν : Val k, s (encN ν) ≤ C * (nsz ν + 1))
+    (f : Val k → Val k) (hf : ∀ ν, F (encN ν) = encN (f ν)) :
+    OpImpl (NAbs k) (NInv k) f (fun ν => nK C (nsz ν)) :=
+  nOp P F (fun vs => C * (vsize vs + 1) ^ 2) (fun vs => C * (vsize vs + 1))
+    (h.mono (fun _ h => h) (fun _ _ => rfl)
+      (fun vs hv => by obtain ⟨ν, rfl⟩ : ∃ ν : Val k, vs = encN ν := ⟨_, hv⟩; exact hn ν)
+      (fun vs hv => by obtain ⟨ν, rfl⟩ : ∃ ν : Val k, vs = encN ν := ⟨_, hv⟩; exact hs ν)) f hf
+
+theorem bits_ne_nil {a : ℕ} (h : a ≠ 0) : ∃ b l, Nat.bits a = b :: l := by
+  rcases e : Nat.bits a with _ | ⟨b, l⟩
+  · exact absurd ((bits_eq_nil_iff _).1 e) h
+  · exact ⟨b, l, rfl⟩
+
+theorem kBit_bits (a : ℕ) (t : VS) : kBit (vhead (Nat.bits a :: t)) = decide (a ≠ 0) := by
+  by_cases h : a = 0
+  · subst h; simp [vhead, kBit]
+  · obtain ⟨b, l, e⟩ := bits_ne_nil h
+    rw [e]; simp [vhead, kBit, h]
+
+/-- The program of `ν i := ν j / ν l` (`sel = true`) or `ν i := ν j % ν l` (`sel = false`); division by zero
+gives `0`, resp. `ν j`, as in Lean. -/
+def divModP (sel : Bool) (i j l : Fin k) : VCode :=
+  .seq (progL (pickL l))
+    (.ite _ _ (vmTest kBit)
+      (.seq (progL (pickL (j + 1))) (.seq divmodP (progL ((if sel then [.roll 1, .drop] else [.drop]) ++ storeL i))))
+      (progL ((if sel then [.drop, .push []] else .drop :: pickL j) ++ storeL i)))
+
+theorem ins_bound_sel {k : ℕ} (sel : Bool) (i : Fin k) :
+    ∀ x ∈ (if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i,
+      x.spc ≤ 30 * (k + 3) + 2 ∧ x.grow ≤ 30 * (k + 3) + 2 := by
+  intro x hx
+  simp only [List.mem_append] at hx
+  rcases hx with hx | hx
+  · cases sel <;> simp at hx <;> rcases hx with rfl | rfl <;> simp [Ins.spc, Ins.grow] <;> omega
+  · exact ins_bound_store (k := k) i i.isLt x hx
+
+theorem ins_bound_zero {k : ℕ} (sel : Bool) (i j : Fin k) :
+    ∀ x ∈ (if sel then [Ins.drop, .push []] else .drop :: pickL j) ++ storeL i,
+      x.spc ≤ 30 * (k + 3) + 2 ∧ x.grow ≤ 30 * (k + 3) + 2 := by
+  intro x hx
+  simp only [List.mem_append] at hx
+  rcases hx with hx | hx
+  · cases sel
+    · simp only [Bool.false_eq_true, if_false, List.mem_cons] at hx
+      rcases hx with rfl | hx
+      · simp [Ins.spc, Ins.grow]
+      · exact ins_bound_pick (k := k) j (by omega) x hx
+    · simp at hx; rcases hx with rfl | rfl <;> simp [Ins.spc, Ins.grow] <;> omega
+  · exact ins_bound_store (k := k) i i.isLt x hx
+
+/-- The result of `divModP`. -/
+def divModF (sel : Bool) (a b : ℕ) : ℕ := if sel then a / b else a % b
+
+theorem size_divModF (sel : Bool) (a b : ℕ) : (Nat.bits (divModF sel a b)).length ≤ (Nat.bits a).length := by
+  unfold divModF
+  cases sel
+  · rcases Nat.eq_zero_or_pos b with rfl | hb
+    · simp
+    · exact size_bits_le_of_le (Nat.mod_le a b)
+  · exact size_bits_le_of_le (Nat.div_le_self a b)
+
+theorem vsize_cons_bits_le {k : ℕ} (ν : Val k) (a : ℕ) (ha : (Nat.bits a).length + 1 ≤ nsz ν) :
+    vsize (Nat.bits a :: encN ν) ≤ 2 * nsz ν := by
+  rw [vsize_cons]; unfold nsz at *; omega
+
+theorem divModP_spec (sel : Bool) (i j l : Fin k) :
+    Spec (divModP sel i j l) (NCanon k)
+      (fun vs => encN (Function.update (decN k vs) i (divModF sel (decN k vs j) (decN k vs l))))
+      (fun vs => nA k 0 * (vsize vs + 1) ^ 2) (fun vs => nA k 0 * (vsize vs + 1)) := by
+  obtain ⟨hA1, hA2⟩ := nA_ge k
+  have hB : 92 ≤ 30 * (k + 3) + 2 := by omega
+  -- the nonzero branch
+  have hnz := (Spec.progLin (pickL (j + 1)) (fun vs => ∃ ν : Val k, vs = Nat.bits (ν l) :: encN ν ∧ ν l ≠ 0)).seq
+    (divmodP_spec.seq (Spec.progLin ((if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i) (fun _ => True))
+      (fun _ _ => trivial))
+    (fun vs hv => by
+      obtain ⟨ν, rfl, hl⟩ := hv
+      rw [runL_pick _ _ (by simp)]
+      simp only [List.getElem_cons_succ, getElem_encN, List.length_cons, List.headD_cons, List.tail_cons,
+        bitsVal_bits]
+      exact ⟨by omega, Nat.pos_of_ne_zero hl⟩)
+  have hbs1 : spB ((if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i) ≤ (30 * (k + 3) + 2) ^ 6 := by
+    have := spB_le_pow _ _ (by omega) (ins_bound_sel (k := k) sel i)
+    refine this.trans (Nat.pow_le_pow_right (by omega) ?_)
+    cases sel <;> simp [storeL]
+  have hbp1 : spB (pickL (j + 1)) ≤ (30 * (k + 3) + 2) ^ 4 := by
+    have := spB_le_pow _ _ (by omega) (ins_bound_pick (k := k) (j + 1) (by omega))
+    simpa [pickL] using this
+  have h1 : Spec (.seq (progL (pickL (j + 1))) (.seq divmodP
+        (progL ((if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i))))
+      (fun vs => ∃ ν : Val k, vs = Nat.bits (ν l) :: encN ν ∧ ν l ≠ 0)
+      (fun vs => encN (Function.update (decN k vs.tail) i (divModF sel (decN k vs.tail j) (decN k vs.tail l))))
+      (fun vs => nA k 0 * (vsize vs.tail + 1) ^ 2 / 2) (fun vs => nA k 0 * (vsize vs.tail + 1)) := by
+    refine hnz.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+    · obtain ⟨ν, rfl, hl⟩ := hv
+      rw [runL_pick _ _ (by simp)]
+      simp only [List.getElem_cons_succ, getElem_encN, List.headD_cons, List.tail_cons, bitsVal_bits,
+        decN_encN]
+      cases sel
+      · simp only [Bool.false_eq_true, if_false, List.cons_append, runL_cons, Ins.sem, List.tail_cons,
+          List.nil_append]
+        rw [runL_store _ _ _ (by simp), encN_update]; rfl
+      · simp only [if_true, List.cons_append, runL_cons, Ins.sem, List.tail_cons, rollV_one, List.nil_append]
+        rw [runL_store _ _ _ (by simp), encN_update]; rfl
+    · obtain ⟨ν, rfl, hl⟩ := hv
+      rw [runL_pick _ _ (by simp)]
+      simp only [List.getElem_cons_succ, getElem_encN, List.tail_cons, Fin.eta]
+      have hj := len_bits_le_nsz ν j
+      have hl' := len_bits_le_nsz ν l
+      have hv1 : vsize (Nat.bits (ν j) :: Nat.bits (ν l) :: encN ν) + 1 ≤ 3 * (nsz ν + 1) := by
+        rw [vsize_cons, vsize_cons]; unfold nsz at *; omega
+      have := Nat.mul_le_mul_left (100000) (Nat.pow_le_pow_left hv1 2)
+      have hlen : (pickL (j + 1)).length = 3 := rfl
+      rw [hlen]
+      change _ ≤ nA k 0 * (nsz ν + 1) ^ 2 / 2
+      have hsq : 1 ≤ (nsz ν + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+      have hl2 : ((if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i).length ≤ 5 := by
+        cases sel <;> simp [storeL]
+      have : 2 * (3 + 2 + (100000 * (vsize (Nat.bits (ν j) :: Nat.bits (ν l) :: encN ν) + 1) ^ 2 +
+          (((if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i).length + 2))) ≤ nA k 0 * (nsz ν + 1) ^ 2 := by
+        nlinarith
+      omega
+    · obtain ⟨ν, rfl, hl⟩ := hv
+      rw [runL_pick _ _ (by simp)]
+      simp only [List.getElem_cons_succ, getElem_encN, List.tail_cons, List.headD_cons, bitsVal_bits, Fin.eta]
+      have hj := len_bits_le_nsz ν j
+      have hl' := len_bits_le_nsz ν l
+      have hv0 : vsize (Nat.bits (ν l) :: encN ν) + 1 ≤ 2 * (nsz ν + 1) := by
+        rw [vsize_cons]; unfold nsz at *; omega
+      have hv1 : vsize (Nat.bits (ν j) :: Nat.bits (ν l) :: encN ν) + 1 ≤ 3 * (nsz ν + 1) := by
+        rw [vsize_cons, vsize_cons]; unfold nsz at *; omega
+      have hq := size_divModF true (ν j) (ν l)
+      have hr := size_divModF false (ν j) (ν l)
+      simp only [divModF, if_true, Bool.false_eq_true, if_false] at hq hr
+      have hv2 : vsize (Nat.bits (ν j / ν l) :: Nat.bits (ν j % ν l) :: encN ν) + 1 ≤ 3 * (nsz ν + 1) := by
+        rw [vsize_cons, vsize_cons]; unfold nsz at *; omega
+      change max _ (max _ _) ≤ nA k 0 * (nsz ν + 1)
+      have e7 : (30 * (k + 3) + 2) ^ 4 * 3 ≤ (30 * (k + 3) + 2) ^ 7 := by
+        have : (30 * (k + 3) + 2) ^ 7 = (30 * (k + 3) + 2) ^ 4 * (30 * (k + 3) + 2) ^ 3 := by ring
+        rw [this]; exact Nat.mul_le_mul_left _ (le_trans (show 3 ≤ 92 ^ 3 by norm_num) (Nat.pow_le_pow_left hB 3))
+      have e12 : (30 * (k + 3) + 2) ^ 6 * 3 ≤ nA k 0 := by
+        unfold nA
+        have : (30 * (k + 3) + 0 + 2) ^ 12 = (30 * (k + 3) + 2) ^ 6 * (30 * (k + 3) + 2) ^ 6 := by ring
+        rw [this]; exact Nat.mul_le_mul_left _ (le_trans (show 3 ≤ 92 ^ 6 by norm_num) (Nat.pow_le_pow_left hB 6))
+      refine max_le ?_ (max_le ?_ ?_)
+      · calc spB (pickL (j + 1)) * (vsize (Nat.bits (ν l) :: encN ν) + 1)
+            ≤ (30 * (k + 3) + 2) ^ 4 * (2 * (nsz ν + 1)) := Nat.mul_le_mul hbp1 hv0
+          _ ≤ (30 * (k + 3) + 2) ^ 4 * 3 * (nsz ν + 1) := by rw [mul_assoc]; exact Nat.mul_le_mul_left _ (by omega)
+          _ ≤ nA k 0 * (nsz ν + 1) := Nat.mul_le_mul_right _ (e7.trans hA2)
+      · calc 100000000 * (vsize (Nat.bits (ν j) :: Nat.bits (ν l) :: encN ν) + 1)
+            ≤ 100000000 * (3 * (nsz ν + 1)) := Nat.mul_le_mul_left _ hv1
+          _ = 300000000 * (nsz ν + 1) := by ring
+          _ ≤ nA k 0 * (nsz ν + 1) := Nat.mul_le_mul_right _ (by omega)
+      · calc spB ((if sel then [Ins.roll 1, .drop] else [.drop]) ++ storeL i) *
+              (vsize (Nat.bits (ν j / ν l) :: Nat.bits (ν j % ν l) :: encN ν) + 1)
+            ≤ (30 * (k + 3) + 2) ^ 6 * (3 * (nsz ν + 1)) := Nat.mul_le_mul hbs1 hv2
+          _ = (30 * (k + 3) + 2) ^ 6 * 3 * (nsz ν + 1) := by ring
+          _ ≤ nA k 0 * (nsz ν + 1) := Nat.mul_le_mul_right _ e12
+  -- the zero branch
+  have hbs2 : spB ((if sel then [Ins.drop, .push []] else .drop :: pickL j) ++ storeL i) ≤ (30 * (k + 3) + 2) ^ 8 := by
+    have := spB_le_pow _ _ (by omega) (ins_bound_zero (k := k) sel i j)
+    refine this.trans (Nat.pow_le_pow_right (by omega) ?_)
+    cases sel <;> simp [storeL, pickL]
+  have h2 : Spec (progL ((if sel then [Ins.drop, .push []] else .drop :: pickL j) ++ storeL i))
+      (fun vs => ∃ ν : Val k, vs = Nat.bits (ν l) :: encN ν ∧ ν l = 0)
+      (fun vs => encN (Function.update (decN k vs.tail) i (divModF sel (decN k vs.tail j) (decN k vs.tail l))))
+      (fun vs => nA k 0 * (vsize vs.tail + 1) ^ 2 / 2) (fun vs => nA k 0 * (vsize vs.tail + 1)) := by
+    refine (Spec.progLin _ _).mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+    · obtain ⟨ν, rfl, hl⟩ := hv
+      simp only [List.tail_cons, decN_encN, hl]
+      cases sel
+      · simp only [Bool.false_eq_true, if_false, List.cons_append, runL_cons, Ins.sem, List.tail_cons]
+        rw [runL_append, runL_pick _ _ (by simp), getElem_encN, runL_store _ _ _ (by simp), encN_update]
+        simp [divModF]
+      · simp only [if_true, List.cons_append, runL_cons, Ins.sem, List.tail_cons, List.nil_append]
+        rw [runL_store _ _ _ (by simp), encN_update]
+        simp [divModF]
+    · obtain ⟨ν, rfl, hl⟩ := hv
+      simp only [List.tail_cons]
+      have hsq : 1 ≤ (vsize (encN ν) + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+      have hl2 : ((if sel then [Ins.drop, .push []] else .drop :: pickL j) ++ storeL i).length ≤ 7 := by
+        cases sel <;> simp [storeL, pickL]
+      have : 2 * 9 ≤ nA k 0 * (vsize (encN ν) + 1) ^ 2 := le_trans (by omega) (Nat.le_mul_of_pos_right _ hsq)
+      omega
+    · obtain ⟨ν, rfl, hl⟩ := hv
+      simp only [List.tail_cons]
+      have hl' := len_bits_le_nsz ν l
+      have hv0 : vsize (Nat.bits (ν l) :: encN ν) + 1 ≤ 2 * (nsz ν + 1) := by
+        rw [vsize_cons]; unfold nsz at *; omega
+      have e8 : (30 * (k + 3) + 2) ^ 8 * 2 ≤ nA k 0 := by
+        unfold nA
+        have : (30 * (k + 3) + 0 + 2) ^ 12 = (30 * (k + 3) + 2) ^ 8 * (30 * (k + 3) + 2) ^ 4 := by ring
+        rw [this]; exact Nat.mul_le_mul_left _ (le_trans (show 2 ≤ 92 ^ 4 by norm_num) (Nat.pow_le_pow_left hB 4))
+      calc spB ((if sel then [Ins.drop, .push []] else .drop :: pickL j) ++ storeL i) *
+            (vsize (Nat.bits (ν l) :: encN ν) + 1)
+          ≤ (30 * (k + 3) + 2) ^ 8 * (2 * (nsz ν + 1)) := Nat.mul_le_mul hbs2 hv0
+        _ = (30 * (k + 3) + 2) ^ 8 * 2 * (nsz ν + 1) := by ring
+        _ ≤ nA k 0 * (vsize (encN ν) + 1) := Nat.mul_le_mul_right _ e8
+  -- the test, then the whole
+  have hite := Spec.ite (pre := fun vs => ∃ ν : Val k, vs = Nat.bits (ν l) :: encN ν) kBit h1 h2
+    (fun vs hv hk => by
+      obtain ⟨ν, rfl⟩ := hv
+      rw [kBit_bits] at hk
+      exact ⟨ν, rfl, by simpa using hk⟩)
+    (fun vs hv hk => by
+      obtain ⟨ν, rfl⟩ := hv
+      rw [kBit_bits] at hk
+      exact ⟨ν, rfl, by simpa using hk⟩)
+  have hall := (Spec.progLin (pickL l) (NCanon k)).seq hite (fun vs hv => by
+    obtain ⟨ν, rfl⟩ : ∃ ν : Val k, vs = encN ν := ⟨_, hv⟩
+    rw [runL_pick _ _ (by simp), getElem_encN]
+    exact ⟨ν, by simp⟩)
+  have hbp : spB (pickL l) ≤ (30 * (k + 3) + 2) ^ 4 := by
+    have := spB_le_pow _ _ (by omega) (ins_bound_pick (k := k) l (by omega))
+    simpa [pickL] using this
+  refine hall.mono (fun _ h => h) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · obtain ⟨ν, rfl⟩ : ∃ ν : Val k, vs = encN ν := ⟨_, hv⟩
+    rw [runL_pick _ _ (by simp), getElem_encN]
+    simp only [List.tail_cons, Fin.eta, decN_encN, ite_self]
+  · obtain ⟨ν, rfl⟩ : ∃ ν : Val k, vs = encN ν := ⟨_, hv⟩
+    rw [runL_pick _ _ (by simp), getElem_encN]
+    simp only [List.tail_cons, Fin.eta, ite_self]
+    have hsq : 1 ≤ (vsize (encN ν) + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+    have hlen : (pickL l).length = 3 := rfl
+    rw [hlen]
+    have : 2 * 6 ≤ nA k 0 * (vsize (encN ν) + 1) ^ 2 := le_trans (by omega) (Nat.le_mul_of_pos_right _ hsq)
+    first | omega | (split_ifs <;> omega)
+  · obtain ⟨ν, rfl⟩ : ∃ ν : Val k, vs = encN ν := ⟨_, hv⟩
+    rw [runL_pick _ _ (by simp), getElem_encN]
+    simp only [List.tail_cons, Fin.eta, ite_self]
+    have hl' := len_bits_le_nsz ν l
+    have hv0 : vsize (Nat.bits (ν l) :: encN ν) + 1 ≤ 2 * (vsize (encN ν) + 1) := by
+      rw [vsize_cons]; unfold nsz at *; omega
+    have e7 : (30 * (k + 3) + 2) ^ 4 * 2 ≤ nA k 0 := by
+      have : (30 * (k + 3) + 2) ^ 7 = (30 * (k + 3) + 2) ^ 4 * (30 * (k + 3) + 2) ^ 3 := by ring
+      refine le_trans ?_ hA2
+      rw [this]; exact Nat.mul_le_mul_left _ (le_trans (show 2 ≤ 92 ^ 3 by norm_num) (Nat.pow_le_pow_left hB 3))
+    refine max_le ?_ (max_le ?_ ?_)
+    · calc spB (pickL l) * (vsize (encN ν) + 1) ≤ (30 * (k + 3) + 2) ^ 4 * 2 * (vsize (encN ν) + 1) :=
+            Nat.mul_le_mul_right _ (hbp.trans (by omega))
+        _ ≤ nA k 0 * (vsize (encN ν) + 1) := Nat.mul_le_mul_right _ e7
+    · have : 2 ≤ nA k 0 := by omega
+      nlinarith
+    · first | exact le_rfl | (split_ifs <;> exact le_rfl)
+
+/-- **`ν i := ν j / ν l`** (`0` if `ν l = 0`). -/
+def nDivI (i j l : Fin k) :
+    OpImpl (NAbs k) (NInv k) (fun ν => Function.update ν i (ν j / ν l)) (fun ν => nK (nA k 0) (nsz ν)) :=
+  nOpK (divModP true i j l) _ (nA k 0) (divModP_spec true i j l) (fun _ => le_rfl) (fun _ => le_rfl) _
+    (fun ν => by rw [decN_encN]; rfl)
+
+/-- **`ν i := ν j % ν l`** (`ν j` if `ν l = 0`). -/
+def nModI (i j l : Fin k) :
+    OpImpl (NAbs k) (NInv k) (fun ν => Function.update ν i (ν j % ν l)) (fun ν => nK (nA k 0) (nsz ν)) :=
+  nOpK (divModP false i j l) _ (nA k 0) (divModP_spec false i j l) (fun _ => le_rfl) (fun _ => le_rfl) _
+    (fun ν => by rw [decN_encN]; rfl)
+
+/-! ### The coin -/
+
+/-- After the coin: canonicalize the coin item and store it into variable `i`. -/
+def coinStore (i : Fin k) : VCode := .seq trimP (progL (storeL i))
+
+theorem coinStore_spec (i : Fin k) :
+    Spec (coinStore i) (fun vs => ∃ (ν : Val k) (b : Bool), vs = [b] :: encN ν)
+      (fun vs => encN (Function.update (decN k vs.tail) i (bitsVal (vs.headD []))))
+      (fun vs => nA k 0 * (vsize vs + 1) ^ 2) (fun vs => nA k 0 * (vsize vs + 1)) := by
+  obtain ⟨hA1, hA2⟩ := nA_ge k
+  have hbs : spB (storeL i) ≤ (30 * (k + 3) + 2) ^ 4 := by
+    have := spB_le_pow (storeL i) (30 * (k + 3) + 2) (by omega) (ins_bound_store (k := k) i i.isLt)
+    simpa [storeL] using this
+  have h := trimP_spec.seq (Spec.progLin (storeL i) (fun _ => True)) (fun _ _ => trivial)
+  refine h.mono (fun vs hv => by obtain ⟨ν, b, rfl⟩ := hv; simp) (fun vs hv => ?_) (fun vs hv => ?_) (fun vs hv => ?_)
+  · obtain ⟨ν, b, rfl⟩ := hv
+    simp only [List.headD_cons, List.tail_cons, decN_encN]
+    rw [trimF_eq_bits, runL_store _ _ _ (by simp), encN_update]
+  · obtain ⟨ν, b, rfl⟩ := hv
+    have hsq : 1 ≤ (vsize ([b] :: encN ν) + 1) ^ 2 := Nat.one_le_pow _ _ (by omega)
+    have hlen : (storeL i).length = 3 := rfl
+    simp only [hlen]
+    have : 4 * (vsize ([b] :: encN ν) + 1) + 6 + (3 + 2) ≤ 15 * (vsize ([b] :: encN ν) + 1) ^ 2 := by nlinarith
+    have h15 : 15 ≤ nA k 0 := by omega
+    exact this.trans (Nat.mul_le_mul_right _ h15)
+  · obtain ⟨ν, b, rfl⟩ := hv
+    simp only [List.headD_cons, List.tail_cons]
+    rw [trimF_eq_bits]
+    have hb : (Nat.bits (bitsVal [b])).length ≤ 1 := by cases b <;> simp [bitsVal]
+    have hv2 : vsize (Nat.bits (bitsVal [b]) :: encN ν) + 1 ≤ vsize ([b] :: encN ν) + 1 := by
+      rw [vsize_cons, vsize_cons]; simp only [List.length_singleton]; omega
+    refine max_le ?_ ?_
+    · have : 2 ≤ nA k 0 := by omega
+      nlinarith
+    · have e4 : (30 * (k + 3) + 2) ^ 4 ≤ nA k 0 :=
+        le_trans (Nat.pow_le_pow_right (by omega) (by norm_num)) hA2
+      exact Nat.mul_le_mul (hbs.trans e4) hv2
+
+/-- The VM program of the coin into variable `i`. -/
+def coinP (i : Fin k) : VCode := .seq (.rnd _ _ vcoinI) (coinStore i)
+
+/-- **`ν i := coin`** at level N. -/
+def nCoinI (i : Fin k) :
+    RndImpl (NAbs k) (NInv k) (fun b ν => Function.update ν i b.toNat)
+      (fun ν => 2 * U (nsz ν + 1) + 2 + nK (nA k 0) (nsz ν + 2)) :=
+  ACode.liftRnd (coinP i) (decN k) (NCanon k) (fun b vs => encN (Function.update (decN k vs) i b.toNat)) _ _
+    (fun a ha => by
+      obtain ⟨ν, rfl⟩ : ∃ ν : Val k, a = encN ν := ⟨_, ha⟩
+      have hd := coinStore_spec (k := k) i
+      have hpt : ∀ b : Bool, IsPt ((coinStore i).aden ([b] :: encN ν))
+          (encN (Function.update ν i b.toNat)) := fun b => by
+        have := (hd ([b] :: encN ν) ⟨ν, b, rfl⟩).1
+        simp only [List.tail_cons, List.headD_cons, decN_encN] at this
+        rwa [show bitsVal [b] = b.toNat by cases b <;> rfl] at this
+      have hc : ∀ b : Bool, ((coinStore i).aden ([b] :: encN ν)).cost 0 ≤ nK (nA k 0) (nsz ν + 2) := fun b => by
+        refine (hd ([b] :: encN ν) ⟨ν, b, rfl⟩).2.trans ?_
+        have : vsize ([b] :: encN ν) = nsz ν + 2 := by rw [vsize_cons]; unfold nsz; simp; omega
+        beta_reduce
+        rw [this]; exact le_rfl
+      refine ⟨fun G => ?_, ?_⟩
+      · simp only [coinP, ACode.aden]
+        rw [tsum_bind, tsum_work, tsum_coin, tsum_rpure, tsum_rpure, (hpt false) G, (hpt true) G, decN_encN]
+      · simp only [coinP, ACode.aden]
+        rw [cost_bind, ACode.cost_bind_work0, cost_bind, cost_coin, tsum_work, tsum_coin, tsum_rpure, tsum_rpure,
+          tsum_fintype, Fintype.sum_bool]
+        simp only [cost_pure, mul_zero, add_zero, decN_encN]
+        calc ((2 * U (vsize (encN ν) + 1) + 1 : ℕ) : ℝ≥0∞) + 1 +
+              (2⁻¹ * ((coinStore i).aden ([false] :: encN ν)).cost 0 +
+                2⁻¹ * ((coinStore i).aden ([true] :: encN ν)).cost 0)
+            ≤ ((2 * U (vsize (encN ν) + 1) + 1 : ℕ) : ℝ≥0∞) + 1 +
+              (2⁻¹ * (nK (nA k 0) (nsz ν + 2) : ℝ≥0∞) + 2⁻¹ * (nK (nA k 0) (nsz ν + 2) : ℝ≥0∞)) := by
+                gcongr
+                · exact hc false
+                · exact hc true
+          _ = ((2 * U (nsz ν + 1) + 2 + nK (nA k 0) (nsz ν + 2) : ℕ) : ℝ≥0∞) := by
+                rw [← add_mul, ENNReal.inv_two_add_inv_two, one_mul]
+                push_cast; unfold nsz; ring)
+    (fun a b ha => by
+      obtain ⟨ν, rfl⟩ : ∃ ν : Val k, a = encN ν := ⟨_, ha⟩
+      exact nCanon_encN _)
+    (fun a b ha => by
+      obtain ⟨ν, rfl⟩ : ∃ ν : Val k, a = encN ν := ⟨_, ha⟩
+      rw [decN_encN, decN_encN])
+
 end Ops
 
 end
