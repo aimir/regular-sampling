@@ -250,3 +250,79 @@ theorem cumdiff_coef_lin (r ℓhat : ℕ) (hr : 1 ≤ r) (hℓ : 2 ≤ ℓhat) (
 end CumAux
 
 end RegularSampling.IM
+
+namespace RegularSampling.IM
+
+namespace CumAux
+
+open Finset MvPolynomial
+
+/-! ### Changing the linear forms: symmetrization over relabelings -/
+
+/-- `Σ_π 1[π v ∈ J] = n! |J| / n` over `π ∈ Perm(Fin n)`. -/
+theorem sum_perm_mem {n : ℕ} (hn : 0 < n) (J : Finset (Fin n)) (v : Fin n) :
+    ∑ π : Equiv.Perm (Fin n), (if π v ∈ J then (1 : ℝ) else 0) = (n.factorial : ℝ) * J.card / n := by
+  classical
+  have hc : ∀ v' : Fin n, ∑ π : Equiv.Perm (Fin n), (if π v ∈ J then (1 : ℝ) else 0) =
+      ∑ π : Equiv.Perm (Fin n), (if π v' ∈ J then (1 : ℝ) else 0) := fun v' =>
+    Fintype.sum_equiv (Equiv.mulRight (Equiv.swap v v')) _ _ fun π => by
+      simp [Equiv.Perm.mul_apply, Equiv.swap_apply_right]
+  have hrow : ∀ π : Equiv.Perm (Fin n), ∑ v' : Fin n, (if π v' ∈ J then (1 : ℝ) else 0) = J.card := fun π => by
+    rw [Equiv.sum_comp π (fun w => if w ∈ J then (1 : ℝ) else 0)]
+    simp
+  have hsum : (n : ℝ) * ∑ π : Equiv.Perm (Fin n), (if π v ∈ J then (1 : ℝ) else 0) = n.factorial * J.card := by
+    calc (n : ℝ) * ∑ π : Equiv.Perm (Fin n), (if π v ∈ J then (1 : ℝ) else 0)
+        = ∑ v' : Fin n, ∑ π : Equiv.Perm (Fin n), (if π v' ∈ J then (1 : ℝ) else 0) := by
+          rw [← sum_congr rfl fun v' _ => hc v']; simp
+      _ = ∑ π : Equiv.Perm (Fin n), ∑ v' : Fin n, (if π v' ∈ J then (1 : ℝ) else 0) := sum_comm
+      _ = n.factorial * J.card := by
+          rw [sum_congr rfl fun π _ => hrow π]; simp [Fintype.card_perm]
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  field_simp
+  linarith [hsum]
+
+/-- The relabeling action on label vectors. -/
+def relab {r n : ℕ} (π : Equiv.Perm (Fin n)) (f : Fin r → Fin n × Fin n) : Fin r → Fin n × Fin n :=
+  fun i => (π (f i).1, π (f i).2)
+
+/-- The relabeling as an equivalence. -/
+def relabE {r n : ℕ} (π : Equiv.Perm (Fin n)) : (Fin r → Fin n × Fin n) ≃ (Fin r → Fin n × Fin n) :=
+  (Equiv.refl (Fin r)).arrowCongr (π.prodCongr π)
+
+theorem relabE_apply {r n : ℕ} (π : Equiv.Perm (Fin n)) (f : Fin r → Fin n × Fin n) : relabE π f = relab π f := by
+  funext i; rfl
+
+/-- **Symmetrization**: for a relabeling-invariant weight `G` and an equivariant slot `s`,
+`Σ_f G(f) 1[s(f) ∈ J] = (|J|/n) Σ_f G(f)`. -/
+theorem sum_slot_mem {r n : ℕ} (hn : 0 < n) (G : (Fin r → Fin n × Fin n) → ℝ)
+    (hG : ∀ (π : Equiv.Perm (Fin n)) f, G (relab π f) = G f) (s : (Fin r → Fin n × Fin n) → Fin n)
+    (hs : ∀ (π : Equiv.Perm (Fin n)) f, s (relab π f) = π (s f)) (J : Finset (Fin n)) :
+    ∑ f, G f * (if s f ∈ J then (1 : ℝ) else 0) = J.card / n * ∑ f, G f := by
+  classical
+  have hπ : ∀ π : Equiv.Perm (Fin n), ∑ f, G f * (if s f ∈ J then (1 : ℝ) else 0) =
+      ∑ f, G f * (if π (s f) ∈ J then (1 : ℝ) else 0) := fun π => by
+    rw [← Equiv.sum_comp (relabE π)]
+    refine sum_congr rfl fun f _ => ?_
+    rw [relabE_apply, hG, hs]
+  have hfac : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  have key : (n.factorial : ℝ) * ∑ f, G f * (if s f ∈ J then (1 : ℝ) else 0) =
+      (n.factorial : ℝ) * (J.card / n * ∑ f, G f) := by
+    calc (n.factorial : ℝ) * ∑ f, G f * (if s f ∈ J then (1 : ℝ) else 0)
+        = ∑ π : Equiv.Perm (Fin n), ∑ f, G f * (if π (s f) ∈ J then (1 : ℝ) else 0) := by
+          rw [← sum_congr rfl fun π _ => hπ π]; simp [Fintype.card_perm]
+      _ = ∑ f, G f * ∑ π : Equiv.Perm (Fin n), (if π (s f) ∈ J then (1 : ℝ) else 0) := by
+          rw [sum_comm]; simp_rw [mul_sum]
+      _ = ∑ f, G f * ((n.factorial : ℝ) * J.card / n) := by
+          simp_rw [sum_perm_mem hn J]
+      _ = (n.factorial : ℝ) * (J.card / n * ∑ f, G f) := by
+          rw [← sum_mul]; ring
+  exact mul_left_cancel₀ hfac.ne' key
+
+theorem gK_relab {n : ℕ} (π : Equiv.Perm (Fin n)) (p q : Fin n × Fin n) :
+    gK (π p.1, π p.2) (π q.1, π q.2) = gK p q := by
+  unfold gK; simp only [π.injective.eq_iff]
+
+end CumAux
+
+end RegularSampling.IM
