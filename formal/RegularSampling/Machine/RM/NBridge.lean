@@ -74,8 +74,8 @@ theorem RefC.of_bind_pure {α β : Type} {p : Rand α} {q : Rand β} {F : β →
 
 /-- **The bridge**: a simulation by a random LOOP program's meaning gives one by `vmProg` from `nInit`. -/
 theorem vmProg_sim {a : ℕ} (p : RS a) (i₀ o : Fin a) {β : Type} (out : ℕ → β) (X : ℕ) (P : Rand β) (K : ℝ≥0∞)
-    (e M : ℕ) (hsim : Sim (p.den (a + p.depth) (initVars i₀ X)) (fun σ => out (σ o)) P K e)
-    (hsz : ∀ σ, (p.den (a + p.depth) (initVars i₀ X)).dist σ ≠ 0 → msz σ ≤ M) :
+    (e M : ℕ) (hsim : Sim (p.den (a + p.depth) 0 (initVars i₀ X)) (fun σ => out (σ o)) P K e)
+    (hsz : ∀ σ, (p.den (a + p.depth) 0 (initVars i₀ X)).dist σ ≠ 0 → msz σ ≤ M) :
     Sim ((vmProg p i₀ o).aden (nInit (a + p.depth) X)) (fun ν => out (ν 0)) P
         (2 * opc (a + p.depth) (max (Nat.size X) 1) + opc (a + p.depth) M + K) e ∧
       ∀ ν, ((vmProg p i₀ o).aden (nInit (a + p.depth) X)).dist ν ≠ 0 → nsz ν ≤ (a + p.depth + 1) * (M + 1) := by
@@ -84,7 +84,7 @@ theorem vmProg_sim {a : ℕ} (p : RS a) (i₀ o : Fin a) {β : Type} (out : ℕ 
   have hρ : Function.Injective ρ := lay_inj a p.depth
   have hρ0 : ∀ i, 0 < (ρ i).val := lay_pos a p.depth
   have hρt : ∀ i, (ρ i).val < a + 1 := lay_lt a p.depth
-  have href := RS.ref hρ hρ0 0 p (a + 1) hρt (by omega) (by omega) (initVars i₀ X)
+  have href := RS.ref hρ hρ0 0 0 p (a + 1) hρt (by omega) (by omega) (initVars i₀ X)
   -- the prologue
   set B₀ := max (Nat.size X) 1 with hB₀
   have hm₀ : msz (nInit k X) ≤ B₀ := msz_le_of _ _ fun j => by
@@ -98,15 +98,15 @@ theorem vmProg_sim {a : ℕ} (p : RS a) (i₀ o : Fin a) {β : Type} (out : ℕ 
   rw [prologue_eq] at g₂
   -- the program and the epilogue
   set F : (Fin a → ℕ) → Val (k + 1) := fun σ => Function.update (put ρ 0 σ) 0 (σ o) with hF
-  have hepi : ∀ σ, (p.den k (initVars i₀ X)).dist σ ≠ 0 →
+  have hepi : ∀ σ, (p.den k 0 (initVars i₀ X)).dist σ ≠ 0 →
       RefC ((N.copy 0 (ρ o)).aden (put ρ 0 σ)) (Rand.pure σ) F (opc k M) 0 := fun σ hσ => by
     have := opAt (nCopyI (k := k + 1) 0 (ρ o)) (Nat.zero_le M) ((msz_put0 (ρ := ρ) σ).trans (hsz σ hσ))
     rw [put_apply hρ] at this
     exact RefC.pt this.1 this.2
   have hmain : RefC (Rand.bind ((p.code ρ (a + 1)).aden (put ρ 0 (initVars i₀ X))) (N.copy 0 (ρ o)).aden)
-      (p.den k (initVars i₀ X)) F (0 + opc k M) 0 :=
+      (p.den k 0 (initVars i₀ X)) F (0 + opc k M) 0 :=
     RefC.of_bind_pure (RefC.bind (k₂ := Rand.pure) href hepi)
-  have hall : RefC ((vmProg p i₀ o).aden (nInit k X)) (p.den k (initVars i₀ X)) F
+  have hall : RefC ((vmProg p i₀ o).aden (nInit k X)) (p.den k 0 (initVars i₀ X)) F
       (opc k B₀ + (opc k B₀ + (0 + opc k M))) 0 := by
     show RefC (Rand.bind ((N.copy (ρ i₀) 0).aden (nInit k X)) fun x => Rand.bind ((N.set 0 0).aden x)
       fun y => Rand.bind ((p.code ρ (a + 1)).aden y) (N.copy 0 (ρ o)).aden) _ _ _ 0

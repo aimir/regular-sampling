@@ -275,34 +275,48 @@ def depth : RS a → ℕ
 
 end RS
 
-/-- The bit bound used for evaluating `c` at `σ`. -/
-def bitsE {a : ℕ} (c : LE a) (σ : Fin a → ℕ) : ℕ := max 1 (max (msz σ) (c.mb σ))
+/-- The bit bound used for evaluating `c` at `σ`, with ambient bound `b₀` (the bits of registers outside the
+program's variables). -/
+def bitsE {a : ℕ} (b₀ : ℕ) (c : LE a) (σ : Fin a → ℕ) : ℕ := max b₀ (max 1 (max (msz σ) (c.mb σ)))
 
-/-- The bit bound used for running `s` at `σ`. -/
-def bitsS {a : ℕ} (s : LS a) (σ : Fin a → ℕ) : ℕ := max 1 (max (msz σ) (s.mb σ))
+/-- The bit bound used for running `s` at `σ`, with ambient bound `b₀`. -/
+def bitsS {a : ℕ} (b₀ : ℕ) (s : LS a) (σ : Fin a → ℕ) : ℕ := max b₀ (max 1 (max (msz σ) (s.mb σ)))
+
+theorem bitsE_one {a b₀ : ℕ} (c : LE a) (σ : Fin a → ℕ) : 1 ≤ bitsE b₀ c σ :=
+  le_max_of_le_right (le_max_left _ _)
+theorem bitsE_msz {a b₀ : ℕ} (c : LE a) (σ : Fin a → ℕ) : msz σ ≤ bitsE b₀ c σ :=
+  le_max_of_le_right (le_max_of_le_right (le_max_left _ _))
+theorem bitsE_mb {a b₀ : ℕ} (c : LE a) (σ : Fin a → ℕ) : c.mb σ ≤ bitsE b₀ c σ :=
+  le_max_of_le_right (le_max_of_le_right (le_max_right _ _))
+theorem bitsS_one {a b₀ : ℕ} (s : LS a) (σ : Fin a → ℕ) : 1 ≤ bitsS b₀ s σ :=
+  le_max_of_le_right (le_max_left _ _)
+theorem bitsS_msz {a b₀ : ℕ} (s : LS a) (σ : Fin a → ℕ) : msz σ ≤ bitsS b₀ s σ :=
+  le_max_of_le_right (le_max_of_le_right (le_max_left _ _))
+theorem bitsS_mb {a b₀ : ℕ} (s : LS a) (σ : Fin a → ℕ) : s.mb σ ≤ bitsS b₀ s σ :=
+  le_max_of_le_right (le_max_of_le_right (le_max_right _ _))
 
 /-- The cost of evaluating a condition into the test register. -/
-def condC {a : ℕ} (k : ℕ) (c : LE a) (σ : Fin a → ℕ) : ℕ := (c.steps + 2) * opc k (bitsE c σ)
+def condC {a : ℕ} (k b₀ : ℕ) (c : LE a) (σ : Fin a → ℕ) : ℕ := (c.steps + 2) * opc k (bitsE b₀ c σ)
 
 /-- The cost of a coin on `k + 1` registers of at most `M` bits. -/
 def coinC (k M : ℕ) : ℕ := 2 * U ((k + 1) * (M + 1) + 1) + 2 + nK (nA (k + 1) 0) ((k + 1) * (M + 1) + 2)
 
 /-- One iteration of the meaning of a loop with condition `c` and body meaning `P`. -/
-def loopBodyD {a : ℕ} (k : ℕ) (c : LE a) (P : (Fin a → ℕ) → Rand (Fin a → ℕ)) (σ : Fin a → ℕ) :
+def loopBodyD {a : ℕ} (k b₀ : ℕ) (c : LE a) (P : (Fin a → ℕ) → Rand (Fin a → ℕ)) (σ : Fin a → ℕ) :
     Rand ((Fin a → ℕ) ⊕ (Fin a → ℕ)) :=
-  .bind (.work (2 * opc k (bitsE c σ)) 0) fun _ =>
-    if c.eval σ ≠ 0 then Rand.map .inl (.bind (P σ) fun σ' => .bind (.work (condC k c σ') 0) fun _ => .pure σ')
+  .bind (.work (2 * opc k (bitsE b₀ c σ)) 0) fun _ =>
+    if c.eval σ ≠ 0 then Rand.map .inl (.bind (P σ) fun σ' => .bind (.work (condC k b₀ c σ') 0) fun _ => .pure σ')
     else .pure (.inr σ)
 
 /-- **The meaning of a random LOOP program**, each compiled operation declaring its cost. -/
-def RS.den {a : ℕ} (k : ℕ) : RS a → (Fin a → ℕ) → Rand (Fin a → ℕ)
-  | .det s, σ => .bind (.work (s.steps σ * opc k (bitsS s σ)) 0) fun _ => .pure (s.exec σ)
-  | .coin i, σ => .bind (.work (coinC k (msz σ)) 0) fun _ => .bind .coin fun b =>
+def RS.den {a : ℕ} (k b₀ : ℕ) : RS a → (Fin a → ℕ) → Rand (Fin a → ℕ)
+  | .det s, σ => .bind (.work (s.steps σ * opc k (bitsS b₀ s σ)) 0) fun _ => .pure (s.exec σ)
+  | .coin i, σ => .bind (.work (coinC k (max b₀ (msz σ))) 0) fun _ => .bind .coin fun b =>
       .pure (Function.update σ i b.toNat)
-  | .seq p q, σ => .bind (p.den k σ) (q.den k)
-  | .ite c p q, σ => .bind (.work (condC k c σ + 2 * opc k (bitsE c σ)) 0) fun _ =>
-      if c.eval σ ≠ 0 then p.den k σ else q.den k σ
-  | .loop c p, σ => .bind (.work (condC k c σ) 0) fun _ => .iter σ (loopBodyD k c (p.den k))
+  | .seq p q, σ => .bind (p.den k b₀ σ) (q.den k b₀)
+  | .ite c p q, σ => .bind (.work (condC k b₀ c σ + 2 * opc k (bitsE b₀ c σ)) 0) fun _ =>
+      if c.eval σ ≠ 0 then p.den k b₀ σ else q.den k b₀ σ
+  | .loop c p, σ => .bind (.work (condC k b₀ c σ) 0) fun _ => .iter σ (loopBodyD k b₀ c (p.den k b₀))
 
 section Compile
 
@@ -336,15 +350,15 @@ def condSt (ρ : Fin a → Fin (k + 1)) (c : LE a) (σ : Fin a → ℕ) : Val (k
   Function.update (put ρ 0 σ) 0 (c.eval σ)
 
 /-- The condition code reaches the clean state with the condition's value in the test register. -/
-theorem condAt (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c : LE a) {t : ℕ}
+theorem condAt (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c : LE a) {t : ℕ} (b₀ : ℕ)
     (hρt : ∀ i, (ρ i).val < t) (ht1 : 1 ≤ t) (hd : t + c.depth ≤ k + 1) (σ : Fin a → ℕ) :
-    DetAt (condCode ρ c t) (put ρ 0 σ) (condSt ρ c σ) (condC k c σ) := by
+    DetAt (condCode ρ c t) (put ρ 0 σ) (condSt ρ c σ) (condC k b₀ c σ) := by
   have hdc := LE.one_le_depth c
   have htk : t ≤ k := by omega
   have hT0 : fr k t ≠ 0 := fr_ne_zero htk ht1
-  set B := bitsE c σ with hBdef
-  have hσB : msz σ ≤ B := le_max_of_le_right (le_max_left _ _)
-  have hmb : c.mb σ ≤ B := le_max_of_le_right (le_max_right _ _)
+  set B := bitsE b₀ c σ with hBdef
+  have hσB : msz σ ≤ B := bitsE_msz c σ
+  have hmb : c.mb σ ≤ B := bitsE_mb c σ
   have hν : msz (put ρ 0 σ) ≤ B := (msz_put0 σ).trans hσB
   have hc := clean_put0 hρ0 hρt σ
   have hcomp : put ρ 0 σ ∘ ρ = σ := put_comp hρ 0 σ
@@ -374,13 +388,16 @@ theorem update_put0_zero (hρ0 : ∀ i, 0 < (ρ i).val) (σ : Fin a → ℕ) :
     Function.update (put ρ 0 σ) 0 0 = put ρ 0 σ := by
   rw [Function.update_eq_self_iff, put0_zero hρ0]
 
-theorem coin_cost_le (σ : Fin a → ℕ) :
-    2 * U (nsz (put ρ 0 σ) + 1) + 2 + nK (nA (k + 1) 0) (nsz (put ρ 0 σ) + 2) ≤ coinC k (msz σ) := by
-  have h : nsz (put ρ 0 σ) ≤ (k + 1) * (msz σ + 1) :=
-    (nsz_le_msz _).trans (Nat.mul_le_mul_left _ (by have := msz_put0 (ρ := ρ) σ; omega))
+theorem coin_cost_le (b₀ : ℕ) (σ : Fin a → ℕ) :
+    2 * U (nsz (put ρ 0 σ) + 1) + 2 + nK (nA (k + 1) 0) (nsz (put ρ 0 σ) + 2) ≤ coinC k (max b₀ (msz σ)) := by
+  have hm1 := msz_put0 (ρ := ρ) σ
+  have hm2 := le_max_right b₀ (msz σ)
+  have h : nsz (put ρ 0 σ) ≤ (k + 1) * (max b₀ (msz σ) + 1) :=
+    (nsz_le_msz _).trans (Nat.mul_le_mul_left _ (by omega))
   unfold coinC
-  have h1 := U_mono (show nsz (put ρ 0 σ) + 1 ≤ (k + 1) * (msz σ + 1) + 1 by omega)
-  have h2 := nK_mono (le_refl (nA (k + 1) 0)) (show nsz (put ρ 0 σ) + 2 ≤ (k + 1) * (msz σ + 1) + 2 by omega)
+  have h1 := U_mono (show nsz (put ρ 0 σ) + 1 ≤ (k + 1) * (max b₀ (msz σ) + 1) + 1 by omega)
+  have h2 := nK_mono (le_refl (nA (k + 1) 0))
+    (show nsz (put ρ 0 σ) + 2 ≤ (k + 1) * (max b₀ (msz σ) + 1) + 2 by omega)
   omega
 
 theorem condSt_comp (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c : LE a) (σ : Fin a → ℕ) :
@@ -396,14 +413,14 @@ def loopBodyC (P Cc : NCode (k + 1)) (ν : Val (k + 1)) : Rand (Val (k + 1) ⊕ 
 
 /-- **One iteration** of a compiled loop refines one iteration of its meaning. -/
 theorem loopStep (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c : LE a) (p : RS a) {t : ℕ} {e : ℕ}
-    (hρt : ∀ i, (ρ i).val < t) (ht1 : 1 ≤ t) (hd : t + c.depth ≤ k + 1) (_hdp : t + p.depth ≤ k + 1)
-    (hp : ∀ σ, Ref ((p.code ρ t).aden (put ρ 0 σ)) (p.den k σ) (put ρ 0) e) (σ : Fin a → ℕ) :
-    Ref (loopBodyC (p.code ρ t) (condCode ρ c t) (condSt ρ c σ)) (loopBodyD k c (p.den k) σ)
+    (b₀ : ℕ) (hρt : ∀ i, (ρ i).val < t) (ht1 : 1 ≤ t) (hd : t + c.depth ≤ k + 1) (_hdp : t + p.depth ≤ k + 1)
+    (hp : ∀ σ, Ref ((p.code ρ t).aden (put ρ 0 σ)) (p.den k b₀ σ) (put ρ 0) e) (σ : Fin a → ℕ) :
+    Ref (loopBodyC (p.code ρ t) (condCode ρ c t) (condSt ρ c σ)) (loopBodyD k b₀ c (p.den k b₀) σ)
       (Sum.map (condSt ρ c) (put ρ 0)) e := by
-  set B := bitsE c σ with hBdef
-  have hσB : msz σ ≤ B := le_max_of_le_right (le_max_left _ _)
+  set B := bitsE b₀ c σ with hBdef
+  have hσB : msz σ ≤ B := bitsE_msz c σ
   have hsv : Nat.size (c.eval σ) ≤ B := LE.size_eval (fun i => (size_le_msz σ i).trans hσB)
-    (LE.bnd_of_mb c (le_max_of_le_right (le_max_right _ _)))
+    (LE.bnd_of_mb c ((bitsE_mb c σ).trans le_rfl))
   have hm : msz (condSt ρ c σ) ≤ B := msz_update_le' ((msz_put0 σ).trans hσB) _ hsv
   have hU : (U (vsize (encN (condSt ρ c σ))) : ℝ≥0∞) ≤ opc k B := by exact_mod_cast U_le_opc hm
   have h0 : condSt ρ c σ 0 = c.eval σ := by simp [condSt]
@@ -427,11 +444,12 @@ theorem loopStep (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c
       refine RefC.pt_bind h0'.1 h0'.2 ?_
       rw [ACode.aden]
       have hk : ∀ σ', Ref ((condCode ρ c t).aden (put ρ 0 σ'))
-          (Rand.bind (Rand.work (condC k c σ') 0) fun _ => Rand.pure σ') (condSt ρ c) e := fun σ' =>
-        RefC.work (q := fun _ => Rand.pure σ') (RefC.pt (condAt hρ hρ0 c hρt ht1 hd σ').1
-          (condAt hρ hρ0 c hρt ht1 hd σ').2) le_rfl
+          (Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ') (condSt ρ c) e := fun σ' =>
+        RefC.work (q := fun _ => Rand.pure σ') (RefC.pt (condAt hρ hρ0 c b₀ hρt ht1 hd σ').1
+          (condAt hρ hρ0 c b₀ hρt ht1 hd σ').2) le_rfl
       have hb := RefC.bind (hp σ) (k₁ := (condCode ρ c t).aden)
-        (k₂ := fun σ' => Rand.bind (Rand.work (condC k c σ') 0) fun _ => Rand.pure σ') (F' := condSt ρ c) (c' := 0)
+        (k₂ := fun σ' => Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ') (F' := condSt ρ c)
+        (c' := 0)
         (fun σ' _ => hk σ')
       rw [add_zero] at hb
       exact hb
@@ -446,17 +464,17 @@ def iteBodyC (P Q : NCode (k + 1)) (ν : Val (k + 1)) : Rand (Val (k + 1)) :=
 
 /-- **A compiled conditional** refines the meaning of the conditional. -/
 theorem iteStep (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c : LE a) (p q : RS a) {t : ℕ} {e : ℕ}
-    (hρt : ∀ i, (ρ i).val < t) (ht1 : 1 ≤ t) (hd : t + c.depth ≤ k + 1)
-    (hp : ∀ σ, Ref ((p.code ρ t).aden (put ρ 0 σ)) (p.den k σ) (put ρ 0) e)
-    (hq : ∀ σ, Ref ((q.code ρ t).aden (put ρ 0 σ)) (q.den k σ) (put ρ 0) e) (σ : Fin a → ℕ) :
+    (b₀ : ℕ) (hρt : ∀ i, (ρ i).val < t) (ht1 : 1 ≤ t) (hd : t + c.depth ≤ k + 1)
+    (hp : ∀ σ, Ref ((p.code ρ t).aden (put ρ 0 σ)) (p.den k b₀ σ) (put ρ 0) e)
+    (hq : ∀ σ, Ref ((q.code ρ t).aden (put ρ 0 σ)) (q.den k b₀ σ) (put ρ 0) e) (σ : Fin a → ℕ) :
     Ref (Rand.bind ((condCode ρ c t).aden (put ρ 0 σ)) (iteBodyC (p.code ρ t) (q.code ρ t)))
-      (Rand.bind (Rand.work (condC k c σ + 2 * opc k (bitsE c σ)) 0) fun _ =>
-        if c.eval σ ≠ 0 then p.den k σ else q.den k σ) (put ρ 0) e := by
-  have hc := condAt hρ hρ0 c hρt ht1 hd σ
-  set B := bitsE c σ with hBdef
-  have hσB : msz σ ≤ B := le_max_of_le_right (le_max_left _ _)
+      (Rand.bind (Rand.work (condC k b₀ c σ + 2 * opc k (bitsE b₀ c σ)) 0) fun _ =>
+        if c.eval σ ≠ 0 then p.den k b₀ σ else q.den k b₀ σ) (put ρ 0) e := by
+  have hc := condAt hρ hρ0 c b₀ hρt ht1 hd σ
+  set B := bitsE b₀ c σ with hBdef
+  have hσB : msz σ ≤ B := bitsE_msz c σ
   have hsv : Nat.size (c.eval σ) ≤ B := LE.size_eval (fun i => (size_le_msz σ i).trans hσB)
-    (LE.bnd_of_mb c (le_max_of_le_right (le_max_right _ _)))
+    (LE.bnd_of_mb c (bitsE_mb c σ))
   have hm : msz (condSt ρ c σ) ≤ B := msz_update_le' ((msz_put0 σ).trans hσB) _ hsv
   have hU : (U (vsize (encN (condSt ρ c σ))) : ℝ≥0∞) ≤ opc k B := by exact_mod_cast U_le_opc hm
   have h0 : condSt ρ c σ 0 = c.eval σ := by simp [condSt]
@@ -464,7 +482,7 @@ theorem iteStep (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c 
   have e0 : Function.update (condSt ρ c σ) 0 0 = put ρ 0 σ := by
     rw [condSt, Function.update_idem, update_put0_zero hρ0]
   rw [e0] at hz
-  refine RefC.work (c := condC k c σ + (U (vsize (encN (condSt ρ c σ))) + (opc k B + 0)))
+  refine RefC.work (c := condC k b₀ c σ + (U (vsize (encN (condSt ρ c σ))) + (opc k B + 0)))
     (RefC.pt_bind hc.1 hc.2 ?_) ?_
   · unfold iteBodyC
     refine RefC.work_left ?_
@@ -476,18 +494,18 @@ theorem iteStep (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (c 
       rw [ht, if_pos rfl, if_pos hcv, ACode.aden]
       exact RefC.pt_bind hz.1 hz.2 (hp σ)
   · push_cast
-    calc (condC k c σ : ℝ≥0∞) + (U (vsize (encN (condSt ρ c σ))) + (opc k B + 0))
-        ≤ condC k c σ + (opc k B + (opc k B + 0)) := by gcongr
+    calc (condC k b₀ c σ : ℝ≥0∞) + (U (vsize (encN (condSt ρ c σ))) + (opc k B + 0))
+        ≤ condC k b₀ c σ + (opc k B + (opc k B + 0)) := by gcongr
       _ = _ := by ring
 
 /-- **Compiled random LOOP programs refine their meaning.** -/
-theorem RS.ref (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (e : ℕ) :
+theorem RS.ref (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (e b₀ : ℕ) :
     ∀ (p : RS a) (t : ℕ), (∀ i, (ρ i).val < t) → 1 ≤ t → t + p.depth ≤ k + 1 → ∀ σ : Fin a → ℕ,
-      Ref ((p.code ρ t).aden (put ρ 0 σ)) (p.den k σ) (put ρ 0) e
+      Ref ((p.code ρ t).aden (put ρ 0 σ)) (p.den k b₀ σ) (put ρ 0) e
   | .det s, t, hρt, ht1, hd, σ => by
-    have hB1 : 1 ≤ bitsS s σ := le_max_left _ _
-    have hσB : msz σ ≤ bitsS s σ := le_max_of_le_right (le_max_left _ _)
-    have hmb : s.mb σ ≤ bitsS s σ := le_max_of_le_right (le_max_right _ _)
+    have hB1 : 1 ≤ bitsS b₀ s σ := bitsS_one s σ
+    have hσB : msz σ ≤ bitsS b₀ s σ := bitsS_msz s σ
+    have hmb : s.mb σ ≤ bitsS b₀ s σ := bitsS_mb s σ
     have hcomp : put ρ 0 σ ∘ ρ = σ := put_comp hρ 0 σ
     have h := LS.codeAt hρ hρ0 hB1 s t hρt ht1 hd (put ρ 0 σ) (clean_put0 hρ0 hρt σ)
       ((msz_put0 σ).trans hσB) (by rw [hcomp]; exact LS.bnd_of_mb s σ hmb)
@@ -498,27 +516,27 @@ theorem RS.ref (hρ : Function.Injective ρ) (hρ0 : ∀ i, 0 < (ρ i).val) (e :
     rw [ACode.aden, RS.den]
     refine RefC.work2 (c := 0) (RefC.coin fun b => RefC.pt (fun G => by rw [tsum_rpure, update_put hρ]) ?_) ?_
     · rw [cost_pure]
-    · rw [add_zero]; exact_mod_cast coin_cost_le σ
+    · rw [add_zero]; exact_mod_cast coin_cost_le b₀ σ
   | .seq p q, t, hρt, ht1, hd, σ => by
     simp only [RS.depth] at hd
-    have h := (RS.ref hρ hρ0 e p t hρt ht1 (by omega) σ).bind (F' := put ρ 0) (c' := 0)
-      fun σ' _ => RS.ref hρ hρ0 e q t hρt ht1 (by omega) σ'
+    have h := (RS.ref hρ hρ0 e b₀ p t hρt ht1 (by omega) σ).bind (F' := put ρ 0) (c' := 0)
+      fun σ' _ => RS.ref hρ hρ0 e b₀ q t hρt ht1 (by omega) σ'
     rw [add_zero] at h
     exact h
   | .ite c p q, t, hρt, ht1, hd, σ => by
     simp only [RS.depth] at hd
     rw [RS.code, ACode.aden, RS.den]
-    exact iteStep hρ hρ0 c p q hρt ht1 (by omega) (fun σ' => RS.ref hρ hρ0 e p t hρt ht1 (by omega) σ')
-      (fun σ' => RS.ref hρ hρ0 e q t hρt ht1 (by omega) σ') σ
+    exact iteStep hρ hρ0 c p q b₀ hρt ht1 (by omega) (fun σ' => RS.ref hρ hρ0 e b₀ p t hρt ht1 (by omega) σ')
+      (fun σ' => RS.ref hρ hρ0 e b₀ q t hρt ht1 (by omega) σ') σ
   | .loop c p, t, hρt, ht1, hd, σ => by
     simp only [RS.depth] at hd
-    have hc := condAt hρ hρ0 c hρt ht1 (by omega) σ
+    have hc := condAt hρ hρ0 c b₀ hρt ht1 (by omega) σ
     rw [RS.code, ACode.aden, RS.den]
-    refine RefC.work (c := condC k c σ + 0) (RefC.pt_bind hc.1 hc.2 ?_) (by simp)
+    refine RefC.work (c := condC k b₀ c σ + 0) (RefC.pt_bind hc.1 hc.2 ?_) (by simp)
     show Ref (Rand.iter (condSt ρ c σ) (loopBodyC (p.code ρ t) (condCode ρ c t))) _ _ e
     exact Ref.iter (fun ν => ν ∘ ρ) (condSt_comp hρ hρ0 c) (fun ν => ν ∘ ρ) (fun σ => put_comp hρ 0 σ)
-      (loopStep hρ hρ0 c p hρt ht1 (by omega) (by omega)
-        (fun σ' => RS.ref hρ hρ0 e p t hρt ht1 (by omega) σ')) σ
+      (loopStep hρ hρ0 c p b₀ hρt ht1 (by omega) (by omega)
+        (fun σ' => RS.ref hρ hρ0 e b₀ p t hρt ht1 (by omega) σ')) σ
 
 end Compile
 

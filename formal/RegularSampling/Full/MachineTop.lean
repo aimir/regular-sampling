@@ -24,9 +24,9 @@ simulates SAR-FULL (variable `o` at exit holds the adjacency matrix, row-major),
 and whose variables at exit have polynomially many bits. Everything here is about `Rand` programs. -/
 theorem rs_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported →
     ∃ (a : ℕ) (p : RS a) (i₀ o : Fin a) (K M : Polynomial ℕ), ∀ n d, (regAdj n d).Nonempty →
-      Sim (p.den (a + p.depth) (initVars i₀ (bitsVal (inputCode n d)))) (fun σ => outOf n [Nat.bits (σ o)])
+      Sim (p.den (a + p.depth) 0 (initVars i₀ (bitsVal (inputCode n d)))) (fun σ => outOf n [Nat.bits (σ o)])
         (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
-      ∀ σ, (p.den (a + p.depth) (initVars i₀ (bitsVal (inputCode n d)))).dist σ ≠ 0 → msz σ ≤ M.eval (n + d) := by
+      ∀ σ, (p.den (a + p.depth) 0 (initVars i₀ (bitsVal (inputCode n d)))).dist σ ≠ 0 → msz σ ≤ M.eval (n + d) := by
   sorry
 
 /-! ### The phase costs as polynomials -/
