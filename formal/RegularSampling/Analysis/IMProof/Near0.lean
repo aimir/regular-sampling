@@ -11,6 +11,7 @@
 -/
 import RegularSampling.Analysis.IMProof.BoxingDefs
 import RegularSampling.Analysis.IMProof.Misha
+import RegularSampling.Analysis.IMProof.TileSum
 import RegularSampling.Analysis.IMProof.Asymp
 
 namespace RegularSampling.IM
@@ -366,7 +367,41 @@ theorem tile_sum (κ : ℝ) (hκ : 1 ≤ κ) (K : ℝ) : ∃ ε₀ > 0, ∀ ε, 
         ∀ J lo hi w, Tile (Mlat T) (rho G y ε)
             (cellB (Mlat T) \ Bphi m (rho G y ε / (18 * κ ^ 2)) ((m : ℝ) ^ (-σ + ε) / bigLambda G y)) J lo hi w →
           ∑ j ∈ J, w j ^ 2 ≤ 2 * ((m : ℝ) ^ (-σ + ε) / bigLambda G y) := by
-  sorry
+  have hκpos : 0 < κ := by linarith
+  obtain ⟨ε₁, hε₁, hrs⟩ := rho_small a b σ B C hσ0 hσ1 hB hC (1 / (280 * κ ^ 3)) (by positivity)
+  refine ⟨ε₁, hε₁, fun ε hε hεle => ?_⟩
+  obtain ⟨m₁, hm₁⟩ := hrs ε hε hεle
+  obtain ⟨m₂, hm₂⟩ := eventually_rpow_le (a := -σ - ε) (by linarith) (by positivity : (0 : ℝ) < 1 / (4320 * κ ^ 5))
+  refine ⟨max (max m₁ m₂) 1, fun m hm G y β hcore T _hT hMP J lo hi w htile => ?_⟩
+  have hmpos : 0 < m := by omega
+  have hmr : (0 : ℝ) < m := by exact_mod_cast hmpos
+  obtain ⟨hρpos, hρle⟩ := hm₁ m (by omega) G y β hcore
+  have hΛ := bigLambda_pos_of_core hcore hB hmpos
+  have hρ2 := rho_sq hΛ hmpos ε
+  set ρ := rho G y ε with hρdef
+  set Q := (m : ℝ) ^ (-σ - ε) with hQdef
+  have hQ : Q ≤ 1 / (4320 * κ ^ 5) := hm₂ m (by omega)
+  have hQ0 : 0 ≤ Q := by positivity
+  -- `cap = ρ² m Q`
+  have hcap : (m : ℝ) ^ (-σ + ε) / bigLambda G y = ρ ^ 2 * (m * Q) := by
+    have h1 : (m : ℝ) ^ (-1 + 2 * ε) * (m * Q) = (m : ℝ) ^ (-σ + ε) := by
+      rw [hQdef, ← mul_assoc, ← Real.rpow_add_one hmr.ne', ← Real.rpow_add hmr]; congr 1; ring
+    rw [hρ2, mul_assoc, h1, div_eq_inv_mul]
+  rw [hcap] at htile ⊢
+  have hρ1 : ρ ≤ 1 := hρle.trans (by
+    rw [div_le_one (by positivity)]; nlinarith [one_le_pow₀ (n := 3) hκ])
+  refine MishaAux.tile_sum_core hκ hMP hρpos hρle (by positivity) ?_ ?_ htile
+  · rw [le_div_iff₀ (by positivity)]
+    have hQ' : Q * (4320 * κ ^ 5) ≤ 1 := by rw [le_div_iff₀ (by positivity)] at hQ; linarith
+    have h1 : ρ * (Q * (4320 * κ ^ 5)) ≤ 1 := by nlinarith
+    have h2 : ρ ^ 2 * (m * Q) * (4320 * κ ^ 5) = (m * ρ) * (ρ * (Q * (4320 * κ ^ 5))) := by ring
+    rw [h2]
+    have h3 : 0 ≤ (m : ℝ) * ρ := by positivity
+    nlinarith
+  · intro z hz
+    have hzB : z ∈ Bphi m (ρ / (18 * κ ^ 2)) (ρ ^ 2 * (m * Q)) := by
+      by_contra h; exact hz.2 ⟨hz.1, h⟩
+    exact hzB
 
 /-- On a tile `F*(Tφ) = F_β(Tφ)`: for `j ∉ J`, `|(Tφ)_j| ≤ ‖T‖_∞ (4ρ/3) + (K/m) Σ_{k ∈ J} |φ_k| < π/2`, and
 `|J| ≤ 162κ⁴ m^{1−σ−ε} < m/2`. -/

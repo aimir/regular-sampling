@@ -244,3 +244,9 @@ in [IM]'s Appendix B and must be followed, not the paper's text.
   `X ≥ m log 2π + (m/2) log(Cm/2π) + K₁m + p log m`; both `X`'s beat `O(m log m)`.
 - **Leaves now (7)**: `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `tile_sum`;
   `ibound`.
+- **`tile_sum` proved** (`IMProof/TileSum.lean`, `tile_sum_core`). Correction 8 is closed without the S-property.
+  - Every wrapped coordinate of `x′ = τ_B(w + y)` has `|x′_i| ≥ 1/(4κ)`, so there are at most `16κ² cap` of them.
+  - On `J` the shift then moves `w` by at most `2κδ + 2·off + κ|W|/n`, and `|w_j| ≤ (7/5)|x′_j|`.
+  - It needs only `ρ ≤ 1/(280κ³)` and `cap ≤ nρ/(4320κ⁵)`, where `cap/(nρ) = ρ m^{−σ−ε} → 0`.
+- **Leaves now (6)**: `maxcumcor`, `cumdiff_coef` (L4); `daughterthm` (L5); `goodplaces_b`; `mishaMagic`; `ibound`.
+
