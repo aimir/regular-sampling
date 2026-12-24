@@ -346,7 +346,7 @@ Gaussian `X̂` on `Π_j [lo_j, hi_j]`, `E e^{g(X̂)} = (1 + κ) exp(Σ_{r≤s} �
 theorem eset_daughter {τ : ℝ} {lo hi : Fin m → ℝ} (hlh : ∀ j, lo j < hi j) (g : (Fin m → ℝ) → ℂ)
     (hg : Measurable g) (M : ℝ) (hM : ∀ x ∈ box lo hi, ‖g x‖ ≤ M) (D : Finset (Fin m) → ℝ)
     (hD : DeltaBounds g (box lo hi) D) (Dh : ℕ → ℝ) (hDh : DhatBounds D Dh) (s : ℕ) (hs : 1 ≤ s) (hsn : s ≤ m)
-    (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1 / 100) (hneed : AlphaNeed m s α Dh) :
+    (α : ℝ) (hα0 : 0 ≤ α) (hα1 : α ≤ 1 / 100) (hneed : AlphaNeed m α Dh) :
     ∃ κ : ℂ, ‖κ‖ ≤ Real.exp (m * (100 * α) ^ (s + 1)) - 1 ∧
       Eset τ (box lo hi) (fun x => Complex.exp (g x)) =
         (1 + κ) * Complex.exp (∑ r ∈ Icc 1 s, cumulant (fun s' => Eset τ (box lo hi) fun x => g x ^ s') r /

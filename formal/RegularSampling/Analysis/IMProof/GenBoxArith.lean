@@ -51,27 +51,12 @@ theorem rhoL_facts {σ B Λ ε : ℝ} (hB : 0 < B) (hm : 0 < m) (hΛ : B * (m : 
     rw [mul_pow, a1, a2, ← e]
     field_simp
 
-/-- The weight sum of the (alphaneed) condition for a `Δ̂` supported at `t = 2`. -/
-theorem alpha_sum_two {n u : ℕ} (hu : 1 ≤ u) {α c : ℝ} (hα0 : 0 ≤ α) (hα1 : α ≤ 1 / 100) (hc : 0 ≤ c) :
-    ∑ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u * (if t = 2 then c else 0) ≤
-      144 * c := by
-  have hle : ∀ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u *
-      (if t = 2 then c else 0) ≤ if t = 2 then 144 * c else 0 := fun t ht => by
+/-- The (alphaneed) sum for a `Δ̂` supported at `t = 2`. -/
+theorem alpha_sum12_two {n : ℕ} {c : ℝ} (hc : 0 ≤ c) :
+    ∑ t ∈ Icc 1 n, (12 : ℝ) ^ t * (if t = 2 then c else 0) ≤ 144 * c := by
+  have hle : ∀ t ∈ Icc 1 n, (12 : ℝ) ^ t * (if t = 2 then c else 0) ≤ if t = 2 then 144 * c else 0 := fun t _ => by
     split_ifs with h2
-    · subst h2
-      have hut : u ≤ 2 := (mem_Icc.mp ht).1
-      have h1 : ((2 - 1).choose (u - 1) : ℝ) ≤ 2 := by
-        have := Nat.choose_le_two_pow (2 - 1) (u - 1)
-        calc ((2 - 1).choose (u - 1) : ℝ) ≤ 2 ^ (2 - 1) := by exact_mod_cast this
-          _ = 2 := by norm_num
-      have h2 : Real.exp (3 * α * (2 : ℕ) / 2) ≤ 3 := by
-        refine (Real.exp_le_exp.mpr (show 3 * α * ((2 : ℕ) : ℝ) / 2 ≤ 1 by push_cast; linarith)).trans ?_
-        have := Real.exp_one_lt_d9; norm_num at this ⊢; linarith
-      have h3 : (2 : ℝ) ^ u ≤ 4 := by
-        calc (2 : ℝ) ^ u ≤ 2 ^ 2 := pow_le_pow_right₀ (by norm_num) hut
-          _ = 4 := by norm_num
-      have : ((2 - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * (2 : ℕ) / 2) * 2 ^ u ≤ 2 * 3 * 4 := by gcongr
-      nlinarith
+    · subst h2; norm_num
     · simp
   refine (sum_le_sum hle).trans ?_
   rw [sum_ite_eq']
@@ -145,7 +130,7 @@ theorem gen_alpha_arith (p : ℕ) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (hσ1 :
       aL * rhoL Λ m ε ≤ A₀ * (m : ℝ) ^ (-σ / 2 + ε) → γL * rhoL Λ m ε ≤ A₀ * (m : ℝ) ^ (-σ / 2 + ε) →
         4 * K * rhoL Λ m ε ≤ 1 / 192 ∧ r1 p σ ≤ m ∧ 0 ≤ (m : ℝ) ^ (-σ / 2 + 4 * ε) ∧
           (m : ℝ) ^ (-σ / 2 + 4 * ε) ≤ 1 / 100 ∧
-          AlphaNeed m (r1 p σ) ((m : ℝ) ^ (-σ / 2 + 4 * ε)) (fun t => K ^ (t - 1) * K * (4 * rhoL Λ m ε) ^ t /
+          AlphaNeed m ((m : ℝ) ^ (-σ / 2 + 4 * ε)) (fun t => K ^ (t - 1) * K * (4 * rhoL Λ m ε) ^ t /
             (t - 1).factorial * MRG m aL γL (cC * Λ) (2 * K * rhoL Λ m ε) t) ∧
           ∀ κ : ℂ, ‖κ‖ ≤ Real.exp (m * (100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
             ‖κ‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
@@ -180,8 +165,7 @@ theorem gen_alpha_arith (p : ℕ) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (hσ1 :
   have hα1 : α ≤ 1 / 100 := hm₂ m (by omega)
   refine ⟨hw192, by omega, hα0, hα1, ?_, ?_⟩
   · -- (alphaneed)
-    intro u hu
-    have hu1 : 1 ≤ u := (mem_Icc.mp hu).1
+    unfold AlphaNeed
     set w := 4 * K * ρ with hw
     have hw0 : 0 ≤ w := by positivity
     set L := (m : ℝ) * (cC * Λ) with hL
@@ -190,9 +174,9 @@ theorem gen_alpha_arith (p : ℕ) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (hσ1 :
     have ha'0 : 0 ≤ a' := by positivity
     set Dha : ℕ → ℝ := fun t => w ^ t / (t - 1).factorial * ((if t = 1 then a' else 0) + L * 2 ^ (t - 1) * Fser t w)
       with hDha
-    have hsplit : ∀ t ∈ Icc u m, K ^ (t - 1) * K * (4 * ρ) ^ t / (t - 1).factorial *
+    have hsplit : ∀ t ∈ Icc 1 m, K ^ (t - 1) * K * (4 * ρ) ^ t / (t - 1).factorial *
         MRG m aL γL (cC * Λ) (2 * K * ρ) t = Dha t + (if t = 2 then 8 * γL * w ^ 2 else 0) := fun t ht => by
-      have ht1 : 1 ≤ t := hu1.trans (mem_Icc.mp ht).1
+      have ht1 : 1 ≤ t := (mem_Icc.mp ht).1
       have e1 : K ^ (t - 1) * K * (4 * ρ) ^ t = w ^ t := by
         rw [← pow_succ, show t - 1 + 1 = t by omega, hw, ← mul_pow]; ring
       have e2 : 2 * (2 * K * ρ) = w := by rw [hw]; ring
@@ -204,17 +188,16 @@ theorem gen_alpha_arith (p : ℕ) {σ B A₀ cC K : ℝ} (hσ0 : 0 < σ) (hσ1 :
       · subst h1; ring
       · subst h2; simp; ring
       · ring
-    have hsum : ∑ t ∈ Icc u m, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u *
+    have hsum : ∑ t ∈ Icc 1 m, (12 : ℝ) ^ t *
         (K ^ (t - 1) * K * (4 * ρ) ^ t / (t - 1).factorial * MRG m aL γL (cC * Λ) (2 * K * ρ) t) =
-        ∑ t ∈ Icc u m, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u * Dha t +
-        ∑ t ∈ Icc u m, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u *
-          (if t = 2 then 8 * γL * w ^ 2 else 0) := by
+        ∑ t ∈ Icc 1 m, (12 : ℝ) ^ t * Dha t +
+        ∑ t ∈ Icc 1 m, (12 : ℝ) ^ t * (if t = 2 then 8 * γL * w ^ 2 else 0) := by
       rw [← sum_add_distrib]
       exact sum_congr rfl fun t ht => by rw [hsplit t ht, mul_add]
     beta_reduce
     rw [hsum]
-    have hA := alpha_sum_le (n := m) hu1 ha'0 hL0 hw0 hw192 hα0 hα1 Dha (fun t _ => rfl)
-    have hB2 := alpha_sum_two (n := m) hu1 hα0 hα1 (by positivity : (0 : ℝ) ≤ 8 * γL * w ^ 2)
+    have hA := alpha_sum12_le (n := m) ha'0 hL0 hw0 hw192 Dha (fun t _ => rfl)
+    have hB2 := alpha_sum12_two (n := m) (by positivity : (0 : ℝ) ≤ 8 * γL * w ^ 2)
     -- each term is `O(m^{−σ/2+3ε})`
     have hm2ε : (1 : ℝ) ≤ (m : ℝ) ^ (2 * ε) := Real.one_le_rpow hm1 (by positivity)
     have hmε2 : (m : ℝ) ^ (-σ / 2 + ε) ≤ (m : ℝ) ^ (-σ / 2 + 3 * ε) :=

@@ -42,6 +42,12 @@ import RegularSampling.Analysis.IMProof.Elementary
 import RegularSampling.Analysis.IMProof.Gauss
 import RegularSampling.Analysis.IMProof.Core
 import RegularSampling.Analysis.IMProof.Box
+import RegularSampling.Analysis.IMProof.DExp
+import RegularSampling.Analysis.IMProof.DExpSum
+import RegularSampling.Analysis.IMProof.DMob
+import RegularSampling.Analysis.IMProof.DAlg
+import RegularSampling.Analysis.IMProof.DNorm
+import RegularSampling.Analysis.IMProof.DNorm2
 import RegularSampling.Analysis.IMProof.Cumulants
 import RegularSampling.Analysis.IMProof.CumBounds
 import RegularSampling.Analysis.IMProof.InboxDefs

@@ -119,13 +119,12 @@ theorem norm_one_add_pow_sub_one_le (z : ℂ) (n : ℕ) : ‖(1 + z) ^ n - 1‖ 
       _ ≤ ((1 + ‖z‖) ^ n - 1) * (1 + ‖z‖) + ‖z‖ := by gcongr
       _ = (1 + ‖z‖) ^ (n + 1) - 1 := by ring
 
-/-- The (alphaneed) sum, for `0 ≤ w ≤ 1/192`, `0 ≤ α ≤ 1/100` and `Δ̂_t = w^t/(t−1)! · MR_t`:
-`Σ_{t=u}^{n} C(t−1,u−1) e^{3αt/2} 2^u Δ̂_t ≤ 12aw + 2·10⁶ L w³` (crudely, the weight is `≤ 12^t`). -/
-theorem alpha_sum_le {n u : ℕ} (hu : 1 ≤ u) {a L w α : ℝ} (ha : 0 ≤ a) (hL : 0 ≤ L) (hw0 : 0 ≤ w)
-    (hw1 : w ≤ 1 / 192) (hα0 : 0 ≤ α) (hα1 : α ≤ 1 / 100) (Dh : ℕ → ℝ)
+/-- The (alphaneed) sum, for `0 ≤ w ≤ 1/192` and `Δ̂_t = w^t/(t−1)! · MR_t`:
+`Σ_{t=1}^{n} 12^t Δ̂_t ≤ 12aw + 2·10⁶ L w³`. -/
+theorem alpha_sum12_le {n : ℕ} {a L w : ℝ} (ha : 0 ≤ a) (hL : 0 ≤ L) (hw0 : 0 ≤ w)
+    (hw1 : w ≤ 1 / 192) (Dh : ℕ → ℝ)
     (hDh : ∀ t, 1 ≤ t → Dh t = w ^ t / (t - 1).factorial * ((if t = 1 then a else 0) + L * 2 ^ (t - 1) * Fser t w)) :
-    ∑ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u * Dh t ≤
-      12 * a * w + 2000000 * L * w ^ 3 := by
+    ∑ t ∈ Icc 1 n, (12 : ℝ) ^ t * Dh t ≤ 12 * a * w + 2000000 * L * w ^ 3 := by
   have hw4 : w ≤ 1 / 4 := by linarith
   -- bounds on `Δ̂_t`
   have hD1 : Dh 1 ≤ a * w + 6 * L * w ^ 3 := by
@@ -161,29 +160,9 @@ theorem alpha_sum_le {n u : ℕ} (hu : 1 ≤ u) {a L w α : ℝ} (ha : 0 ≤ a) 
       · exact fser_one_nonneg hw0 hw4
       · exact fser_two_nonneg hw0 hw4
     · exact (fser_ge3 hw0 hw4 h).1
-  -- the weights
-  have hweight : ∀ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u ≤ 12 ^ t := fun t ht => by
-    have hut : u ≤ t := (mem_Icc.mp ht).1
-    have h1 : ((t - 1).choose (u - 1) : ℝ) ≤ 2 ^ t := by
-      have := Nat.choose_le_two_pow (t - 1) (u - 1)
-      calc ((t - 1).choose (u - 1) : ℝ) ≤ 2 ^ (t - 1) := by exact_mod_cast this
-        _ ≤ 2 ^ t := pow_le_pow_right₀ (by norm_num) (by omega)
-    have h2 : Real.exp (3 * α * t / 2) ≤ 3 ^ t := by
-      calc Real.exp (3 * α * t / 2) ≤ Real.exp (t * 1) :=
-            Real.exp_le_exp.mpr (by nlinarith [(Nat.cast_nonneg t : (0 : ℝ) ≤ t)])
-        _ = Real.exp 1 ^ t := by rw [Real.exp_one_pow, mul_one]
-        _ ≤ 3 ^ t := pow_le_pow_left₀ (Real.exp_pos 1).le
-            (by have := Real.exp_one_lt_d9; norm_num at this ⊢; linarith) t
-    have h3 : (2 : ℝ) ^ u ≤ 2 ^ t := pow_le_pow_right₀ (by norm_num) hut
-    calc ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u ≤ 2 ^ t * 3 ^ t * 2 ^ t := by
-          gcongr
-      _ = 12 ^ t := by rw [← mul_pow, ← mul_pow]; norm_num
-  have hstep1 : ∑ t ∈ Icc u n, ((t - 1).choose (u - 1) : ℝ) * Real.exp (3 * α * t / 2) * 2 ^ u * Dh t ≤
-      ∑ t ∈ Icc u n, 12 ^ t * Dh t :=
-    sum_le_sum fun t ht => mul_le_mul_of_nonneg_right (hweight t ht) (hD0 t (hu.trans (mem_Icc.mp ht).1))
-  have hsub : Icc u n ⊆ insert 1 (insert 2 (Icc 3 n)) := fun t ht => by
+  have hsub : Icc 1 n ⊆ insert 1 (insert 2 (Icc 3 n)) := fun t ht => by
     simp only [mem_insert, mem_Icc] at ht ⊢; omega
-  have hnn : ∀ t ∈ insert 1 (insert 2 (Icc 3 n)), t ∉ Icc u n → 0 ≤ (12 : ℝ) ^ t * Dh t := fun t ht _ => by
+  have hnn : ∀ t ∈ insert 1 (insert 2 (Icc 3 n)), t ∉ Icc 1 n → 0 ≤ (12 : ℝ) ^ t * Dh t := fun t ht _ => by
     have : 1 ≤ t := by simp only [mem_insert, mem_Icc] at ht; omega
     exact mul_nonneg (by positivity) (hD0 t this)
   have hstep2 := sum_le_sum_of_subset_of_nonneg hsub hnn
@@ -209,8 +188,7 @@ theorem alpha_sum_le {n u : ℕ} (hu : 1 ≤ u) {a L w α : ℝ} (ha : 0 ≤ a) 
           rw [div_le_iff₀ (by linarith)]
           nlinarith [pow_nonneg (by positivity : (0 : ℝ) ≤ 96 * w) 3]
       _ = 2 * L * (96 * w) ^ 3 := by ring
-  calc _ ≤ ∑ t ∈ Icc u n, (12 : ℝ) ^ t * Dh t := hstep1
-    _ ≤ 12 ^ 1 * Dh 1 + (12 ^ 2 * Dh 2 + ∑ t ∈ Icc 3 n, (12 : ℝ) ^ t * Dh t) := hstep2
+  calc _ ≤ 12 ^ 1 * Dh 1 + (12 ^ 2 * Dh 2 + ∑ t ∈ Icc 3 n, (12 : ℝ) ^ t * Dh t) := hstep2
     _ ≤ 12 * (a * w + 6 * L * w ^ 3) + (144 * (30 * L * w ^ 3) + 2 * L * (96 * w) ^ 3) := by
         norm_num; gcongr
     _ ≤ 12 * a * w + 2000000 * L * w ^ 3 := by nlinarith [mul_nonneg hL (pow_nonneg hw0 3)]
@@ -501,7 +479,7 @@ theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
       IMCore 2 a b σ B C G y β →
         K * rho G y ε ≤ 1 / 8 ∧ r1 p σ ≤ m ∧ 0 ≤ (m : ℝ) ^ (-σ / 2 + 4 * ε) ∧
           (m : ℝ) ^ (-σ / 2 + 4 * ε) ≤ 1 / 100 ∧
-          AlphaNeed m (r1 p σ) ((m : ℝ) ^ (-σ / 2 + 4 * ε)) (fun t => K ^ (t - 1) * K * (2 * rho G y ε) ^ t /
+          AlphaNeed m ((m : ℝ) ^ (-σ / 2 + 4 * ε)) (fun t => K ^ (t - 1) * K * (2 * rho G y ε) ^ t /
             (t - 1).factorial * MR m a C (bigLambda G y) (K * rho G y ε) t) ∧
           ∀ κ : ℂ, ‖κ‖ ≤ Real.exp (m * (100 * (m : ℝ) ^ (-σ / 2 + 4 * ε)) ^ (r1 p σ + 1)) - 1 →
             ‖κ‖ ≤ c * (m : ℝ) ^ (-(p : ℝ)) := by
@@ -544,11 +522,10 @@ theorem alpha_check (p : ℕ) (a b σ B C : ℝ) (hσ0 : 0 < σ) (hσ1 : σ < 1)
   have hα1 : α ≤ 1 / 100 := hm₂ m (by omega)
   refine ⟨hX, by omega, hα0, hα1, ?_, ?_⟩
   · -- (alphaneed)
-    intro u hu
-    have hu1 : 1 ≤ u := (mem_Icc.mp hu).1
+    unfold AlphaNeed
     set L := (m : ℝ) * (25 * Real.exp (6 * C) * Λ) with hL
     have hL0 : 0 ≤ L := by positivity
-    refine (alpha_sum_le hu1 ha0 hL0 (by positivity) hw192 hα0 hα1 _ fun t ht => ?_).trans ?_
+    refine (alpha_sum12_le ha0 hL0 (by positivity) hw192 _ fun t ht => ?_).trans ?_
     · unfold MR
       have : K ^ (t - 1) * K * (2 * ρ) ^ t = (2 * (K * ρ)) ^ t := by
         rw [← pow_succ, show t - 1 + 1 = t by omega, ← mul_pow]; ring
