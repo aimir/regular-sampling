@@ -160,4 +160,6 @@ import RegularSampling.Full.FBStepValid
 import RegularSampling.Full.FBStepSlot
 import RegularSampling.Full.FBStepFull
 import RegularSampling.Full.FBLoop
+import RegularSampling.Full.FBRunBase
+import RegularSampling.Full.FBRun
 import RegularSampling.Main
