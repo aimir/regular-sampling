@@ -185,4 +185,6 @@ import RegularSampling.Full.BaseNode
 import RegularSampling.Full.BaseLayout
 import RegularSampling.Full.BaseSub
 import RegularSampling.Full.BaseDP
+import RegularSampling.Graph.BaseUnrank
+import RegularSampling.Full.BaseUnrankM
 import RegularSampling.Main
