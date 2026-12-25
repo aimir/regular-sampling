@@ -229,16 +229,17 @@ theorem doubles_le : D.doubles π ≤ n * n := by
 open Classical in
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
-/-- **FB's switching step on the machine.** -/
-theorem impl_step (k b₀ : ℕ) {e : ℕ} (he : 54 ≤ e) (hπ : π ∈ D.pairings) {J : ℕ}
+/-- FB's step after the doubles are known. -/
+theorem impl_stepJ (k b₀ : ℕ) {e : ℕ} (he : 54 ≤ e) (hπ : π ∈ D.pairings) {J : ℕ}
     (hst : D.fbSystem.stratum π = some J) (hJc : J ≤ D.capJ) :
-    Impl (stepRS.den k b₀ (stE D π)) (D.fbSystem.body π) (Sum.elim (stE D) (stOut D)) (Kstep k b₀ D.M n e) e := by
+    Impl ((RS.ite (eeq (ev (X 0)) (ec 0)) (.det phOK) stepCnt).den k b₀ (stJ D π J)) (D.fbSystem.body π)
+      (Sum.elim (stE D) (stOut D))
+      ((Kstep k b₀ D.M n e - detK k b₀ (50000 * (D.M + n + 1) ^ 4) (Nat.size (VU D.M n)) 5 phA.nnm : ℕ) : ℝ≥0∞) e := by
   obtain ⟨hm, hm4, how', hPV⟩ := msz_st_facts D π
   have hJV : J ≤ VU D.M n := by
     rw [← doubles_of_stratum D π hst]
     exact (doubles_le D π).trans ((sq_le_VT D.M n).trans (VT_le_VU D.M n))
   have hCV : (D.dslots π).card ≤ VU D.M n := (card_dslots_le D π).trans hm4
-  have hA := run_phA_D D π hst
   have hW := msz_stJ D π hJV
   have hc1 : ∀ σ : Fin NU → ℕ, msz σ ≤ Nat.size (VU D.M n) →
       ((condC k b₀ (eeq (ev (X 0)) (ec 0) : RM.LE NU) σ + 2 * opc k (bitsE b₀ (eeq (ev (X 0)) (ec 0) : RM.LE NU) σ) : ℕ) :
@@ -260,8 +261,6 @@ theorem impl_step (k b₀ : ℕ) {e : ℕ} (he : 54 ≤ e) (hπ : π ∈ D.pairi
     unfold SwitchSystem.body
     congr!
     funext m x f g; cases x <;> rfl
-  rw [hbody, stepRS_eq]
-  -- the ite on the doubles
   have hite : Impl ((RS.ite (eeq (ev (X 0)) (ec 0)) (.det phOK) stepCnt).den k b₀ (stJ D π J))
       (if D.fbSystem.final (D.fbSystem.stratum π) then Rand.pure (Sum.inr (some π))
         else if (D.dslots π).Nonempty then
@@ -341,6 +340,19 @@ theorem impl_step (k b₀ : ℕ) {e : ℕ} (he : 54 ≤ e) (hπ : π ∈ D.pairi
               80) + 4000) (Nat.size (VU D.M n)) 5 phCnt.nnm +
             Kcond k b₀ (eeq (ev (X 0)) (ec 0) : RM.LE NU) (Nat.size (VU D.M n)) : ℕ) : ℝ≥0∞) := by push_cast; ring
           _ ≤ _ := Nat.cast_le.2 this
+  rw [hbody]
+  exact hite
+
+open Classical in
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 8000000 in
+/-- **FB's switching step on the machine.** -/
+theorem impl_step (k b₀ : ℕ) {e : ℕ} (he : 54 ≤ e) (hπ : π ∈ D.pairings) {J : ℕ}
+    (hst : D.fbSystem.stratum π = some J) (hJc : J ≤ D.capJ) :
+    Impl (stepRS.den k b₀ (stE D π)) (D.fbSystem.body π) (Sum.elim (stE D) (stOut D)) (Kstep k b₀ D.M n e) e := by
+  have hA := run_phA_D D π hst
+  have hite := impl_stepJ D π k b₀ he hπ hst hJc
+  rw [stepRS_eq]
   have h := Impl.pt_bind (k := (RS.ite (eeq (ev (X 0)) (ec 0)) (.det phOK) stepCnt).den k b₀)
     (RS.det_point k b₀ phA _) (RS.cost_det_run hA 5 phA_mc (msz_stE D π) k b₀) (by rw [hA.exec]; exact hite)
   refine h.mono (le_of_eq ?_)
