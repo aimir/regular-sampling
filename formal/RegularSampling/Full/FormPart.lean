@@ -98,6 +98,128 @@ theorem qRS_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d 
   rw [← Nat.cast_mul]
   exact_mod_cast (Nat.mul_le_mul_left _ hp).trans (le_of_eq (by ring))
 
+theorem proposal_cost_ge {n d : ℕ} (v : RegNode n) (u : Fin n) (e : ℕ) : 1 ≤ (proposal d v u).cost e := by
+  unfold proposal
+  rw [cost_bind]
+  refine le_trans ?_ le_self_add
+  refine le_trans ?_ (bernoulli_cost_ge _ e)
+  exact_mod_cast Nat.one_le_pow _ _ (Nat.succ_pos _)
+
+/-! ### The formula part on its register file -/
+
+/-- The SAR-BF region: Huber's registers, then the step region. -/
+abbrev NY (X : ℕ) : ℕ := 22 + RM.Comp.PR + ABr X
+
+/-- The formula part's registers: the node's `14` top registers and the type register, then the SAR-BF region. -/
+abbrev NF (X : ℕ) : ℕ := 15 + NY X
+
+/-- **The formula part**: setup, the SAR-BF step on its region, output. -/
+def FR (c₀ X : ℕ) (cRS : RS (ABr X)) (fSet fOut : LS (NF X)) : RS (NF X) :=
+  .seq (.det fSet) (.seq ((sarbfRS (qRS c₀ X) cRS (riF X) (oF X) (rfF X)).rename (Fin.natAdd 15)) (.det fOut))
+
+theorem riF_ne_oF (X : ℕ) : riF X ≠ oF X := fun h => by
+  have := congrArg Fin.val h; simp [riF, oF] at this
+theorem riF_ne_rfF (X : ℕ) : riF X ≠ rfF X := fun h => by
+  have := congrArg Fin.val h; simp [riF, rfF] at this
+theorem oF_ne_rfF (X : ℕ) : oF X ≠ rfF X := fun h => by
+  have := congrArg Fin.val h; simp [oF, rfF] at this
+
+theorem Pin_upd {n : ℕ} (d E A u : ℕ) (S : Finset (Fin n)) :
+    Function.update (Pin n d E A u) (PR 7) (encE S) = Pout n d E A u S := by
+  unfold Pin Pout; exact update_append_natAdd _ _ _ _
+
+theorem upd_riF {n : ℕ} (d E A u : ℕ) (S : Finset (Fin n)) {X : ℕ} (z : Fin (2 + X) → ℕ) :
+    Function.update (Fin.append (Pin n d E A u) z) (riF X) (encE S) = Fin.append (Pout n d E A u S) z := by
+  unfold riF; rw [update_append_castAdd, Pin_upd]
+
+theorem upd_rfF (P : Fin 71 → ℕ) {X : ℕ} (x : ℕ) :
+    Function.update (Fin.append P (0 : Fin (2 + X) → ℕ)) (rfF X) x =
+      Fin.append P (Function.update 0 (Fin.castAdd X 1) x) := by
+  unfold rfF; exact update_append_natAdd _ _ _ _
+
+theorem upd_oF (P : Fin 71 → ℕ) {X : ℕ} (z : Fin (2 + X) → ℕ) (x : ℕ) :
+    Function.update (Fin.append P z) (oF X) x = Fin.append P (Function.update z (Fin.castAdd X 0) x) := by
+  unfold oF; exact update_append_natAdd _ _ _ _
+
+/-- **The formula part implements the SAR-BF step**, given the setup run (to Huber's input with `B̃`, `ε` and the
+proposal's input), the output runs, and the coin machine (from the base region and from the acceptance stage's). -/
+theorem formPart_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d ≤ n) {Cc : ℝ}
+    (ht : IM.Tame Cc (resSeq d v)) (hm : 3 ≤ v.m) {c₀ : ℕ} (hC : Cc + 2 ≤ c₀) {k e₁ e : ℕ}
+    (he₁ : 224 ≤ e₁) (hne : (v.cands d u).Nonempty) (hk : v.resDeg d u ≤ (v.cands d u).card)
+    {X : ℕ} (cRS : RS (ABr X)) (fSet fOut : LS (NF X)) (H₀ H₁ : Fin 15 → ℕ)
+    {Fs : Option (Finset (Fin n)) → Fin (NF X) → ℕ} {S₁ W₁ C₁ S₂ W₂ C₂ : ℕ} (Bt ε : ℚ)
+    (hset : LS.Run fSet (Fin.append H₀ 0) (Fin.append H₁ (hIn (Fin.append (Pin n d (encE v.E) (encA v.A) u) 0)
+      Bt.num.toNat Bt.den ε.num.toNat ε.den)) S₁ W₁)
+    (hc₁ : fSet.mc ≤ C₁) (hW₁ : msz (Fin.append H₀ (0 : Fin (NY X) → ℕ)) ≤ W₁)
+    (hout : ∀ o : Option (Finset (Fin n)), LS.Run fOut (Fin.append H₁ (sbOut (Fin.append (Pin n d (encE v.E)
+      (encA v.A) u) 0) (riF X) (encE (n := n)) o)) (Fs o) S₂ W₂)
+    (hW₂ : ∀ o : Option (Finset (Fin n)), msz (Fin.append H₁ (sbOut (Fin.append (Pin n d (encE v.E) (encA v.A) u) 0)
+      (riF X) (encE (n := n)) o)) ≤ W₂)
+    (hc₂ : fOut.mc ≤ C₂) (Kc : ℝ≥0∞) (cc : ℕ)
+    (hc : ∀ b S, (proposal d v u).dist S ≠ 0 →
+      Impl (cRS.den k b (Fin.append (Pout n d (encE v.E) (encA v.A) u S) 0)) (Θ.coinFor d v u S)
+        (fun B => Fin.append (Pout n d (encE v.E) (encA v.A) u S) (Function.update 0 (Fin.castAdd X 0) B.toNat))
+        (Kc * (((b + 1) ^ cc : ℕ) : ℝ≥0∞)) e₁)
+    (KcA : ℝ≥0∞) (ccA : ℕ)
+    (hcA : ∀ b S, (proposal d v u).dist S ≠ 0 →
+      Impl (cRS.den k b (Fin.append (Pout n d (encE v.E) (encA v.A) u S) (Function.update 0 (Fin.castAdd X 1) 1)))
+        (Θ.coinFor d v u S)
+        (fun B => Fin.append (Pout n d (encE v.E) (encA v.A) u S)
+          (Function.update (Function.update 0 (Fin.castAdd X 1) 1) (Fin.castAdd X 0) B.toNat))
+        (KcA * (((b + 1) ^ ccA : ℕ) : ℝ≥0∞)) e)
+    (hBt : 2 ≤ Bt) (hε : 0 < ε) (hε1 : ε ≤ 161 / 250) (he : max 53 cc + e₁ ≤ e) (he' : 160 ≤ e) :
+    Impl ((FR c₀ X cRS fSet fOut).den k 0 (Fin.append H₀ 0))
+      (sarbfStep (proposal d v u) (Θ.coinFor d v u) Bt ε) Fs
+      (KSb ((KPqN k c₀ e₁ n * 2 ^ 53 : ℕ) : ℝ≥0∞) Kc ((KPqN k c₀ e n * 2 ^ 53 : ℕ) : ℝ≥0∞) KcA 53 cc 53 ccA k
+          (max 0 (mszOut (Fin.natAdd 15) (Fin.append H₁ (hIn (Fin.append (Pin n d (encE v.E) (encA v.A) u)
+            (0 : Fin (2 + X) → ℕ)) Bt.num.toNat Bt.den ε.num.toNat ε.den))))
+          (msz (Fin.append (Pin n d (encE v.E) (encA v.A) u) (0 : Fin (2 + X) → ℕ))) (n * n + 1) +
+        (detK k 0 S₂ W₂ C₂ fOut.nnm : ℝ≥0∞) + (detK k 0 S₁ W₁ C₁ fSet.nnm : ℝ≥0∞)) e := by
+  set σin : Fin (ABr X) → ℕ := Fin.append (Pin n d (encE v.E) (encA v.A) u) 0 with hσin
+  rw [FR, RS.den]
+  refine Impl.pt_bind (RS.det_point k 0 fSet _) (RS.cost_det_run hset C₁ hc₁ hW₁ k 0) ?_
+  rw [hset.exec, RS.den]
+  have hri : σin (riF X) = 0 := by simp [hσin, riF, Pin, propB]
+  have ho : σin (oF X) = 0 := by simp [hσin, oF]
+  have hrf : σin (rfF X) = 0 := by simp [hσin, rfF]
+  have hq : ∀ b, Impl ((qRS c₀ X).den k b σin) (proposal d v u) (fun S => Function.update σin (riF X) (encE S))
+      (((KPqN k c₀ e₁ n * 2 ^ 53 : ℕ) : ℝ≥0∞) * (((b + 1) ^ 53 : ℕ) : ℝ≥0∞)) e₁ := fun b =>
+    Impl.congr_F (qRS_impl v u hn hd ht hm hC he₁ hne hk 0 (fun _ => Nat.zero_le _) b)
+      fun S => (upd_riF _ _ _ _ _ _).symm
+  have hqA : ∀ b, Impl ((qRS c₀ X).den k b (Function.update σin (rfF X) 1)) (proposal d v u)
+      (fun S => Function.update (Function.update σin (rfF X) 1) (riF X) (encE S))
+      (((KPqN k c₀ e n * 2 ^ 53 : ℕ) : ℝ≥0∞) * (((b + 1) ^ 53 : ℕ) : ℝ≥0∞)) e := fun b => by
+    rw [hσin, upd_rfF]
+    refine Impl.congr_F (qRS_impl v u hn hd ht hm hC (by omega) hne hk _ (fun i => ?_) b)
+      fun S => (upd_riF _ _ _ _ _ _).symm
+    by_cases hi : i = Fin.castAdd X 1
+    · subst hi; simp
+    · simp [Function.update_of_ne hi]
+  have hcB : ∀ b S, (proposal d v u).dist S ≠ 0 → Impl ((cRS).den k b (Function.update σin (riF X) (encE S)))
+      (Θ.coinFor d v u S) (fun B => Function.update (Function.update σin (riF X) (encE S)) (oF X) B.toNat)
+      (Kc * (((b + 1) ^ cc : ℕ) : ℝ≥0∞)) e₁ := fun b S hS => by
+    rw [hσin, upd_riF]; simp only [upd_oF]; exact hc b S hS
+  have hcAB : ∀ b S, (proposal d v u).dist S ≠ 0 →
+      Impl ((cRS).den k b (Function.update (Function.update σin (rfF X) 1) (riF X) (encE S)))
+      (Θ.coinFor d v u S)
+      (fun B => Function.update (Function.update (Function.update σin (rfF X) 1) (riF X) (encE S)) (oF X) B.toNat)
+      (KcA * (((b + 1) ^ ccA : ℕ) : ℝ≥0∞)) e := fun b S hS => by
+    rw [hσin, upd_rfF, upd_riF]; simp only [upd_oF]; exact hcA b S hS
+  have hLI : ∀ S : Finset (Fin n), Nat.size (encE S) ≤ n * n + 1 := size_encE_le
+  have hsb := sarbfRS_impl k (max 0 (mszOut (Fin.natAdd 15) (Fin.append H₁
+      (hIn σin Bt.num.toNat Bt.den ε.num.toNat ε.den))))
+    (qRS c₀ X) cRS (riF X) (oF X) (rfF X) (riF_ne_oF X) (riF_ne_rfF X) (oF_ne_rfF X) σin hri ho hrf
+    (proposal d v u) (Θ.coinFor d v u) (proposal_mass (d := d) v u hk) (Θ.coinFor_mass (d := d) v u) encE (decE n) decE_encE
+    (n * n + 1) hLI _ Kc 53 cc e₁ hq hcB (proposal_cost_ge v u e₁) _ KcA 53 ccA hqA hcAB (proposal_cost_ge v u e)
+    Bt ε hBt hε hε1 (by simpa using he) he'
+  have hren := Impl.rename (Fin.natAdd_injective _ _) k 0 (sarbfRS (qRS c₀ X) cRS (riF X) (oF X) (rfF X))
+    (Fin.append H₁ (hIn σin Bt.num.toNat Bt.den ε.num.toNat ε.den)) (by rw [append_comp_natAdd']; exact hsb)
+  have hren' := Impl.congr_F hren (F' := fun o => Fin.append H₁ (sbOut σin (riF X) encE o))
+    fun o => merge_natAdd _ _ _
+  have hfin := Impl.then_det hren' fOut (fun o _ => hout o) (fun o _ => hW₂ o) hc₂ k 0
+  refine hfin.mono (le_of_eq ?_)
+  simp only [max_self, max_assoc]
+
 end
 
 end FullParams
