@@ -251,6 +251,214 @@ theorem fb_impl {X : ℕ} (hX : 2 ≤ X) (fbRS apx : RS (7 + abC X)) {β : Type}
         ((5 * opc k (max b (max 1 M)) : ℕ) : ℝ≥0∞) := by exact_mod_cast hT'
     exact add_le_add le_rfl h1
 
+/-- The constant of the coin machine before renaming. -/
+def cK0 {X : ℕ} (KF Ka : ℝ≥0∞) (k b e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) : ℝ≥0∞ :=
+  KF + ((KAp Ka k b M * (8 * (TE e : ℝ≥0∞) + 1) + (detK k b 3 M cl.mc cl.nnm : ℝ≥0∞)) +
+    ((5 * opc k (max b (max 1 M)) : ℕ) : ℝ≥0∞)) + ((5 * opc k (max b (max 1 M)) : ℕ) : ℝ≥0∞) +
+    (detK k b 9 M ou.mc ou.nnm : ℝ≥0∞) + (detK k b Sty M tyL.mc tyL.nnm : ℝ≥0∞)
+
+theorem cst_eq (X n d E A u S : ℕ) (z : Fin (2 + X) → ℕ) :
+    cst X n d E A u S z = Fin.append (cr 0 0 0 0 0 0 0) (cdat X n d E A u S z) := rfl
+
+theorem cdat_upd (X n d E A u S : ℕ) (z : Fin (2 + X) → ℕ) (i : Fin (2 + X)) (t : ℕ) :
+    cdat X n d E A u S (Function.update z i t) = Function.update (cdat X n d E A u S z) (zD i) t := by
+  unfold cdat zD; rw [update_append_natAdd]
+
+theorem cTR_ne_cSR {X : ℕ} (hX : 2 ≤ X) : cTR X hX ≠ cSR X hX := by
+  simp [cTR, cSR, zS]
+
+theorem oZ_ne_zS {X : ℕ} (x : Fin X) : oZ X ≠ zS X x := by
+  simp [oZ, zS, Fin.ext_iff]; omega
+
+/-- The output block's run. -/
+theorem cOutL_run {X : ℕ} (hX : 2 ≤ X) (n d E A u S : ℕ) (z : Fin (2 + X) → ℕ) (hz : ZOk X z) (t : ℕ) (B : ℕ)
+    {W : ℕ} (hW : msz (Fin.append (cr 0 0 0 B 0 0 0) (cdat X n d E A u S (Function.update z (cTR X hX) t))) ≤ W) :
+    LS.Run (cOutL X hX) (Fin.append (cr 0 0 0 B 0 0 0) (cdat X n d E A u S (Function.update z (cTR X hX) t)))
+      (cst X n d E A u S (Function.update z (oZ X) B)) 9 W := by
+  obtain ⟨hz0, hzs, -⟩ := hz
+  have r1 := LS.Run.assign (zR X (oZ X)) (.var (Fin.castAdd (abC X) 3)) hW
+  have hB : Nat.size B ≤ W := by
+    have := size_le_msz (Fin.append (cr 0 0 0 B 0 0 0) (cdat X n d E A u S (Function.update z (cTR X hX) t)))
+      (Fin.castAdd (abC X) 3)
+    simp only [Fin.append_left, cr_3] at this
+    exact this.trans hW
+  have hW1 := (RM.msz_update_le _ (zR X (oZ X)) _).trans (max_le hW (by simpa [RM.LE.eval] using hB))
+  have r2 := LS.Run.assign (Fin.castAdd (abC X) 3) (.const 0) hW1
+  have hW2 := (RM.msz_update_le _ (Fin.castAdd (abC X) 3) 0).trans (max_le hW1 (by simp))
+  have r3 := LS.Run.assign (zR X (cTR X hX)) (.const 0) hW2
+  refine ((r1.seq (r2.seq r3)).mono (by simp [RM.LE.steps]) le_rfl).congr_out ?_
+  have hcT : z (cTR X hX) = 0 := hzs _
+  simp only [RM.LE.eval, Fin.append_left, cr_3, zR_eq, update_append_castAdd, update_append_natAdd, cr_u3, cst_eq]
+  congr 1
+  rw [cdat_upd, cdat_upd]
+  funext j
+  simp only [Function.update_apply]
+  have hne : zD (oZ X) ≠ zD (cTR X hX) := by
+    intro h; have := congrArg Fin.val h; simp [zD, oZ, cTR, zS] at this
+  have hcd : cdat X n d E A u S z (zD (cTR X hX)) = 0 := by
+    unfold cdat zD; simp only [Fin.append_right]; exact hcT
+  by_cases h1 : j = zD (cTR X hX)
+  · subst h1
+    rw [if_pos rfl, if_neg hne.symm, hcd]
+  · rw [if_neg h1]
+    by_cases h2 : j = zD (oZ X)
+    · rw [if_pos h2, if_pos h2]
+    · rw [if_neg h2, if_neg h2, if_neg h1]
+
+theorem msz_right_le {a b : ℕ} (r : Fin a → ℕ) (σ : Fin b → ℕ) : msz σ ≤ msz (Fin.append r σ) :=
+  RM.msz_le_of _ _ fun i => by simpa using size_le_msz (Fin.append r σ) (Fin.natAdd a i)
+
+/-- The bias of the generic coin. -/
+noncomputable def xG (Θ : FullParams) {n : ℕ} (d : ℕ) (v : RegNode n) (h : v.residual.Nonempty)
+    (S : Finset (Fin n)) : ℝ :=
+  Θ.Ureal d (cChild Θ d v h S) /
+    (qp d v (RegNode.exposed (Θ.rule d) v h) S * Θ.Ureal d v * Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h))
+
+/-- The bias of the FB-fallback coin. -/
+noncomputable def xF (Θ : FullParams) {n : ℕ} (d : ℕ) (v : RegNode n) (h : v.residual.Nonempty)
+    (S : Finset (Fin n)) : ℝ :=
+  1 / ((resDS d (cChild Θ d v h S)).cFB * qp d v (RegNode.exposed (Θ.rule d) v h) S * Θ.Ureal d v *
+    Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h))
+
+theorem coinFor_eq (Θ : FullParams) {n : ℕ} (d : ℕ) (v : RegNode n) (h : v.residual.Nonempty)
+    (S : Finset (Fin n)) :
+    Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S =
+      if Θ.nodeType d (cChild Θ d v h S) = .fbFallback then
+        (resDS d (cChild Θ d v h S)).fbGraph.bind fun o =>
+          if o.isSome then realCoin (xF Θ d v h S) (formulaWork v) else Rand.pure false
+      else realCoin (xG Θ d v h S) (Θ.coinSize d (cChild Θ d v h S)) := rfl
+
+theorem eval_flag {X : ℕ} (i : Fin (2 + X)) (n d E A u S : ℕ) (z : Fin (2 + X) → ℕ) (t : ℕ) :
+    (RM.LE.var (zR X i) : RM.LE (7 + abC X)).eval (cst X n d E A u S (Function.update z i t)) = t := by
+  simp [RM.LE.eval, zR_eq, cst_eq, cdat, zD]
+
+/-- **The coin machine on its layout.** -/
+theorem cRS0_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC X)) (fbRS apxG apxF : RS (7 + abC X))
+    {n d : ℕ} (v : RegNode n) (h : v.residual.Nonempty) (S : Finset (Fin n)) (z : Fin (2 + X) → ℕ) (hz : ZOk X z)
+    (k b : ℕ) {e : ℕ} (he : 53 ≤ e) (M Sty : ℕ) (KF Ka : ℝ≥0∞)
+    (hM : ∀ (r : Fin 7 → ℕ) (z' : Fin (2 + X) → ℕ), (∀ i, r i ≤ 1) → (∀ i, z' i ≤ 1) →
+      msz (Fin.append r (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z')) ≤ M)
+    (hty : LS.Run tyL (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z)
+      (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update z (cTR X hX) (if Θ.nodeType d (cChild Θ d v h S) = .fbFallback then 1 else 0))) Sty M)
+    (hfb : Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+      Impl (fbRS.den k b (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+          (Function.update z (cTR X hX) 1)))
+        (resDS d (cChild Θ d v h S)).fbGraph
+        (fun o => cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+          (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) o.isSome.toNat)) KF e)
+    (hG : Θ.nodeType d (cChild Θ d v h S) ≠ .fbFallback →
+      ApxFor apxG (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update z (cTR X hX) 0)) (xG Θ d v h S) (Θ.coinSize d (cChild Θ d v h S)) k b Ka e)
+    (hF : Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+      ApxFor apxF (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0)) (xF Θ d v h S) (formulaWork v) k b Ka e)
+    (hcG : 1 ≤ Θ.coinSize d (cChild Θ d v h S)) :
+    Impl ((cRS0 X hX tyL fbRS apxG apxF).den k b
+        (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z))
+      (Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S)
+      (fun B => cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update z (oZ X) B.toNat))
+      (cK0 KF Ka k b e M Sty tyL (clrS X hX) (cOutL X hX)) e := by
+  obtain ⟨hz0, hzs, hz1⟩ := hz
+  set E := encE v.E
+  set A := encA v.A
+  set u := ((RegNode.exposed (Θ.rule d) v h : Fin n) : ℕ)
+  set S' := encE S
+  have hcr0 : ∀ i, cr 0 0 0 0 0 0 0 i ≤ 1 := fun i => by fin_cases i <;> simp
+  have hcrB : ∀ (B : Bool) i, cr 0 0 0 B.toNat 0 0 0 i ≤ 1 := fun B i => by
+    fin_cases i <;> simp [Bool.toNat_le]
+  have hupd : ∀ (z' : Fin (2 + X) → ℕ) (i : Fin (2 + X)) (t : ℕ), (∀ j, z' j ≤ 1) → t ≤ 1 →
+      ∀ j, Function.update z' i t j ≤ 1 := fun z' i t h1 ht j => by
+    rw [Function.update_apply]; split_ifs
+    · exact ht
+    · exact h1 j
+  have hσ0 : msz (cst X n d E A u S' z) ≤ M := hM _ _ hcr0 hz1
+  have hcT : z (cTR X hX) = 0 := hzs _
+  have hcS : z (cSR X hX) = 0 := hzs _
+  set fl := if Θ.nodeType d (cChild Θ d v h S) = .fbFallback then 1 else 0 with hfl
+  have hfl1 : fl ≤ 1 := by rw [hfl]; split_ifs <;> omega
+  have hσ1 : msz (cst X n d E A u S' (Function.update z (cTR X hX) fl)) ≤ M :=
+    hM _ _ hcr0 (hupd z (cTR X hX) fl hz1 hfl1)
+  have h5 : ∀ t ≤ 1, ((condC k b (.var (zR X (cTR X hX))) (cst X n d E A u S' (Function.update z (cTR X hX) t)) +
+      2 * opc k (bitsE b (.var (zR X (cTR X hX))) (cst X n d E A u S' (Function.update z (cTR X hX) t))) : ℕ) :
+        ℝ≥0∞) ≤ ((5 * opc k (max b (max 1 M)) : ℕ) : ℝ≥0∞) := fun t ht => by
+    have := cTest_le k b (zR X (cTR X hX)) (cst X n d E A u S' (Function.update z (cTR X hX) t))
+    have h2 := hM _ _ hcr0 (hupd z (cTR X hX) t hz1 ht)
+    exact_mod_cast this.trans (Nat.mul_le_mul_left _ (opc_mono' (by rw [cst_eq]; omega)))
+  -- the type flag
+  refine (Impl.pt_bind (RS.det_point k b tyL _) (RS.cost_det_run hty tyL.mc le_rfl hσ0 k b) ?_).mono le_rfl
+  rw [hty.exec]
+  show Impl (Rand.bind ((RS.ite (.var (zR X (cTR X hX))) (fbBr X hX fbRS apxF) (apxCoinRS apxG)).den k b
+      (cst X n d E A u S' (Function.update z (cTR X hX) fl))) fun σ => (RS.det (cOutL X hX)).den k b σ) _ _ _ e
+  rw [coinFor_eq]
+  by_cases hfc : Θ.nodeType d (cChild Θ d v h S) = .fbFallback
+  · -- FB-fallback child
+    have hfl' : fl = 1 := by rw [hfl, if_pos hfc]
+    rw [if_pos hfc]
+    rw [hfl']
+    set σF := cdat X n d E A u S' (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0) with hσF
+    have e1 : Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0 = Function.update z (cTR X hX) 1 := by
+      rw [Function.update_eq_self_iff.2 (by rw [Function.update_of_ne (cTR_ne_cSR hX).symm]; exact hcS.symm)]
+    have hst : cst X n d E A u S' (Function.update z (cTR X hX) 1) = Fin.append (cr 0 0 0 0 0 0 0) σF := by
+      rw [hσF, e1, cst_eq]
+    have hst' : ∀ t, cst X n d E A u S' (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) t) =
+        Fin.append (cr 0 0 0 0 0 0 0) (Function.update σF (zD (cSR X hX)) t) := fun t => by
+      rw [hσF, cst_eq, ← cdat_upd, Function.update_idem]
+    have hF0 : σF (zD (cSR X hX)) = 0 := by
+      rw [hσF, cdat_upd, Function.update_self]
+    have hMF : ∀ t ≤ 1, msz (Fin.append (cr 0 0 0 0 0 0 0) (Function.update σF (zD (cSR X hX)) t)) ≤ M :=
+      fun t ht => by
+        rw [hσF, ← cdat_upd, Function.update_idem]
+        exact hM _ _ hcr0 (hupd _ _ t (hupd z (cTR X hX) 1 hz1 le_rfl) ht)
+    have hfb' := hfb hfc
+    rw [hst] at hfb'
+    simp only [hst'] at hfb'
+    have hbr := fb_impl hX fbRS apxF _ σF hF0 (xF Θ d v h S) (formulaWork v) k b KF Ka he
+      (Nat.one_le_pow _ _ (by omega)) M hMF hfb' (hF hfc)
+    have hev : (RM.LE.var (zR X (cTR X hX)) : RM.LE (7 + abC X)).eval
+        (cst X n d E A u S' (Function.update z (cTR X hX) 1)) ≠ 0 := by rw [eval_flag]; omega
+    rw [← hst] at hbr
+    have hite := Impl.ite_pos (p := fbBr X hX fbRS apxF) (q := apxCoinRS apxG) hev hbr (h5 1 le_rfl)
+    have hrun : ∀ B : Bool, LS.Run (cOutL X hX) (apOut σF B)
+        (cst X n d E A u S' (Function.update z (oZ X) B.toNat)) 9 M := fun B => by
+      have := cOutL_run hX n d E A u S' z ⟨hz0, hzs, hz1⟩ 1 B.toNat (W := M) (by
+        rw [← e1, ← hσF]; exact hM _ _ (hcrB B) (hupd _ (cSR X hX) 0 (hupd z (cTR X hX) 1 hz1 le_rfl) (by omega)))
+      rw [← e1] at this
+      exact this
+    have hfin := Impl.then_det hite (cOutL X hX) (fun B _ => hrun B)
+      (fun B _ => hM _ _ (hcrB B) (hupd _ (cSR X hX) 0 (hupd z (cTR X hX) 1 hz1 le_rfl) (by omega))) le_rfl k b
+    refine hfin.mono ?_
+    have hK := KAp_mono Ka k b ((msz_right_le (cr 0 0 0 0 0 0 0) σF).trans
+      (hM _ _ hcr0 (hupd _ (cSR X hX) 0 (hupd z (cTR X hX) 1 hz1 le_rfl) (by omega))))
+    gcongr
+  · -- other children
+    have hfl' : fl = 0 := by rw [hfl, if_neg hfc]
+    rw [if_neg hfc, hfl']
+    set σG := cdat X n d E A u S' (Function.update z (cTR X hX) 0) with hσG
+    have hev : (RM.LE.var (zR X (cTR X hX)) : RM.LE (7 + abC X)).eval
+        (cst X n d E A u S' (Function.update z (cTR X hX) 0)) = 0 := eval_flag _ _ _ _ _ _ _ _ _
+    have hg := gen_impl apxG σG (xG Θ d v h S) (Θ.coinSize d (cChild Θ d v h S)) k b Ka he hcG (hG hfc)
+    have hite := Impl.ite_neg (p := fbBr X hX fbRS apxF) (q := apxCoinRS apxG) hev hg (h5 0 (by omega))
+    have hrun : ∀ B : Bool, LS.Run (cOutL X hX) (apOut σG B)
+        (cst X n d E A u S' (Function.update z (oZ X) B.toNat)) 9 M := fun B =>
+      cOutL_run hX n d E A u S' z ⟨hz0, hzs, hz1⟩ 0 B.toNat (hM _ _ (hcrB B) (hupd z (cTR X hX) 0 hz1 (by omega)))
+    have hfin := Impl.then_det hite (cOutL X hX) (fun B _ => hrun B)
+      (fun B _ => hM _ _ (hcrB B) (hupd z (cTR X hX) 0 hz1 (by omega))) le_rfl k b
+    refine hfin.mono ?_
+    have h2 : msz σG ≤ M := (msz_right_le (cr 0 0 0 0 0 0 0) σG).trans
+      (hM _ _ hcr0 (hupd z (cTR X hX) 0 hz1 (by omega)))
+    have hK := KAp_mono Ka k b h2
+    calc _ ≤ KAp Ka k b M * (8 * (TE e : ℝ≥0∞) + 1) + ((5 * opc k (max b (max 1 M)) : ℕ) : ℝ≥0∞) +
+          (detK k b 9 M (cOutL X hX).mc (cOutL X hX).nnm : ℝ≥0∞) := by gcongr
+      _ ≤ _ := by
+          gcongr
+          calc KAp Ka k b M * (8 * (TE e : ℝ≥0∞) + 1)
+              ≤ KAp Ka k b M * (8 * (TE e : ℝ≥0∞) + 1) + (detK k b 3 M (clrS X hX).mc (clrS X hX).nnm : ℝ≥0∞) :=
+                le_self_add
+            _ ≤ _ := le_self_add
+            _ ≤ _ := le_add_self
+
 end Branches
 
 end
