@@ -84,22 +84,24 @@ theorem encA_lt (A : Fin n → Fin n → Bool) : encA A < 2 ^ (n * n) := bits_su
 
 variable {a : ℕ}
 
+/-- `dst := 2 dst`. -/
+def pow2Body (dst : Fin a) : LS a := .assign dst (.bin .mul (.const 2) (.var dst))
+
 /-- `dst := 2^src`. -/
-def pow2L (dst src : Fin a) : LS a :=
-  .seq (.assign dst (.const 1)) (.rep (.var src) (.assign dst (.bin .mul (.const 2) (.var dst))))
+def pow2L (dst src : Fin a) : LS a := .seq (.assign dst (.const 1)) (.rep (.var src) (pow2Body dst))
+
+theorem iter_pow2Body (dst : Fin a) (σ : Fin a → ℕ) :
+    ∀ k, ((pow2Body dst).exec)^[k] (Function.update σ dst 1) = Function.update σ dst (2 ^ k)
+  | 0 => by simp
+  | k + 1 => by
+    rw [Function.iterate_succ_apply', iter_pow2Body dst σ k]
+    simp only [pow2Body, LS.exec, LE.eval, BOp.f, Function.update_self, Function.update_idem, pow_succ, mul_comm]
 
 theorem exec_pow2L (dst src : Fin a) (h : dst ≠ src) (σ : Fin a → ℕ) :
     (pow2L dst src).exec σ = Function.update σ dst (2 ^ σ src) := by
-  simp only [pow2L, LS.exec, LE.eval, BOp.f]
+  simp only [pow2L, LS.exec, LE.eval]
   rw [Function.update_of_ne (Ne.symm h)]
-  have key : ∀ k, (fun τ : Fin a → ℕ => Function.update τ dst (2 * τ dst))^[k] (Function.update σ dst 1) =
-      Function.update σ dst (2 ^ k) := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', ih, Function.update_self, Function.update_idem, pow_succ, mul_comm]
-  exact key _
+  exact iter_pow2Body dst σ _
 
 /-- `dst := ⌊x / 2^idx⌋ mod 2`, using `tmp`. -/
 def getBitL (dst x idx tmp : Fin a) : LS a :=

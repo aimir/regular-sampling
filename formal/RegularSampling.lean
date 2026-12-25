@@ -123,4 +123,5 @@ import RegularSampling.Prob.ApproxCoin
 import RegularSampling.Machine.RM.RSApprox
 import RegularSampling.Machine.RM.RSSarbf
 import RegularSampling.Machine.RM.NodeData
+import RegularSampling.Machine.RM.NodeResDeg
 import RegularSampling.Main
