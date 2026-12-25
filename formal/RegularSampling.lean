@@ -176,4 +176,6 @@ import RegularSampling.Full.FBpPhase
 import RegularSampling.Full.FBpStep
 import RegularSampling.Full.FBpLoop
 import RegularSampling.Full.FBpRun
+import RegularSampling.Full.FBpPart
+import RegularSampling.Full.FBpLeaf
 import RegularSampling.Main
