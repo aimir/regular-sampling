@@ -105,6 +105,174 @@ theorem dpInner_exec (k w : ℕ) (e : ℕ → ℕ) (τ : St 40 6) (h26 : τ.s 26
     unfold dpStep; rw [if_neg (by omega)]
   · rw [this, if_pos (by omega)]
 
+
+/-! ### The exponential block in this layout -/
+
+def fC : Fin 7 → Fin 40 := ![19, 1, 2, 20, 21, 22, 23]
+
+theorem fC_inj : Function.Injective fC := by decide
+
+def gC : Fin 0 → Fin 6 := Fin.elim0
+
+theorem gC_inj : Function.Injective gC := fun x => x.elim0
+
+/-- `v21 := expFix Q v19 N`. -/
+def expC : HS 40 6 := expP.rename fC gC
+
+theorem expC_exec (Q z N : ℕ) (σ : St 40 6) (h19 : σ.s 19 = z) (h1 : σ.s 1 = 2 ^ Q) (h2 : σ.s 2 = N) :
+    (expC.exec σ).s 21 = expFix Q z N := by
+  unfold expC
+  rw [exec_rename fC_inj gC_inj]
+  have := (expP_exec Q z N (pull fC gC σ) h19 h1 h2).1
+  show Function.extend fC _ _ (fC 4) = _
+  rw [fC_inj.extend_apply]
+  exact this
+
+/-! ### The elementary symmetric polynomials of the remaining candidates -/
+
+/-- `e := (1, 0, …, 0)`. -/
+def initE : HS 40 6 :=
+  .seq (.op 32 .add (.v 26) (.c 1)) (.seq (.loop 30 (.v 32) (.put 4 (.v 30) (.c 0))) (.put 4 (.c 0) (.c 1)))
+
+/-- Add the weight of the candidate at position `t + 1 + idx`. -/
+def outerBody : HS 40 6 :=
+  .seq (.op 33 .add (.v 25) (.c 1)) (.seq (.op 33 .add (.v 33) (.v 28))
+    (.seq (.get 36 3 (.v 33)) (.seq (.get 17 1 (.v 36)) (.seq (.op 19 .add (.v 17) (.c 0))
+      (.seq expC (.seq (.op 31 .add (.v 21) (.c 0)) dpInner))))))
+
+/-- `e := e(weights of the candidates after position t)`. -/
+def dpOuter : HS 40 6 :=
+  .seq (.op 32 .sub (.v 24) (.v 25)) (.seq (.op 32 .sub (.v 32) (.c 1)) (.loop 28 (.v 32) outerBody))
+
+/-- The inputs of the coin value. -/
+structure CbIn (Q N J : ℕ) {m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k : ℕ) (τ : St 40 6) : Prop where
+  hQ : τ.s 1 = 2 ^ Q
+  hN : τ.s 2 = N
+  hc : τ.s 24 = cl.length
+  ht : τ.s 25 = t
+  hk : τ.s 26 = k
+  hJ : τ.s 27 = J
+  hu : ∀ i (hi : i < m), τ.A 1 i = uu ⟨i, hi⟩
+  hcl : ∀ i (hi : i < cl.length), τ.A 3 i = (cl[i] : ℕ)
+
+theorem CbIn.of_frame {Q N J m : ℕ} {uu : Fin m → ℕ} {cl : List (Fin m)} {t k : ℕ} {τ τ' : St 40 6}
+    (h : CbIn Q N J uu cl t k τ)
+    (fr : ∀ x : Fin 40, x ∈ ({1, 2, 24, 25, 26, 27} : Finset (Fin 40)) → τ'.s x = τ.s x)
+    (h1 : τ'.A 1 = τ.A 1) (h3 : τ'.A 3 = τ.A 3) : CbIn Q N J uu cl t k τ' :=
+  ⟨(fr 1 (by decide)).trans h.hQ, (fr 2 (by decide)).trans h.hN, (fr 24 (by decide)).trans h.hc,
+    (fr 25 (by decide)).trans h.ht, (fr 26 (by decide)).trans h.hk, (fr 27 (by decide)).trans h.hJ,
+    fun i hi => by rw [h1]; exact h.hu i hi, fun i hi => by rw [h3]; exact h.hcl i hi⟩
+
+theorem initE_exec {Q N J m : ℕ} {uu : Fin m → ℕ} {cl : List (Fin m)} {t k : ℕ} (τ : St 40 6)
+    (h : CbIn Q N J uu cl t k τ) :
+    CbIn Q N J uu cl t k (initE.exec τ) ∧ ∀ r ≤ k, (initE.exec τ).A 4 r = if r = 0 then 1 else 0 := by
+  set τ1 := setS τ 32 (τ.s 26 + 1) with hτ1
+  have hN : ((Arg.v 32 : Arg 40).eval (setS τ1 30 0).s).toNat = k + 1 := by
+    simp [τ1, setS, Function.update_apply, h.hk]
+  let Inv : ℕ → St 40 6 → Prop := fun r τ' => (∀ x : Fin 40, x ≠ 30 → τ'.s x = τ1.s x) ∧
+    τ'.A 1 = τ1.A 1 ∧ τ'.A 3 = τ1.A 3 ∧ τ'.s 30 = r ∧ ∀ r' < r, τ'.A 4 r' = 0
+  have hres := loop_result 30 (.v 32) (.put 4 (.v 30) (.c 0)) τ1 Inv
+    ⟨fun x hx => by simp [setS, Function.update_of_ne hx], rfl, rfl, by simp,
+      fun r' h' => absurd h' (Nat.not_lt_zero _)⟩
+    (fun r τ' _ hτ => by
+      obtain ⟨hx, hA1, hA3, h30, hA4⟩ := hτ
+      refine ⟨fun x hx' => ?_, ?_, ?_, ?_, fun r' hr' => ?_⟩
+      · simp only [HS.body, exec_put, setS, setA, Function.update_of_ne hx']; exact hx x hx'
+      · simp [HS.body, setS, setA, Function.update_apply, hA1]
+      · simp [HS.body, setS, setA, Function.update_apply, hA3]
+      · simp [HS.body, setS, setA, h30]
+      · simp only [HS.body, exec_put, setS_A, setA, Arg.eval_v, Arg.eval_c, h30, Int.toNat_natCast,
+          Function.update_apply]
+        by_cases e : r' = r
+        · subst e; simp
+        · simp [e, hA4 r' (by omega)])
+  rw [hN] at hres
+  obtain ⟨hx, hA1, hA3, -, hA4⟩ := hres
+  set τ2 := (HS.loop 30 (.v 32) (.put 4 (.v 30) (.c 0))).exec τ1
+  have e : initE.exec τ = setA τ2 4 0 1 := rfl
+  rw [e]
+  refine ⟨h.of_frame (fun x hx' => ?_) ?_ ?_, fun r hr => ?_⟩
+  · rw [show (setA τ2 4 0 1).s x = τ2.s x from rfl, hx x (by fin_cases hx' <;> decide)]
+    fin_cases hx' <;> simp [τ1, setS, Function.update_apply]
+  · simp [setA, Function.update_apply, hA1, τ1, setS]
+  · simp [setA, Function.update_apply, hA3, τ1, setS]
+  · simp only [setA, Function.update_apply]
+    by_cases hr0 : r = 0
+    · subst hr0; simp
+    · simp [hr0, hA4 r (by omega)]
+
+
+/-- The weights. -/
+def wX (Q N : ℕ) {m : ℕ} (uu : Fin m → ℕ) (i : Fin m) : ℕ := expFix Q (uu i) N
+
+/-- The invariant of the outer loop. -/
+def OutInv (Q N J : ℕ) {m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k q : ℕ) (τ : St 40 6) : Prop :=
+  CbIn Q N J uu cl t k τ ∧ τ.s 28 = q ∧
+    ∀ r ≤ k, τ.A 4 r = ((((cl.drop (t + 1)).take q : List (Fin m)) : Multiset (Fin m)).map (wX Q N uu)).esymm r
+
+theorem take_succ_coe {α : Type*} (l : List α) (q : ℕ) (hq : q < l.length) :
+    (((l.take (q + 1)) : List α) : Multiset α) = l[q] ::ₘ ((l.take q : List α) : Multiset α) := by
+  rw [List.take_succ, List.getElem?_eq_getElem hq]
+  show ((List.take q l ++ [l[q]] : List α) : Multiset α) = _
+  rw [Multiset.cons_coe]
+  exact Multiset.coe_eq_coe.2 (List.perm_append_singleton _ _)
+
+theorem outerBody_exec {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k q : ℕ)
+    (hq : q < cl.length - (t + 1)) (τ : St 40 6) (h : OutInv Q N J uu cl t k q τ) :
+    OutInv Q N J uu cl t k (q + 1) (HS.body 28 outerBody τ) := by
+  obtain ⟨hin, h28, hA4⟩ := h
+  set pos := t + 1 + q with hpos
+  have hposl : pos < cl.length := by omega
+  set i : Fin m := cl[pos] with hi
+  set w := wX Q N uu i with hw
+  -- the prefix
+  set τ1 := setS (setS τ 33 (τ.s 25 + 1)) 33 ((setS τ 33 (τ.s 25 + 1)).s 33 + (setS τ 33 (τ.s 25 + 1)).s 28)
+  have t33 : τ1.s 33 = pos := by simp [τ1, setS, Function.update_apply, hin.ht, h28, hpos]
+  set τ2 := setS τ1 36 (τ1.A 3 (τ1.s 33).toNat)
+  have t36 : τ2.s 36 = (i : ℕ) := by
+    simp only [τ2, setS_s_self, t33, Int.toNat_natCast]
+    simp [τ1, setS, hin.hcl pos hposl, hi]
+  set τ3 := setS τ2 17 (τ2.A 1 (τ2.s 36).toNat)
+  have t17 : τ3.s 17 = uu i := by
+    simp only [τ3, setS_s_self, t36, Int.toNat_natCast]
+    simp [τ2, τ1, setS, hin.hu i i.isLt]
+  set τ4 := setS τ3 19 (τ3.s 17 + 0)
+  have hE := expC_exec Q (uu i) N τ4 (by simp [τ4, t17]) (by simp [τ4, τ3, τ2, τ1, setS, Function.update_apply, hin.hQ])
+    (by simp [τ4, τ3, τ2, τ1, setS, Function.update_apply, hin.hN])
+  set τ5 := expC.exec τ4
+  have f5 : ∀ x : Fin 40, expC.wS x = false → τ5.s x = τ4.s x := fun x hx => exec_s_frame x expC τ4 hx
+  have f5A : τ5.A = τ4.A := funext fun A => exec_A_frame A expC τ4 (by fin_cases A <;> decide)
+  set τ6 := setS τ5 31 (τ5.s 21 + 0)
+  have e : outerBody.exec τ = dpInner.exec τ6 := rfl
+  have g26 : τ6.s 26 = k := by
+    simp only [τ6, setS_s_ne _ (by decide : (26 : Fin 40) ≠ 31)]
+    rw [f5 26 (by decide)]; simp [τ4, τ3, τ2, τ1, setS, Function.update_apply, hin.hk]
+  have g31 : τ6.s 31 = w := by simp [τ6, hE, hw, wX]
+  have gA : τ6.A = τ.A := by simp [τ6, f5A, τ4, τ3, τ2, τ1, setS]
+  obtain ⟨d4, d26, d31⟩ := dpInner_exec k w _ τ6 g26 g31 (fun r hr => by rw [gA]; exact hA4 r hr)
+  have fr : ∀ x : Fin 40, x ∈ ({1, 2, 24, 25, 26, 27, 28} : Finset (Fin 40)) →
+      (outerBody.exec τ).s x = τ.s x := fun x hx => by
+    rw [exec_s_frame x outerBody τ (by fin_cases hx <;> decide)]
+  have frA : ∀ A : Fin 6, A ≠ 4 → (outerBody.exec τ).A A = τ.A A := fun A hA => by
+    rw [exec_A_frame A outerBody τ (by fin_cases A <;> simp_all <;> decide)]
+  unfold OutInv
+  simp only [HS.body]
+  refine ⟨hin.of_frame (fun x hx => ?_) ?_ ?_, ?_, fun r hr => ?_⟩
+  · rw [setS_s_ne _ (by fin_cases hx <;> decide)]
+    exact fr x (by fin_cases hx <;> decide)
+  · simp only [setS_A]; exact frA 1 (by decide)
+  · simp only [setS_A]; exact frA 3 (by decide)
+  · simp [fr 28 (by decide), h28]
+  · simp only [setS_A]
+    rw [e, d4 r hr, take_succ_coe _ q (by rw [List.length_drop]; omega)]
+    have hget : (cl.drop (t + 1))[q]'(by rw [List.length_drop]; omega) = i := by
+      simp [hi, hpos, List.getElem_drop]
+    rw [hget]
+    have := dpStep_esymm (wX Q N uu) ((List.take q (List.drop (t + 1) cl) : List (Fin m)) : Multiset (Fin m)) i _ k
+      (fun r hr => rfl) r hr
+    rw [Multiset.map_coe] at this
+    exact_mod_cast this
+
 end HL
 
 end RM
