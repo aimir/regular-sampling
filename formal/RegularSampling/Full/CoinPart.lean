@@ -577,7 +577,7 @@ def cMb (M : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
   M + 13 + (tyL.nnm + cl.nnm + ou.nnm + 1) * (M + tyL.mc + cl.mc + ou.mc + 1)
 
 /-- The `b`-free factor of the coin machine's constant. -/
-def cKN (KF Ka k e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
+def coinKN (KF Ka k e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
   KF + (2 * (Ka + 2 * (210 * 17 ^ 53 * KR k 0) * (cMb M tyL cl ou + 1) ^ 53 +
     2 * (opc k 0 * (cMb M tyL cl ou + 1) ^ 53)) + 40 * (opc k 0 * (cMb M tyL cl ou + 1) ^ 53)) * (8 * TE e + 1) +
     (22 + Sty) * (opc k 0 * (cMb M tyL cl ou + 1) ^ 53)
@@ -585,7 +585,7 @@ def cKN (KF Ka k e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
 theorem cK0N_le (KF Ka k b e M Sty cF ca cc : ℕ) (tyL cl ou : LS (7 + abC X)) (hcF : cF ≤ cc) (hca : ca ≤ cc)
     (h53 : 53 ≤ cc) :
     cK0N (KF * (b + 1) ^ cF) (Ka * (b + 1) ^ ca) k b e M Sty tyL cl ou ≤
-      cKN KF Ka k e M Sty tyL cl ou * (b + 1) ^ cc := by
+      coinKN KF Ka k e M Sty tyL cl ou * (b + 1) ^ cc := by
   set Q := (cMb M tyL cl ou + 1) ^ 53 with hQ
   set B := (b + 1) ^ cc with hB
   have hb1 : 1 ≤ b + 1 := by omega
@@ -636,7 +636,7 @@ theorem cK0N_le (KF Ka k b e M Sty cF ca cc : ℕ) (tyL cl ou : LS (7 + abC X)) 
       omega))
   have kF : KF * (b + 1) ^ cF ≤ KF * B := Nat.mul_le_mul_left _ (bB cF hcF)
   have kA : Ka * (b + 1) ^ ca ≤ Ka * B := Nat.mul_le_mul_left _ (bB ca hca)
-  unfold cK0N cKN
+  unfold cK0N coinKN
   rw [← hQ]
   have inner : 2 * (Ka * (b + 1) ^ ca + 2 * KO k b M + 2 * opc k (max (max b M) 2)) +
       40 * opc k (max (max b M) 12) ≤
@@ -697,12 +697,12 @@ theorem coin_part_of_specs (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS 
   obtain ⟨KF, cF, hcF, hF⟩ := hfb k e' (le_trans (le_max_left _ _) he')
   obtain ⟨KA, ca, hca, hA⟩ := hapx k e' (le_trans (le_max_left _ _) he')
   have he53 : 53 ≤ e' := le_trans (le_max_right _ _) he'
-  have hpoly : PolyBdN (fun n => cKN (KF.eval n) (KA.eval n) k e' (max (P.eval n) (n * n + 3)) (P.eval n) tyL
+  have hpoly : PolyBdN (fun n => coinKN (KF.eval n) (KA.eval n) k e' (max (P.eval n) (n * n + 3)) (P.eval n) tyL
       (clrS X hX) (cOutL X hX)) := by
     have hk1 : PolyBdN (fun n => KF.eval n) := PolyBdN.poly KF PolyBdN.id
     have hk2 : PolyBdN (fun n => KA.eval n) := PolyBdN.poly KA PolyBdN.id
     have hps : PolyBdN (fun n => P.eval n) := PolyBdN.poly P PolyBdN.id
-    unfold cKN cMb
+    unfold coinKN cMb
     repeat (first
       | with_reducible exact PolyBdN.const _
       | with_reducible exact hk1 | with_reducible exact hk2 | with_reducible exact hps

@@ -21,6 +21,7 @@ import RegularSampling.Full.BaseLeaf
 import RegularSampling.Full.FormLeaf
 import RegularSampling.Full.FormOut
 import RegularSampling.Full.FormSet
+import RegularSampling.Full.CoinPart
 
 namespace RegularSampling
 
@@ -60,10 +61,36 @@ theorem out_part (hΘ : Θ.Supported) :
     ∃ X₀, ∀ X ≥ X₀, ∃ (fOut : LS (NF X)) (P : Polynomial ℕ), OutSpec Θ X fOut P :=
   Θ.out_part_proof
 
-/-- **The base coins of SAR-BF on the machine.** -/
+/-- **The coin machine's type flag**: is the child an FB-fallback node? -/
+theorem coin_ty (hΘ : Θ.Supported) :
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (tyL : LS (7 + abC X)) (P : Polynomial ℕ), TySpec Θ X hX tyL P := by
+  sorry
+
+/-- **The coin machine's FB run** at an FB-fallback child. -/
+theorem coin_fb (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ fbRS : RS (7 + abC X), FbSpec Θ X hX fbRS coinE coinC := by
+  sorry
+
+/-- **The coin machine's approximation programs** (the numerics of the two coin biases). -/
+theorem coin_apx (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ apxG apxF : RS (7 + abC X), ApxSpec Θ X hX apxG apxF coinE coinC := by
+  sorry
+
+/-- **The base coins of SAR-BF on the machine**, from its three parts (`coin_part_of_specs`). -/
 theorem coin_part (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
     ∃ X₀, ∀ X ≥ X₀, ∃ cRS : RS (ABr X), CoinSpec Θ X cRS coinE coinC := by
-  sorry
+  obtain ⟨X₁, h₁⟩ := Θ.coin_ty hΘ
+  obtain ⟨X₂, h₂⟩ := Θ.coin_fb hΘ hex
+  obtain ⟨X₃, h₃⟩ := Θ.coin_apx hΘ hex
+  refine ⟨max 2 (max X₁ (max X₂ X₃)), fun X hX => ?_⟩
+  have h2 : 2 ≤ X := le_trans (le_max_left _ _) hX
+  have hX' : max X₁ (max X₂ X₃) ≤ X := le_trans (le_max_right _ _) hX
+  obtain ⟨tyL, P, hty⟩ := h₁ X (le_trans (le_max_left _ _) hX') h2
+  obtain ⟨fbRS, hfb⟩ := h₂ X (le_trans (le_max_of_le_right (le_max_left _ _)) hX') h2
+  obtain ⟨apxG, apxF, hapx⟩ := h₃ X (le_trans (le_max_of_le_right (le_max_right _ _)) hX') h2
+  refine ⟨cRS X h2 tyL fbRS apxG apxF, ?_⟩
+  have h := coin_part_of_specs Θ h2 tyL P hty fbRS coinE coinC hfb apxG apxF hapx
+  rwa [show max coinE 53 = coinE by decide, show max coinC 53 = coinC by decide] at h
 
 theorem formula_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : formE ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
