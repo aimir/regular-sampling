@@ -46,7 +46,7 @@ theorem msz_uS_tx_le {V : ℕ} {m b pa ow bo nv lc bad dbl i2 c2 r2 s2 b2 i1 c1 
   fin_cases k' <;> simp only [xS] <;> exact hx _ (by simp)
 
 /-- Closing register bounds of step states. -/
-macro "utac" : tactic => `(tactic| (apply msz_uS_tx_le <;> simp only [List.forall_mem_cons, and_true] <;> (repeat' apply And.intro) <;> (first | omega | assumption | simp)))
+macro "utac" : tactic => `(tactic| (apply msz_uS_tx_le <;> simp only [List.forall_mem_cons, and_true] <;> (repeat' apply And.intro) <;> (first | exact Nat.zero_le _ | assumption | omega | simp)))
 /-- The partners and owners of the slot points: `yᵢ := π zᵢ`, `gᵢ := own zᵢ`, `hᵢ := own yᵢ`. -/
 def ptGets : LS NU :=
   .seq (getL (X 9) (L 2) (L 1) (X 5) (L 24)) (.seq (getL (X 10) (L 2) (L 1) (X 6) (L 24)) (.seq (getL (X 11) (L 2) (L 1) (X 7) (L 24)) (.seq (getL (X 12) (L 2) (L 1) (X 8) (L 24)) (.seq (getL (X 13) (L 3) (L 4) (X 5) (L 24)) (.seq (getL (X 14) (L 3) (L 4) (X 6) (L 24)) (.seq (getL (X 15) (L 3) (L 4) (X 7) (L 24)) (.seq (getL (X 16) (L 3) (L 4) (X 8) (L 24)) (.seq (getL (X 17) (L 3) (L 4) (X 9) (L 24)) (.seq (getL (X 18) (L 3) (L 4) (X 10) (L 24)) (.seq (getL (X 19) (L 3) (L 4) (X 11) (L 24)) (getL (X 20) (L 3) (L 4) (X 12) (L 24))))))))))))
@@ -198,7 +198,7 @@ theorem msz_xS_le {V : ℕ} {jj m4 cc rr zz z1 z3 z5 z7 y1 y3 y5 y7 g1 g3 g5 g7 
   intro k'
   fin_cases k' <;> simp only [xS] <;> exact hx _ (by simp)
 
-macro "xtac" : tactic => `(tactic| (apply msz_xS_le <;> simp only [List.forall_mem_cons, and_true] <;> (repeat' apply And.intro) <;> (first | omega | assumption | simp)))
+macro "xtac" : tactic => `(tactic| (apply msz_xS_le <;> simp only [List.forall_mem_cons, and_true] <;> (repeat' apply And.intro) <;> (first | exact Nat.zero_le _ | assumption | omega | simp)))
 
 theorem mul_toNat_le_one {a : ℕ} (b : Bool) (h : a ≤ 1) : a * b.toNat ≤ 1 := by
   cases b <;> simp <;> omega

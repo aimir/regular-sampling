@@ -148,4 +148,6 @@ import RegularSampling.Full.FBSetupNode
 import RegularSampling.Full.FBStratum
 import RegularSampling.Full.FBStepBase
 import RegularSampling.Full.FBStepPred
+import RegularSampling.Full.FBStepRep
+import RegularSampling.Full.FBStepInv
 import RegularSampling.Main
