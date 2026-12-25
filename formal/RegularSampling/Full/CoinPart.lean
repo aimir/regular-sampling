@@ -554,6 +554,103 @@ theorem cRS_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC X
 
 end Cast
 
+/-! ### Constants -/
+
+section Const
+
+variable {X : ℕ}
+
+/-- The coin machine's constant in natural numbers. -/
+def cK0N (KF Ka k b e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
+  KF + ((2 * (Ka + 2 * KO k b M + 2 * opc k (max (max b M) 2)) + 40 * opc k (max (max b M) 12)) * (8 * TE e + 1) +
+    detK k b 3 M cl.mc cl.nnm + 5 * opc k (max b (max 1 M))) + 5 * opc k (max b (max 1 M)) +
+    detK k b 9 M ou.mc ou.nnm + detK k b Sty M tyL.mc tyL.nnm
+
+theorem cK0_eq (KF Ka k b e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) :
+    cK0 (KF : ℝ≥0∞) (Ka : ℝ≥0∞) k b e M Sty tyL cl ou = (cK0N KF Ka k b e M Sty tyL cl ou : ℝ≥0∞) := by
+  unfold cK0 cK0N KAp
+  push_cast
+  ring
+
+/-- A common bound of the blocks' bit widths. -/
+def cMb (M : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
+  M + 13 + (tyL.nnm + cl.nnm + ou.nnm + 1) * (M + tyL.mc + cl.mc + ou.mc + 1)
+
+/-- The `b`-free factor of the coin machine's constant. -/
+def cKN (KF Ka k e M Sty : ℕ) (tyL cl ou : LS (7 + abC X)) : ℕ :=
+  KF + (2 * (Ka + 2 * (210 * 17 ^ 53 * KR k 0) * (cMb M tyL cl ou + 1) ^ 53 +
+    2 * (opc k 0 * (cMb M tyL cl ou + 1) ^ 53)) + 40 * (opc k 0 * (cMb M tyL cl ou + 1) ^ 53)) * (8 * TE e + 1) +
+    (22 + Sty) * (opc k 0 * (cMb M tyL cl ou + 1) ^ 53)
+
+theorem cK0N_le (KF Ka k b e M Sty cF ca cc : ℕ) (tyL cl ou : LS (7 + abC X)) (hcF : cF ≤ cc) (hca : ca ≤ cc)
+    (h53 : 53 ≤ cc) :
+    cK0N (KF * (b + 1) ^ cF) (Ka * (b + 1) ^ ca) k b e M Sty tyL cl ou ≤
+      cKN KF Ka k e M Sty tyL cl ou * (b + 1) ^ cc := by
+  set Q := (cMb M tyL cl ou + 1) ^ 53 with hQ
+  set B := (b + 1) ^ cc with hB
+  have hb1 : 1 ≤ b + 1 := by omega
+  have bB : ∀ x ≤ cc, (b + 1) ^ x ≤ B := fun x hx => Nat.pow_le_pow_right hb1 hx
+  have opcB : ∀ Y ≤ cMb M tyL cl ou, opc k (max b Y) ≤ opc k 0 * Q * B := fun Y hY => by
+    have h1 := opc_maxb k b Y
+    have h2 : (Y + 1) ^ 53 ≤ Q := Nat.pow_le_pow_left (by omega) _
+    have h3 := bB 53 h53
+    calc opc k (max b Y) ≤ opc k 0 * (Y + 1) ^ 53 * (b + 1) ^ 53 := h1
+      _ ≤ opc k 0 * Q * B := by gcongr
+  have hMc : M ≤ cMb M tyL cl ou := by unfold cMb; omega
+  have hKO : KO k b M ≤ 210 * 17 ^ 53 * KR k 0 * Q * B := by
+    have eKR : KR k (max b M) = KR k 0 * (max b M + 1) ^ 53 := by unfold KR; ring
+    unfold KO
+    rw [eKR]
+    have h1 : (max b M + 1) ^ 53 ≤ Q * B := by
+      have : max b M + 1 ≤ (cMb M tyL cl ou + 1) * (b + 1) := by
+        rcases le_total b M with h | h
+        · rw [max_eq_right h]; nlinarith [hMc]
+        · rw [max_eq_left h]; nlinarith [hMc]
+      calc (max b M + 1) ^ 53 ≤ ((cMb M tyL cl ou + 1) * (b + 1)) ^ 53 := Nat.pow_le_pow_left this _
+        _ = Q * (b + 1) ^ 53 := by rw [mul_pow]
+        _ ≤ Q * B := Nat.mul_le_mul_left _ (bB 53 h53)
+    calc 210 * 17 ^ 53 * (KR k 0 * (max b M + 1) ^ 53) ≤ 210 * 17 ^ 53 * (KR k 0 * (Q * B)) := by gcongr
+      _ = _ := by ring
+  have o2 : opc k (max (max b M) 2) ≤ opc k 0 * Q * B := by
+    rw [show max (max b M) 2 = max b (max M 2) by omega]; exact opcB _ (by unfold cMb; omega)
+  have o12 : opc k (max (max b M) 12) ≤ opc k 0 * Q * B := by
+    rw [show max (max b M) 12 = max b (max M 12) by omega]; exact opcB _ (by unfold cMb; omega)
+  have o1 : opc k (max b (max 1 M)) ≤ opc k 0 * Q * B := opcB _ (by unfold cMb; omega)
+  have d3 : detK k b 3 M cl.mc cl.nnm ≤ 3 * (opc k 0 * Q * B) := by
+    unfold detK; exact Nat.mul_le_mul_left _ (opcB _ (by
+      unfold cMb
+      have : cl.nnm * (M + cl.mc + 1) ≤ (tyL.nnm + cl.nnm + ou.nnm + 1) * (M + tyL.mc + cl.mc + ou.mc + 1) :=
+        Nat.mul_le_mul (by omega) (by omega)
+      omega))
+  have d9 : detK k b 9 M ou.mc ou.nnm ≤ 9 * (opc k 0 * Q * B) := by
+    unfold detK; exact Nat.mul_le_mul_left _ (opcB _ (by
+      unfold cMb
+      have : ou.nnm * (M + ou.mc + 1) ≤ (tyL.nnm + cl.nnm + ou.nnm + 1) * (M + tyL.mc + cl.mc + ou.mc + 1) :=
+        Nat.mul_le_mul (by omega) (by omega)
+      omega))
+  have dt : detK k b Sty M tyL.mc tyL.nnm ≤ Sty * (opc k 0 * Q * B) := by
+    unfold detK; exact Nat.mul_le_mul_left _ (opcB _ (by
+      unfold cMb
+      have : tyL.nnm * (M + tyL.mc + 1) ≤ (tyL.nnm + cl.nnm + ou.nnm + 1) * (M + tyL.mc + cl.mc + ou.mc + 1) :=
+        Nat.mul_le_mul (by omega) (by omega)
+      omega))
+  have kF : KF * (b + 1) ^ cF ≤ KF * B := Nat.mul_le_mul_left _ (bB cF hcF)
+  have kA : Ka * (b + 1) ^ ca ≤ Ka * B := Nat.mul_le_mul_left _ (bB ca hca)
+  unfold cK0N cKN
+  rw [← hQ]
+  have inner : 2 * (Ka * (b + 1) ^ ca + 2 * KO k b M + 2 * opc k (max (max b M) 2)) +
+      40 * opc k (max (max b M) 12) ≤
+      (2 * (Ka + 2 * (210 * 17 ^ 53 * KR k 0) * Q + 2 * (opc k 0 * Q)) + 40 * (opc k 0 * Q)) * B := by
+    have e : (2 * (Ka + 2 * (210 * 17 ^ 53 * KR k 0) * Q + 2 * (opc k 0 * Q)) + 40 * (opc k 0 * Q)) * B =
+        2 * (Ka * B + 2 * (210 * 17 ^ 53 * KR k 0 * Q * B) + 2 * (opc k 0 * Q * B)) + 40 * (opc k 0 * Q * B) := by ring
+    rw [e]; omega
+  have inner' := Nat.mul_le_mul_right (8 * TE e + 1) inner
+  calc _ ≤ KF * B + (2 * (Ka + 2 * (210 * 17 ^ 53 * KR k 0) * Q + 2 * (opc k 0 * Q)) + 40 * (opc k 0 * Q)) * B *
+        (8 * TE e + 1) + 22 * (opc k 0 * Q * B) + Sty * (opc k 0 * Q * B) := by omega
+    _ = _ := by ring
+
+end Const
+
 end
 
 end FullParams
