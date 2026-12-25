@@ -2,7 +2,7 @@
   Certified numerics: Gaussian moments of products of linear forms as finite pairing sums.
 
   `wickF S b Z` pairs the least slot of `Z` with each other slot and recurses (Wick's formula over slots); it equals
-  `E[Π_{y ∈ Z} L_y]` for the linear forms `L_y = Σ_j b_y(j) X_j` under covariance `S` (`gaussExp_prod_linF`, from
+  `E[Π_{y ∈ Z} L_y]` for the linear forms `L_y = Σ_j b_y(j) X_j` under covariance `S` (`gaussExp_prod_linF_slots`, from
   the Stein recursion `gaussExp_linF_mul_prod` of the [IM] formalization).
 -/
 import RegularSampling.Analysis.IMProof.Wick
@@ -36,7 +36,7 @@ theorem wickF_nonempty (S : Matrix (Fin n) (Fin n) ℝ) (b : ℕ → Fin n → �
   exact sum_attach (Z.erase (Z.min' h)) (fun y => covL S (b (Z.min' h)) (b y) * wickF S b ((Z.erase (Z.min' h)).erase y))
 
 /-- **Gaussian moments of products of linear forms** are the slot pairing sums. -/
-theorem gaussExp_prod_linF {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef) (b : ℕ → Fin n → ℂ) :
+theorem gaussExp_prod_linF_slots {S : Matrix (Fin n) (Fin n) ℝ} (hS : S.PosDef) (b : ℕ → Fin n → ℂ) :
     ∀ Z : Finset ℕ, gaussExp S (∏ y ∈ Z, linF (b y)) = wickF S b Z := by
   intro Z
   induction h : Z.card using Nat.strong_induction_on generalizing Z with
@@ -146,7 +146,7 @@ theorem gaussExp_polyR_pow {S : Matrix (Fin m) (Fin m) ℝ} (hS : S.PosDef) (y :
   classical
   rw [polyR_eq y β ℓ₀ hδ, sum_pow', gaussExp_sum]
   refine sum_congr rfl fun f hf => ?_
-  rw [prod_mul_distrib, ← map_prod, gaussExp_C_mul, ← prod_slots ℓ₀ s f, gaussExp_prod_linF hS]
+  rw [prod_mul_distrib, ← map_prod, gaussExp_C_mul, ← prod_slots ℓ₀ s f, gaussExp_prod_linF_slots hS]
   intro i
   have := Fintype.mem_piFinset.1 hf i
   unfold termIdx at this
