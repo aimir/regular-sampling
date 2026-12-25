@@ -8,6 +8,7 @@
 -/
 import RegularSampling.Full.PropGlue
 import RegularSampling.Machine.RM.HLAdd
+import RegularSampling.Machine.RM.HLCoinCost
 
 namespace RegularSampling
 
@@ -479,6 +480,130 @@ theorem propCB_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd :
     have := congrArg List.length h
     rw [Finset.length_sort, List.length_nil] at this
     exact Finset.card_ne_zero.2 hne this)
+
+/-! ### The coin's per-round cost is paid by the declared work -/
+
+/-- The coin program's constant bit size and expression size. -/
+def CcC (c₀ : ℕ) : ℕ := max 3 (max (KxC c₀).mc (HL.cbProg c₀).cmx)
+def NnC (c₀ : ℕ) : ℕ := max 30 (KxC c₀).nn
+
+theorem KxC_steps (c₀ : ℕ) : (KxC c₀).steps = 25 := by simp [KxC, KxK, RM.LE.steps]
+
+theorem coinκ_le (c₀ n j : ℕ) : HL.coinκ c₀ n j ≤ 2 ^ 20 * HL.coinK c₀ n j ^ 3 := by
+  unfold HL.coinκ
+  have hnK : n + 1 ≤ HL.coinK c₀ n j := by unfold HL.coinK; omega
+  calc 2 ^ 20 * (n + 1) * HL.coinK c₀ n j ^ 2 ≤ 2 ^ 20 * HL.coinK c₀ n j * HL.coinK c₀ n j ^ 2 := by gcongr
+    _ = 2 ^ 20 * HL.coinK c₀ n j ^ 3 := by ring
+
+theorem coinW_le (c₀ n j : ℕ) :
+    max (max (j + 1) (n * n + n)) (Nat.size (HL.VB (2 ^ HL.coinκ c₀ n j) (n + 1))) ≤ 2 ^ 23 * HL.coinK c₀ n j ^ 4 := by
+  set K := HL.coinK c₀ n j with hKd
+  have hK : 8 ≤ K := by rw [hKd]; unfold HL.coinK; omega
+  have hnK : n + 2 ≤ K := by rw [hKd]; unfold HL.coinK; omega
+  have hjK : j + 1 ≤ K := by rw [hKd]; unfold HL.coinK; omega
+  have hVB : Nat.size (HL.VB (2 ^ HL.coinκ c₀ n j) (n + 1)) = (HL.coinκ c₀ n j + 2) * (n + 2) + 1 := by
+    unfold HL.VB
+    rw [show 4 * 2 ^ HL.coinκ c₀ n j = 2 ^ (HL.coinκ c₀ n j + 2) by rw [pow_add]; ring, ← pow_mul,
+      Nat.size_pow]
+  rw [hVB]
+  set K4 := K ^ 4 with hK4d
+  have hκ := coinκ_le c₀ n j
+  rw [← hKd] at hκ
+  have k1 : K ≤ K4 := by rw [hK4d]; exact Nat.le_self_pow (by norm_num) K
+  have kk : n * n + n ≤ K4 := by
+    have : n * n + n ≤ K * K := by nlinarith
+    exact this.trans (by rw [hK4d, show K * K = K ^ 2 by ring]; exact Nat.pow_le_pow_right (by omega) (by norm_num))
+  have e1 : (HL.coinκ c₀ n j + 2) * (n + 2) ≤ (2 ^ 20 * K ^ 3 + 2) * K := Nat.mul_le_mul (by omega) hnK
+  have e2 : (2 ^ 20 * K ^ 3 + 2) * K = 2 ^ 20 * K4 + 2 * K := by rw [hK4d]; ring
+  refine max_le (max_le (by omega) (by omega)) (by omega)
+
+/-- The coin's per-round constant. -/
+def KaC (kk b₀ c₀ n : ℕ) : ℕ :=
+  2 ^ 65 * 81 ^ c₀ * opc kk 0 * ((b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24) ^ 53 * (n + c₀ + 8) ^ 224
+
+theorem assoc_K (a b c d K : ℕ) : (a * (b * K ^ 12)) * (c * (d * K ^ 212)) = a * b * c * d * K ^ 224 := by ring
+
+theorem assoc_R (x q r : ℕ) : x * (q * r) = x * q * r := (mul_assoc _ _ _).symm
+
+theorem max_succ_le (b Y : ℕ) : max b (max 1 Y) + 1 ≤ (b + 1) * (Y + 2) := by
+  have h : max b (max 1 Y) + 1 ≤ b + (Y + 2) := by omega
+  exact h.trans (by nlinarith)
+
+set_option maxHeartbeats 1000000 in
+/-- **The coin's per-round cost is paid by the declared work `c (c + j + 1)^e`**, for `e ≥ 224`. -/
+theorem coinCost_holds (kk b₀ c₀ n d E A u c e : ℕ) (hc : 1 ≤ c) (he : 224 ≤ e) :
+    CoinCost kk b₀ c₀ n d E A u c e (KaC kk b₀ c₀ n : ℝ≥0∞) := by
+  intro j k _ hk
+  set K := HL.coinK c₀ n j with hKd
+  have hK : 8 ≤ K := by rw [hKd]; unfold HL.coinK; omega
+  set S := (KxC c₀).steps + 12 * HL.coinκ c₀ n j + HL.coinS c₀ n d E A u k j (n + 1) + 9 * 51 + 40 with hS
+  set W := max (max (j + 1) (n * n + n)) (Nat.size (HL.VB (2 ^ HL.coinκ c₀ n j) (n + 1))) with hW
+  -- the operation count
+  have hSb : S ≤ 2 ^ 65 * (81 ^ c₀ * K ^ 12) := by
+    have h1 := HL.coinS_poly c₀ n d E A u k j hk
+    rw [← hKd, mul_assoc] at h1
+    have hκ := coinκ_le c₀ n j
+    rw [← hKd] at hκ
+    have k3 : K ^ 3 ≤ K ^ 12 := Nat.pow_le_pow_right (by omega) (by norm_num)
+    have hb : K ^ 12 ≤ 81 ^ c₀ * K ^ 12 := Nat.le_mul_of_pos_left _ (by positivity)
+    have h1' : 1 ≤ K ^ 12 := Nat.one_le_pow _ _ (by omega)
+    rw [hS, KxC_steps]
+    generalize 81 ^ c₀ * K ^ 12 = X at *
+    generalize K ^ 12 = K12 at *
+    generalize K ^ 3 = K3 at *
+    omega
+  -- the bit bound
+  have hWb := coinW_le c₀ n j
+  rw [← hW, ← hKd] at hWb
+  set Y := max 30 (KxC c₀).nn * (W + max 3 (max (KxC c₀).mc (HL.cbProg c₀).cmx) + 1) + W with hY
+  have hY2 : Y + 2 ≤ (NnC c₀ + 1) * (CcC c₀ + 3) * (2 ^ 24 * K ^ 4) := by
+    have k4 : 1 ≤ K ^ 4 := Nat.one_le_pow _ _ (by omega)
+    show NnC c₀ * (W + CcC c₀ + 1) + W + 2 ≤ _
+    have a1 : NnC c₀ * (W + CcC c₀ + 1) + W + 2 ≤ (NnC c₀ + 1) * (W + CcC c₀ + 3) := by nlinarith
+    have a2 : W + CcC c₀ + 3 ≤ (CcC c₀ + 3) * (W + 1) := by nlinarith
+    have a3 : W + 1 ≤ 2 ^ 24 * K ^ 4 := by omega
+    calc NnC c₀ * (W + CcC c₀ + 1) + W + 2 ≤ (NnC c₀ + 1) * (W + CcC c₀ + 3) := a1
+      _ ≤ (NnC c₀ + 1) * ((CcC c₀ + 3) * (W + 1)) := Nat.mul_le_mul_left _ a2
+      _ ≤ (NnC c₀ + 1) * ((CcC c₀ + 3) * (2 ^ 24 * K ^ 4)) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ a3)
+      _ = _ := by ring
+  set B := max b₀ (max 1 Y) with hB
+  have hB1 : B + 1 ≤ (b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24 * K ^ 4 := by
+    calc B + 1 ≤ (b₀ + 1) * (Y + 2) := max_succ_le b₀ Y
+      _ ≤ (b₀ + 1) * ((NnC c₀ + 1) * (CcC c₀ + 3) * (2 ^ 24 * K ^ 4)) := Nat.mul_le_mul_left _ hY2
+      _ = _ := by ring
+  have hopc : opc kk B ≤ opc kk 0 * (B + 1) ^ 53 := opc_scale kk B
+  have hpow : (B + 1) ^ 53 ≤ ((b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24) ^ 53 * K ^ 212 := by
+    calc (B + 1) ^ 53 ≤ ((b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24 * K ^ 4) ^ 53 := Nat.pow_le_pow_left hB1 _
+      _ = _ := by rw [mul_pow, ← pow_mul]
+  -- `K ≤ (j + 1)(n + c₀ + 8)` and `(j + 1)^224 ≤ c (c + j + 1)^e`
+  have hKj : K ≤ (j + 1) * (n + c₀ + 8) := by
+    rw [hKd]; unfold HL.coinK
+    have : (j + 1) * (n + c₀ + 8) = j * (n + c₀ + 8) + (n + c₀ + 8) := by ring
+    rw [this]
+    have : j ≤ j * (n + c₀ + 8) := Nat.le_mul_of_pos_right _ (by omega)
+    omega
+  have hje : (j + 1) ^ 224 ≤ c * (c + j + 1) ^ e :=
+    (Nat.pow_le_pow_left (by omega) 224).trans ((Nat.pow_le_pow_right (by omega) he).trans
+      (Nat.le_mul_of_pos_left _ (by omega)))
+  have hK224 : K ^ 224 ≤ (n + c₀ + 8) ^ 224 * (c * (c + j + 1) ^ e) := by
+    calc K ^ 224 ≤ ((j + 1) * (n + c₀ + 8)) ^ 224 := Nat.pow_le_pow_left hKj _
+      _ = (n + c₀ + 8) ^ 224 * (j + 1) ^ 224 := by rw [mul_pow, mul_comm]
+      _ ≤ _ := Nat.mul_le_mul_left _ hje
+  have hdet : detK kk b₀ S W (max 3 (max (KxC c₀).mc (HL.cbProg c₀).cmx)) (max 30 (KxC c₀).nn) ≤
+      KaC kk b₀ c₀ n * (c * (c + j + 1) ^ e) := by
+    unfold detK
+    rw [← hY, ← hB]
+    calc S * opc kk B ≤ (2 ^ 65 * (81 ^ c₀ * K ^ 12)) *
+          (opc kk 0 * (((b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24) ^ 53 * K ^ 212)) :=
+          Nat.mul_le_mul hSb (hopc.trans (Nat.mul_le_mul_left _ hpow))
+      _ = 2 ^ 65 * 81 ^ c₀ * opc kk 0 * ((b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24) ^ 53 * K ^ 224 :=
+          assoc_K _ _ _ _ _
+      _ ≤ 2 ^ 65 * 81 ^ c₀ * opc kk 0 * ((b₀ + 1) * (NnC c₀ + 1) * (CcC c₀ + 3) * 2 ^ 24) ^ 53 *
+          ((n + c₀ + 8) ^ 224 * (c * (c + j + 1) ^ e)) := Nat.mul_le_mul_left _ hK224
+      _ = KaC kk b₀ c₀ n * (c * (c + j + 1) ^ e) := assoc_R _ _ _
+  calc (detK kk b₀ S W (max 3 (max (KxC c₀).mc (HL.cbProg c₀).cmx)) (max 30 (KxC c₀).nn) : ℝ≥0∞)
+      ≤ ((KaC kk b₀ c₀ n * (c * (c + j + 1) ^ e) : ℕ) : ℝ≥0∞) := by exact_mod_cast hdet
+    _ ≤ (KaC kk b₀ c₀ n : ℝ≥0∞) * ((c * (c + j + 1) ^ e : ℕ) + 1) := by push_cast; gcongr; exact le_self_add
 
 end
 
