@@ -182,6 +182,7 @@ import RegularSampling.Machine.RM.HLCoinBound
 import RegularSampling.Machine.RM.HLApx
 import RegularSampling.Machine.RM.HLAdd
 import RegularSampling.Machine.RM.HLCoinCost
+import RegularSampling.Machine.RM.HLUni
 import RegularSampling.Machine.RM.CbLoop
 import RegularSampling.Full.CbLoopRS
 import RegularSampling.Full.PropGlue
