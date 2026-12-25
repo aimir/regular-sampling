@@ -1,0 +1,293 @@
+/-
+  The proposal machine: the conditional-Bernoulli loop on a node.
+
+  Body registers (of the layout `7 + 64` of `CbLoopRS`): `0 n, 1 d, 2 E = encE, 3 A = encA, 4 u` (the exposed vertex),
+  `5 t, 6 k, 7 S = encE` of the chosen set, `8` the loop flag, `9 L` (the number of candidates), `10` the wrapper's
+  scratch register, `11` a scratch register for the adder's sign part, and `13–63` the HL programs' registers.
+  The coin's approximation program is `cbProg` (HL), the adder `addP` (HL), both through `hlWrap`.
+-/
+import RegularSampling.Full.PropGlue
+import RegularSampling.Machine.RM.HLAdd
+
+namespace RegularSampling
+
+namespace FullParams
+
+open scoped ENNReal
+open RM RM.Comp RegularSampling.Rand
+
+noncomputable section
+
+/-! ### Set codes -/
+
+theorem encE_insert {n : ℕ} (S : Finset (Fin n)) (a : Fin n) (ha : a ∉ S) :
+    encE (insert a S) = encE S + 2 ^ (a : ℕ) := by
+  unfold encE
+  have hm : (a : ℕ) ∈ Finset.range n := Finset.mem_range.2 a.2
+  rw [← Finset.sum_erase_add _ _ hm, ← Finset.sum_erase_add _ _ hm]
+  have h1 : ∀ i ∈ (Finset.range n).erase (a : ℕ),
+      (decide (∃ h : i < n, (⟨i, h⟩ : Fin n) ∈ insert a S)).toNat * 2 ^ i =
+        (decide (∃ h : i < n, (⟨i, h⟩ : Fin n) ∈ S)).toNat * 2 ^ i := by
+    intro i hi
+    have hia : i ≠ (a : ℕ) := Finset.ne_of_mem_erase hi
+    congr 3
+    apply propext
+    constructor
+    · rintro ⟨h, hm⟩
+      refine ⟨h, ?_⟩
+      rcases Finset.mem_insert.1 hm with he | he
+      · exact absurd (congrArg Fin.val he) hia
+      · exact he
+    · rintro ⟨h, hm⟩; exact ⟨h, Finset.mem_insert_of_mem hm⟩
+  rw [Finset.sum_congr rfl h1]
+  have h2 : (decide (∃ h : (a : ℕ) < n, (⟨a, h⟩ : Fin n) ∈ insert a S)).toNat = 1 := by
+    simp
+  have h3 : (decide (∃ h : (a : ℕ) < n, (⟨a, h⟩ : Fin n) ∈ S)).toNat = 0 := by
+    simp [ha]
+  rw [h2, h3]
+  ring
+
+/-! ### Initial HL states -/
+
+theorem good_initSt {a b n O L : ℕ} (inp : Fin a → Option (Fin n)) (τ : Fin n → ℕ) (h : 2 ^ msz τ ≤ O) :
+    HL.Good O L (HL.initSt (b := b) inp τ) := by
+  have hv : ∀ x, HL.srcV inp τ x < O := by
+    intro x
+    unfold HL.srcV
+    cases inp x with
+    | none => exact lt_of_lt_of_le (Nat.one_le_two_pow) h
+    | some r =>
+      exact lt_of_lt_of_le ((Nat.lt_size_self (τ r)).trans_le (Nat.pow_le_pow_right (by norm_num) (size_le_msz τ r))) h
+  refine ⟨fun x => ?_, fun _ _ => ?_, fun _ _ _ => rfl⟩
+  · show |((HL.srcV inp τ x : ℕ) : ℤ)| < O
+    rw [abs_of_nonneg (by positivity)]; exact_mod_cast hv x
+  · show |(0 : ℤ)| < O
+    have := lt_of_lt_of_le (Nat.one_le_two_pow (n := msz τ)) h
+    simp; omega
+
+/-! ### The layout -/
+
+/-- The HL programs' registers. -/
+def eσ : Fin 51 → Fin 64 := fun i => ⟨13 + i, by omega⟩
+
+theorem eσ_inj : Function.Injective eσ := fun x y h => Fin.ext (by
+  have := congrArg Fin.val h; simp only [eσ] at this; omega)
+
+theorem PR_eσ_ne {i : Fin 51} {r : Fin 64} (hr : (r : ℕ) < 13) : PR (eσ i) ≠ PR r := fun h => by
+  have := congrArg Fin.val h; simp [eσ, PR] at this; omega
+
+theorem PR_eσ_ne_vA (i : Fin 51) (r : Fin 7) : PR (eσ i) ≠ vA 64 r := HL.natAdd_ne_vA _ _
+
+theorem stP_upd7 (σ₀ : Fin 64 → ℕ) (t k s f s' : ℕ) : Function.update (stP σ₀ t k s f) 7 s' = stP σ₀ t k s' f := by
+  funext i; simp only [stP, Function.update_apply]; split_ifs <;> simp_all
+
+/-- The base registers at a node. -/
+def propB (n d E A u L : ℕ) : Fin 64 → ℕ := fun i =>
+  if i = 0 then n else if i = 1 then d else if i = 2 then E else if i = 3 then A else if i = 4 then u else
+  if i = 9 then L else 0
+
+theorem propB_high (n d E A u L : ℕ) {i : Fin 64} (hi : 10 ≤ (i : ℕ)) : propB n d E A u L i = 0 := by
+  have h0 : i ≠ 0 := fun h => by subst h; simp at hi
+  have h1 : i ≠ 1 := fun h => by subst h; simp at hi
+  have h2 : i ≠ 2 := fun h => by subst h; simp at hi
+  have h3 : i ≠ 3 := fun h => by subst h; simp at hi
+  have h4 : i ≠ 4 := fun h => by subst h; simp at hi
+  have h9 : i ≠ 9 := fun h => by subst h; simp at hi
+  simp [propB, h0, h1, h2, h3, h4, h9]
+
+theorem stP_high (σ₀ : Fin 64 → ℕ) (t k s f : ℕ) {i : Fin 64} (hi : 9 ≤ (i : ℕ)) : stP σ₀ t k s f i = σ₀ i := by
+  have h5 : i ≠ 5 := fun h => by subst h; simp at hi
+  have h6 : i ≠ 6 := fun h => by subst h; simp at hi
+  have h7 : i ≠ 7 := fun h => by subst h; simp at hi
+  have h8 : i ≠ 8 := fun h => by subst h; simp at hi
+  simp [stP, Function.update_apply, h5, h6, h7, h8]
+
+/-- Inputs of the coin program: the node, `t`, `k`, and `j` from the coin. -/
+def inpC : Fin 40 → Option (Fin (7 + 64)) := fun x =>
+  if x = 32 then some (PR 0) else if x = 33 then some (PR 1) else if x = 34 then some (PR 2) else
+  if x = 35 then some (PR 3) else if x = 36 then some (PR 4) else if x = 25 then some (PR 5) else
+  if x = 26 then some (PR 6) else if x = 37 then some (vA 64 0) else none
+
+/-- Inputs of the adder: the node, `t`, and the set code. -/
+def inpA : Fin 40 → Option (Fin (7 + 64)) := fun x =>
+  if x = 32 then some (PR 0) else if x = 33 then some (PR 1) else if x = 34 then some (PR 2) else
+  if x = 35 then some (PR 3) else if x = 36 then some (PR 4) else if x = 25 then some (PR 5) else
+  if x = 10 then some (PR 7) else none
+
+theorem inpC_ok : ∀ x r, inpC x = some r → (∀ i, Fin.natAdd 7 (eσ i) ≠ r) ∧ r ≠ Fin.natAdd 7 10 := by
+  intro x r h
+  unfold inpC at h
+  split_ifs at h <;> simp only [Option.some.injEq, reduceCtorEq] at h <;> subst h <;>
+    first
+    | exact ⟨fun i => PR_eσ_ne (by decide), by decide⟩
+    | exact ⟨fun i => PR_eσ_ne_vA i 0, by decide⟩
+
+theorem inpA_ok : ∀ x r, inpA x = some r → (∀ i, Fin.natAdd 7 (eσ i) ≠ r) ∧ r ≠ Fin.natAdd 7 10 := by
+  intro x r h
+  unfold inpA at h
+  split_ifs at h <;> simp only [Option.some.injEq, reduceCtorEq] at h <;> subst h <;>
+    exact ⟨fun i => PR_eσ_ne (by decide), by decide⟩
+
+/-! ### Register sizes at a node -/
+
+theorem size_le_of_lt_pow {x k : ℕ} (h : x < 2 ^ k) : Nat.size x ≤ k := Nat.size_le.2 h
+
+theorem size_le_self'' (x : ℕ) : Nat.size x ≤ x := Nat.size_le.2 Nat.lt_two_pow_self
+
+theorem msz_propB {n d E A u L : ℕ} (hd : d ≤ n) (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hu : u ≤ n) (hL : L ≤ n) :
+    msz (propB n d E A u L) ≤ n * n + n := by
+  refine RM.msz_le_of _ _ fun i => ?_
+  unfold propB
+  have h1 := size_le_self'' n
+  have h2 := (size_le_self'' d).trans hd
+  have h3 := size_le_of_lt_pow hE
+  have h4 := size_le_of_lt_pow hA
+  have h5 := (size_le_self'' u).trans hu
+  have h6 := (size_le_self'' L).trans hL
+  split_ifs <;> first | omega | simp
+
+theorem msz_node {n d E A u L : ℕ} (hd : d ≤ n) (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hu : u ≤ n) (hL : L ≤ n)
+    (hn : 1 ≤ n) (r : Fin 7 → ℕ) (hr : ∀ i, r i ≤ 1) {t k s f : ℕ} (ht : t ≤ n) (hk : k ≤ n) (hs : s < 2 ^ n)
+    (hf : f ≤ 1) : msz (Fin.append r (stP (propB n d E A u L) t k s f)) ≤ n * n + n :=
+  msz_st r hr _ t k s f (msz_propB hd hE hA hu hL) ((size_le_self'' t).trans (by nlinarith))
+    ((size_le_self'' k).trans (by nlinarith)) ((size_le_of_lt_pow hs).trans (by nlinarith)) hf (by nlinarith)
+
+/-! ### The adder on the machine -/
+
+/-- `κ = n² + n + 2`. -/
+def KxA : RM.LE (7 + 64) := .bin .add (.bin .add (.bin .mul (.var (PR 0)) (.var (PR 0))) (.var (PR 0))) (.const 2)
+
+def κA (n : ℕ) : ℕ := n * n + n + 2
+
+/-- **The adder on the machine.** -/
+def addLS : LS (7 + 64) := HL.hlWrap (fun i => PR (eσ i)) inpA (PR 10) KxA HL.addP 11 (PR 7) (PR 11)
+
+/-- The adder's operation count and bit bound. -/
+def SA (n : ℕ) : ℕ := KxA.steps + 12 * κA n + HL.addS (n + 1) n + 9 * 51 + 40
+def WA (n : ℕ) : ℕ := max (n * n + n) (Nat.size (HL.VB (2 ^ κA n) (n + 1)))
+
+theorem emb_inj : Function.Injective (fun i : Fin 51 => PR (eσ i)) := fun x y h =>
+  eσ_inj (Fin.natAdd_injective _ _ h)
+
+theorem srcV_some {a n : ℕ} {inp : Fin a → Option (Fin n)} {x : Fin a} {r : Fin n} (h : inp x = some r)
+    (τ : Fin n → ℕ) : HL.srcV inp τ x = τ r := by
+  unfold HL.srcV; rw [h]
+
+theorem candV_eq {n d : ℕ} (v : RegNode n) (u : Fin n) {t : ℕ} {a : Fin n} {rest : List (Fin n)}
+    (hdrop : ((v.cands d u).sort (· ≤ ·)).drop t = a :: rest) :
+    HL.candV n d (encE v.E) (encA v.A) u t = (a : ℕ) := by
+  have hl := (drop_cons_facts hdrop).1
+  have hcl : t < (HL.clF n d (encE v.E) (encA v.A) u).length := by
+    rw [clF_length_enc, ← Finset.length_sort (· ≤ ·)]; omega
+  have hcl' : t < (HL.clL n d (encE v.E) (encA v.A) u).length := by rwa [← HL.clF_length]
+  unfold HL.candV HL.candP
+  rw [List.getD_eq_getElem _ _ hcl', ← HL.clF_get _ _ _ _ _ _ hcl]
+  show HL.resR (encE v.E) n _ = _
+  rw [← pv_val]
+  have hmap := clF_map v d u
+  have h1 : ((v.cands d u).sort (· ≤ ·))[t]'(by omega) = a := by
+    have := congrArg (fun l => l[0]?) hdrop
+    simp only [List.getElem?_drop, Nat.add_zero, List.getElem?_cons_zero] at this
+    rw [List.getElem?_eq_getElem (by omega)] at this
+    exact Option.some.inj this
+  rw [← h1]
+  congr 1
+  simp only [← hmap, List.getElem_map]
+
+/-- **The adder's run** at a loop state with heads at the `t`-th candidate `a`. -/
+theorem addLS_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d ≤ n)
+    {t k : ℕ} {a : Fin n} {rest : List (Fin n)} {S : Finset (Fin n)}
+    (hdrop : ((v.cands d u).sort (· ≤ ·)).drop t = a :: rest)
+    (hS : S ⊆ (((v.cands d u).sort (· ≤ ·)).take t).toFinset) (hk : k ≤ n) :
+    LS.Run addLS
+      (Fin.append (cr 0 0 0 1 0 0 0) (stP (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) t k (encE S) 1))
+      (Fin.append (cr 0 0 0 1 0 0 0)
+        (stP (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) t k (encE (insert a S)) 1))
+      (SA n) (WA n) := by
+  set l₀ := (v.cands d u).sort (· ≤ ·) with hl₀
+  set L := (v.cands d u).card with hLd
+  set σ₀ := propB n d (encE v.E) (encA v.A) u L with hσ₀
+  set τ := Fin.append (cr 0 0 0 1 0 0 0) (stP σ₀ t k (encE S) 1) with hτ
+  have hlen := (drop_cons_facts hdrop).1
+  have hLl : l₀.length = L := Finset.length_sort _
+  have hLn : L ≤ n := (Finset.card_le_univ _).trans (by simp)
+  have haS : a ∉ S := fun h => not_mem_take_of_drop (Finset.sort_nodup _ _) hdrop (List.mem_toFinset.1 (hS h))
+  have hcl : t < (HL.clL n d (encE v.E) (encA v.A) u).length := by
+    rw [← HL.clF_length, clF_length_enc]; omega
+  have hE := encE_lt v.E
+  have hA := encA_lt v.A
+  have hSl := encE_lt S
+  have hu : (u : ℕ) < n := u.2
+  have hκ : n * n + n ≤ κA n := by unfold κA; omega
+  have hpow : ∀ x, x ≤ n * n + n → 2 ^ x ≤ 2 ^ κA n := fun x hx => Nat.pow_le_pow_right (by norm_num) (hx.trans hκ)
+  have h2n : 2 ^ n ≤ 2 ^ (n * n) := Nat.pow_le_pow_right (by norm_num) (by nlinarith)
+  have hnn : n < 2 ^ n := Nat.lt_two_pow_self
+  have c1 : ∀ i, cr 0 0 0 1 0 0 0 i ≤ 1 := cr_le_one (by omega) (by omega) (by omega) le_rfl (by omega)
+    (by omega) (by omega)
+  have hmτ : msz τ ≤ n * n + n := msz_node hd hE hA hu.le hLn hn _ c1 (by omega) hk hSl le_rfl
+  -- the triple
+  have hκ2 : 2 ^ (n + 1) ≤ 2 ^ κA n := Nat.pow_le_pow_right (by norm_num) (by unfold κA; nlinarith)
+  have B : HL.AddOK n d (encE v.E) (encA v.A) u t (encE S) (2 ^ κA n) (n + 1) :=
+    ⟨⟨by have := hpow n (by nlinarith); omega, by have := hpow (n * n) (by omega); omega,
+      by have := hpow n (by nlinarith); have : 2 ^ n < 2 ^ (n + 1) := Nat.pow_lt_pow_right (by norm_num) (by omega); omega,
+      by have := hpow n (by nlinarith); omega,
+      by have : n + 3 ≤ 2 ^ (n + 1) := by
+           have := Nat.lt_two_pow_self (n := n); rw [pow_succ]; omega
+         omega,
+      by have := hpow n (by nlinarith); omega, by omega⟩, hcl,
+      by rw [pow_succ] at hκ2; omega⟩
+  have hT := HL.addP_HT B
+  -- the run of the wrapper
+  have hz : ∀ i, τ (PR (eσ i)) = 0 := fun i => by
+    rw [hτ, Fin.append_right, stP_high _ _ _ _ _ (by show 9 ≤ 13 + (i : ℕ); omega), hσ₀,
+      propB_high _ _ _ _ _ _ (by show 10 ≤ 13 + (i : ℕ); omega)]
+  have hτT : τ (PR 10) = 0 := by
+    rw [hτ, Fin.append_right, stP_high _ _ _ _ _ (by decide), hσ₀, propB_high _ _ _ _ _ _ (by decide)]
+  have hst : ∀ i : Fin 64, (i : ℕ) < 5 → τ (PR i) = σ₀ i := fun i hi => by
+    rw [hτ, Fin.append_right]
+    have h5 : i ≠ 5 := fun h => by subst h; simp at hi
+    have h6 : i ≠ 6 := fun h => by subst h; simp at hi
+    have h7 : i ≠ 7 := fun h => by subst h; simp at hi
+    have h8 : i ≠ 8 := fun h => by subst h; simp at hi
+    simp [stP, Function.update_apply, h5, h6, h7, h8]
+  have hτ0 : τ (PR 0) = n := by rw [hst 0 (by decide)]; rfl
+  have hK : KxA.eval (Function.update τ (PR 10) 1) = κA n := by
+    simp only [KxA, RM.LE.eval, BOp.f, Function.update_of_ne (show PR 0 ≠ PR 10 by decide), hτ0, κA]
+  have hg := good_initSt (b := 6) (L := n + 1) inpA τ (hpow _ hmτ)
+  have hpre : HL.PIn n d (encE v.E) (encA v.A) u (HL.initSt inpA τ) ∧ (HL.initSt (b := 6) inpA τ).s 25 = t ∧
+      (HL.initSt (b := 6) inpA τ).s 10 = encE S := by
+    have v32 : HL.srcV inpA τ 32 = n := by rw [srcV_some (inp := inpA) (x := 32) (r := PR 0) rfl τ, hτ0]
+    have v33 : HL.srcV inpA τ 33 = d := by rw [srcV_some (inp := inpA) (x := 33) (r := PR 1) rfl τ, hst 1 (by decide)]; rfl
+    have v34 : HL.srcV inpA τ 34 = encE v.E := by rw [srcV_some (inp := inpA) (x := 34) (r := PR 2) rfl τ, hst 2 (by decide)]; rfl
+    have v35 : HL.srcV inpA τ 35 = encA v.A := by rw [srcV_some (inp := inpA) (x := 35) (r := PR 3) rfl τ, hst 3 (by decide)]; rfl
+    have v36 : HL.srcV inpA τ 36 = u := by rw [srcV_some (inp := inpA) (x := 36) (r := PR 4) rfl τ, hst 4 (by decide)]; rfl
+    have v25 : HL.srcV inpA τ 25 = t := by rw [srcV_some (inp := inpA) (x := 25) (r := PR 5) rfl τ, hτ, Fin.append_right]; simp
+    have v10 : HL.srcV inpA τ 10 = encE S := by rw [srcV_some (inp := inpA) (x := 10) (r := PR 7) rfl τ, hτ, Fin.append_right]; simp
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩ <;> simp only [HL.initSt]
+    · rw [v32]
+    · rw [v33]
+    · rw [v34]
+    · rw [v35]
+    · rw [v36]
+    · rw [v25]
+    · rw [v10]
+  obtain ⟨hrun, hpost⟩ := HL.hlWrap_run (O := 2 ^ κA n) (L := n + 1) (fun i => PR (eσ i)) emb_inj inpA (PR 10) KxA
+    HL.addP 11 (PR 7) (PR 11) (fun i => PR_eσ_ne (by decide)) (fun i => PR_eσ_ne (by decide))
+    (fun i => PR_eσ_ne (by decide)) (by decide) (by decide) (by decide) inpA_ok τ hz hτT hK rfl hT hg hpre
+  rw [hpost, candV_eq v u hdrop] at hrun
+  have e1 : (((encE S : ℕ) : ℤ) + 2 ^ (a : ℕ)).toNat = encE (insert a S) := by
+    rw [encE_insert S a haS, show ((encE S : ℕ) : ℤ) + 2 ^ (a : ℕ) = ((encE S + 2 ^ (a : ℕ) : ℕ) : ℤ) by push_cast; ring,
+      Int.toNat_natCast]
+  have e2 : (-(((encE S : ℕ) : ℤ) + 2 ^ (a : ℕ))).toNat = 0 := by
+    have : (0 : ℤ) ≤ ((encE S : ℕ) : ℤ) + 2 ^ (a : ℕ) := by positivity
+    omega
+  rw [e1, e2, hτ, append_update_PR, append_update_PR, stP_upd7,
+    Function.update_eq_self_iff.2 (by rw [stP_high _ _ _ _ _ (by decide), hσ₀, propB_high _ _ _ _ _ _ (by decide)])]
+    at hrun
+  refine hrun.mono (by unfold SA; norm_num) (max_le_max hmτ le_rfl)
+
+end
+
+end FullParams
+
+end RegularSampling
