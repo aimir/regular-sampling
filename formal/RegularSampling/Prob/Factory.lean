@@ -48,12 +48,13 @@ def huberWalk (base : Rand Bool) (C k : ℚ) (sz i : ℕ) : Rand (Option ℕ) :=
 
 /-- One phase of Huber's factory: run the walk; if it reaches `0`, return `true`; if it reaches `i ≥ k`, flip
 `R ~ Bernoulli((1 + ε/2)^{−i})` (lines 7–10 of [H, §2.2]) and either return `false` or start the next phase with
-`C(1 + ε/2)`, `ε/2`, `2k`. The coin `R` runs next to the phase constants, which it declares by inflation. -/
+`C(1 + ε/2)`, `ε/2`, `2k`. The coin `R` runs next to the phase constants and the exit position `i'` (kept for the
+next phase), which it declares by inflation. -/
 def phaseBody (base : Rand Bool) (s : HuberState) : Rand (HuberState ⊕ Bool) :=
   .bind (huberWalk base s.C s.k s.size s.i) fun o =>
     match o with
     | none => .pure (.inr true)
-    | some i' => .bind (inflate s.size (bernoulliPow (1 / (1 + s.ε / 2)) i')) fun R =>
+    | some i' => .bind (inflate (s.size + Nat.log2 i') (bernoulliPow (1 / (1 + s.ε / 2)) i')) fun R =>
         if R then .pure (.inl ⟨i', s.C * (1 + s.ε / 2), s.ε / 2, s.k * 2⟩) else .pure (.inr false)
 
 /-- Huber's linear Bernoulli factory with `γ = 1/2` ([H, §2.2]), as an outer loop over phases. The coin `R` is drawn

@@ -124,7 +124,11 @@ variables grow:
   `i − 1 + G`), and the machine holds `i` while it runs the base coin: that costs poly(size i) × base cost, a
   product the declared work alone (`work (sz + log₂ i)`) cannot pay. Inside a walk `i < k`, so the amount is the old
   `sz + log₂ ⌈k⌉`; only a phase's first step changes, which puts its base and geometric cost into the phase's
-  `i`-coefficient (`phaseAlphaB`); the per-phase constant `γ_t ≤ 10⁶ (b+1) 2^t M_t³` absorbs it.
+  `i`-coefficient (`phaseAlphaB`); the per-phase constant `γ_t ≤ 10⁶ (b+1) 2^t M_t³` absorbs it. Likewise the
+  coin `R ~ Bernoulli(q^{i'})` is inflated by `s.size + log₂ i'`: the machine keeps the exit position `i'` (the next
+  phase's start) while it flips the `i'` coins. Bounding the inflated coin directly (`inflate_bernoulliPow_cost`,
+  each round paying `(a + log₂ r + 1)^e` and the inflated `Bernoulli(q)`) keeps the phase cost linear in
+  `(log₂ i + 2)^e`.
 Loops whose result stays in the state pay the final test in the exiting round (`RS.loop_cost_le_x`), in expectation
 over the round when the exit state's size is random (`RS.loop_cost_le_xi`, which also allows a state invariant).
 

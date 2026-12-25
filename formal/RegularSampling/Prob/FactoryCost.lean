@@ -542,10 +542,61 @@ theorem qpow_log_le {ε k : ℚ} (hε : 0 < ε) (hkε : k * ε = 23 / 5) (e j : 
     _ = 2 * halfSum e * (((L + 2) ^ e : ℕ) : ℝ≥0∞) := by ring
 
 
+/-- A round of `Bernoulli(q^i)` run next to `a` bits of other data. -/
+theorem inflate_powBody_round_cost (e a : ℕ) (q : ℚ) (r : ℕ) :
+    (inflate a (powBody q (r + 1))).cost e ≤
+      2 * (((a + 1) ^ e : ℕ) : ℝ≥0∞) * ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) +
+        ((Nat.log2 (r + 1) + a + 1) ^ e : ℕ) := by
+  simp only [powBody, Nat.add_one_ne_zero, ↓reduceIte]
+  simp only [inflate]
+  rw [cost_bind_work, cost_bind]
+  simp only [cost_pure, mul_zero, tsum_zero, add_zero, one_mul]
+  rw [add_comm]
+  gcongr
+  exact (cost_inflate_le e a (bernoulli q)).trans (by gcongr; exact (bernoulli_cost e q).trans (by push_cast; exact le_rfl))
+
+/-- **`Bernoulli(q^i)` run next to `a` bits of other data**: each round pays for the data and its counter. -/
+theorem inflate_bernoulliPow_cost (e a : ℕ) (q : ℚ) (h0 : 0 ≤ q) (h1 : q < 1) (i : ℕ) :
+    (inflate a (bernoulliPow q i)).cost e ≤
+      (2 * (((a + 1) ^ e : ℕ) : ℝ≥0∞) * ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) +
+        ((Nat.log2 i + a + 1) ^ e : ℕ)) * (1 - ENNReal.ofReal q)⁻¹ := by
+  classical
+  set B : ℝ≥0∞ := 2 * (((a + 1) ^ e : ℕ) : ℝ≥0∞) * ((4 * (bitSize q + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) with hB
+  set Q : ℝ≥0∞ := ENNReal.ofReal q with hQ
+  have hQ1 : Q < 1 := by rw [hQ, ENNReal.ofReal_lt_one]; exact_mod_cast h1
+  let L : ℕ → ℝ≥0∞ := fun r => ((Nat.log2 r + a + 1) ^ e : ℕ)
+  have hL : ∀ {r r'}, r ≤ r' → L r ≤ L r' := fun h => by
+    simp only [L]; exact_mod_cast Nat.pow_le_pow_left (by have := log2_mono h; omega) e
+  let K : ℕ → ℝ≥0∞ := fun r => (inflate a (powBody q r)).cost e
+  have h := iterCost_le_of_super (powD q) K (fun r => (B + L r) * (1 - Q)⁻¹) (fun r => ?_) i
+  · have e1 : inflate a (bernoulliPow q i) = Rand.iter i (fun r => inflate a (powBody q r)) := rfl
+    have hfun : (fun s x => (inflate a (powBody q s)).dist x) = powD q := by
+      funext s x; exact dist_inflate a _ x
+    rw [e1, cost_iter, hfun]
+    exact h
+  · unfold costOp
+    rw [tsum_sum_type]
+    cases r with
+    | zero => simp [powD_zero, K, powBody, inflate, cost_pure]
+    | succ r =>
+      simp only [powD_succ, Sum.elim_inl, Sum.elim_inr, ite_mul, zero_mul, mul_zero, tsum_zero, add_zero]
+      rw [tsum_eq_single r (fun s hs => by simp [hs])]
+      simp only [↓reduceIte]
+      rw [bernoulli_dist q h0 h1.le]; simp only [↓reduceIte]; rw [← hQ]
+      have h1Q : (1 - Q) ≠ 0 := (tsub_pos_of_lt hQ1).ne'
+      calc K (r + 1) + Q * ((B + L r) * (1 - Q)⁻¹) ≤ (B + L (r + 1)) + Q * ((B + L (r + 1)) * (1 - Q)⁻¹) := by
+            gcongr
+            · exact inflate_powBody_round_cost e a q r
+            · exact hL (Nat.le_succ r)
+        _ = (B + L (r + 1)) * ((1 - Q) * (1 - Q)⁻¹) + (B + L (r + 1)) * (Q * (1 - Q)⁻¹) := by
+            rw [ENNReal.mul_inv_cancel h1Q (ne_top_of_le_ne_top ENNReal.one_ne_top tsub_le_self), mul_one]; ring
+        _ = (B + L (r + 1)) * (((1 - Q) + Q) * (1 - Q)⁻¹) := by ring
+        _ = (B + L (r + 1)) * (1 - Q)⁻¹ := by rw [tsub_add_cancel_of_le hQ1.le, one_mul]
+
 theorem phaseBody_cost (e : ℕ) (base : Rand Bool) (s : HuberState) :
     (phaseBody base s).cost e = (huberWalk base s.C s.k s.size s.i).cost e +
       ∑' j, (huberWalk base s.C s.k s.size s.i).dist (some j) *
-        (inflate s.size (bernoulliPow (1 / (1 + s.ε / 2)) j)).cost e := by
+        (inflate (s.size + Nat.log2 j) (bernoulliPow (1 / (1 + s.ε / 2)) j)).cost e := by
   unfold phaseBody
   rw [cost_bind, tsum_option]
   congr 1
@@ -579,7 +630,8 @@ theorem tsum_half_log_le (e M : ℕ) (hM : 1 ≤ M) :
 
 /-- The `i`-coefficient of a phase's cost bound. -/
 noncomputable def phaseAlpha (e : ℕ) (s : HuberState) : ℝ≥0∞ :=
-  ((s.size + 1) ^ e : ℕ) + 2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) *
+  ((s.size + 1) ^ e : ℕ) + (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) *
+    (2 * ((4 * (bitSize (1 / (1 + s.ε / 2)) + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) + 2 ^ e) *
     (1 - ENNReal.ofReal (((1 / (1 + s.ε / 2) : ℚ) : ℝ)))⁻¹ * halfSum e
 
 /-- The constant part of a phase's cost bound. -/
@@ -587,8 +639,8 @@ noncomputable def phaseBeta (e : ℕ) (base : Rand Bool) (δ : ℝ) (s : HuberSt
   2 * (((s.size + Nat.log2 ⌈s.k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) * (base.cost e + (geometric ((s.C - 1) / s.C)).cost e) +
     ((((s.size + Nat.log2 ⌈s.k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) + 2 * (((s.size + Nat.log2 ⌈s.k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) *
       (base.cost e + (geometric ((s.C - 1) / s.C)).cost e)) * ENNReal.ofReal (8 * s.C * (⌈s.k⌉₊ + 1) / δ ^ 2) +
-    2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (1 - ENNReal.ofReal (((1 / (1 + s.ε / 2) : ℚ) : ℝ)))⁻¹ *
-      ((4 * (bitSize (1 / (1 + s.ε / 2)) + 1) ^ (e + 1) : ℕ) + halfSum e * (((Nat.log2 ⌈s.k⌉₊ + 2) ^ e : ℕ) : ℝ≥0∞))
+    (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * ((4 * (bitSize (1 / (1 + s.ε / 2)) + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) + 2 ^ e) *
+      (1 - ENNReal.ofReal (((1 / (1 + s.ε / 2) : ℚ) : ℝ)))⁻¹ * (halfSum e * (((Nat.log2 ⌈s.k⌉₊ + 2) ^ e : ℕ) : ℝ≥0∞))
 
 /-- The `i`-coefficient of a phase's cost bound, with the first walk step's base coin and geometric draw (inflated
 by the start position's size). -/
@@ -630,47 +682,47 @@ theorem phaseBody_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (
     rcases max_choice s.i m with h | h <;> rw [h]
     · exact le_self_add
     · exact le_add_self
-  have hWm : ∑' j, W.dist (some j) ≤ 1 := by
-    have := mass_le_one W
-    rw [mass, tsum_option] at this
-    exact le_trans le_add_self this
-  have hR0 : ∑' j, W.dist (some j) * (bernoulliPow q j).cost e ≤ Iq * (c₁ + halfSum e * (g s.i + g m)) := by
-    calc ∑' j, W.dist (some j) * (bernoulliPow q j).cost e
-        ≤ ∑' j, W.dist (some j) * ((c₁ + g j) * Iq) := by
-          gcongr with j
-          refine (bernoulliPow_cost_geom e q hq0 hq1 j).trans ?_
-          gcongr
-          simp only [c₁, g]; rw [Nat.cast_add]
-          gcongr
-          norm_num
-      _ = Iq * (c₁ * ∑' j, W.dist (some j) + ∑' j, W.dist (some j) * g j) := by
-          calc ∑' j, W.dist (some j) * ((c₁ + g j) * Iq)
-              = ∑' j, (Iq * c₁ * W.dist (some j) + Iq * (W.dist (some j) * g j)) := tsum_congr fun j => by ring
-            _ = _ := by rw [ENNReal.tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]; ring
-      _ ≤ Iq * (c₁ * 1 + halfSum e * (g s.i + g m)) := by gcongr
-      _ = Iq * (c₁ + halfSum e * (g s.i + g m)) := by rw [mul_one]
-  have hR : ∑' j, W.dist (some j) * (inflate s.size (bernoulliPow q j)).cost e ≤
-      2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (Iq * (c₁ + halfSum e * (g s.i + g m))) := by
-    calc ∑' j, W.dist (some j) * (inflate s.size (bernoulliPow q j)).cost e
-        ≤ ∑' j, W.dist (some j) * (2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (bernoulliPow q j).cost e) := by
-          gcongr with j; exact cost_inflate_le e _ _
-      _ = 2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * ∑' j, W.dist (some j) * (bernoulliPow q j).cost e := by
+  have hRj : ∀ j, (inflate (s.size + Nat.log2 j) (bernoulliPow q j)).cost e ≤
+      (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * c₁ + 2 ^ e) * Iq * g j := by
+    intro j
+    refine (inflate_bernoulliPow_cost e _ q hq0 hq1 j).trans ?_
+    have h1 : (((s.size + Nat.log2 j + 1) ^ e : ℕ) : ℝ≥0∞) ≤ (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g j := by
+      simp only [g]; rw [← Nat.cast_mul, ← mul_pow]; gcongr; nlinarith
+    have h2 : (((Nat.log2 j + (s.size + Nat.log2 j) + 1) ^ e : ℕ) : ℝ≥0∞) ≤
+        2 ^ e * ((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g j) := by
+      simp only [g]
+      have h3 : Nat.log2 j + (s.size + Nat.log2 j) + 1 ≤ 2 * ((s.size + 1) * (Nat.log2 j + 2)) := by nlinarith
+      have h4 := Nat.pow_le_pow_left h3 e
+      rw [mul_pow, mul_pow] at h4
+      exact_mod_cast h4
+    calc (2 * (((s.size + Nat.log2 j + 1) ^ e : ℕ) : ℝ≥0∞) * c₁ +
+          (((Nat.log2 j + (s.size + Nat.log2 j) + 1) ^ e : ℕ) : ℝ≥0∞)) * Iq
+        ≤ (2 * ((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g j) * c₁ +
+          2 ^ e * ((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g j)) * Iq := by gcongr
+      _ = _ := by ring
+  have hR : ∑' j, W.dist (some j) * (inflate (s.size + Nat.log2 j) (bernoulliPow q j)).cost e ≤
+      (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * c₁ + 2 ^ e) * Iq * (halfSum e * (g s.i + g m)) := by
+    calc ∑' j, W.dist (some j) * (inflate (s.size + Nat.log2 j) (bernoulliPow q j)).cost e
+        ≤ ∑' j, W.dist (some j) * ((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * c₁ + 2 ^ e) * Iq * g j) := by
+          gcongr with j; exact hRj j
+      _ = (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * c₁ + 2 ^ e) * Iq * ∑' j, W.dist (some j) * g j := by
           rw [← ENNReal.tsum_mul_left]; exact tsum_congr fun j => by ring
       _ ≤ _ := by gcongr
   rw [phaseBody_cost]
   set X : ℝ≥0∞ := (((s.size + Nat.log2 m + 1) ^ e : ℕ) : ℝ≥0∞)
   set b := base.cost e
-  calc W.cost e + ∑' j, W.dist (some j) * (inflate s.size (bernoulliPow q j)).cost e
+  calc W.cost e + ∑' j, W.dist (some j) * (inflate (s.size + Nat.log2 j) (bernoulliPow q j)).cost e
       ≤ (((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i + 2 * (X * g s.i) * (b + cg)) +
           (X + 2 * X * (b + cg)) * ENNReal.ofReal (8 * s.C * (m + 1) / δ ^ 2)) +
-          2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (Iq * (c₁ + halfSum e * (g s.i + g m))) := by
+          (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * c₁ + 2 ^ e) * Iq * (halfSum e * (g s.i + g m)) := by
         gcongr
         refine hwalk.trans ?_
         gcongr
         exact hw1.trans (add_le_add hKi (by gcongr))
     _ ≤ ((((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i + 2 * (X * g s.i) * (b + cg)) +
           (X + 2 * X * (b + cg)) * ENNReal.ofReal (8 * s.C * (m + 1) / δ ^ 2)) +
-          2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (Iq * (c₁ + halfSum e * (g s.i + g m)))) + 2 * X * (b + cg) :=
+          (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (2 * c₁ + 2 ^ e) * Iq * (halfSum e * (g s.i + g m))) +
+          2 * X * (b + cg) :=
         le_self_add
     _ = phaseAlphaB e base s * g s.i + phaseBeta e base δ s := by
         simp only [phaseAlphaB, phaseAlpha, phaseBeta]
@@ -1271,6 +1323,16 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
   have hF := phase_F_le hC hε0 hε1 t
   have hcg := geometric_cost_phase hC hε0 hε1 e t
   have hcg' := geometric_cost_phase_succ hC hε0 hε1 e t
+  have s2' := (phase_sizes (C := C) (ε := ε) (t + 1)).2.1
+  have n4' : (4 * (bitSize (1 / (1 + (phaseState C (min ε (161 / 250)) (t + 1)).ε / 2)) + 1) ^ (e + 1) : ℕ) ≤
+      4 * phaseA e C ε t := by
+    unfold phaseA; exact Nat.mul_le_mul_left 4 (Nat.pow_le_pow_left (by simp only [phaseState] at s2' ⊢; omega) _)
+  have hA2e : (2 : ℝ≥0∞) ^ e ≤ A := by
+    have : 2 ^ e ≤ phaseA e C ε t := by
+      unfold phaseA
+      calc 2 ^ e ≤ 2 ^ (e + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+        _ ≤ _ := Nat.pow_le_pow_left (by omega) _
+    show _ ≤ (phaseA e C ε t : ℝ≥0∞); exact_mod_cast this
   have s4' := (phase_sizes (C := C) (ε := ε) (t + 1)).2.2.2
   have n6 : (((phaseState C (min ε (161 / 250)) (t + 1)).size +
       Nat.log2 ⌈(phaseState C (min ε (161 / 250)) (t + 1)).k⌉₊ + 1) ^ e : ℕ) ≤ phaseA e C ε t := by
@@ -1284,8 +1346,11 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
   -- assemble
   have hγ : phaseGam e base C (min ε (161 / 250)) t ≤
       2 * A * (b + (8 * A + H)) + (A + 2 * A * (b + (8 * A + H))) * (18432 * R * Q ^ 7) +
-        2 * A * (5 * R * Q) * (4 * A + H * A) +
-        (A + 2 * A * (10 * R * Q) * H + 2 * A * (b + (8 * A + H))) * (2 * H * A) := by
+        A * (2 * (4 * A) + A) * (5 * R * Q) * (H * A) +
+        (A + A * (2 * (4 * A) + A) * (10 * R * Q) * H + 2 * A * (b + (8 * A + H))) * (2 * H * A) := by
+    have c2' : ((4 * (bitSize (1 / (1 + (phaseState C (min ε (161 / 250)) (t + 1)).ε / 2)) + 1) ^ (e + 1) : ℕ) :
+        ℝ≥0∞) ≤ 4 * A := by
+      show _ ≤ 4 * (phaseA e C ε t : ℝ≥0∞); exact_mod_cast n4'
     have c6 : ((((phaseState C (min ε (161 / 250)) (t + 1)).size +
         Nat.log2 ⌈(phaseState C (min ε (161 / 250)) (t + 1)).k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) ≤ A := by
       show _ ≤ (phaseA e C ε t : ℝ≥0∞); exact_mod_cast n6
@@ -1335,21 +1400,18 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
       _ ≤ 2 * 18432 * R * (N * A * Q ^ 7) := by gcongr; exact le_mul_of_one_le_left' hN1
       _ = 2 * 18432 * (R * M) := by ring
       _ ≤ 2 * 18432 * (R * M ^ 3) := by gcongr; exact le_self_pow₀ hM1 (by norm_num)
-  have u4 : 2 * A * (5 * R * Q) * (4 * A + H * A) ≤ 50 * (R * M ^ 3) := by
-    calc 2 * A * (5 * R * Q) * (4 * A + H * A) = 10 * R * (A * Q) * (4 * A + H * A) := by ring
-      _ ≤ 10 * R * M * (4 * M + M) := by gcongr
-      _ = 50 * (R * (M ^ 2 * 1)) := by ring
-      _ ≤ 50 * (R * (M ^ 2 * M)) := by gcongr
-      _ = 50 * (R * M ^ 3) := by ring
-  have u5 : (A + 2 * A * (10 * R * Q) * H) * (2 * H * A) ≤ 42 * (R * M ^ 3) := by
-    calc (A + 2 * A * (10 * R * Q) * H) * (2 * H * A) = (A + 20 * R * (A * Q) * H) * (2 * (H * A)) := by ring
-      _ ≤ (R * M ^ 2 + 20 * R * M * M) * (2 * M) := by
-          gcongr
-          calc A ≤ M := hAM
-            _ = 1 * M * 1 := by ring
-            _ ≤ R * M * M := by gcongr
-            _ = R * M ^ 2 := by ring
-      _ = 42 * (R * M ^ 3) := by ring
+  have hAH : A * H ≤ M := by rw [mul_comm]; exact hHAM
+  have u4 : A * (2 * (4 * A) + A) * (5 * R * Q) * (H * A) ≤ 45 * (R * M ^ 3) := by
+    calc A * (2 * (4 * A) + A) * (5 * R * Q) * (H * A) = 45 * R * (A * Q) * A * (H * A) := by ring
+      _ ≤ 45 * R * M * M * M := by gcongr
+      _ = 45 * (R * M ^ 3) := by ring
+  have u5 : (A + A * (2 * (4 * A) + A) * (10 * R * Q) * H) * (2 * H * A) ≤ 182 * (R * M ^ 3) := by
+    calc (A + A * (2 * (4 * A) + A) * (10 * R * Q) * H) * (2 * H * A)
+        = 2 * (A * (H * A)) + 180 * R * ((A * Q) * (A * H) * (H * A)) := by ring
+      _ ≤ 2 * (M * M) + 180 * R * (M * M * M) := by gcongr
+      _ = 2 * (1 * (M ^ 2 * 1)) + 180 * (R * M ^ 3) := by ring
+      _ ≤ 2 * (R * (M ^ 2 * M)) + 180 * (R * M ^ 3) := by gcongr
+      _ = 182 * (R * M ^ 3) := by ring
   have tb : 2 * A + 2 * A * (18432 * R * Q ^ 7) ≤ 40000 * (R * M ^ 3) := by
     have : 2 * A ≤ 2 * (R * M ^ 3) := by gcongr; exact hRM _ (hMM _ hAM)
     calc 2 * A + 2 * A * (18432 * R * Q ^ 7) ≤ 2 * (R * M ^ 3) + 2 * 18432 * (R * M ^ 3) := add_le_add this u3
@@ -1368,17 +1430,18 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
       _ = 36 * (1 * M ^ 3) := by ring
       _ ≤ 36 * (R * M ^ 3) := by gcongr
   calc 2 * A * (b + (8 * A + H)) + (A + 2 * A * (b + (8 * A + H))) * (18432 * R * Q ^ 7) +
-        2 * A * (5 * R * Q) * (4 * A + H * A) +
-        (A + 2 * A * (10 * R * Q) * H + 2 * A * (b + (8 * A + H))) * (2 * H * A)
+        A * (2 * (4 * A) + A) * (5 * R * Q) * (H * A) +
+        (A + A * (2 * (4 * A) + A) * (10 * R * Q) * H + 2 * A * (b + (8 * A + H))) * (2 * H * A)
       = b * (2 * A + 2 * A * (18432 * R * Q ^ 7) + 2 * A * (2 * H * A)) + (2 * A * (8 * A + H) +
-          (A + 2 * A * (8 * A + H)) * (18432 * R * Q ^ 7) + 2 * A * (5 * R * Q) * (4 * A + H * A) +
-          (A + 2 * A * (10 * R * Q) * H) * (2 * H * A) + 2 * A * (8 * A + H) * (2 * H * A)) := by ring
+          (A + 2 * A * (8 * A + H)) * (18432 * R * Q ^ 7) + A * (2 * (4 * A) + A) * (5 * R * Q) * (H * A) +
+          (A + A * (2 * (4 * A) + A) * (10 * R * Q) * H) * (2 * H * A) + 2 * A * (8 * A + H) * (2 * H * A)) := by
+        ring
     _ ≤ b * (40000 * (R * M ^ 3) + 4 * (R * M ^ 3)) + (18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) +
-          50 * (R * M ^ 3) + 42 * (R * M ^ 3) + 36 * (R * M ^ 3)) := by gcongr
+          45 * (R * M ^ 3) + 182 * (R * M ^ 3) + 36 * (R * M ^ 3)) := by gcongr
     _ ≤ (b + 1) * (1000000 * (R * M ^ 3)) := by
         have h1 : b * (40000 * (R * M ^ 3) + 4 * (R * M ^ 3)) ≤ b * (1000000 * (R * M ^ 3)) := by
           rw [← add_mul]; gcongr; norm_num
-        have h2 : 18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) + 50 * (R * M ^ 3) + 42 * (R * M ^ 3) +
+        have h2 : 18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) + 45 * (R * M ^ 3) + 182 * (R * M ^ 3) +
             36 * (R * M ^ 3) ≤ 1 * (1000000 * (R * M ^ 3)) := by
           rw [one_mul, ← add_mul, ← add_mul, ← add_mul, ← add_mul]; gcongr; norm_num
         calc _ ≤ b * (1000000 * (R * M ^ 3)) + 1 * (1000000 * (R * M ^ 3)) := add_le_add h1 h2
@@ -1432,7 +1495,7 @@ theorem huber_cost (e : ℕ) : ∃ K : ℕ, ∀ (base : Rand Bool) (p : ℝ≥0�
   obtain ⟨NH, hNH⟩ := ENNReal.exists_nat_gt (ENNReal.add_ne_top.2 ⟨halfSum_ne_top e, ENNReal.one_ne_top⟩)
   obtain ⟨NS, hNS⟩ := ENNReal.exists_nat_gt (tsum_phase_poly_ne_top (6 * e + 6))
   set K₁ : ℕ := 1000000 * NH ^ 3 * 6002 ^ (3 * e + 3) * NS
-  set K₂ : ℕ := 11 * 2 ^ e * NH ^ 2 * 6002 ^ (2 * e + 2) * 4 ^ (2 * e + 2)
+  set K₂ : ℕ := 46 * 2 ^ e * NH ^ 2 * 6002 ^ (2 * e + 2) * 4 ^ (2 * e + 2)
   set K₃ : ℕ := 20 * 2 ^ e * NH * 6002 ^ (2 * e + 2) * 4 ^ (2 * e + 2)
   refine ⟨K₁ + K₂ + K₃ + (3 * e + 24), ?_⟩
   intro base p hp hmass C ε hC hε0 hε1 hCp
@@ -1530,18 +1593,42 @@ theorem huber_cost (e : ℕ) : ∃ K : ℕ, ∀ (base : Rand Bool) (p : ℝ≥0�
     set S : ℝ≥0∞ := ((((phaseState C (min ε (161 / 250)) 0).size + 1) ^ e : ℕ) : ℝ≥0∞)
     set Iq : ℝ≥0∞ := (1 - ENNReal.ofReal (((1 / (1 + (phaseState C (min ε (161 / 250)) 0).ε / 2) : ℚ) : ℝ)))⁻¹
     have hXNQ : 1 ≤ X * ((NH : ℝ≥0∞) * Q) := one_le_mul hX hQN
-    calc (S + 2 * S * Iq * halfSum e) * 2 ^ e
-        ≤ (X * ((NH : ℝ≥0∞) * Q) + 2 * (X * ((NH : ℝ≥0∞) * Q)) * (5 * Q * NH * X)) * 2 ^ e := by
-          rw [mul_assoc (2 * S)]
+    have hc₁ : ((4 * (bitSize (1 / (1 + (phaseState C (min ε (161 / 250)) 0).ε / 2)) + 1) ^ (e + 1) : ℕ) :
+        ℝ≥0∞) ≤ 4 * X := by
+      have s2 := (phase_sizes (C := C) (ε := ε) 0).2.1
+      have h4 : (4 * (bitSize (1 / (1 + (phaseState C (min ε (161 / 250)) 0).ε / 2)) + 1) ^ (e + 1) : ℕ) ≤
+          4 * (6002 ^ (e + 1) * 4 ^ (e + 1) * Yn ^ (e + 1)) := by
+        have h5 : (6002 ^ (e + 1) * (0 + 2) ^ (2 * e + 2) * Yn ^ (e + 1) : ℕ) =
+            6002 ^ (e + 1) * 4 ^ (e + 1) * Yn ^ (e + 1) := by
+          rw [show 2 * e + 2 = 2 * (e + 1) by ring, pow_mul]; norm_num
+        rw [← h5]
+        refine Nat.mul_le_mul_left 4 (le_trans ?_ hA0)
+        unfold phaseA
+        exact Nat.pow_le_pow_left (by simp only [phaseState] at s2 ⊢; omega) _
+      simp only [X, Y]; exact_mod_cast h4
+    have h2e : (2 : ℝ≥0∞) ^ e ≤ X := by
+      have h6 : (2 : ℝ≥0∞) ^ e ≤ (6002 : ℝ≥0∞) ^ (e + 1) := by
+        have : 2 ^ e ≤ 6002 ^ (e + 1) :=
+          (Nat.pow_le_pow_left (by norm_num) e).trans (Nat.pow_le_pow_right (by norm_num) (by omega))
+        exact_mod_cast this
+      refine h6.trans ?_
+      simp only [X, mul_assoc]
+      exact le_mul_of_one_le_right zero_le (one_le_mul (one_le_pow₀ (by norm_num)) hYp)
+    have hIq' : Iq ≤ 5 * Q := hIq.trans (le_of_eq (by rw [pow_zero, mul_one]))
+    calc (S + S * (2 * ((4 * (bitSize (1 / (1 + (phaseState C (min ε (161 / 250)) 0).ε / 2)) + 1) ^ (e + 1) : ℕ) :
+          ℝ≥0∞) + 2 ^ e) * Iq * halfSum e) * 2 ^ e
+        ≤ (X * ((NH : ℝ≥0∞) * Q) + X * (2 * (4 * X) + X) * (5 * Q) * NH) * 2 ^ e := by
           gcongr
-      _ ≤ (11 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2) * 2 ^ e := by
+      _ ≤ (46 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2) * 2 ^ e := by
           gcongr
           have h1 : X * ((NH : ℝ≥0∞) * Q) ≤ (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := le_self_pow₀ hXNQ (by norm_num)
-          have h2 : 2 * (X * ((NH : ℝ≥0∞) * Q)) * (5 * Q * NH * X) = 10 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := by ring
-          rw [h2]
-          calc X * ((NH : ℝ≥0∞) * Q) + 10 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2
-              ≤ (X * ((NH : ℝ≥0∞) * Q)) ^ 2 + 10 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := by gcongr
-            _ = 11 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := by ring
+          have h2 : X * (2 * (4 * X) + X) * (5 * Q) * NH ≤ 45 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := by
+            calc X * (2 * (4 * X) + X) * (5 * Q) * NH = 45 * (X * X * Q * NH) * 1 * 1 := by ring
+              _ ≤ 45 * (X * X * Q * NH) * NH * Q := by gcongr
+              _ = 45 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := by ring
+          calc X * ((NH : ℝ≥0∞) * Q) + X * (2 * (4 * X) + X) * (5 * Q) * NH
+              ≤ (X * ((NH : ℝ≥0∞) * Q)) ^ 2 + 45 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := add_le_add h1 h2
+            _ = 46 * (X * ((NH : ℝ≥0∞) * Q)) ^ 2 := by ring
       _ = (K₂ : ℝ≥0∞) * Q ^ 2 * Y ^ (2 * e + 2) := by
           simp only [K₂, X]; push_cast; ring
       _ ≤ (K₂ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B := by
