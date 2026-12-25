@@ -461,6 +461,99 @@ theorem cRS0_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC 
 
 end Branches
 
+/-! ### Renaming onto the formula part's layout -/
+
+section Cast
+
+variable (X : ℕ)
+
+theorem cast_inj : Function.Injective (Fin.cast (abC_eq X)) := Fin.cast_injective _
+
+theorem mszOut_cast (τ : Fin (ABr X) → ℕ) : mszOut (Fin.cast (abC_eq X)) τ = 0 := by
+  unfold mszOut
+  refine Nat.eq_zero_of_le_zero (Finset.sup_le fun j _ => ?_)
+  rw [if_pos ⟨Fin.cast (abC_eq X).symm j, by ext; simp⟩]
+
+theorem merge_cast (τ : Fin (ABr X) → ℕ) (σ : Fin (7 + abC X) → ℕ) :
+    merge (Fin.cast (abC_eq X)) τ σ = σ ∘ Fin.cast (abC_eq X).symm := by
+  funext j
+  have hj : ∃ i, Fin.cast (abC_eq X) i = j := ⟨Fin.cast (abC_eq X).symm j, by ext; simp⟩
+  simp only [merge, dif_pos hj, Function.comp_apply]
+  congr 1
+  apply cast_inj X
+  rw [hj.choose_spec]; ext; simp
+
+theorem pout_cast (n d E A u : ℕ) (S : Finset (Fin n)) (z : Fin (2 + X) → ℕ) :
+    Fin.append (Pout n d E A u S) z ∘ Fin.cast (abC_eq X) = cst X n d E A u (encE S) z := by
+  funext i
+  simp only [Function.comp_apply, cst, Pout]
+  rcases i with ⟨i, hi⟩
+  by_cases h1 : i < 7
+  · have e1 : (Fin.cast (abC_eq X) ⟨i, hi⟩ : Fin (ABr X)) = Fin.castAdd (2 + X) (Fin.castAdd 64 ⟨i, h1⟩) := by
+      ext; simp
+    have e2 : (⟨i, hi⟩ : Fin (7 + abC X)) = Fin.castAdd (abC X) ⟨i, h1⟩ := by ext; simp
+    rw [e1, e2, Fin.append_left, Fin.append_left, Fin.append_left]
+  · by_cases h2 : i < 71
+    · have e1 : (Fin.cast (abC_eq X) ⟨i, hi⟩ : Fin (ABr X)) =
+          Fin.castAdd (2 + X) (Fin.natAdd 7 (⟨i - 7, by omega⟩ : Fin 64)) := by ext; simp; omega
+      have e2 : (⟨i, hi⟩ : Fin (7 + abC X)) = Fin.natAdd 7 (Fin.castAdd (2 + X) (⟨i - 7, by omega⟩ : Fin 64)) := by
+        ext; simp; omega
+      rw [e1, e2, Fin.append_left, Fin.append_right, Fin.append_right, Fin.append_left]
+    · have e1 : (Fin.cast (abC_eq X) ⟨i, hi⟩ : Fin (ABr X)) = Fin.natAdd 71 ⟨i - 71, by simp [abC] at hi; omega⟩ := by
+        ext; simp; omega
+      have e2 : (⟨i, hi⟩ : Fin (7 + abC X)) = Fin.natAdd 7 (Fin.natAdd 64 ⟨i - 71, by simp [abC] at hi; omega⟩) := by
+        ext; simp; omega
+      rw [e1, e2, Fin.append_right, Fin.append_right, Fin.append_right]
+
+theorem cst_cast (n d E A u : ℕ) (S : Finset (Fin n)) (z : Fin (2 + X) → ℕ) :
+    cst X n d E A u (encE S) z ∘ Fin.cast (abC_eq X).symm = Fin.append (Pout n d E A u S) z := by
+  rw [← pout_cast]
+  funext j; simp
+
+/-- **The coin machine on the formula part's layout.** -/
+theorem cRS_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC X)) (fbRS apxG apxF : RS (7 + abC X))
+    {n d : ℕ} (v : RegNode n) (h : v.residual.Nonempty) (S : Finset (Fin n)) (z : Fin (2 + X) → ℕ) (hz : ZOk X z)
+    (k b : ℕ) {e : ℕ} (he : 53 ≤ e) (M Sty : ℕ) (KF Ka : ℝ≥0∞)
+    (hM : ∀ (r : Fin 7 → ℕ) (z' : Fin (2 + X) → ℕ), (∀ i, r i ≤ 1) → (∀ i, z' i ≤ 1) →
+      msz (Fin.append r (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z')) ≤ M)
+    (hty : LS.Run tyL (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z)
+      (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update z (cTR X hX) (if Θ.nodeType d (cChild Θ d v h S) = .fbFallback then 1 else 0))) Sty M)
+    (hfb : Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+      Impl (fbRS.den k b (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+          (Function.update z (cTR X hX) 1)))
+        (resDS d (cChild Θ d v h S)).fbGraph
+        (fun o => cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+          (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) o.isSome.toNat)) KF e)
+    (hG : Θ.nodeType d (cChild Θ d v h S) ≠ .fbFallback →
+      ApxFor apxG (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update z (cTR X hX) 0)) (xG Θ d v h S) (Θ.coinSize d (cChild Θ d v h S)) k b Ka e)
+    (hF : Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+      ApxFor apxF (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0)) (xF Θ d v h S) (formulaWork v) k b Ka e)
+    (hcG : 1 ≤ Θ.coinSize d (cChild Θ d v h S)) :
+    Impl ((cRS X hX tyL fbRS apxG apxF).den k b
+        (Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S) z))
+      (Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S)
+      (fun B => Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S)
+        (Function.update z (oZ X) B.toNat))
+      (cK0 KF Ka k b e M Sty tyL (clrS X hX) (cOutL X hX)) e := by
+  have h0 := cRS0_impl Θ hX tyL fbRS apxG apxF v h S z hz k b he M Sty KF Ka hM hty hfb hG hF hcG
+  have hτ := pout_cast X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S z
+  have hb : max b (mszOut (Fin.cast (abC_eq X))
+      (Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S) z)) = b := by
+    rw [mszOut_cast]; simp
+  have h1 := Impl.rename (cast_inj X) k b (cRS0 X hX tyL fbRS apxG apxF)
+    (Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S) z)
+    (q := Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S)
+    (F := fun B => cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+      (Function.update z (oZ X) B.toNat)) (by rw [hb, hτ]; exact h0)
+  refine Impl.congr_F h1 fun B => ?_
+  show merge _ _ _ = _
+  rw [merge_cast, cst_cast]
+
+end Cast
+
 end
 
 end FullParams
