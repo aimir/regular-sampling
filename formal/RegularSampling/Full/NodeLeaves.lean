@@ -19,6 +19,7 @@ import RegularSampling.Full.FBLeaf
 import RegularSampling.Full.FBpLeaf
 import RegularSampling.Full.BaseLeaf
 import RegularSampling.Full.FormLeaf
+import RegularSampling.Full.FormOut
 
 namespace RegularSampling
 
@@ -55,8 +56,8 @@ theorem setup_part (hΘ : Θ.Supported) :
 
 /-- **The formula part's output**: the child's node state, or the rejection. -/
 theorem out_part (hΘ : Θ.Supported) :
-    ∃ X₀, ∀ X ≥ X₀, ∃ (fOut : LS (NF X)) (P : Polynomial ℕ), OutSpec Θ X fOut P := by
-  sorry
+    ∃ X₀, ∀ X ≥ X₀, ∃ (fOut : LS (NF X)) (P : Polynomial ℕ), OutSpec Θ X fOut P :=
+  Θ.out_part_proof
 
 /-- **The base coins of SAR-BF on the machine.** -/
 theorem coin_part (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
