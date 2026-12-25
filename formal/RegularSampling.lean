@@ -25,6 +25,7 @@ import RegularSampling.Graph.Init
 import RegularSampling.Graph.SuccNumerics
 import RegularSampling.Graph.FBSucc
 import RegularSampling.Graph.BaseCount
+import RegularSampling.Graph.BaseCode
 import RegularSampling.Graph.FBCost
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Graph.NbhdSymm
