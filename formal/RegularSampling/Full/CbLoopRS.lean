@@ -570,6 +570,165 @@ theorem cbStep_impl {kk b₀ : ℕ} {apx : RS (7 + 64)} {addS : LS (7 + 64)} {l�
 
 end StepImpl
 
+/-! ### The loop -/
+
+section LoopImpl
+
+variable {α : Type} [DecidableEq α]
+
+theorem cbUpd_cases (a : α) (rest : List α) (k : ℕ) (S : Finset α) (b : Bool) :
+    (cbUpd a rest k S b).1 = rest ∧ ((cbUpd a rest k S b).2 = (k, S) ∨ (0 < k ∧ (cbUpd a rest k S b).2 = (k - 1, insert a S))) := by
+  unfold cbUpd
+  split_ifs with h
+  · exact ⟨rfl, Or.inr ⟨h.2, rfl⟩⟩
+  · exact ⟨rfl, Or.inl rfl⟩
+
+theorem look_supp {x : α → ℝ} {c : ℕ} {a : α} {rest : List α} {k : ℕ} {S : Finset α} {y}
+    (h : (look (cbBody x c) cbFin (a :: rest, k, S)).dist y ≠ 0) : ∃ b, lookF cbFin (.inl (cbUpd a rest k S b)) = y := by
+  rw [look_cons_dist] at h
+  exact dist_bind_pure_ne h
+
+/-- The results' invariant. -/
+def CbOinv (l₀ : List α) (S : Finset α) : Prop := S ⊆ l₀.toFinset
+
+theorem cb_pres {l₀ : List α} (hnd : l₀.Nodup) {k₀ : ℕ} {x : α → ℝ} {c : ℕ} :
+    ∀ s s', CbInv l₀ k₀ s → (look (cbBody x c) cbFin s).dist (.inl s') ≠ 0 → CbInv l₀ k₀ s' := by
+  rintro ⟨l', k, S⟩ s' ⟨hne, hdrop, hkS, hSsub⟩ hd
+  simp only at hne hdrop hkS hSsub
+  cases l' with
+  | nil => exact absurd rfl hne
+  | cons a rest =>
+  obtain ⟨b, hb⟩ := look_supp hd
+  obtain ⟨hlen, hdrop1, htake1⟩ := drop_cons_facts hdrop
+  have haS : a ∉ S := fun h => not_mem_take_of_drop hnd hdrop (List.mem_toFinset.1 (hSsub h))
+  obtain ⟨h1, h2⟩ := cbUpd_cases a rest k S b
+  rw [lookF_cb, h1] at hb
+  by_cases hr : rest = []
+  · simp [hr] at hb
+  simp only [hr, if_false, Sum.inl.injEq] at hb
+  subst hb
+  have ht : l₀.length - (cbUpd a rest k S b).1.length = l₀.length - (a :: rest).length + 1 := by
+    rw [h1]; simp only [List.length_cons]; omega
+  refine ⟨by rw [h1]; exact hr, by rw [ht, h1]; exact hdrop1, ?_, ?_⟩
+  · rcases h2 with h2 | ⟨hk, h2⟩ <;> rw [h2]
+    · exact hkS
+    · simp only; rw [Finset.card_insert_of_notMem haS]; omega
+  · rw [ht, htake1, List.toFinset_append]
+    rcases h2 with h2 | ⟨_, h2⟩ <;> rw [h2]
+    · exact hSsub.trans Finset.subset_union_left
+    · refine Finset.insert_subset (Finset.mem_union_right _ (by simp)) (hSsub.trans Finset.subset_union_left)
+
+theorem cb_presO {l₀ : List α} {k₀ : ℕ} {x : α → ℝ} {c : ℕ} :
+    ∀ s S', CbInv l₀ k₀ s → (look (cbBody x c) cbFin s).dist (.inr S') ≠ 0 → CbOinv l₀ S' := by
+  rintro ⟨l', k, S⟩ S' ⟨hne, hdrop, hkS, hSsub⟩ hd
+  simp only at hne hdrop hkS hSsub
+  cases l' with
+  | nil => exact absurd rfl hne
+  | cons a rest =>
+  obtain ⟨b, hb⟩ := look_supp hd
+  obtain ⟨h1, h2⟩ := cbUpd_cases a rest k S b
+  rw [lookF_cb, h1] at hb
+  by_cases hr : rest = []
+  · subst hr
+    simp only [if_true, Sum.inr.injEq] at hb
+    subst hb
+    have hS0 : S ⊆ l₀.toFinset := hSsub.trans (take_sub _)
+    rcases h2 with h2 | ⟨_, h2⟩ <;> rw [h2]
+    · exact hS0
+    · exact Finset.insert_subset (List.mem_toFinset.2 (mem_of_drop hdrop)) hS0
+  · simp [hr] at hb
+
+end LoopImpl
+
+section Main
+
+variable {α : Type} [DecidableEq α]
+
+theorem var8_mc : (RM.LE.var (PR 8) : RM.LE (7 + 64)).mc ≤ 5 := by decide
+
+/-- The loop's total constant. -/
+def KcbLoop (Ka : ℝ≥0∞) (kk b₀ W Sa C e : ℕ) (addS : LS (7 + 64)) : ℝ≥0∞ :=
+  2 * (KcbStep Ka kk b₀ W Sa C e addS + (Kcond kk b₀ (RM.LE.var (PR 8)) W : ℝ≥0∞) +
+    (Kcond kk b₀ (RM.LE.var (PR 8)) W : ℝ≥0∞) + (Kcond kk b₀ (RM.LE.var (PR 8)) W : ℝ≥0∞)) +
+    (Kcond kk b₀ (RM.LE.var (PR 8)) W : ℝ≥0∞)
+
+set_option maxHeartbeats 2000000 in
+/-- **The conditional-Bernoulli loop implements `condBernoulli`.** -/
+theorem cbLoop_impl {kk b₀ : ℕ} {apx : RS (7 + 64)} {addS : LS (7 + 64)} {l₀ : List α} {x : α → ℝ} {k₀ c : ℕ}
+    {σ₀ : Fin 64 → ℕ} {encS : Finset α → ℕ} {W Sa C : ℕ} {A : ℕ → ℕ → ℕ → ℤ} {Ka : ℝ≥0∞} {e : ℕ}
+    (H : CbHyp kk b₀ apx addS l₀ x k₀ c σ₀ encS W Sa C A Ka e) (decS : ℕ → Finset α)
+    (hdec : ∀ S, decS (encS S) = S) (hne : l₀ ≠ []) :
+    Impl ((cbLoopRS apx addS).den kk b₀ (cbE σ₀ l₀.length encS (l₀, k₀, ∅))) (condBernoulli l₀ x k₀ c)
+      (cbOut σ₀ l₀.length k₀ encS) (KcbLoop Ka kk b₀ W Sa C e addS) e := by
+  set L := l₀.length with hLdef
+  set cnd : RM.LE (7 + 64) := .var (PR 8) with hcnd
+  set Kv : ℝ≥0∞ := (Kcond kk b₀ cnd W : ℝ≥0∞) with hKv
+  have c0 : ∀ i, cr 0 0 0 0 0 0 0 i ≤ 1 := cr_le_one (by omega) (by omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega)
+  -- sizes of the encodings
+  have hWE : ∀ s, CbInv l₀ k₀ s → msz (cbE σ₀ L encS s) ≤ W := by
+    rintro ⟨l', k, S⟩ ⟨_, _, hkS, hSsub⟩
+    simp only at hkS hSsub
+    exact msz_st _ c0 σ₀ _ k _ 1 H.h0 ((Nat.size_le_size (by omega)).trans H.hLW)
+      ((Nat.size_le_size (by omega)).trans H.hkW) (H.hSW _ (hSsub.trans (take_sub _))) le_rfl H.h1
+  have hWO : ∀ S, CbOinv l₀ S → msz (cbOut σ₀ L k₀ encS S) ≤ W := fun S hS =>
+    msz_st _ c0 σ₀ _ _ _ 0 H.h0 ((Nat.size_le_size (by omega)).trans H.hLW)
+      ((Nat.size_le_size (Nat.sub_le _ _)).trans H.hkW) (H.hSW _ hS) (by omega) H.h1
+  have hcc : ∀ σ : Fin (7 + 64) → ℕ, msz σ ≤ W →
+      ((condC kk b₀ cnd σ + 2 * opc kk (bitsE b₀ cnd σ) : ℕ) : ℝ≥0∞) ≤ Kv := fun σ h => by
+    rw [hKv]; exact_mod_cast cond_cost_le kk b₀ cnd var8_mc h
+  -- decoding
+  let dE : (Fin (7 + 64) → ℕ) → List α × ℕ × Finset α := fun σ => (l₀.drop (σ (PR 5)), σ (PR 6), decS (σ (PR 7)))
+  let dOut : (Fin (7 + 64) → ℕ) → Finset α := fun σ => decS (σ (PR 7))
+  have hdE : ∀ s, CbInv l₀ k₀ s → dE (cbE σ₀ L encS s) = s := by
+    rintro ⟨l', k, S⟩ ⟨_, hdrop, _, _⟩
+    simp only [dE, cbE, Fin.append_right, stP_5, stP_6, stP_7, hdec]
+    simp only at hdrop
+    rw [hdrop]
+  have hdOut : ∀ S, dOut (cbOut σ₀ L k₀ encS S) = S := fun S => by
+    simp only [dOut, cbOut, Fin.append_right, stP_7, hdec]
+  have hcE : ∀ s, cnd.eval (cbE σ₀ L encS s) ≠ 0 := fun s => by
+    simp only [hcnd, cbE, eval_PR, stP_8]; omega
+  have hcOut : ∀ S, cnd.eval (cbOut σ₀ L k₀ encS S) = 0 := fun S => by
+    simp only [hcnd, cbOut, eval_PR, stP_8]
+  -- the step with the loop's test
+  have hstep : ∀ s, CbInv l₀ k₀ s → Impl (Rand.bind ((cbStepRS apx addS).den kk b₀ (cbE σ₀ L encS s)) fun σ' =>
+      Rand.bind (Rand.work (condC kk b₀ cnd σ') 0) fun _ => Rand.pure σ') (look (cbBody x c) cbFin s)
+      (Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS)) (KcbStep Ka kk b₀ W Sa C e addS + Kv) e := by
+    intro s hs
+    refine Impl.cond_tail' (cbStep_impl H s hs) (condC kk b₀ cnd) (fun b hb => ?_)
+    rcases b with s' | S'
+    · exact le_trans (by exact_mod_cast Nat.le_add_right _ _) (hcc _ (hWE s' (cb_pres H.hnd s s' hs hb)))
+    · exact le_trans (by exact_mod_cast Nat.le_add_right _ _) (hcc _ (hWO S' (cb_presO s S' hs hb)))
+  have hov : ∀ s, CbInv l₀ k₀ s →
+      (2 * opc kk (bitsE b₀ cnd (cbE σ₀ L encS s)) : ℝ≥0∞) ≤ Kv * ((look (cbBody x c) cbFin s).cost e + 1) := by
+    intro s hs
+    refine le_trans ?_ (le_mul_of_one_le_right' le_add_self)
+    refine le_trans ?_ (hcc _ (hWE s hs))
+    push_cast; exact le_add_self
+  have hovOut : ∀ S, CbOinv l₀ S → (2 * opc kk (bitsE b₀ cnd (cbOut σ₀ L k₀ encS S)) : ℝ≥0∞) ≤ Kv := by
+    intro S hS
+    refine le_trans ?_ (hcc _ (hWO S hS))
+    push_cast; exact le_add_self
+  have hcost : ∀ s, CbInv l₀ k₀ s → 1 ≤ (look (cbBody x c) cbFin s).cost e := by
+    rintro ⟨l', k, S⟩ ⟨hne', _, _, _⟩
+    simp only at hne'
+    cases l' with
+    | nil => exact absurd rfl hne'
+    | cons a rest => rw [look_cons_cost]; exact one_le_realCoin_cost _ H.hc e
+  have hs₀ : CbInv l₀ k₀ (l₀, k₀, ∅) := ⟨hne, by simp, by simp, by simp⟩
+  have hiter := RS.impl_loop_inv' (e := e) kk b₀ cnd (cbStepRS apx addS) (look (cbBody x c) cbFin) (CbInv l₀ k₀)
+    (cb_pres H.hnd) (CbOinv l₀) cb_presO (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS) dE hdE dOut hdOut hcE hcOut
+    (KcbStep Ka kk b₀ W Sa C e addS + Kv) Kv Kv hstep hov hovOut hcost (l₀, k₀, ∅) hs₀
+  have hw : (condC kk b₀ cnd (cbE σ₀ L encS (l₀, k₀, ∅)) : ℝ≥0∞) ≤ Kv :=
+    le_trans (by exact_mod_cast Nat.le_add_right _ _) (hcc _ (hWE _ hs₀))
+  have hloop := Impl.work_left (condC kk b₀ cnd (cbE σ₀ L encS (l₀, k₀, ∅))) hiter hw
+  have hlook := condBernoulli_look l₀ x k₀ c
+  have hfin := Impl.congr_law hloop (r := condBernoulli l₀ x k₀ c) hlook.1 (hlook.2 e).le
+  exact hfin
+
+end Main
+
 end
 
 end FullParams
