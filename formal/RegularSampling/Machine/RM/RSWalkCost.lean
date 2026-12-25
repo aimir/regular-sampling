@@ -170,16 +170,17 @@ theorem walkStep_cost (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin a
     (hC : (Cn : ℚ) / Cd = C) (hcop : Nat.Coprime Cn Cd) (sz : ℕ) (A : ℕ)
     (hA1 : Nat.size Cn ≤ A + 1) (hA2 : Nat.size Cd ≤ A + 1) (hA3 : Nat.size kn ≤ A + 1) (hA4 : Nat.size kd ≤ A + 1)
     (hc1 : Nat.size Cn + 1 ≤ 1 * (bitSize ((C - 1) / C) + 1))
-    (i : ℕ) (hsi : Nat.size i ≤ A + 1) {e : ℕ} (he : cb + e₁ ≤ e) (he' : 160 ≤ e) :
+    (i : ℕ) (hsi : Nat.size i ≤ A + 1) (b : ℕ) (hbb : b₀ ≤ max b (A + 1)) {e : ℕ} (he : cb + e₁ ≤ e)
+    (he' : 160 ≤ e) :
     (Rand.bind ((walkStep baseRS o).den k b₀ (Fin.append (walkH Cn Cd kn kd i 1 0) σin)) fun σ' =>
         Rand.bind (Rand.work (condC k b₀ (.var (hv ab 18)) σ') 0) fun _ => Rand.pure σ').cost 0 ≤
-      2 * Kb * ((((b₀ + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * (inflate A base).cost e +
-      (KR k (max b₀ (msz σin)) : ℝ≥0∞) * ((KWG : ℝ≥0∞) + (((2 * msz σin + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) *
+      2 * Kb * ((((b + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * (inflate A base).cost e +
+      (KR k (max b (msz σin)) : ℝ≥0∞) * ((KWG : ℝ≥0∞) + (((2 * msz σin + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) *
         (6 + 83 * (1 + 2 ^ 53 * halfSum 53))) *
         (inflate A (geometric ((C - 1) / C))).cost e := by
   classical
   set m := msz σin with hm
-  set b₁ := max b₀ m with hb₁
+  set b₁ := max b m with hb₁
   set X := (inflate A base).cost e with hX
   set Y := (inflate A (geometric ((C - 1) / C))).cost e with hY
   set τ0 := Fin.append (walkH Cn Cd kn kd i 1 0) σin with hτ0
@@ -218,7 +219,8 @@ theorem walkStep_cost (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin a
     with hQ
   have hopc : ∀ s W, W ≤ max b₀ (2 * (m + A + s + 4)) → opc k W ≤ Q s := by
     intro s W hW
-    refine (opc_mono' hW).trans ((opc_walk_le k b₀ m A s).trans (Nat.mul_le_mul_right _ (KR_mono (le_max_left _ _))))
+    have hW' : W ≤ max b (2 * (m + A + s + 4)) := by omega
+    refine (opc_mono' hW').trans ((opc_walk_le k b m A s).trans (Nat.mul_le_mul_right _ (KR_mono (le_max_left _ _))))
   -- the deterministic parts
   have hread : ∀ B : Bool, (readB o).steps (Fin.append (walkH Cn Cd kn kd i 1 0) (Function.update σin o B.toNat)) *
       opc k (bitsS b₀ (readB o) (Fin.append (walkH Cn Cd kn kd i 1 0) (Function.update σin o B.toNat))) ≤
@@ -379,25 +381,25 @@ theorem walkStep_cost (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin a
       _ ≤ 6 * R + (KWG : ℝ≥0∞) * KR k b₁ * Y + 83 * R * HG := add_le_add (add_le_add h1 (hgeomB B)) h2
   -- the base coin, paid by the inflated base cost
   have hbase' : ((baseRS.rename (bvv ab)).den k b₀ τ0).cost 0 ≤
-      2 * Kb * ((((b₀ + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * X := by
+      2 * Kb * ((((b + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * X := by
     refine hbR.2.trans ?_
-    have hb2 : max b₀ (mszOut (bvv ab) τ0) + 1 ≤ (b₀ + 1) * 2 * (A + 1) := by
+    have hb2 : max b₀ (mszOut (bvv ab) τ0) + 1 ≤ (b + 1) * 2 * (A + 1) := by
       have h1 := mszOut_bvv_le (walkH Cn Cd kn kd i 1 0) σin
       have h2 := msz_hs_le Cn Cd kn kd 0 i 0 0 1 0 0 (A + 1) hA1 hA2 hA3 hA4 (by simp) hsi
         (by simp) (by simp) (by simp) (by simp) (by simp)
       simp only [walkH] at h1
       rw [hτ0]
-      have : max b₀ (mszOut (bvv ab) (Fin.append (walkH Cn Cd kn kd i 1 0) σin)) ≤ b₀ + (A + 1) := by
+      have : max b₀ (mszOut (bvv ab) (Fin.append (walkH Cn Cd kn kd i 1 0) σin)) ≤ b + (A + 1) := by
         simp only [walkH]; omega
       nlinarith
-    have hpow : ((max b₀ (mszOut (bvv ab) τ0) + 1) ^ cb : ℕ) ≤ (b₀ + 1) ^ cb * 2 ^ cb * (A + 1) ^ cb := by
+    have hpow : ((max b₀ (mszOut (bvv ab) τ0) + 1) ^ cb : ℕ) ≤ (b + 1) ^ cb * 2 ^ cb * (A + 1) ^ cb := by
       rw [← mul_pow, ← mul_pow]; exact Nat.pow_le_pow_left hb2 _
     have hc : base.cost e₁ + 1 ≤ 2 * base.cost e₁ := by rw [two_mul]; gcongr
     calc Kb * (((max b₀ (mszOut (bvv ab) τ0) + 1) ^ cb : ℕ) : ℝ≥0∞) * (base.cost e₁ + 1)
-        ≤ Kb * (((b₀ + 1) ^ cb * 2 ^ cb * (A + 1) ^ cb : ℕ) : ℝ≥0∞) * (2 * base.cost e₁) := by
+        ≤ Kb * (((b + 1) ^ cb * 2 ^ cb * (A + 1) ^ cb : ℕ) : ℝ≥0∞) * (2 * base.cost e₁) := by
           gcongr <;> exact_mod_cast hpow
-      _ = 2 * Kb * ((((b₀ + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * ((((A + 1) ^ cb : ℕ) : ℝ≥0∞) * base.cost e₁) := by
-          rw [Nat.cast_mul ((b₀ + 1) ^ cb * 2 ^ cb) ((A + 1) ^ cb)]; ring
+      _ = 2 * Kb * ((((b + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * ((((A + 1) ^ cb : ℕ) : ℝ≥0∞) * base.cost e₁) := by
+          rw [Nat.cast_mul ((b + 1) ^ cb * 2 ^ cb) ((A + 1) ^ cb)]; ring
       _ ≤ _ := by gcongr
   -- the rest, paid by the inflated geometric cost
   have hrest : 6 * R + (KWG : ℝ≥0∞) * KR k b₁ * Y + 83 * R * HG ≤

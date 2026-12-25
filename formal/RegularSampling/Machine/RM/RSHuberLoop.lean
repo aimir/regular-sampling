@@ -66,38 +66,39 @@ theorem walk_Y_ge (A : ℕ) (C : ℚ) {e : ℕ} (he : 160 ≤ e) :
   exact le_trans (le_mul_of_one_le_right zero_le hg1) hYA
 
 /-- The walk's ratio of a polynomial in the state's size to the inflated geometric cost. -/
-def KWQ (k b₀ m : ℕ) : ℝ≥0∞ := (KR k (max b₀ m) : ℝ≥0∞) * (((2 * m + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞)
+def KWQ (k b m : ℕ) : ℝ≥0∞ := (KR k (max b m) : ℝ≥0∞) * (((2 * m + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞)
 
 /-- The geometric coefficient of a walk step. -/
-def KWT (k b₀ m : ℕ) : ℝ≥0∞ := (KR k (max b₀ m) : ℝ≥0∞) * ((KWG : ℝ≥0∞) +
+def KWT (k b m : ℕ) : ℝ≥0∞ := (KR k (max b m) : ℝ≥0∞) * ((KWG : ℝ≥0∞) +
   (((2 * m + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) * (6 + 83 * (1 + 2 ^ 53 * halfSum 53)))
 
 /-- The walk's constant. -/
-def KWalk (Kb : ℝ≥0∞) (cb k b₀ m : ℕ) : ℝ≥0∞ :=
-  2 * (2 * Kb * (((b₀ + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) + KWT k b₀ m + 2 * KWQ k b₀ m +
-    2 * KWQ k b₀ m * (1 + 2 ^ 53 * halfSum 53)) + 3 * KWQ k b₀ m
+def KWalk (Kb : ℝ≥0∞) (cb k b m : ℕ) : ℝ≥0∞ :=
+  2 * (2 * Kb * (((b + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) + KWT k b m + 2 * KWQ k b m +
+    2 * KWQ k b m * (1 + 2 ^ 53 * halfSum 53)) + 3 * KWQ k b m
 
 /-- The loop test's `opc` at an encoded walk state, against the walk size `A` and a geometric size `s`. -/
-theorem opc_walkEnc_le (k b₀ : ℕ) (σin : Fin ab → ℕ) (Cn Cd kn kd A s : ℕ) (hA1 : Nat.size Cn ≤ A + 1)
+theorem opc_walkEnc_le (k b₀ b : ℕ) (hbb : b₀ ≤ max b (A + 1)) (σin : Fin ab → ℕ) (Cn Cd kn kd s : ℕ)
+    (hA1 : Nat.size Cn ≤ A + 1)
     (hA2 : Nat.size Cd ≤ A + 1) (hA3 : Nat.size kn ≤ A + 1) (hA4 : Nat.size kd ≤ A + 1) (y : ℕ ⊕ Option ℕ)
     (hy : Nat.size (walkPos y) ≤ A + 1 + s + 1) :
     (opc k (bitsE b₀ (.var (hv ab 18)) (Fin.append (walkEnc Cn Cd kn kd y) σin)) : ℝ≥0∞) ≤
-      KWQ k b₀ (msz σin) * (((A + 1) ^ 53 : ℕ) : ℝ≥0∞) * (((s + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
+      KWQ k b (msz σin) * (((A + 1) ^ 53 : ℕ) : ℝ≥0∞) * (((s + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
   set m := msz σin
   have h1 := msz_append_le (walkEnc Cn Cd kn kd y) σin
   have h2 := msz_walkEnc_le' Cn Cd kn kd (A + 1 + s + 1) (by omega) (by omega) (by omega) (by omega) (by omega) y hy
-  have hW : bitsE b₀ (.var (hv ab 18)) (Fin.append (walkEnc Cn Cd kn kd y) σin) ≤ max b₀ (2 * (m + A + s + 4)) := by
+  have hW : bitsE b₀ (.var (hv ab 18)) (Fin.append (walkEnc Cn Cd kn kd y) σin) ≤ max b (2 * (m + A + s + 4)) := by
     simp only [bitsE, LE.mb]
     omega
   have h3 : opc k (bitsE b₀ (.var (hv ab 18)) (Fin.append (walkEnc Cn Cd kn kd y) σin)) ≤
-      KR k (max b₀ m) * ((2 * m + 5) ^ 53 * 2 ^ 106) * (A + 1) ^ 53 * (s + 1) ^ 53 := by
-    refine (opc_mono' hW).trans ((opc_walk_le k b₀ m A s).trans ?_)
-    have hK := KR_mono (k := k) (le_max_left b₀ m)
-    calc KR k b₀ * ((2 * m + 5) ^ 53 * (2 ^ 53 * (A + 1) ^ 53) * (2 ^ 53 * (s + 1) ^ 53))
-        ≤ KR k (max b₀ m) * ((2 * m + 5) ^ 53 * (2 ^ 53 * (A + 1) ^ 53) * (2 ^ 53 * (s + 1) ^ 53)) :=
+      KR k (max b m) * ((2 * m + 5) ^ 53 * 2 ^ 106) * (A + 1) ^ 53 * (s + 1) ^ 53 := by
+    refine (opc_mono' hW).trans ((opc_walk_le k b m A s).trans ?_)
+    have hK := KR_mono (k := k) (le_max_left b m)
+    calc KR k b * ((2 * m + 5) ^ 53 * (2 ^ 53 * (A + 1) ^ 53) * (2 ^ 53 * (s + 1) ^ 53))
+        ≤ KR k (max b m) * ((2 * m + 5) ^ 53 * (2 ^ 53 * (A + 1) ^ 53) * (2 ^ 53 * (s + 1) ^ 53)) :=
           Nat.mul_le_mul_right _ hK
-      _ = KR k (max b₀ m) * ((2 * m + 5) ^ 53 * 2 ^ 106) * (A + 1) ^ 53 * (s + 1) ^ 53 := by
-          generalize KR k (max b₀ m) = r
+      _ = KR k (max b m) * ((2 * m + 5) ^ 53 * 2 ^ 106) * (A + 1) ^ 53 * (s + 1) ^ 53 := by
+          generalize KR k (max b m) = r
           generalize (2 * m + 5) ^ 53 = M5
           generalize (A + 1) ^ 53 = P
           generalize (s + 1) ^ 53 = S
@@ -139,10 +140,10 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
     (hS1 : Nat.size Cn ≤ sz + 1) (hS2 : Nat.size Cd ≤ sz + 1) (hS3 : Nat.size kn ≤ sz + 1)
     (hS4 : Nat.size kd ≤ sz + 1)
     (hc1 : Nat.size Cn + 1 ≤ 1 * (bitSize ((C - 1) / C) + 1))
-    (i₀ : ℕ) {e : ℕ} (he : cb + e₁ ≤ e) (he' : 160 ≤ e) :
+    (i₀ : ℕ) (b : ℕ) (hb : b₀ ≤ max b (sz + 1)) {e : ℕ} (he : cb + e₁ ≤ e) (he' : 160 ≤ e) :
     Impl ((walkRS baseRS o).den k b₀ (Fin.append (walkH Cn Cd kn kd i₀ 1 0) σin))
       (huberWalk base C ((kn : ℚ) / kd) sz i₀) (fun r => Fin.append (walkEnc Cn Cd kn kd (.inr r)) σin)
-      (KWalk Kb cb k b₀ (msz σin)) e := by
+      (KWalk Kb cb k b (msz σin)) e := by
   classical
   set m := msz σin with hm
   let Ai : ℕ → ℕ := fun i => walkAi sz kn kd i
@@ -151,6 +152,7 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
   have hAs : ∀ i, Nat.size Cn ≤ Ai i + 1 ∧ Nat.size Cd ≤ Ai i + 1 ∧ Nat.size kn ≤ Ai i + 1 ∧
       Nat.size kd ≤ Ai i + 1 := fun i => by simp only [Ai, walkAi]; omega
   have hsi : ∀ i, Nat.size i ≤ Ai i + 1 := fun i => size_le_walkAi sz kn kd i
+  have hbA : ∀ i, b₀ ≤ max b (Ai i + 1) := fun i => by simp only [Ai, walkAi]; omega
   have hYA : ∀ i, (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) ≤ Y i := fun i => walk_Y_ge (Ai i) C he'
   let c : LE (22 + ab) := .var (hv ab 18)
   let body := walkBody base C ((kn : ℚ) / kd) sz
@@ -194,18 +196,18 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
   -- the step, with its cost
   have hstep : ∀ i : ℕ, True → Impl (Rand.bind ((walkStep baseRS o).den k b₀ (E i)) fun σ' =>
       Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ') (body i) (Sum.elim E Eout)
-      (2 * Kb * (((b₀ + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) + KWT k b₀ m) e := by
+      (2 * Kb * (((b + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) + KWT k b m) e := by
     intro i _
     refine ⟨(hlawT i).1, ?_⟩
     obtain ⟨hA1, hA2, hA3, hA4⟩ := hAs i
     have hc := walkStep_cost k b₀ baseRS o σin ho base Kb cb e₁ hbase hb1 Cn Cd kn kd hkd hCd hCC hC2 C hC hcop sz
-      (Ai i) hA1 hA2 hA3 hA4 hc1 i (hsi i) he he'
+      (Ai i) hA1 hA2 hA3 hA4 hc1 i (hsi i) b (hbA i) he he'
     refine hc.trans ?_
     unfold KWT
-    calc 2 * Kb * (((b₀ + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) * X i + (KR k (max b₀ m) : ℝ≥0∞) * ((KWG : ℝ≥0∞) +
+    calc 2 * Kb * (((b + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) * X i + (KR k (max b m) : ℝ≥0∞) * ((KWG : ℝ≥0∞) +
           (((2 * m + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) * (6 + 83 * (1 + 2 ^ 53 * halfSum 53))) * Y i
-        ≤ 2 * Kb * (((b₀ + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) * ((body i).cost e + 1) +
-          (KR k (max b₀ m) : ℝ≥0∞) * ((KWG : ℝ≥0∞) + (((2 * m + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) *
+        ≤ 2 * Kb * (((b + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) * ((body i).cost e + 1) +
+          (KR k (max b m) : ℝ≥0∞) * ((KWG : ℝ≥0∞) + (((2 * m + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) *
             (6 + 83 * (1 + 2 ^ 53 * halfSum 53))) * ((body i).cost e + 1) := by
           gcongr
           · exact hXc i
@@ -213,18 +215,18 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
       _ = _ := by ring
   -- the loop's overhead at a continuing state
   have hov : ∀ i : ℕ, True →
-      (2 * opc k (bitsE b₀ c (E i)) : ℝ≥0∞) ≤ 2 * KWQ k b₀ m * ((body i).cost e + 1) := by
+      (2 * opc k (bitsE b₀ c (E i)) : ℝ≥0∞) ≤ 2 * KWQ k b m * ((body i).cost e + 1) := by
     intro i _
     obtain ⟨hA1, hA2, hA3, hA4⟩ := hAs i
-    have h1 := opc_walkEnc_le k b₀ σin Cn Cd kn kd (Ai i) 0 hA1 hA2 hA3 hA4 (.inl i)
+    have h1 := opc_walkEnc_le k b₀ b (hbA i) σin Cn Cd kn kd 0 hA1 hA2 hA3 hA4 (.inl i)
       (by simp only [walkPos]; have := hsi i; omega)
-    have h2 : (opc k (bitsE b₀ c (E i)) : ℝ≥0∞) ≤ KWQ k b₀ m * Y i := by
+    have h2 : (opc k (bitsE b₀ c (E i)) : ℝ≥0∞) ≤ KWQ k b m * Y i := by
       refine h1.trans ?_
       rw [zero_add, one_pow, Nat.cast_one, mul_one]
       gcongr
       exact hYA i
-    calc (2 * opc k (bitsE b₀ c (E i)) : ℝ≥0∞) ≤ 2 * (KWQ k b₀ m * Y i) := by gcongr
-      _ ≤ 2 * (KWQ k b₀ m * ((body i).cost e + 1)) := by gcongr; exact hYc i
+    calc (2 * opc k (bitsE b₀ c (E i)) : ℝ≥0∞) ≤ 2 * (KWQ k b m * Y i) := by gcongr
+      _ ≤ 2 * (KWQ k b m * ((body i).cost e + 1)) := by gcongr; exact hYc i
       _ = _ := by ring
   -- the exit overhead, in expectation over the round
   have hC2' : (2 : ℚ) ≤ C := by
@@ -237,22 +239,22 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
     norm_num
   have hovE : ∀ i : ℕ, True → ∑' y, (body i).dist y *
       Sum.elim (fun _ => 0) (fun r => ((2 * opc k (bitsE b₀ c (Eout r)) : ℕ) : ℝ≥0∞)) y ≤
-      2 * KWQ k b₀ m * (1 + 2 ^ 53 * halfSum 53) * ((body i).cost e + 1) := by
+      2 * KWQ k b m * (1 + 2 ^ 53 * halfSum 53) * ((body i).cost e + 1) := by
     intro i _
     obtain ⟨hA1, hA2, hA3, hA4⟩ := hAs i
     rw [tsum_walkBody]
     have hpt : ∀ B g, Sum.elim (fun _ => (0 : ℝ≥0∞)) (fun r => ((2 * opc k (bitsE b₀ c (Eout r)) : ℕ) : ℝ≥0∞))
         (walkBranch ((kn : ℚ) / kd) i B g) ≤
-        2 * KWQ k b₀ m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) * (((Nat.size g + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
+        2 * KWQ k b m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) * (((Nat.size g + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
       intro B g
-      have h1 := opc_walkEnc_le k b₀ σin Cn Cd kn kd (Ai i) (Nat.size g) hA1 hA2 hA3 hA4
+      have h1 := opc_walkEnc_le k b₀ b (hbA i) σin Cn Cd kn kd (Nat.size g) hA1 hA2 hA3 hA4
         (walkBranch ((kn : ℚ) / kd) i B g) (size_walkPos_branch_le _ i B g (Ai i + 1) (hsi i))
       rcases hy : walkBranch ((kn : ℚ) / kd) i B g with i' | r
       · exact zero_le
       · rw [hy] at h1
         simp only [Sum.elim_inr]
         rw [Nat.cast_mul, Nat.cast_ofNat]
-        calc 2 * (opc k (bitsE b₀ c (Eout r)) : ℝ≥0∞) ≤ 2 * (KWQ k b₀ m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) *
+        calc 2 * (opc k (bitsE b₀ c (Eout r)) : ℝ≥0∞) ≤ 2 * (KWQ k b m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) *
               (((Nat.size g + 1) ^ 53 : ℕ) : ℝ≥0∞)) := by gcongr
           _ = _ := by
             generalize (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) = P
@@ -260,11 +262,11 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
             ring
     have hB : ∀ B, ∑' g, (geometric ((C - 1) / C)).dist g * Sum.elim (fun _ => (0 : ℝ≥0∞))
         (fun r => ((2 * opc k (bitsE b₀ c (Eout r)) : ℕ) : ℝ≥0∞)) (walkBranch ((kn : ℚ) / kd) i B g) ≤
-        2 * KWQ k b₀ m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) * (1 + 2 ^ 53 * halfSum 53) := by
+        2 * KWQ k b m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) * (1 + 2 ^ 53 * halfSum 53) := by
       intro B
-      calc _ ≤ ∑' g, (geometric ((C - 1) / C)).dist g * (2 * KWQ k b₀ m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) *
+      calc _ ≤ ∑' g, (geometric ((C - 1) / C)).dist g * (2 * KWQ k b m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) *
             (((Nat.size g + 1) ^ 53 : ℕ) : ℝ≥0∞)) := tsum_le_tsum fun g => by gcongr; exact hpt B g
-        _ = 2 * KWQ k b₀ m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) *
+        _ = 2 * KWQ k b m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) *
             ∑' g, (geometric ((C - 1) / C)).dist g * (((Nat.size g + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
             rw [← ENNReal.tsum_mul_left]
             refine tsum_congr fun g => ?_
@@ -272,9 +274,9 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
             generalize (((Nat.size g + 1) ^ 53 : ℕ) : ℝ≥0∞) = S
             ring
         _ ≤ _ := by gcongr
-    calc _ ≤ 2 * KWQ k b₀ m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) * (1 + 2 ^ 53 * halfSum 53) :=
+    calc _ ≤ 2 * KWQ k b m * (((Ai i + 1) ^ 53 : ℕ) : ℝ≥0∞) * (1 + 2 ^ 53 * halfSum 53) :=
           tsum_le_of_supp' base _ _ fun B _ => hB B
-      _ ≤ 2 * KWQ k b₀ m * ((body i).cost e + 1) * (1 + 2 ^ 53 * halfSum 53) := by
+      _ ≤ 2 * KWQ k b m * ((body i).cost e + 1) * (1 + 2 ^ 53 * halfSum 53) := by
           gcongr; exact (hYA i).trans (hYc i)
       _ = _ := by ring
   -- the law of the loop
@@ -287,33 +289,33 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
   have hloop := RS.loop_cost_le_xi (e := e) k b₀ c (walkStep baseRS o) body (fun _ => True)
     (fun _ _ _ _ => trivial) E Eout dE hdE dOut hdOut hcE hcOut _ _ hstep hov _ hovE hcost i₀ trivial
   replace hloop : (Rand.iter (E i₀) (loopBodyD k b₀ c ((walkStep baseRS o).den k b₀))).cost 0 ≤
-      2 * (2 * Kb * (((b₀ + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) + KWT k b₀ m + 2 * KWQ k b₀ m +
-        2 * KWQ k b₀ m * (1 + 2 ^ 53 * halfSum 53)) * ((huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1) := hloop
+      2 * (2 * Kb * (((b + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) + KWT k b m + 2 * KWQ k b m +
+        2 * KWQ k b m * (1 + 2 ^ 53 * halfSum 53)) * ((huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1) := hloop
   have hinit : (condC k b₀ c (E i₀) : ℝ≥0∞) ≤
-      3 * KWQ k b₀ m * ((huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1) := by
+      3 * KWQ k b m * ((huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1) := by
     obtain ⟨hA1, hA2, hA3, hA4⟩ := hAs i₀
-    have h1 := opc_walkEnc_le k b₀ σin Cn Cd kn kd (Ai i₀) 0 hA1 hA2 hA3 hA4 (.inl i₀)
+    have h1 := opc_walkEnc_le k b₀ b (hbA i₀) σin Cn Cd kn kd 0 hA1 hA2 hA3 hA4 (.inl i₀)
       (by simp only [walkPos]; have := hsi i₀; omega)
     have h2 : (condC k b₀ c (E i₀) : ℝ≥0∞) = 3 * (opc k (bitsE b₀ c (E i₀)) : ℝ≥0∞) := by
       unfold condC; simp only [c, LE.steps]; push_cast; ring
     have h3 : Y i₀ ≤ (huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1 :=
       le_trans (le_trans (le_trans le_add_self (le_of_eq (hbody i₀).symm)) (cost_iter_ge e i₀ body)) le_self_add
     rw [h2]
-    calc 3 * (opc k (bitsE b₀ c (E i₀)) : ℝ≥0∞) ≤ 3 * (KWQ k b₀ m * Y i₀) := by
+    calc 3 * (opc k (bitsE b₀ c (E i₀)) : ℝ≥0∞) ≤ 3 * (KWQ k b m * Y i₀) := by
           gcongr
           refine h1.trans ?_
           rw [zero_add, one_pow, Nat.cast_one, mul_one]
           gcongr
           exact hYA i₀
-      _ ≤ 3 * (KWQ k b₀ m * ((huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1)) := by gcongr
+      _ ≤ 3 * (KWQ k b m * ((huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e + 1)) := by gcongr
       _ = _ := by ring
   rw [walkRS, RS.den, Rand.cost_bind_work]
   simp only [pow_zero, mul_one]
   unfold KWalk
   generalize (huberWalk base C ((kn : ℚ) / kd) sz i₀).cost e = T at hinit hloop
-  generalize KWQ k b₀ m = q at hinit hloop
-  generalize KWT k b₀ m = t at hloop
-  generalize 2 * Kb * (((b₀ + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) = w at hloop
+  generalize KWQ k b m = q at hinit hloop
+  generalize KWT k b m = t at hloop
+  generalize 2 * Kb * (((b + 1) ^ cb * 2 ^ cb : ℕ) : ℝ≥0∞) = w at hloop
   calc (condC k b₀ c (E i₀) : ℝ≥0∞) + (Rand.iter (E i₀) (loopBodyD k b₀ c ((walkStep baseRS o).den k b₀))).cost 0
       ≤ 3 * q * (T + 1) + 2 * (w + t + 2 * q + 2 * q * (1 + 2 ^ 53 * halfSum 53)) * (T + 1) := add_le_add hinit hloop
     _ = _ := by ring
