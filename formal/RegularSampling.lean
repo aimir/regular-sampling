@@ -162,4 +162,5 @@ import RegularSampling.Full.FBStepFull
 import RegularSampling.Full.FBLoop
 import RegularSampling.Full.FBRunBase
 import RegularSampling.Full.FBRun
+import RegularSampling.Full.FBOut
 import RegularSampling.Main
