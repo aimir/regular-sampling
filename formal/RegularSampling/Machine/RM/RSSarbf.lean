@@ -8,6 +8,7 @@
 import RegularSampling.Machine.RM.RSHuber
 import RegularSampling.Machine.RM.RSApprox
 import RegularSampling.Sampler.Step
+import RegularSampling.Sampler.Switching
 
 namespace RegularSampling
 namespace RM
@@ -57,6 +58,25 @@ theorem Impl.det_point {p : Rand α} {r : Rand β} {F : β → α} {a₀ : α} {
   refine ⟨fun G => by rw [hp G, hr (fun b => G (F b)), hF], hc.trans ?_⟩
   calc K = K * 1 := (mul_one K).symm
     _ ≤ K * (r.cost e + 1) := by gcongr; exact le_add_self
+
+/-- A trailing `pure` on the implemented side, from the encoding. -/
+theorem Impl.to_bind_pure {p : Rand α} {q : Rand β} {g : β → γ} {F : γ → α} {K : ℝ≥0∞}
+    (h : Impl p q (F ∘ g) K e) : Impl p (Rand.bind q fun b => Rand.pure (g b)) F K e := by
+  refine ⟨fun G => ?_, ?_⟩
+  · rw [h.1 G, tsum_bind]
+    simp_rw [tsum_rpure]
+    rfl
+  · rw [cost_bind]; simpa [cost_pure] using h.2
+
+/-- Leading declared work on the implementing side. -/
+theorem Impl.work_left {p : Rand α} {r : Rand β} {F : β → α} {K K' : ℝ≥0∞} (W : ℕ) (h : Impl p r F K e)
+    (hW : (W : ℝ≥0∞) ≤ K') : Impl (Rand.bind (Rand.work W 0) fun _ => p) r F (K + K') e := by
+  refine ⟨fun G => by rw [tsum_work]; exact h.1 G, ?_⟩
+  rw [Rand.cost_bind_work]
+  simp only [pow_zero, mul_one]
+  calc (W : ℝ≥0∞) + p.cost 0 ≤ K' * 1 + K * (r.cost e + 1) := by rw [mul_one]; exact add_le_add hW h.2
+    _ ≤ K' * (r.cost e + 1) + K * (r.cost e + 1) := by gcongr; exact le_add_self
+    _ = (K + K') * (r.cost e + 1) := by ring
 
 end Kit
 
@@ -115,6 +135,36 @@ theorem bcRS_impl (b : ℕ) (qRS cRS : RS ab) (ri o : Fin ab) (hne : ri ≠ o) (
     exact Impl.of_bind_pure (g := fun B => B) h2
   rw [bcRS, RS.den]
   exact Impl.bind (k₁ := (RS.seq cRS (.det (clrL ri))).den k b) (k₂ := coinFor) hq hin
+
+/-- **The base coin as a family** over the ambient bit bound, as Huber's factory needs it. -/
+theorem bcRS_family (qRS cRS : RS ab) (ri o : Fin ab) (hne : ri ≠ o) (σin : Fin ab → ℕ) (hri : σin ri = 0)
+    (q : Rand ι) (coinFor : ι → Rand Bool) (encI : ι → ℕ) (LI : ℕ) (hLI : ∀ i, Nat.size (encI i) ≤ LI)
+    (Kq Kc : ℝ≥0∞) (cq cc e₁ : ℕ)
+    (hq : ∀ b, Impl (qRS.den k b σin) q (fun i => Function.update σin ri (encI i)) (Kq * (((b + 1) ^ cq : ℕ) : ℝ≥0∞)) e₁)
+    (hc : ∀ b i, q.dist i ≠ 0 → Impl (cRS.den k b (Function.update σin ri (encI i))) (coinFor i)
+      (fun B => Function.update (Function.update σin ri (encI i)) o B.toNat) (Kc * (((b + 1) ^ cc : ℕ) : ℝ≥0∞)) e₁)
+    (b : ℕ) :
+    Impl ((bcRS qRS cRS ri).den k b σin) (Rand.bind q coinFor) (fun B => Function.update σin o B.toNat)
+      ((Kq + Kc + ((3 * KR k (max (msz σin) LI + 2) : ℕ) : ℝ≥0∞)) *
+        (((b + 1) ^ (max (max cq cc) 53) : ℕ) : ℝ≥0∞)) e₁ := by
+  refine (bcRS_impl k b qRS cRS ri o hne σin hri q coinFor encI LI hLI (hq b) (fun i hi => hc b i hi)).mono ?_
+  set c' := max (max cq cc) 53
+  have p1 : (((b + 1) ^ cq : ℕ) : ℝ≥0∞) ≤ (((b + 1) ^ c' : ℕ) : ℝ≥0∞) := by
+    exact_mod_cast Nat.pow_le_pow_right (by omega) (by omega)
+  have p2 : (((b + 1) ^ cc : ℕ) : ℝ≥0∞) ≤ (((b + 1) ^ c' : ℕ) : ℝ≥0∞) := by
+    exact_mod_cast Nat.pow_le_pow_right (by omega) (by omega)
+  have p3 : ((3 * opc k (max b (max (msz σin) LI + 2)) : ℕ) : ℝ≥0∞) ≤
+      ((3 * KR k (max (msz σin) LI + 2) : ℕ) : ℝ≥0∞) * (((b + 1) ^ c' : ℕ) : ℝ≥0∞) := by
+    have h1 := opc_le_KR k (max (msz σin) LI + 2) b
+    rw [max_comm] at h1
+    have h2 : (b + 1) ^ 53 ≤ (b + 1) ^ c' := Nat.pow_le_pow_right (by omega) (by omega)
+    rw [← Nat.cast_mul]
+    exact_mod_cast (Nat.mul_le_mul_left 3 (h1.trans (Nat.mul_le_mul_left _ h2))).trans (le_of_eq (by ring))
+  calc Kq * (((b + 1) ^ cq : ℕ) : ℝ≥0∞) + (Kc * (((b + 1) ^ cc : ℕ) : ℝ≥0∞) +
+        ((3 * opc k (max b (max (msz σin) LI + 2)) : ℕ) : ℝ≥0∞))
+      ≤ Kq * (((b + 1) ^ c' : ℕ) : ℝ≥0∞) + (Kc * (((b + 1) ^ c' : ℕ) : ℝ≥0∞) +
+        ((3 * KR k (max (msz σin) LI + 2) : ℕ) : ℝ≥0∞) * (((b + 1) ^ c' : ℕ) : ℝ≥0∞)) := by gcongr
+    _ = _ := by ring
 
 end Base
 
@@ -355,6 +405,142 @@ theorem accRS_impl (b₀ : ℕ) (qRS cRS : RS ab) (ri o rf : Fin ab) (h1 : ri �
     _ = (2 * L + ((20 * opc k B : ℕ) : ℝ≥0∞)) * (T + 1) := by ring
 
 end Accept
+
+/-! ### The step -/
+
+section Step
+variable {ab : ℕ} (k : ℕ) {ι : Type}
+
+/-- Huber's result. -/
+def tH (ab : ℕ) : LE (22 + PR + ab) := .var (Fin.castAdd ab (vP 3))
+
+/-- **The SAR-BF step**: Huber's factory over the base coin; on heads, the acceptance stage in the base region. -/
+def sarbfRS (qRS cRS : RS ab) (ri o rf : Fin ab) : RS (22 + PR + ab) :=
+  .seq (huberRS (bcRS qRS cRS ri) o)
+    (.ite (tH ab) ((accRS qRS cRS ri o rf).rename (Fin.natAdd (22 + PR))) (.det .skip))
+
+/-- The Huber registers at exit with flag `f`. -/
+def hzero (f : ℕ) : Fin (22 + PR) → ℕ := reg (hw 0 0 0 0 0 0 0 0 0 0 0 0 0) (p4 0 0 0 f) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0)
+
+/-- The step's result: the flag, and the index in `ri`. -/
+def sbOut (σin : Fin ab → ℕ) (ri : Fin ab) (encI : ι → ℕ) : Option ι → Fin (22 + PR + ab) → ℕ
+  | none => Fin.append (hzero 0) σin
+  | some i => Fin.append (hzero 1) (Function.update σin ri (encI i))
+
+theorem phOut_eq (σin : Fin ab → ℕ) (b : Bool) : phOut σin b = Fin.append (hzero b.toNat) σin := rfl
+
+theorem msz_hzero_le (f : ℕ) (hf : f ≤ 1) : msz (hzero f) ≤ 1 := by
+  have h0 : Nat.size 0 ≤ 1 := by simp
+  have h1 : Nat.size f ≤ 1 := (Nat.size_le_size hf).trans (by simp)
+  refine msz_le_of _ _ (size_reg_le _ _ _ _ _ 1 (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ 1 h0 h0 h0 h0 h0 h0 h0 h0 h0 h0
+    h0 h0 h0) (size_p4_le _ _ _ _ 1 h0 h0 h0 h1) (size_q11_le _ _ _ _ 1 h0 h0 h0 h0) (size_g3_le _ _ 1 h0 h0)
+    (size_p4_le _ _ _ _ 1 h0 h0 h0 h0))
+
+theorem den_ite_eq {a : ℕ} (b₀ : ℕ) (c : LE a) (p q : RS a) (σ : Fin a → ℕ) :
+    (RS.ite c p q).den k b₀ σ = Rand.bind (Rand.work (condC k b₀ c σ + 2 * opc k (bitsE b₀ c σ)) 0) fun _ =>
+      if c.eval σ ≠ 0 then p.den k b₀ σ else q.den k b₀ σ := rfl
+
+theorem KAcc_mono {Kq Kq' Kc Kc' : ℝ≥0∞} {B B' : ℕ} (h1 : Kq ≤ Kq') (h2 : Kc ≤ Kc') (h3 : B ≤ B') :
+    KAcc Kq Kc k B ≤ KAcc Kq' Kc' k B' := by
+  unfold KAcc
+  have := opc_mono' (k := k) h3
+  gcongr
+
+/-- The constant of the SAR-BF step. -/
+def KSb (Kq Kc KqA KcA : ℝ≥0∞) (cq cc cqA ccA k b m LI : ℕ) : ℝ≥0∞ :=
+  KHuber (Kq + Kc + ((3 * KR k (max m LI + 2) : ℕ) : ℝ≥0∞)) (max (max cq cc) 53) k b m +
+    (KAcc (KqA * (((max b 1 + 1) ^ cqA : ℕ) : ℝ≥0∞)) (KcA * (((max b 1 + 1) ^ ccA : ℕ) : ℝ≥0∞)) k
+      (max (max b 1) (max m LI + 2)) + ((10 * opc k (max b (m + 2)) : ℕ) : ℝ≥0∞))
+
+/-- **The SAR-BF step, implemented**: Huber's factory with constant `B̃` and slack `ε` over the base coin, then the
+acceptance stage, given machine implementations of the proposal and of the coins (as families over the ambient bit
+bound, from the base region and from the acceptance stage's region). -/
+theorem sarbfRS_impl (b₀ : ℕ) (qRS cRS : RS ab) (ri o rf : Fin ab) (h1 : ri ≠ o) (h2 : ri ≠ rf) (h3 : o ≠ rf)
+    (σin : Fin ab → ℕ) (hri : σin ri = 0) (ho : σin o = 0) (hrf : σin rf = 0)
+    (q : Rand ι) (coinFor : ι → Rand Bool) (hqm : q.mass = 1) (hcm : ∀ i, (coinFor i).mass = 1)
+    (encI : ι → ℕ) (decI : ℕ → ι) (hdec : ∀ i, decI (encI i) = i) (LI : ℕ) (hLI : ∀ i, Nat.size (encI i) ≤ LI)
+    (Kq Kc : ℝ≥0∞) (cq cc e₁ : ℕ)
+    (hq : ∀ b, Impl (qRS.den k b σin) q (fun i => Function.update σin ri (encI i))
+      (Kq * (((b + 1) ^ cq : ℕ) : ℝ≥0∞)) e₁)
+    (hc : ∀ b i, q.dist i ≠ 0 → Impl (cRS.den k b (Function.update σin ri (encI i))) (coinFor i)
+      (fun B => Function.update (Function.update σin ri (encI i)) o B.toNat) (Kc * (((b + 1) ^ cc : ℕ) : ℝ≥0∞)) e₁)
+    (hq1 : 1 ≤ q.cost e₁) (KqA KcA : ℝ≥0∞) (cqA ccA : ℕ) {e : ℕ}
+    (hqA : ∀ b, Impl (qRS.den k b (Function.update σin rf 1)) q
+      (fun i => Function.update (Function.update σin rf 1) ri (encI i)) (KqA * (((b + 1) ^ cqA : ℕ) : ℝ≥0∞)) e)
+    (hcA : ∀ b i, q.dist i ≠ 0 → Impl (cRS.den k b (Function.update (Function.update σin rf 1) ri (encI i)))
+      (coinFor i) (fun B => Function.update (Function.update (Function.update σin rf 1) ri (encI i)) o B.toNat)
+      (KcA * (((b + 1) ^ ccA : ℕ) : ℝ≥0∞)) e)
+    (hq1e : 1 ≤ q.cost e) (Bt ε : ℚ) (hBt : 2 ≤ Bt) (hε : 0 < ε) (hε1 : ε ≤ 161 / 250)
+    (he : max (max cq cc) 53 + e₁ ≤ e) (he' : 160 ≤ e) :
+    Impl ((sarbfRS qRS cRS ri o rf).den k b₀ (hIn σin Bt.num.toNat Bt.den ε.num.toNat ε.den))
+      (sarbfStep q coinFor Bt ε) (sbOut σin ri encI) (KSb Kq Kc KqA KcA cq cc cqA ccA k b₀ (msz σin) LI) e := by
+  classical
+  set m := msz σin with hm
+  have hbase := bcRS_family k qRS cRS ri o h1 σin hri q coinFor encI LI hLI Kq Kc cq cc e₁ hq hc
+  have hmass : (Rand.bind q coinFor).mass = 1 := by
+    rw [Rand.mass_bind_of q coinFor (fun i _ => hcm i)]; exact hqm
+  have hb1 : 1 ≤ (Rand.bind q coinFor).cost e₁ := hq1.trans (by rw [cost_bind]; exact le_self_add)
+  have hH := huber_impl k b₀ (bcRS qRS cRS ri) o σin ho (Rand.bind q coinFor) hmass _ _ e₁ hbase hb1 Bt ε hBt hε
+    hε1 he he'
+  rw [← hm] at hH
+  unfold KSb
+  rw [sarbfRS, RS.den, sarbfStep]
+  refine Impl.bind hH fun h _ => ?_
+  -- the continuation
+  have hsz : ∀ (f : ℕ), f ≤ 1 → ∀ (σ : Fin ab → ℕ), msz σ ≤ m → ∀ j, Nat.size (Fin.append (hzero f) σ j) ≤ m + 1 := by
+    intro f hf σ hσ j
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) j
+    · simp only [Fin.append_left]; exact (size_le_msz _ i).trans ((msz_hzero_le f hf).trans (by omega))
+    · simp only [Fin.append_right]; exact (size_le_msz σ i).trans (by omega)
+  have hph : ∀ j, Nat.size (phOut σin h j) ≤ m + 1 := by
+    rw [phOut_eq]; exact hsz _ (by cases h <;> simp) σin le_rfl
+  have hW := var_test_le k b₀ (Fin.castAdd ab (vP 3)) (phOut σin h) (m + 1) hph
+  set B := max (max b₀ 1) (max m LI + 2) with hB
+  rw [den_ite_eq]
+  refine Impl.work_left _ ?_ (by exact_mod_cast hW.trans (Nat.mul_le_mul (by norm_num) le_rfl))
+  cases h
+  · -- tails
+    have hne : ¬ ((tH ab).eval (phOut σin false) ≠ 0) := by
+      simp [tH, LE.eval, phOut_eq, hzero, Fin.append_left]
+    rw [if_neg hne]
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    refine Impl.det_point (a₀ := phOut σin false) (b₀ := none) (fun G => ?_) (fun G => by rw [tsum_rpure]) rfl ?_
+    · rw [RS.den, tsum_work, tsum_rpure]; rfl
+    · rw [RS.cost_det]
+      have hb : bitsS b₀ (LS.skip : LS (22 + PR + ab)) (phOut σin false) ≤ B := by
+        have := msz_le_of _ _ hph
+        simp only [bitsS, LS.mb]; omega
+      have h20 : (LS.skip : LS (22 + PR + ab)).steps (phOut σin false) * opc k (bitsS b₀ LS.skip (phOut σin false))
+          ≤ 20 * opc k B := by
+        rw [show (LS.skip : LS (22 + PR + ab)).steps (phOut σin false) = 1 from rfl, one_mul]
+        exact (opc_mono' hb).trans (Nat.le_mul_of_pos_left _ (by norm_num))
+      refine (Nat.cast_le.2 h20).trans ?_
+      unfold KAcc; exact le_add_self
+  · -- heads
+    have hpos : (tH ab).eval (phOut σin true) ≠ 0 := by
+      simp [tH, LE.eval, phOut_eq, hzero, Fin.append_left]
+    rw [if_pos hpos]
+    simp only [↓reduceIte]
+    refine Impl.to_bind_pure (g := some) ?_
+    have hm' : mszOut (Fin.natAdd (22 + PR)) (phOut σin true) ≤ 1 := by
+      rw [phOut_eq]; exact (mszOut_natAdd_le _ _).trans (msz_hzero_le _ (by simp))
+    set b' := max b₀ (mszOut (Fin.natAdd (22 + PR)) (phOut σin true)) with hb'
+    have hb'1 : b' ≤ max b₀ 1 := by omega
+    have hacc := accRS_impl k b' qRS cRS ri o rf h1 h2 h3 σin hri ho hrf q coinFor encI decI hdec LI hLI hq1e
+      (hqA b') (hcA b')
+    have hcomp : phOut σin true ∘ Fin.natAdd (22 + PR) = σin := by rw [phOut_eq]; exact append_comp_natAdd' _ _
+    rw [← hcomp] at hacc
+    have hren := Impl.rename (Fin.natAdd_injective _ _) k b₀ (accRS qRS cRS ri o rf) (phOut σin true) hacc
+    have henc : (fun x => merge (Fin.natAdd (22 + PR)) (phOut σin true)
+        (Function.update (phOut σin true ∘ Fin.natAdd (22 + PR)) ri (encI x))) = sbOut σin ri encI ∘ some := by
+      funext x; rw [hcomp, phOut_eq, merge_natAdd]; rfl
+    rw [henc] at hren
+    refine hren.mono (KAcc_mono k ?_ ?_ ?_)
+    · gcongr
+    · gcongr
+    · rw [hcomp]; omega
+
+end Step
 
 end Comp
 end
