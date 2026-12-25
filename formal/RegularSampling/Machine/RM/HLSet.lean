@@ -553,6 +553,156 @@ theorem cntB_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} {u : ℕ} (hYle :
   rw [hN] at this
   exact this
 
+/-! ### `mayFB` and the envelope's exponent -/
+
+/-- `s₃₀ = c₁`, `s₃₉ = mayFB`, `s₃₁ = ⌈C_env D⌉`. -/
+def mfB (K : SetK) : HS 40 6 :=
+  .seq (.op 30 .sub (.v 0) (.c 2)) (.seq (.op 30 .mul (.v 33) (.v 30)) (.seq (.op 30 .mul (.v 30) (.v 30)) (.seq (.op 30 .mul (.v 30) (.c ((K.csd : ℤ) ^ 2))) (.seq (.op 31 .mul (.v 1) (.v 1)) (.seq (.op 31 .mul (.v 31) (.v 2)) (.seq (.op 31 .mul (.v 31) (.c ((K.csn : ℤ) ^ 2))) (.seq (.op 30 .lt (.v 30) (.v 31)) (.seq (.op 31 .mul (.c K.dn) (.v 2)) (.seq (.op 38 .mul (.c K.dd) (.v 23)) (.seq (.op 31 .lt (.v 38) (.v 31)) (.seq (.op 31 .sub (.c 1) (.v 31)) (.seq (.op 39 .lt (.c 0) (.v 22)) (.seq (.op 39 .add (.v 39) (.v 31)) (.seq (.op 39 .lt (.c 0) (.v 39)) (.seq (.op 39 .mul (.v 39) (.v 30)) (.seq (.op 31 .mul (.c K.cen) (.v 3)) (.seq (.op 38 .mul (.c K.ced) (.v 1)) (.seq (.op 31 .add (.v 31) (.v 38)) (.seq (.op 31 .sub (.v 31) (.c 1)) (.op 31 .div (.v 31) (.v 38)))))))))))))))))))))
+
+/-- The first clause as computed. -/
+def c1K (K : SetK) (n d m : ℕ) : Prop :=
+  d * (m - 2) * (d * (m - 2)) * K.csd ^ 2 < (n - 1) * (n - 1) * (m - 1) * K.csn ^ 2
+
+instance (K : SetK) (n d m : ℕ) : Decidable (c1K K n d m) := by unfold c1K; infer_instance
+
+/-- `mayFB` as computed, from the counts. -/
+def mayK (K : SetK) (n d m ns dv : ℕ) : Prop := c1K K n d m ∧ (0 < ns ∨ K.dn * (m - 1) ≤ K.dd * dv)
+
+instance (K : SetK) (n d m ns dv : ℕ) : Decidable (mayK K n d m ns dv) := by unfold mayK; infer_instance
+
+/-- The exponent as computed. -/
+def kK (K : SetK) (n d m : ℕ) : ℕ := (K.cen * (d * (m - 1)) + K.ced * (n - 1) - 1) / (K.ced * (n - 1))
+
+theorem mfB_exec (K : SetK) {n d m : ℕ} (hm : 2 ≤ m) (hQ : 0 < n - 1) (hced : 0 < K.ced) {ns dv : ℕ}
+    (τ : St 40 6) (h : SCtx n d m τ) (h22 : τ.s 22 = ns) (h23 : τ.s 23 = dv) :
+    let τ' := (mfB K).exec τ
+    τ'.s 39 = (if mayK K n d m ns dv then 1 else 0) ∧ τ'.s 31 = kK K n d m ∧
+      (∀ x : Fin 40, x ∉ ({30, 31, 38, 39} : Finset (Fin 40)) → τ'.s x = τ.s x) ∧ τ'.A = τ.A := by
+  intro τ'
+  have e2 : ((m : ℤ) - 2) = ((m - 2 : ℕ) : ℤ) := by push_cast [Nat.cast_sub hm]; ring
+  have hpos : 0 < K.ced * (n - 1) := Nat.mul_pos hced hQ
+  have hk1 : 1 ≤ K.cen * (d * (m - 1)) + K.ced * (n - 1) := by omega
+  have ek : ((K.cen : ℤ) * ((d * (m - 1) : ℕ) : ℤ) + (K.ced : ℤ) * ((n - 1 : ℕ) : ℤ) - 1) /
+      ((K.ced : ℤ) * ((n - 1 : ℕ) : ℤ)) = ((kK K n d m : ℕ) : ℤ) := by
+    unfold kK
+    rw [show ((K.cen : ℤ) * ((d * (m - 1) : ℕ) : ℤ) + (K.ced : ℤ) * ((n - 1 : ℕ) : ℤ) - 1) =
+      (((K.cen * (d * (m - 1)) + K.ced * (n - 1) - 1 : ℕ) : ℤ)) by push_cast [Nat.cast_sub hk1]; ring,
+      show (K.ced : ℤ) * ((n - 1 : ℕ) : ℤ) = ((K.ced * (n - 1) : ℕ) : ℤ) by push_cast; ring]
+    norm_cast
+  refine ⟨?_, ?_, fun x hx => ?_, ?_⟩
+  all_goals simp (disch := decide) only [τ', mfB, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f, setS_s_self,
+    setS_s_ne, setS_A, h.h0, h.h1, h.h2, h.h3, h.h33, h22, h23, e2]
+  · unfold mayK c1K
+    push_cast
+    split_ifs with c1 c2 c3 c4 c5 <;> norm_cast at * <;> simp_all <;> omega
+  · exact ek
+  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+    simp only [setS, Function.update_apply]
+    simp [hx]
+
+/-! ### The envelope as a reduced fraction -/
+
+/-- `T := 3^k` if `mayFB`, else `1`. -/
+def tB : HS 40 6 :=
+  .seq (.op 38 .add (.c 1) (.c 0)) (.ite (.v 39) (.loop 26 (.v 31) (.op 38 .mul (.v 38) (.c 3))) .skip)
+
+theorem tB_exec (τ : St 40 6) {k : ℕ} {b : Prop} [Decidable b] (h39 : τ.s 39 = (if b then 1 else 0))
+    (h31 : τ.s 31 = k) :
+    (tB.exec τ).s 38 = ((if b then 3 ^ k else 1 : ℕ) : ℤ) ∧
+      (∀ x : Fin 40, x ≠ 38 → x ≠ 26 → (tB.exec τ).s x = τ.s x) ∧ (tB.exec τ).A = τ.A := by
+  set τ1 := HL.setS τ 38 1 with hτ1
+  have e1 : (HS.op 38 .add (.c 1) (.c 0) : HS 40 6).exec τ = τ1 := by simp [τ1, Op.f]
+  by_cases hb : b
+  · rw [if_pos hb] at h39
+    have q39 : τ1.s 39 = 1 := by rw [hτ1, setS_s_ne _ (by decide), h39]
+    have e2 : tB.exec τ = (HS.loop 26 (.v 31) (.op 38 .mul (.v 38) (.c 3))).exec τ1 := by
+      show (HS.ite _ _ _).exec ((HS.op 38 .add (.c 1) (.c 0)).exec τ) = _
+      rw [e1]; simp [q39]
+    have hN : ((Arg.v 31 : Arg 40).eval (HL.setS τ1 26 0).s).toNat = k := by
+      rw [Arg.eval_v, setS_s_ne _ (by decide), hτ1, setS_s_ne _ (by decide), h31]; simp
+    have := loop_result 26 (.v 31) (.op 38 .mul (.v 38) (.c 3)) τ1
+      (fun i σ => σ.s 38 = ((3 ^ i : ℕ) : ℤ) ∧ (∀ x : Fin 40, x ≠ 38 → x ≠ 26 → σ.s x = τ.s x) ∧ σ.A = τ.A)
+      ⟨by rw [setS_s_ne _ (by decide), hτ1, setS_s_self]; simp,
+        fun x h1 h2 => by rw [setS_s_ne _ h2, hτ1, setS_s_ne _ h1], by simp [hτ1]⟩
+      (fun i σ _ hI => ⟨by
+          show (HL.setS ((HS.op 38 .mul (.v 38) (.c 3)).exec σ) 26 _).s 38 = _
+          rw [setS_s_ne _ (by decide)]; simp [Op.f, hI.1, pow_succ],
+        fun x h1 h2 => by
+          show (HL.setS ((HS.op 38 .mul (.v 38) (.c 3)).exec σ) 26 _).s x = _
+          rw [setS_s_ne _ h2]; simp only [exec_op]; rw [setS_s_ne _ h1, hI.2.1 x h1 h2],
+        by show (HL.setS ((HS.op 38 .mul (.v 38) (.c 3)).exec σ) 26 _).A = _; simp [hI.2.2]⟩)
+    rw [hN] at this
+    rw [e2, if_pos hb]
+    exact this
+  · rw [if_neg hb] at h39
+    have q39 : τ1.s 39 = 0 := by rw [hτ1, setS_s_ne _ (by decide), h39]
+    have e2 : tB.exec τ = τ1 := by
+      show (HS.ite _ _ _).exec ((HS.op 38 .add (.c 1) (.c 0)).exec τ) = _
+      rw [e1]; simp [q39]
+    rw [e2, if_neg hb]
+    exact ⟨by rw [hτ1, setS_s_self]; simp, fun x h1 _ => by rw [hτ1, setS_s_ne _ h1], by simp [hτ1]⟩
+
+/-- One step of Euclid's algorithm on `(a, b)` in variables `9, 10`. -/
+def eucBody : HS 40 6 :=
+  .ite (.v 10) (.seq (.op 11 .mod (.v 9) (.v 10)) (.seq (.op 9 .add (.v 10) (.c 0)) (.op 10 .add (.v 11) (.c 0))))
+    .skip
+
+/-- `g := gcd(B_n T, B_d)` into variable `9`. -/
+def gcdB (K : SetK) : HS 40 6 :=
+  .seq (.op 9 .mul (.c K.bn) (.v 38)) (.seq (.op 10 .add (.c K.bd) (.c 0)) (.loop 26 (.c (K.bd + 2)) eucBody))
+
+theorem gcdB_exec (K : SetK) (τ : St 40 6) {T : ℕ} (h38 : τ.s 38 = T) :
+    ((gcdB K).exec τ).s 9 = (Nat.gcd (K.bn * T) K.bd : ℤ) ∧
+      (∀ x : Fin 40, x ∉ ({9, 10, 11, 26} : Finset (Fin 40)) → ((gcdB K).exec τ).s x = τ.s x) ∧
+      ((gcdB K).exec τ).A = τ.A := by
+  set g0 := Nat.gcd (K.bn * T) K.bd
+  set τ1 := HL.setS (HL.setS τ 9 ((K.bn * T : ℕ) : ℤ)) 10 (K.bd : ℤ) with hτ1
+  have e1 : (HS.seq (.op 9 .mul (.c K.bn) (.v 38)) (.op 10 .add (.c K.bd) (.c 0)) : HS 40 6).exec τ = τ1 := by
+    simp [τ1, Op.f, h38]
+  let I : ℕ → St 40 6 → Prop := fun t σ => (∃ a b : ℕ, σ.s 9 = a ∧ σ.s 10 = b ∧ Nat.gcd a b = g0 ∧
+      (b = 0 ∨ b + t ≤ K.bd + 1)) ∧ (∀ x : Fin 40, x ∉ ({9, 10, 11, 26} : Finset (Fin 40)) → σ.s x = τ.s x) ∧
+      σ.A = τ.A
+  have h0 : I 0 (HL.setS τ1 26 0) := by
+    refine ⟨⟨K.bn * T, K.bd, ?_, ?_, rfl, Or.inr (by omega)⟩, fun x hx => ?_, by simp [hτ1]⟩
+    · rw [setS_s_ne _ (by decide), hτ1, setS_s_ne _ (by decide), setS_s_self]
+    · rw [setS_s_ne _ (by decide), hτ1, setS_s_self]
+    · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+      rw [setS_s_ne _ hx.2.2.2, hτ1, setS_s_ne _ hx.2.1, setS_s_ne _ hx.1]
+  have hstep : ∀ t σ, t < K.bd + 2 → I t σ → I (t + 1) (HS.body 26 eucBody σ) := by
+    rintro t σ - ⟨⟨a, b, ha, hb, hg, hbt⟩, fr, ar⟩
+    show I (t + 1) (HL.setS (eucBody.exec σ) 26 _)
+    by_cases b0 : b = 0
+    · have e : eucBody.exec σ = σ := by simp [eucBody, hb, b0]
+      rw [e]
+      exact ⟨⟨a, b, by rw [setS_s_ne _ (by decide), ha], by rw [setS_s_ne _ (by decide), hb], hg, Or.inl b0⟩,
+        fun x hx => by
+          simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+          rw [setS_s_ne _ hx.2.2.2, fr x (by simp [hx])], by simp [ar]⟩
+    · have hb' : (b : ℤ) ≠ 0 := by exact_mod_cast b0
+      have e : eucBody.exec σ = HL.setS (HL.setS (HL.setS σ 11 ((a % b : ℕ) : ℤ)) 9 (b : ℤ)) 10 ((a % b : ℕ) : ℤ) := by
+        simp (disch := decide) [eucBody, hb, b0, ha, Op.f, setS_s_ne]
+      rw [e]
+      refine ⟨⟨b, a % b, ?_, ?_, ?_, Or.inr ?_⟩, fun x hx => ?_, by simp [ar]⟩
+      · rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_self]
+      · rw [setS_s_ne _ (by decide), setS_s_self]
+      · rw [← hg, Nat.gcd_comm a b, Nat.gcd_rec b a, Nat.gcd_comm]
+      · have := Nat.mod_lt a (Nat.pos_of_ne_zero b0); rcases hbt with h | h <;> omega
+      · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+        rw [setS_s_ne _ hx.2.2.2, setS_s_ne _ hx.2.1, setS_s_ne _ hx.1, setS_s_ne _ hx.2.2.1, fr x (by simp [hx])]
+  have hN : ((Arg.c (K.bd + 2 : ℤ) : Arg 40).eval (HL.setS τ1 26 0).s).toNat = K.bd + 2 := by
+    have : ((K.bd : ℤ) + 2) = ((K.bd + 2 : ℕ) : ℤ) := by push_cast; rfl
+    simp only [Arg.eval_c]; rw [this, Int.toNat_natCast]
+  have := loop_result 26 (.c (K.bd + 2 : ℤ)) eucBody τ1 I h0 (fun t σ ht hI => hstep t σ (by rw [hN] at ht; exact ht) hI)
+  rw [hN] at this
+  obtain ⟨⟨a, b, ha, hb, hg, hbt⟩, fr, ar⟩ := this
+  have b0 : b = 0 := by rcases hbt with h | h <;> omega
+  subst b0
+  have ef : (gcdB K).exec τ = (HS.loop 26 (.c (K.bd + 2 : ℤ)) eucBody).exec τ1 := by
+    show (HS.loop _ _ _).exec ((HS.op 10 .add (.c K.bd) (.c 0)).exec ((HS.op 9 .mul (.c K.bn) (.v 38)).exec τ)) = _
+    rw [← e1]; rfl
+  rw [ef]
+  refine ⟨by rw [ha, ← hg, Nat.gcd_zero_right], fr, ar⟩
+
 end HL
 
 end RM
