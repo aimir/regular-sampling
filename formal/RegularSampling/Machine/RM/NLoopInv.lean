@@ -196,18 +196,22 @@ theorem RS.loop_cost_le_xi {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (b
 
 /-- **Iterations under an invariant**: `Impl.iter` with the round hypotheses only on an invariant set. -/
 theorem Impl.iter_inv {S T α β : Type} (b₁ : S → Rand (S ⊕ α)) (b₂ : T → Rand (T ⊕ β)) (F : T → S) (F' : β → α)
-    (fi : S → T) (hfi : ∀ t, fi (F t) = t) (fi' : α → β) (hfi' : ∀ c, fi' (F' c) = c) (K : ℝ≥0∞)
-    (P : T → Prop) (hstep : ∀ t, P t → Impl (b₁ (F t)) (b₂ t) (Sum.map F F') K e)
+    (fi : S → T) (fi' : α → β) (hfi' : ∀ c, fi' (F' c) = c) (K : ℝ≥0∞)
+    (P : T → Prop) (hfi : ∀ t, P t → fi (F t) = t) (hstep : ∀ t, P t → Impl (b₁ (F t)) (b₂ t) (Sum.map F F') K e)
     (hpres : ∀ t t', P t → (b₂ t).dist (.inl t') ≠ 0 → P t')
     (hcont : ∀ t, ∑' t', (b₂ t).dist (.inl t') ≤ (b₂ t).cost e) (t₀ : T) (ht₀ : P t₀) :
     Impl (Rand.iter (F t₀) b₁) (Rand.iter t₀ b₂) F' (2 * K) e := by
   let Inv : S → Prop := fun s => ∃ t, P t ∧ s = F t
   have hsim : ∀ s, Inv s → Sim (b₁ s) (Sum.map fi fi') (b₂ (fi s)) K e := by
     rintro s ⟨t, ht, rfl⟩
-    refine ⟨fun G => ?_, by rw [hfi]; exact (hstep t ht).2⟩
-    rw [(hstep t ht).1 (fun z => G (Sum.map fi fi' z)), hfi]
+    refine ⟨fun G => ?_, by rw [hfi t ht]; exact (hstep t ht).2⟩
+    rw [(hstep t ht).1 (fun z => G (Sum.map fi fi' z)), hfi t ht]
     refine tsum_congr fun w => ?_
-    rcases w with w | w <;> simp [hfi, hfi']
+    by_cases hw : (b₂ t).dist w = 0
+    · rw [hw, zero_mul, zero_mul]
+    rcases w with w | w
+    · simp [hfi w (hpres t w ht hw)]
+    · simp [hfi']
   have hinv : ∀ s, Inv s → ∀ s', (b₁ s).dist (.inl s') ≠ 0 → Inv s' := by
     rintro s ⟨t, ht, rfl⟩ s' hs'
     obtain ⟨w, hw0, hw⟩ := (hstep t ht).supp hs'
@@ -215,7 +219,7 @@ theorem Impl.iter_inv {S T α β : Type} (b₁ : S → Rand (S ⊕ α)) (b₂ : 
     · exact ⟨w, hpres t w ht hw0, by simpa using hw⟩
     · simp at hw
   have h := Sim.iter b₁ b₂ fi fi' Inv K hsim hinv hcont (F t₀) ⟨t₀, ht₀, rfl⟩
-  rw [hfi] at h
+  rw [hfi t₀ ht₀] at h
   refine Sim.toImpl h F' fun a ha => ?_
   have hsupp := iterLim_supp (fun s z => (b₁ s).dist z) Inv (fun y => ∃ c, y = F' c) (by
     rintro x ⟨t, ht, rfl⟩ z hz
@@ -230,7 +234,7 @@ theorem Impl.iter_inv {S T α β : Type} (b₁ : S → Rand (S ⊕ α)) (b₂ : 
 /-- **A loop against an iteration under an invariant** (law and a cost bound with a fixed exit overhead). -/
 theorem RS.impl_loop_inv {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body : S → Rand (S ⊕ β))
     (Inv : S → Prop) (hpres : ∀ s s', Inv s → (body s).dist (.inl s') ≠ 0 → Inv s')
-    (E : S → Fin a → ℕ) (Eout : β → Fin a → ℕ) (dE : (Fin a → ℕ) → S) (hdE : ∀ s, dE (E s) = s)
+    (E : S → Fin a → ℕ) (Eout : β → Fin a → ℕ) (dE : (Fin a → ℕ) → S) (hdE : ∀ s, Inv s → dE (E s) = s)
     (dOut : (Fin a → ℕ) → β) (hdOut : ∀ b, dOut (Eout b) = b)
     (hcE : ∀ s, c.eval (E s) ≠ 0) (hcOut : ∀ b, c.eval (Eout b) = 0) (K K₀ K₁ : ℝ≥0∞)
     (hstep : ∀ s, Inv s → Impl (Rand.bind (p.den k b₀ (E s)) fun σ' =>
@@ -243,10 +247,11 @@ theorem RS.impl_loop_inv {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (bod
   classical
   let F : S ⊕ β → Fin a → ℕ := Sum.elim E Eout
   let fi : (Fin a → ℕ) → S ⊕ β := fun σ => if c.eval σ ≠ 0 then .inl (dE σ) else .inr (dOut σ)
-  have hfi : ∀ x, fi (F x) = x := by
-    intro x
+  let RP : S ⊕ β → Prop := Sum.elim Inv (fun _ => True)
+  have hfi : ∀ x, RP x → fi (F x) = x := by
+    intro x hx
     rcases x with s | b
-    · simp [fi, F, hcE s, hdE]
+    · simp [fi, F, hcE s, hdE s hx]
     · simp [fi, F, hcOut b, hdOut]
   have hin : ∀ s, Inv s → Impl (loopBodyD k b₀ c (p.den k b₀) (E s)) (delayBody body (.inl s)) (Sum.map F Eout)
       (K + K₀ + K₁) e := by
@@ -279,7 +284,6 @@ theorem RS.impl_loop_inv {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (bod
     simp only [zero_add, one_pow, mul_one, add_zero]
     calc ((2 * opc k (bitsE b₀ c (Eout b)) : ℕ) : ℝ≥0∞) ≤ K₁ := by exact_mod_cast hovOut b
       _ ≤ K + K₀ + K₁ := le_add_self
-  let RP : S ⊕ β → Prop := Sum.elim Inv (fun _ => True)
   have hstep' : ∀ x : S ⊕ β, RP x → Impl (loopBodyD k b₀ c (p.den k b₀) (F x)) (delayBody body x)
       (Sum.map F Eout) (K + K₀ + K₁) e := fun x hx => match x, hx with
     | .inl s, hs => hin s hs
@@ -294,7 +298,7 @@ theorem RS.impl_loop_inv {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (bod
         rwa [this] at hd
       · trivial
     · exfalso; apply hd; simp only [delayBody]; exact dist_pure_ne Sum.inr_ne_inl
-  have h := Impl.iter_inv (loopBodyD k b₀ c (p.den k b₀)) (delayBody body) F Eout fi hfi dOut hdOut _ RP hstep'
+  have h := Impl.iter_inv (loopBodyD k b₀ c (p.den k b₀)) (delayBody body) F Eout fi dOut hdOut _ RP hfi hstep'
     hpres' (dist_delay_inl_le body e hcost) (.inl s₀) hs₀
   change Impl (Rand.iter (E s₀) _) _ _ _ _ at h
   refine ⟨fun G => ?_, ?_⟩
