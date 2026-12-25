@@ -155,4 +155,7 @@ import RegularSampling.Full.FBStepMath
 import RegularSampling.Full.FBStepPhase
 import RegularSampling.Full.FBStepRS
 import RegularSampling.Full.FBStepImpl
+import RegularSampling.Full.FBStepDec
+import RegularSampling.Full.FBStepValid
+import RegularSampling.Full.FBStepSlot
 import RegularSampling.Main
