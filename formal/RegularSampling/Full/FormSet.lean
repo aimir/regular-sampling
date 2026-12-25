@@ -326,6 +326,133 @@ theorem btilde_num_den (hΘ : Θ.Supported) (h2 : 2 * d ≤ n - 1) (hform : (Θ.
 end Btilde
 
 
+/-! ### The program -/
+
+section Prog
+
+variable (X : ℕ) (hX : 64 ≤ X)
+
+/-- The HL program's registers in the scratch region. -/
+def embS (i : Fin (40 + 6 + 5)) : Fin (NF X) := scF X (Fin.castLE (by omega) i)
+
+def rTS : Fin (NF X) := scF X ⟨51, by omega⟩
+
+/-- The negative part's register (it stays `0`). -/
+def onS : Fin (NF X) := scF X ⟨52, by omega⟩
+
+/-- The setup's inputs: `n, d, E, A` and the type code. -/
+def inpS : Fin 40 → Option (Fin (NF X)) := fun x =>
+  if x = 32 then some (hdF X 0) else if x = 33 then some (hdF X 1) else if x = 34 then some (hdF X 2)
+  else if x = 35 then some (hdF X 3) else if x = 37 then some (hdF X 14) else none
+
+/-- `κ = n² + 2 (n + c)² + 40 (n + c) + 1`. -/
+def kap (c n : ℕ) : ℕ := n * n + 2 * (n + c) * (n + c) + 40 * (n + c) + 1
+
+def KS (c : ℕ) : RM.LE (NF X) :=
+  .bin .add (.bin .add (.bin .add (.bin .mul (.var (hdF X 0)) (.var (hdF X 0)))
+    (.bin .mul (.bin .mul (.const 2) (.bin .add (.var (hdF X 0)) (.const c))) (.bin .add (.var (hdF X 0)) (.const c))))
+    (.bin .mul (.const 40) (.bin .add (.var (hdF X 0)) (.const c)))) (.const 1)
+
+/-- Huber's registers. -/
+def hrF (j : Fin (22 + RM.Comp.PR)) : Fin (NF X) := Fin.natAdd 15 (Fin.castAdd (ABr X) j)
+
+/-- One output of the setup program into `op`. -/
+def wSet (K : HL.SetK) (res : Fin 40) (op : Fin (NF X)) : LS (NF X) :=
+  HL.hlWrap (embS X hX) (inpS X) (rTS X hX) (KS X (K.S + 4)) (HL.setP K) res op (onS X hX)
+
+/-- **The formula part's setup**: `u`, `B̃ₙ`, `B̃_d`, `2 m²` from the setup program, `1`, and `n, d, E, A`. -/
+def fSetL (K : HL.SetK) : LS (NF X) :=
+  .seq (wSet X hX K 25 (prF X 4)) (.seq (wSet X hX K 12 (hrF X (vW 12))) (.seq (wSet X hX K 13 (hrF X (vW 13)))
+    (.seq (wSet X hX K 14 (hrF X (vP 1))) (.seq (.assign (hrF X (vP 0)) (.const 1))
+      (.seq (.assign (prF X 0) (.var (hdF X 0))) (.seq (.assign (prF X 1) (.var (hdF X 1)))
+        (.seq (.assign (prF X 2) (.var (hdF X 2))) (.assign (prF X 3) (.var (hdF X 3))))))))))
+
+theorem hrF_val (j : Fin (22 + RM.Comp.PR)) : (hrF X j).val = 15 + j.val := by simp [hrF]
+
+theorem KS_eval (c : ℕ) (τ : Fin (NF X) → ℕ) {n : ℕ} (h0 : τ (hdF X 0) = n) : (KS X c).eval τ = kap c n := by
+  simp [KS, kap, RM.LE.eval, BOp.f, h0]
+
+theorem initSt_congr {τ τ' : Fin (NF X) → ℕ} (h : ∀ x r, inpS X x = some r → τ r = τ' r) :
+    HL.initSt (b := 6) (inpS X) τ = HL.initSt (inpS X) τ' := by
+  unfold HL.initSt
+  congr 1
+  funext x
+  unfold HL.srcV
+  split
+  · rfl
+  · next r hr => rw [h x r hr]
+
+/-- **One output of the setup program.** -/
+theorem wSet_run (K : HL.SetK) (res : Fin 40) (op : Fin (NF X)) (hop : ∀ x : Fin X, scF X x ≠ op)
+    (τ : Fin (NF X) → ℕ) {n : ℕ} (h0 : τ (hdF X 0) = n) (hz : ∀ x : Fin X, τ (scF X x) = 0) {L S : ℕ}
+    {Pre Post : HL.St 40 6 → Prop} (h : HL.HT (2 ^ kap (K.S + 4) n) L Pre (HL.setP K) Post S)
+    (hg : HL.Good (2 ^ kap (K.S + 4) n) L (HL.initSt (b := 6) (inpS X) τ)) (hpre : Pre (HL.initSt (inpS X) τ))
+    {v : ℕ} (hv : ((HL.setP K).exec (HL.initSt (inpS X) τ)).s res = v) :
+    LS.Run (wSet X hX K res op) τ (Function.update τ op v)
+      ((KS X (K.S + 4)).steps + 12 * kap (K.S + 4) n + S + 9 * (40 + 6 + 5) + 40)
+      (max (msz τ) ((kap (K.S + 4) n + 2) * (L + 1) + 1)) := by
+  have hemb : Function.Injective (embS X hX) := (scF_inj X).comp (Fin.castLE_injective _)
+  have vE : ∀ i, (embS X hX i).val = 132 + i.val := fun i => by simp [embS, scF_val]
+  have vT : (rTS X hX).val = 183 := by simp [rTS, scF_val]
+  have vO : (onS X hX).val = 184 := by simp [onS, scF_val]
+  have eh : ∀ i (k : Fin 15), embS X hX i ≠ hdF X k := fun i k =>
+    ne_of_val (by rw [vE, hdF_val]; have := k.isLt; omega)
+  have th : ∀ k : Fin 15, rTS X hX ≠ hdF X k := fun k => ne_of_val (by rw [vT, hdF_val]; have := k.isLt; omega)
+  have hT : ∀ i, embS X hX i ≠ rTS X hX := fun i => ne_of_val (by rw [vE, vT]; have := i.isLt; omega)
+  have hop' : ∀ i, embS X hX i ≠ op := fun i => hop _
+  have hon : ∀ i, embS X hX i ≠ onS X hX := fun i => ne_of_val (by rw [vE, vO]; have := i.isLt; omega)
+  have hTo : rTS X hX ≠ op := hop _
+  have hTn : rTS X hX ≠ onS X hX := ne_of_val (by rw [vT, vO]; decide)
+  have hon' : op ≠ onS X hX := (hop _).symm
+  have hinp : ∀ x r, inpS X x = some r → (∀ i, embS X hX i ≠ r) ∧ r ≠ rTS X hX := by
+    intro x r hx
+    unfold inpS at hx
+    split_ifs at hx <;> (obtain rfl := Option.some.inj hx) <;> exact ⟨fun i => eh i _, (th _).symm⟩
+  have hK : (KS X (K.S + 4)).eval (Function.update τ (rTS X hX) 1) = kap (K.S + 4) n :=
+    KS_eval X _ _ (by rw [Function.update_of_ne (th 0).symm, h0])
+  obtain ⟨hrun, -⟩ := HL.hlWrap_run (O := 2 ^ kap (K.S + 4) n) (L := L) (embS X hX) hemb (inpS X) (rTS X hX)
+    (KS X (K.S + 4)) (HL.setP K) res op (onS X hX) hT hop' hon hTo hTn hon' hinp τ (fun i => hz _) (hz _) hK rfl
+    h hg hpre
+  rw [hv] at hrun
+  simp only [Int.toNat_natCast, Int.toNat_neg_natCast] at hrun
+  rw [size_VB_pow] at hrun
+  refine hrun.congr_out ?_
+  rw [Function.update_eq_self_iff.2]
+  rw [Function.update_of_ne hon'.symm]; exact (hz _).symm
+
+end Prog
+
+
+/-! ### The final state -/
+
+theorem propB_zero : propB 0 0 0 0 0 0 = 0 := by
+  funext i; simp only [propB, Pi.zero_apply]; split_ifs <;> rfl
+
+theorem propB_fill (n d E A u : ℕ) :
+    Function.update (Function.update (Function.update (Function.update (Function.update
+      (propB 0 0 0 0 0 0) 4 u) 0 n) 1 d) 2 E) 3 A = propB n d E A u 0 := by
+  funext i
+  simp only [Function.update_apply, propB]
+  split_ifs <;> simp_all
+
+theorem fset_final (Θ : FullParams) (X : ℕ) {n : ℕ} (d c : ℕ) (v : RegNode n) (u BN BD ED : ℕ) :
+    Function.update (Function.update (Function.update (Function.update (Function.update (Function.update
+      (Function.update (Function.update (Function.update (Fin.append (fH Θ n d c v) 0) (prF X 4) u)
+        (hrF X (vW 12)) BN) (hrF X (vW 13)) BD) (hrF X (vP 1)) ED) (hrF X (vP 0)) 1) (prF X 0) n) (prF X 1) d)
+        (prF X 2) (encE v.E)) (prF X 3) (encA v.A) =
+      Fin.append (fH Θ n d c v) (hIn (Fin.append (Pin n d (encE v.E) (encA v.A) u) 0) BN BD 1 ED) := by
+  have z : (0 : Fin (NY X) → ℕ) = Fin.append (reg (hw 0 0 0 0 0 0 0 0 0 0 0 0 0) (p4 0 0 0 0) (q11 0 0 0 0)
+      (g3 0 0) (p4 0 0 0 0)) (Fin.append (Fin.append (cr 0 0 0 0 0 0 0) (propB 0 0 0 0 0 0))
+        (0 : Fin (2 + X) → ℕ)) := by
+    rw [hw_zero, p4_zero, q11_zero, g3_zero, cr_zero, propB_zero]; unfold reg; simp only [append_zero']
+  rw [z]
+  unfold hIn Pin reg
+  simp only [prF, hrF, PR, vW, vP, update_append_castAdd, update_append_natAdd]
+  rw [propB_fill]
+  congr 2
+  funext i; fin_cases i <;> rfl
+
+
 end
 
 end FullParams
