@@ -128,6 +128,7 @@ import RegularSampling.Full.RSTopFacts
 import RegularSampling.Full.RSTop
 import RegularSampling.Full.RSTopIO
 import RegularSampling.Full.RSTopMain
+import RegularSampling.Graph.BcountExact
 import RegularSampling.Full.ClsMath
 import RegularSampling.Full.ClsProg
 import RegularSampling.Full.RSNode
