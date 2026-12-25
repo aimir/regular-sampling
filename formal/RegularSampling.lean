@@ -143,4 +143,5 @@ import RegularSampling.Full.FBKit
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
+import RegularSampling.Full.FBSetupNode
 import RegularSampling.Main
