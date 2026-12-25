@@ -387,6 +387,138 @@ theorem roundBody_exec (P : BP) {m : ℕ} (y u : Fin m → ℕ) (k : ℕ) (hk : 
     · have : i < k := by omega
       simp [setS, setA, Function.update_apply, hik', fA, hun i hi this]
 
+
+/-- The invariant of the copy loop. -/
+def CpInv (P : BP) {m : ℕ} (y u : Fin m → ℕ) (k : ℕ) (τ : St 24 3) : Prop :=
+  RdIn P y τ ∧ τ.s 9 = k ∧ (∀ i (hi : i < m), τ.A 2 i = stepT P y u ⟨i, hi⟩) ∧
+    (∀ i (hi : i < m), i < k → τ.A 1 i = stepT P y u ⟨i, hi⟩)
+
+theorem roundP_exec (P : BP) {m : ℕ} (y u : Fin m → ℕ) (σ : St 24 3) (hin : RdIn P y σ)
+    (hu : ∀ i (hi : i < m), σ.A 1 i = u ⟨i, hi⟩) :
+    RdIn P y (roundP.exec σ) ∧ ∀ i (hi : i < m), (roundP.exec σ).A 1 i = stepT P y u ⟨i, hi⟩ := by
+  have hN : ((Arg.v 0 : Arg 24).eval (setS σ 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, hin.hm]
+  have h0 : RdInv P y u 0 (setS σ 9 0) :=
+    ⟨hin.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
+      fun i hi => by simp [hu i hi], fun i _ hi0 => absurd hi0 (Nat.not_lt_zero _)⟩
+  have h1 := loop_result 9 (.v 0) roundBody σ (RdInv P y u) h0 (fun k τ hk hτ => by
+    rw [hN] at hk; exact roundBody_exec P y u k hk τ hτ)
+  rw [hN] at h1
+  set σ1 := (HS.loop 9 (.v 0) roundBody).exec σ with hσ1
+  obtain ⟨hin1, -, -, hun1⟩ := h1
+  have hN1 : ((Arg.v 0 : Arg 24).eval (setS σ1 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, hin1.hm]
+  have c0 : CpInv P y u 0 (setS σ1 9 0) :=
+    ⟨hin1.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
+      fun i hi => by simp; exact hun1 i hi hi, fun i _ hi0 => absurd hi0 (Nat.not_lt_zero _)⟩
+  have h2 := loop_result 9 (.v 0) copyBody σ1 (CpInv P y u) c0 (fun k τ hk hτ => by
+    rw [hN1] at hk
+    obtain ⟨hinτ, h9, hA2, hA1⟩ := hτ
+    have hex : HS.body 9 copyBody τ = setS (setA (setS τ 17 (τ.A 2 k)) 1 k (τ.A 2 k)) 9 (τ.s 9 + 1) := by
+      simp [HS.body, copyBody, setS, setA, h9, Function.update_apply]
+    rw [hex]
+    refine ⟨hinτ.of_frame (fun x hx => by fin_cases hx <;> simp [setS, setA, Function.update_apply]) (by
+      simp [setS, setA, Function.update_apply]), by simp [h9], fun i hi => by
+        simp [setS, setA, Function.update_apply, hA2 i hi], fun i hi hik => ?_⟩
+    simp only [setS_A, setA, Function.update_apply]
+    by_cases hik' : i = k
+    · subst hik'; simp [hA2 i hi]
+    · simp [hik', hA1 i hi (by omega)])
+  rw [hN1] at h2
+  obtain ⟨hin2, -, -, hA⟩ := h2
+  exact ⟨hin2, fun i hi => hA i hi hi⟩
+
+/-! ### The iteration -/
+
+/-- Initialization: `e_C := expFix Q (2 L_q) N`, `u := L_q`. -/
+def initB : HS 24 3 :=
+  .seq (.op 19 .add (.v 6) (.v 6)) (.seq expBlk (.seq (.op 5 .add (.v 21) (.c 0))
+    (.loop 9 (.v 0) (.put 1 (.v 9) (.v 6)))))
+
+/-- **The β* algorithm in HL**: `u := iterT P y T`. -/
+def betaP : HS 24 3 := .seq initB (.loop 8 (.v 7) roundP)
+
+/-- The inputs of the β* algorithm. -/
+structure BetaIn (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) : Prop where
+  hm : σ.s 0 = m
+  hQ : σ.s 1 = 2 ^ P.Q
+  hN : σ.s 2 = P.N
+  hW : σ.s 3 = P.W
+  hH : σ.s 4 = 2 ^ P.W
+  hL : σ.s 6 = P.Lq
+  hT : σ.s 7 = T
+  hy : ∀ i (hi : i < m), σ.A 0 i = y ⟨i, hi⟩
+
+/-- The invariant of the rounds. -/
+def ItInv (P : BP) {m : ℕ} (y : Fin m → ℕ) (t : ℕ) (τ : St 24 3) : Prop :=
+  RdIn P y τ ∧ τ.s 8 = t ∧ ∀ i (hi : i < m), τ.A 1 i = iterT P y t ⟨i, hi⟩
+
+theorem initB_exec (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) (h : BetaIn P y T σ) :
+    RdIn P y (initB.exec σ) ∧ (∀ i (hi : i < m), (initB.exec σ).A 1 i = P.Lq) ∧ (initB.exec σ).s 7 = T := by
+  set σ1 := setS σ 19 (σ.s 6 + σ.s 6) with hσ1
+  have hE := expBlk_exec P.Q (2 * P.Lq) P.N σ1 (by simp [σ1, h.hL]; ring) (by simp [σ1, setS, Function.update_apply, h.hQ])
+    (by simp [σ1, setS, Function.update_apply, h.hN])
+  set σ2 := expBlk.exec σ1 with hσ2
+  have f : ∀ x : Fin 24, expBlk.wS x = false → σ2.s x = σ1.s x := fun x hx => exec_s_frame x expBlk σ1 hx
+  have fA : σ2.A = σ1.A := funext fun A => exec_A_frame A expBlk σ1 (by fin_cases A <;> decide)
+  set σ3 := setS σ2 5 (σ2.s 21 + 0) with hσ3
+  have e : initB.exec σ = (HS.loop 9 (.v 0) (.put 1 (.v 9) (.v 6))).exec σ3 := rfl
+  have g : ∀ x : Fin 24, x ∈ ({0, 1, 2, 3, 4, 6, 7} : Finset (Fin 24)) → σ3.s x = σ.s x := fun x hx => by
+    have : σ2.s x = σ1.s x := f x (by fin_cases hx <;> decide)
+    fin_cases hx <;> simp [σ3, σ1, setS, Function.update_apply] at this ⊢ <;> exact this
+  have g5 : σ3.s 5 = eC P := by simp [σ3, hE, eC]
+  have gA0 : σ3.A 0 = σ.A 0 := by simp [σ3, fA, σ1]
+  have hN : ((Arg.v 0 : Arg 24).eval (setS σ3 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, g 0 (by decide), h.hm]
+  let Inv : ℕ → St 24 3 → Prop := fun k τ => (∀ x : Fin 24, x ≠ 9 → τ.s x = σ3.s x) ∧ τ.A 0 = σ3.A 0 ∧
+    τ.s 9 = k ∧ ∀ i < k, τ.A 1 i = P.Lq
+  have hres := loop_result 9 (.v 0) (.put 1 (.v 9) (.v 6)) σ3 Inv
+    ⟨fun x hx => by simp [setS, Function.update_of_ne hx], rfl, by simp, fun i hi => absurd hi (Nat.not_lt_zero _)⟩
+    (fun k τ _ hτ => by
+      obtain ⟨hx, hA0, h9, hA1⟩ := hτ
+      refine ⟨fun x hx' => ?_, ?_, ?_, fun i hi => ?_⟩
+      · simp only [HS.body, exec_put, setS, setA, Function.update_of_ne hx']; exact hx x hx'
+      · simp [HS.body, setS, setA, Function.update_apply, hA0]
+      · simp [HS.body, setS, setA, h9]
+      · simp only [HS.body, exec_put, setS_A, setA, Arg.eval_v, h9, Int.toNat_natCast, Function.update_apply]
+        by_cases hik : i = k
+        · subst hik; simp [hx 6 (by decide), g 6 (by decide), h.hL]
+        · simp [hik, hA1 i (by omega)])
+  rw [hN, ← e] at hres
+  obtain ⟨hx, hA0, -, hA1⟩ := hres
+  refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, fun i hi => hA1 i hi, ?_⟩
+  · rw [hx 0 (by decide), g 0 (by decide), h.hm]
+  · rw [hx 1 (by decide), g 1 (by decide), h.hQ]
+  · rw [hx 2 (by decide), g 2 (by decide), h.hN]
+  · rw [hx 3 (by decide), g 3 (by decide), h.hW]
+  · rw [hx 4 (by decide), g 4 (by decide), h.hH]
+  · rw [hx 5 (by decide), g5]
+  · intro i hi; rw [hA0, gA0, h.hy i hi]
+  · rw [hx 7 (by decide), g 7 (by decide), h.hT]
+
+/-- **The β* algorithm**: after `betaP`, the array `u` holds `iterT P y T`. -/
+theorem betaP_exec (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) (h : BetaIn P y T σ) :
+    ∀ i (hi : i < m), (betaP.exec σ).A 1 i = iterT P y T ⟨i, hi⟩ := by
+  obtain ⟨hin, hu, h7⟩ := initB_exec P y T σ h
+  set σ1 := initB.exec σ
+  have e : betaP.exec σ = (HS.loop 8 (.v 7) roundP).exec σ1 := rfl
+  have hN : ((Arg.v 7 : Arg 24).eval (setS σ1 8 0).s).toNat = T := by
+    simp [setS, Function.update_apply, h7]
+  have h0 : ItInv P y 0 (setS σ1 8 0) :=
+    ⟨hin.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
+      fun i hi => by simp [hu i hi, iterT]⟩
+  have hres := loop_result 8 (.v 7) roundP σ1 (ItInv P y) h0 (fun t τ _ hτ => by
+    obtain ⟨hinτ, h8, hA⟩ := hτ
+    obtain ⟨hin', hA'⟩ := roundP_exec P y (iterT P y t) τ hinτ hA
+    have f8 : (roundP.exec τ).s 8 = τ.s 8 := exec_s_frame 8 roundP τ (by decide)
+    refine ⟨hin'.of_frame (fun x hx => by fin_cases hx <;> simp [HS.body, setS, Function.update_apply]) rfl,
+      by simp [HS.body, setS, f8, h8], fun i hi => ?_⟩
+    simp only [HS.body, setS_A]
+    rw [hA' i hi]
+    rfl)
+  rw [hN, ← e] at hres
+  exact hres.2.2
+
 end HL
 
 end RM
