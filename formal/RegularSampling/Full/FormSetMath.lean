@@ -8,6 +8,7 @@
   * `ceilN`: `⌈C_env D⌉₊` (`ceil_eq`).
 -/
 import RegularSampling.Full.ClsMath
+import RegularSampling.Full.BaseNode
 
 namespace RegularSampling
 
@@ -204,6 +205,158 @@ theorem ceil_frac (a b : ℕ) (hb : 0 < b) : ⌈(a : ℚ) / b⌉₊ = (a + b - 1
     exact_mod_cast this
 
 end Env
+
+/-! ### `B̃` and the slack as reduced fractions -/
+
+/-- A positive rational times a positive natural, reduced. -/
+theorem mul_nat_num_den (q : ℚ) (hq : 0 < q) (T : ℕ) (hT : 0 < T) :
+    (q * T).num.toNat = qn q * T / Nat.gcd (qn q * T) (qd q) ∧ (q * T).den = qd q / Nat.gcd (qn q * T) (qd q) := by
+  have hn : 0 ≤ q.num := (Rat.num_pos.2 hq).le
+  have e1 : q.num = (qn q : ℤ) := by unfold qn; omega
+  have hTn : ((T : ℚ)).num = (T : ℤ) := Rat.num_natCast T
+  have hTd : ((T : ℚ)).den = 1 := Rat.den_natCast T
+  have g : (q.num * (T : ℚ).num).natAbs = qn q * T := by rw [hTn, e1]; norm_cast
+  refine ⟨?_, ?_⟩
+  · rw [Rat.mul_num, g, hTn, hTd, mul_one, e1]
+    norm_cast
+  · rw [Rat.mul_den, g, hTd, mul_one]
+    rfl
+
+/-- The slack's numerator and denominator. -/
+theorem slack_num_den {n : ℕ} (v : RegNode n) (hm : 0 < v.m) :
+    (slack v).num.toNat = 1 ∧ (slack v).den = 2 * v.m * v.m := by
+  have e : slack v = ((2 * v.m * v.m : ℕ) : ℚ)⁻¹ := by unfold slack; push_cast; ring
+  have hp : 0 < 2 * v.m * v.m := by positivity
+  rw [e, Rat.inv_natCast_num_of_pos hp, Rat.inv_natCast_den_of_pos hp]
+  exact ⟨rfl, rfl⟩
+
+/-- `⌈C_env D⌉₊` without division. -/
+theorem ceil_env (Θ : FullParams) {n d : ℕ} (v : RegNode n) (hC : 0 ≤ Θ.Cenv) (hQ : 0 < n - 1) :
+    ⌈Θ.Cenv * Dm d v⌉₊ = (qn Θ.Cenv * (d * (v.m - 1)) + qd Θ.Cenv * (n - 1) - 1) / (qd Θ.Cenv * (n - 1)) := by
+  have h1 := qd_pos Θ.Cenv
+  have e : Θ.Cenv * Dm d v = ((qn Θ.Cenv * (d * (v.m - 1)) : ℕ) : ℚ) / ((qd Θ.Cenv * (n - 1) : ℕ) : ℚ) := by
+    rw [Dm_eq, if_neg (by omega)]
+    conv_lhs => rw [q_eq Θ.Cenv hC]
+    have : (0 : ℚ) < ((n - 1 : ℕ) : ℚ) := by exact_mod_cast hQ
+    push_cast
+    field_simp
+  rw [e, ceil_frac _ _ (by positivity)]
+
+/-! ### The first maximum of a scan -/
+
+section Argmax
+
+variable {α : Type} [LinearOrder α] (g : α → ℚ)
+
+/-- One step of the scan: move to `x` on a strict improvement. -/
+def amStep (u x : α) : α := if g u < g x then x else u
+
+theorem foldl_argmax : ∀ (L : List α) (u : α), (∀ x ∈ L, u < x) → L.Pairwise (· < ·) →
+    ((L.foldl (amStep g) u = u ∨ L.foldl (amStep g) u ∈ L) ∧ g u ≤ g (L.foldl (amStep g) u) ∧
+      (∀ x ∈ L, g x ≤ g (L.foldl (amStep g) u)) ∧ (g u = g (L.foldl (amStep g) u) → L.foldl (amStep g) u = u) ∧
+      ∀ x ∈ L, g x = g (L.foldl (amStep g) u) → L.foldl (amStep g) u ≤ x)
+  | [], u, _, _ => by simp
+  | x :: L, u, hu, hp => by
+    rw [List.pairwise_cons] at hp
+    have hux : u < x := hu x (List.mem_cons_self ..)
+    set u' := amStep g u x with hu'
+    have h' : ∀ y ∈ L, u' < y := fun y hy => by
+      rw [hu']; unfold amStep; split_ifs
+      · exact hp.1 y hy
+      · exact hu y (List.mem_cons_of_mem _ hy)
+    obtain ⟨m1, m2, m3, m4, m5⟩ := foldl_argmax L u' h' hp.2
+    simp only [List.foldl_cons]
+    set r := L.foldl (amStep g) u' with hr
+    have gu : g u ≤ g u' := by rw [hu']; unfold amStep; split_ifs with h <;> [exact h.le; exact le_rfl]
+    have gx : g x ≤ g u' := by rw [hu']; unfold amStep; split_ifs with h <;> [exact le_rfl; exact not_lt.1 h]
+    refine ⟨?_, gu.trans m2, ?_, ?_, ?_⟩
+    · rcases m1 with e | e
+      · rw [e, hu']; unfold amStep; split_ifs
+        · right; exact List.mem_cons_self ..
+        · left; rfl
+      · right; exact List.mem_cons_of_mem _ e
+    · intro y hy
+      rcases List.mem_cons.1 hy with e | e
+      · rw [e]; exact gx.trans m2
+      · exact m3 y e
+    · intro e
+      have e' : g u' = g r := le_antisymm m2 (e ▸ gu)
+      rw [m4 e', hu']; unfold amStep
+      rw [if_neg]; rw [← e, ← e'] at *; exact fun h => absurd (gx.trans_lt h) (lt_irrefl _)
+    · intro y hy ey
+      rcases List.mem_cons.1 hy with e | e
+      · rw [e] at ey ⊢
+        by_cases h : g u < g x
+        · have hux' : u' = x := by rw [hu']; unfold amStep; rw [if_pos h]
+          rw [m4 (by rw [hux']; exact ey), hux']
+        · have hux' : u' = u := by rw [hu']; unfold amStep; rw [if_neg h]
+          have : g u = g r := le_antisymm (gu.trans m2) (ey ▸ not_lt.1 h)
+          rw [m4 (by rw [hux']; exact this), hux']; exact hux.le
+      · exact m5 y e ey
+
+end Argmax
+
+/-! ### The exposed vertex as a scan -/
+
+section Exposed
+
+variable (Θ : FullParams) {n : ℕ} (d : ℕ) (v : RegNode n)
+
+theorem posL_pw : (BaseNode.posL v).Pairwise (· < ·) := (List.pairwise_lt_finRange n).filter _
+
+theorem mem_posL_iff {j : Fin n} : j ∈ BaseNode.posL v ↔ j ∈ v.residual := by
+  rw [BaseNode.mem_posL]; simp [RegNode.residual]
+
+/-- **The exposed vertex** is the first residual vertex of largest score at OUT-OF-BAND nodes, and the least
+residual vertex otherwise; `u₀` is the least residual vertex. -/
+theorem exposed_scan (h : v.residual.Nonempty) {u₀ : Fin n} {L : List (Fin n)} (hL : BaseNode.posL v = u₀ :: L) :
+    RegNode.exposed (Θ.rule d) v h =
+      if Θ.nodeType d v = .outOfBand then (u₀ :: L).foldl (amStep (Θ.score d v)) u₀ else u₀ := by
+  have hpw := posL_pw v
+  rw [hL, List.pairwise_cons] at hpw
+  have hmin : u₀ = v.residual.min' h := by
+    refine le_antisymm ?_ (Finset.min'_le _ _ ((mem_posL_iff v).1 (by rw [hL]; exact List.mem_cons_self ..)))
+    have hm := (mem_posL_iff v).2 (Finset.min'_mem _ h)
+    rw [hL] at hm
+    rcases List.mem_cons.1 hm with e | e
+    · exact e ▸ le_rfl
+    · exact (hpw.1 _ e).le
+  unfold RegNode.exposed rule
+  split_ifs with hob
+  · -- OUT-OF-BAND
+    obtain ⟨m1, m2, m3, m4, m5⟩ := foldl_argmax (Θ.score d v) L u₀ hpw.1 hpw.2
+    set r := L.foldl (amStep (Θ.score d v)) u₀ with hr
+    have hfold : (u₀ :: L).foldl (amStep (Θ.score d v)) u₀ = r := by
+      rw [List.foldl_cons, show amStep (Θ.score d v) u₀ u₀ = u₀ by unfold amStep; rw [if_neg (lt_irrefl _)]]
+    rw [hfold]
+    have hrL : r ∈ v.residual := (mem_posL_iff v).1 (by
+      rw [hL]; rcases m1 with e | e
+      · rw [e]; exact List.mem_cons_self ..
+      · exact List.mem_cons_of_mem _ e)
+    have hmax : ∀ k ∈ v.residual, Θ.score d v k ≤ Θ.score d v r := fun k hk => by
+      have := (mem_posL_iff v).2 hk
+      rw [hL] at this
+      rcases List.mem_cons.1 this with e | e
+      · rw [e]; exact m2
+      · exact m3 k e
+    have hbest : (v.residual.filter fun j => ∀ k ∈ v.residual, Θ.score d v k ≤ Θ.score d v j).Nonempty :=
+      ⟨r, Finset.mem_filter.2 ⟨hrL, hmax⟩⟩
+    rw [dif_pos hbest]
+    simp only
+    set b := (v.residual.filter fun j => ∀ k ∈ v.residual, Θ.score d v k ≤ Θ.score d v j).min' hbest with hb
+    have hbm := Finset.min'_mem _ hbest
+    rw [← hb, Finset.mem_filter] at hbm
+    rw [if_pos hbm.1]
+    refine le_antisymm (Finset.min'_le _ _ (Finset.mem_filter.2 ⟨hrL, hmax⟩)) ?_
+    have heq : Θ.score d v b = Θ.score d v r := le_antisymm (hmax b hbm.1) (hbm.2 r hrL)
+    have := (mem_posL_iff v).2 hbm.1
+    rw [hL] at this
+    rcases List.mem_cons.1 this with e | e
+    · rw [e] at heq ⊢; rw [m4 heq]
+    · exact m5 b e heq
+  · rw [hmin]
+
+end Exposed
 
 end FullParams
 
