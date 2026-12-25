@@ -8,6 +8,7 @@
 import RegularSampling.Analysis.WickBits
 import RegularSampling.Analysis.FpStageC
 import RegularSampling.Analysis.TaylorPoly
+import RegularSampling.Analysis.Border
 
 namespace RegularSampling.IM
 
@@ -251,6 +252,230 @@ theorem momF_exact {m : ℕ} (A : Fin m → Fin m → ℤ) {D : ℤ} (hD : D ≠
         have := Nat.descFactorial_pos.2 (show ℓ₀ - (f i).1 ≤ ℓ₀ by omega); exact_mod_cast this.ne'
     field_simp
   · simp
+
+
+/-! ### Cumulants and the exponent in integer arithmetic -/
+
+/-- The cumulant recursion over the integers. -/
+def cumZ (μ : ℕ → ℤ) : ℕ → ℤ
+  | 0 => 0
+  | r + 1 => μ (r + 1) - ∑ s : Fin r, (Nat.choose r s : ℤ) * cumZ μ (s + 1) * μ (r - s)
+termination_by r => r
+decreasing_by omega
+
+/-- **Cumulants are homogeneous**: moments `μ_s / c^s` have cumulants `κ_r / c^r`. -/
+theorem cumulant_scale (μ : ℕ → ℤ) (c : ℝ) (hc : c ≠ 0) :
+    ∀ r, cumulant (fun s => (((μ s : ℝ) / c ^ s : ℝ) : ℂ)) r = (((cumZ μ r : ℝ) / c ^ r : ℝ) : ℂ) := by
+  intro r
+  induction r using Nat.strong_induction_on with
+  | _ r ih =>
+    rcases r with _ | r
+    · simp [cumulant, cumZ]
+    · rw [cumulant, cumZ]
+      have e : ∀ s : Fin r, (Nat.choose r s : ℂ) * cumulant (fun s => (((μ s : ℝ) / c ^ s : ℝ) : ℂ)) (s + 1) *
+          (((μ (r - s) : ℝ) / c ^ (r - s) : ℝ) : ℂ) =
+          ((((Nat.choose r s : ℤ) * cumZ μ (s + 1) * μ (r - s) : ℤ) : ℝ) / c ^ (r + 1) : ℝ) := by
+        intro s
+        rw [ih (s + 1) (by omega)]
+        have hp : c ^ (r + 1) = c ^ ((s : ℕ) + 1) * c ^ (r - s) := by
+          rw [← pow_add]; congr 1; omega
+        rw [hp]
+        push_cast
+        field_simp
+      simp_rw [e]
+      push_cast
+      rw [← Finset.sum_div, ← sub_div]
+
+/-- The integer denominator `D^{ℓ₀/2} ℓ₀!` of the moments. -/
+def denM (D : ℤ) (ℓ₀ : ℕ) : ℤ := D ^ (ℓ₀ / 2) * ℓ₀.factorial
+
+/-- **The integer numerator of the exponent.** -/
+noncomputable def numE {m : ℕ} (A : Fin m → Fin m → ℤ) (D : ℤ) (Q : ℕ) (a : Fin m → Fin m → ℕ) (ℓ₀ r₀ : ℕ) : ℤ :=
+  ∑ r ∈ Icc 1 r₀, cumZ (numMu A D Q a ℓ₀) r * denM D ℓ₀ ^ (r₀ - r) * (r₀.descFactorial (r₀ - r) : ℤ)
+
+/-- The integer denominator of the exponent. -/
+def denE (D : ℤ) (ℓ₀ r₀ : ℕ) : ℤ := denM D ℓ₀ ^ r₀ * r₀.factorial
+
+theorem denE_ne {D : ℤ} (hD : D ≠ 0) (ℓ₀ r₀ : ℕ) : denE D ℓ₀ r₀ ≠ 0 := by
+  unfold denE denM; positivity
+
+/-- **The exponent in exact arithmetic**: `Σ_{r ≤ r₀} κ_r / r! = numE / denE`. -/
+theorem expoT_exact {m : ℕ} (A : Fin m → Fin m → ℤ) {D : ℤ} (hD : D ≠ 0) {Q : ℕ} {a : Fin m → Fin m → ℕ}
+    (ha : ∀ j k, 0 < a j k ∧ a j k < 2 ^ Q) {ℓ₀ : ℕ} (hℓ₀ : Even ℓ₀) (r₀ : ℕ) :
+    Num.expoT (((2 : ℝ) ^ (2 * Q) / D) • matR A) (ltD Q a) ℓ₀ r₀ =
+      (numE A D Q a ℓ₀ r₀ : ℝ) / (denE D ℓ₀ r₀ : ℝ) := by
+  unfold Num.expoT
+  have hden : ((denM D ℓ₀ : ℤ) : ℝ) ≠ 0 := by unfold denM; push_cast; positivity
+  have hμ : (fun s => (((momF (((2 : ℝ) ^ (2 * Q) / D) • matR A) (Num.cT ℓ₀ (ltD Q a)) ℓ₀ s).re : ℝ) : ℂ)) =
+      fun s => ((((numMu A D Q a ℓ₀ s : ℤ) : ℝ) / ((denM D ℓ₀ : ℤ) : ℝ) ^ s : ℝ) : ℂ) := by
+    funext s; rw [momF_exact A hD ha hℓ₀ s]; unfold denM; push_cast; rfl
+  rw [hμ]
+  simp_rw [cumulant_scale _ _ hden, Complex.ofReal_re]
+  unfold numE denE
+  push_cast
+  rw [Finset.sum_div]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  rw [mem_Icc] at hr
+  have hf : (r.factorial : ℝ) * (r₀.descFactorial (r₀ - r) : ℝ) = r₀.factorial := by
+    have := Nat.factorial_mul_descFactorial (show r₀ - r ≤ r₀ by omega)
+    rw [show r₀ - (r₀ - r) = r by omega] at this
+    exact_mod_cast this
+  have hp : ((denM D ℓ₀ : ℤ) : ℝ) ^ r₀ = ((denM D ℓ₀ : ℤ) : ℝ) ^ r * ((denM D ℓ₀ : ℤ) : ℝ) ^ (r₀ - r) := by
+    rw [← pow_add]; congr 1; omega
+  have hd : (r₀.descFactorial (r₀ - r) : ℝ) ≠ 0 := by
+    have := Nat.descFactorial_pos.2 (show r₀ - r ≤ r₀ by omega); exact_mod_cast this.ne'
+  rw [hp, ← hf]
+  unfold denM at *
+  push_cast at *
+  field_simp
+
+
+/-! ### The covariance from the bordering output -/
+
+/-- The scaled weights `2^{2Q} λ̃(1 − λ̃) = a (2^Q − a)`. -/
+def wI {m : ℕ} (Q : ℕ) (a : Fin m → Fin m → ℕ) (j k : Fin m) : ℤ := (a j k : ℤ) * (2 ^ Q - a j k)
+
+/-- The scaled signless Laplacian, as a table. -/
+def NI {m : ℕ} (Q : ℕ) (a : Fin m → Fin m → ℕ) (j k : ℕ) : ℤ :=
+  if hj : j < m then
+    if hk : k < m then
+      if j = k then ∑ l ∈ univ.erase (⟨j, hj⟩ : Fin m), wI Q a ⟨j, hj⟩ l else wI Q a ⟨j, hj⟩ ⟨k, hk⟩
+    else 0
+  else 0
+
+theorem slap_ltD {m : ℕ} (Q : ℕ) (a : Fin m → Fin m → ℕ) :
+    slap (fun j k => ltD Q a j k * (1 - ltD Q a j k)) =
+      ((1 : ℝ) / 2 ^ (2 * Q)) • (Int.castRingHom ℝ).mapMatrix (Border.lead (NI Q a) m) := by
+  ext j k
+  simp only [slap, Matrix.smul_apply, smul_eq_mul, RingHom.mapMatrix_apply, Matrix.map_apply, Border.lead,
+    Matrix.of_apply, NI, dif_pos j.2, dif_pos k.2, Fin.eta, Int.coe_castRingHom]
+  have hw : ∀ j l : Fin m, ltD Q a j l * (1 - ltD Q a j l) = (1 / 2 ^ (2 * Q)) * ((wI Q a j l : ℤ) : ℝ) := by
+    intro j l
+    unfold ltD wI
+    push_cast
+    field_simp
+    ring
+  by_cases h : j = k
+  · subst h
+    rw [if_pos rfl, if_pos rfl]
+    simp_rw [hw]
+    rw [← Finset.mul_sum]
+    push_cast; rfl
+  · rw [if_neg h, if_neg (fun e => h (Fin.ext e)), hw]
+
+theorem slap_posDef {m : ℕ} (hm : 3 ≤ m) (w : Fin m → Fin m → ℝ) (hsymm : ∀ j k, w j k = w k j)
+    (hpos : ∀ j k, j ≠ k → 0 < w j k) : (slap w).PosDef := by
+  have hsym : (slap w).IsHermitian := by
+    ext j k
+    simp only [Matrix.conjTranspose_apply, star_trivial, slap]
+    by_cases h : j = k
+    · subst h; rfl
+    · rw [if_neg h, if_neg (Ne.symm h), hsymm]
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos hsym fun x hx => ?_
+  have hq : dotProduct (star x) (Matrix.mulVec (slap w) x) =
+      (1 / 2) * ∑ j, ∑ k ∈ univ.erase j, w j k * (x j + x k) ^ 2 := by
+    rw [← MVAux.quad_form w hsymm x]; simp [dotProduct]
+  rw [hq]
+  -- a pair with `x_j + x_k ≠ 0`
+  obtain ⟨j, k, hjk, hne⟩ : ∃ j k : Fin m, j ≠ k ∧ x j + x k ≠ 0 := by
+    by_contra hc
+    push_neg at hc
+    apply hx
+    funext i
+    obtain ⟨j, hj⟩ : ∃ j : Fin m, j ≠ i := ⟨if (i : ℕ) = 0 then ⟨1, by omega⟩ else ⟨0, by omega⟩, by
+      split_ifs with h0
+      · intro e; rw [← e] at h0; simp at h0
+      · intro e; rw [← e] at h0; simp at h0⟩
+    obtain ⟨k, hk1, hk2⟩ : ∃ k : Fin m, k ≠ i ∧ k ≠ j := by
+      have hc3 : ({i, j} : Finset (Fin m)).card < Fintype.card (Fin m) := by
+        rw [Fintype.card_fin]; exact (card_le_two).trans_lt (by omega)
+      obtain ⟨k, -, hk⟩ := exists_mem_notMem_of_card_lt_card (s := {i, j}) (t := univ) (by simpa using hc3)
+      simp only [mem_insert, mem_singleton, not_or] at hk
+      exact ⟨k, hk.1, hk.2⟩
+    have h1 := hc i j (Ne.symm hj)
+    have h2 := hc i k (Ne.symm hk1)
+    have h3 := hc j k (Ne.symm hk2)
+    simp only [Pi.zero_apply]
+    linarith
+  have hterm : 0 < w j k * (x j + x k) ^ 2 := mul_pos (hpos j k hjk) (by positivity)
+  have hsum : w j k * (x j + x k) ^ 2 ≤ ∑ j, ∑ k ∈ univ.erase j, w j k * (x j + x k) ^ 2 := by
+    have hin : ∀ j' : Fin m, 0 ≤ ∑ k ∈ univ.erase j', w j' k * (x j' + x k) ^ 2 := fun j' =>
+      sum_nonneg fun k hk => mul_nonneg (le_of_lt (hpos j' k (Ne.symm (ne_of_mem_erase hk)))) (sq_nonneg _)
+    calc w j k * (x j + x k) ^ 2 ≤ ∑ k' ∈ univ.erase j, w j k' * (x j + x k') ^ 2 :=
+          single_le_sum (f := fun k' => w j k' * (x j + x k') ^ 2)
+            (fun k' hk' => mul_nonneg (le_of_lt (hpos j k' (Ne.symm (ne_of_mem_erase hk')))) (sq_nonneg _))
+            (mem_erase.2 ⟨Ne.symm hjk, mem_univ _⟩)
+      _ ≤ _ := single_le_sum (f := fun j' => ∑ k ∈ univ.erase j', w j' k * (x j' + x k) ^ 2) (fun j' _ => hin j')
+            (mem_univ j)
+  linarith
+
+
+theorem lead_NI {m : ℕ} (Q : ℕ) (a : Fin m → Fin m → ℕ) :
+    (Int.castRingHom ℝ).mapMatrix (Border.lead (NI Q a) m) = slap (fun j k => (wI Q a j k : ℝ)) := by
+  ext j k
+  simp only [slap, RingHom.mapMatrix_apply, Matrix.map_apply, Border.lead, Matrix.of_apply, NI, dif_pos j.2,
+    dif_pos k.2, Fin.eta, Int.coe_castRingHom]
+  by_cases h : j = k
+  · subst h; rw [if_pos rfl, if_pos rfl]; push_cast; rfl
+  · rw [if_neg h, if_neg (fun e => h (Fin.ext e))]
+
+theorem wI_pos {m : ℕ} {Q : ℕ} {a : Fin m → Fin m → ℕ} (ha : ∀ j k, 0 < a j k ∧ a j k < 2 ^ Q) (j k : Fin m) :
+    0 < wI Q a j k := by
+  unfold wI
+  have h1 := (ha j k).1
+  have h2 : (a j k : ℤ) < 2 ^ Q := by exact_mod_cast (ha j k).2
+  have : (0 : ℤ) < a j k := by exact_mod_cast h1
+  nlinarith
+
+theorem lead_minor_ne {m : ℕ} (hm : 3 ≤ m) {Q : ℕ} {a : Fin m → Fin m → ℕ} (ha : ∀ j k, 0 < a j k ∧ a j k < 2 ^ Q)
+    (hsym : ∀ j k, a j k = a k j) : ∀ k ≤ m, (Border.lead (NI Q a) k).det ≠ 0 := by
+  intro k hk
+  have hPD : ((Int.castRingHom ℝ).mapMatrix (Border.lead (NI Q a) m)).PosDef := by
+    rw [lead_NI]
+    refine slap_posDef hm _ (fun j k => by unfold wI; rw [hsym]) fun j k _ => ?_
+    exact_mod_cast wI_pos ha j k
+  have hsub : (Int.castRingHom ℝ).mapMatrix (Border.lead (NI Q a) k) =
+      ((Int.castRingHom ℝ).mapMatrix (Border.lead (NI Q a) m)).submatrix (Fin.castLE hk) (Fin.castLE hk) := by
+    ext i j; rfl
+  have hpos := (hPD.submatrix (Fin.castLE_injective hk)).det_pos
+  rw [← hsub, ← RingHom.map_det] at hpos
+  intro h0
+  rw [h0, map_zero] at hpos
+  exact lt_irrefl _ hpos
+
+/-- **The covariance and determinant from the bordering output.** -/
+theorem cov_exact {m : ℕ} (hm : 3 ≤ m) {Q : ℕ} {a : Fin m → Fin m → ℕ} (ha : ∀ j k, 0 < a j k ∧ a j k < 2 ^ Q)
+    (hsym : ∀ j k, a j k = a k j) :
+    0 < (Border.bord (NI Q a) m).1 ∧
+      (slap (fun j k => ltD Q a j k * (1 - ltD Q a j k)))⁻¹ =
+        ((2 : ℝ) ^ (2 * Q) / (Border.bord (NI Q a) m).1) • matR (fun j k => (Border.bord (NI Q a) m).2 j k) ∧
+      (slap (fun j k => ltD Q a j k * (1 - ltD Q a j k))).det =
+        ((Border.bord (NI Q a) m).1 : ℝ) / 2 ^ (2 * Q * m) := by
+  obtain ⟨hD, hAd⟩ := Border.bord_spec (NI Q a) m (lead_minor_ne hm ha hsym)
+  set Nr := (Int.castRingHom ℝ).mapMatrix (Border.lead (NI Q a) m) with hNr
+  have hPD : Nr.PosDef := by
+    rw [hNr, lead_NI]
+    refine slap_posDef hm _ (fun j k => by unfold wI; rw [hsym]) fun j k _ => ?_
+    exact_mod_cast wI_pos ha j k
+  have hdetNr : Nr.det = ((Border.bord (NI Q a) m).1 : ℝ) := by rw [hNr, ← RingHom.map_det, hD]; rfl
+  have hDpos : 0 < (Border.bord (NI Q a) m).1 := by
+    have := hPD.det_pos; rw [hdetNr] at this; exact_mod_cast this
+  have hadj : matR (fun j k => (Border.bord (NI Q a) m).2 j k) = Nr.adjugate := by
+    rw [hNr, ← RingHom.map_adjugate]
+    ext j k
+    simp only [matR, RingHom.mapMatrix_apply, Matrix.map_apply, Int.coe_castRingHom]
+    rw [hAd j k j.2 k.2]
+  have hslap : slap (fun j k => ltD Q a j k * (1 - ltD Q a j k)) = ((1 : ℝ) / 2 ^ (2 * Q)) • Nr := slap_ltD Q a
+  have hD0 : ((Border.bord (NI Q a) m).1 : ℝ) ≠ 0 := by exact_mod_cast hDpos.ne'
+  refine ⟨hDpos, ?_, ?_⟩
+  · rw [hslap]
+    refine Matrix.inv_eq_left_inv ?_
+    rw [hadj, Matrix.smul_mul, Matrix.mul_smul, Matrix.adjugate_mul, hdetNr, smul_smul, smul_smul]
+    have : (2 : ℝ) ^ (2 * Q) / ((Border.bord (NI Q a) m).1 : ℝ) * (1 / 2 ^ (2 * Q)) *
+        ((Border.bord (NI Q a) m).1 : ℝ) = 1 := by field_simp
+    rw [this, one_smul]
+  · rw [hslap, Matrix.det_smul, hdetNr, Fintype.card_fin, div_pow, one_pow, ← pow_mul]
+    ring
 
 end CumAux
 
