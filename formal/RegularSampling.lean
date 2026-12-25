@@ -146,4 +146,6 @@ import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
 import RegularSampling.Full.FBSetupNode
 import RegularSampling.Full.FBStratum
+import RegularSampling.Full.FBStepBase
+import RegularSampling.Full.FBStepPred
 import RegularSampling.Main
