@@ -45,7 +45,7 @@ theorem natPoly_eval_mono (p : Polynomial ℕ) {a b : ℕ} (h : a ≤ b) : p.eva
 theorem exists_exact_poly_time_regular_sampler : MainStatement := by
   obtain ⟨e, hmach⟩ := FullParams.exists_machine
   obtain ⟨Θ, hsupp, hexact, r, hr⟩ := FullParams.exists_params e
-  obtain ⟨M, T, S, k, hM, hreal⟩ := hmach Θ hsupp
+  obtain ⟨M, T, S, k, hM, hreal⟩ := hmach Θ hsupp hexact
   refine ⟨M, T, S, hM, k.comp (Polynomial.C 2 * Polynomial.X) * (r + 1), fun n d hn hne => ?_⟩
   obtain ⟨hout, htime⟩ := hreal n d hne
   -- With `n ≥ 1`, a d-regular graph forces `d < n`, so the input length is at most `2n`.

@@ -1,13 +1,16 @@
 /-
   M5, top level: the coin machine of SAR-FULL from a value-stack (VM) program.
 
-  `rs_sampler` is the remaining implementation leaf: for supported parameters, one random LOOP program (`RM.RS`)
-  whose meaning simulates `Θ.sampler n d` with polynomial overhead and polynomially bounded results; it is a
-  statement about `Rand` programs only. `vm_sampler` turns it into an N-level program on the assembly's initial
+  `node_leaf` is the remaining implementation leaf: for supported parameters satisfying the exactness conditions, a
+  random LOOP program implementing one attempt step (`attemptBody`) at every node the process visits, on the node's
+  encoding (`NodeSpec`). `rs_sampler` builds the whole program around it (`topProg`: parsing, the attempt and
+  sampler loops, the output phase) and shows that its meaning simulates `Θ.sampler n d` with polynomial overhead and
+  polynomially bounded results (`top_sim`). `vm_sampler` turns it into an N-level program on the assembly's initial
   valuation (`RM.vmProg_sim`), and `exists_machine` derives the coin machine with `RM.vm_machineN` (input and output
   phases, compilation, Turing-machine bound). The overhead is polynomial in the input length `n + d`.
 -/
 import RegularSampling.Full.Leaves
+import RegularSampling.Full.RSTopMain
 import RegularSampling.Machine.RM.NAssemble
 import RegularSampling.Machine.RM.NBridge
 
@@ -18,15 +21,12 @@ namespace FullParams
 open scoped ENNReal
 open RM Polynomial
 
-/-- **The sampler as a random LOOP program** (M5.5, the remaining implementation leaf): for supported parameters,
-one random LOOP program `p` over `a` variables whose meaning, started with the input number in variable `i₀`,
-simulates SAR-FULL (variable `o` at exit holds the adjacency matrix, row-major), with overhead polynomial in `n + d`,
-and whose variables at exit have polynomially many bits. Everything here is about `Rand` programs. -/
-theorem rs_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported →
-    ∃ (a : ℕ) (p : RS a) (i₀ o : Fin a) (K M : Polynomial ℕ), ∀ n d, (regAdj n d).Nonempty →
-      Sim (p.den (a + p.depth) 0 (initVars i₀ (bitsVal (inputCode n d)))) (fun σ => outOf n [Nat.bits (σ o)])
-        (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
-      ∀ σ, (p.den (a + p.depth) 0 (initVars i₀ (bitsVal (inputCode n d)))).dist σ ≠ 0 → msz σ ≤ M.eval (n + d) := by
+/-- **The node body** (M5.5, the remaining implementation leaf): for supported parameters satisfying the exactness
+conditions, a random LOOP program over the 14 top registers and `w` scratch registers that implements one attempt step
+at every node the process visits (with `U > 0`), from the node's encoding to the child's or the attempt's exit
+encoding, with overhead polynomial in `n` (`NodeSpec`). -/
+theorem node_leaf : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
+    ∃ (w : ℕ) (NB : RS (14 + w)), ∀ k, ∃ K : Polynomial ℕ, Θ.NodeSpec e w NB k K := by
   sorry
 
 /-! ### The phase costs as polynomials -/
@@ -87,16 +87,64 @@ theorem opcP_eval (k B : ℕ) : (opcP k).eval B = opc k B := by
 theorem opc_mono {k B B' : ℕ} (h : B ≤ B') : opc k B ≤ opc k B' :=
   nK_mono (nA_le_of h) (Nat.mul_le_mul_left _ (by omega))
 
+/-- Polynomials over `ℕ` are monotone. -/
+theorem natPoly_mono (p : Polynomial ℕ) {a b : ℕ} (h : a ≤ b) : p.eval a ≤ p.eval b := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp only [Polynomial.eval_add]; exact Nat.add_le_add hp hq
+  | monomial m c =>
+    simp only [Polynomial.eval_monomial]
+    exact Nat.mul_le_mul_left c (Nat.pow_le_pow_left h m)
+
+/-- **The sampler as a random LOOP program** (M5.5): for supported parameters satisfying the exactness conditions,
+one random LOOP program `p` over `a` variables whose meaning, started with the input number in variable `i₀`,
+simulates SAR-FULL (variable `o` at exit holds the adjacency matrix, row-major), with overhead polynomial in `n + d`,
+and whose variables at exit have polynomially many bits. Built around `node_leaf` (`top_sim`). -/
+theorem rs_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
+    ∃ (a : ℕ) (p : RS a) (i₀ o : Fin a) (K M : Polynomial ℕ), ∀ n d, (regAdj n d).Nonempty →
+      Sim (p.den (a + p.depth) 0 (initVars i₀ (bitsVal (inputCode n d)))) (fun σ => outOf n [Nat.bits (σ o)])
+        (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
+      ∀ σ, (p.den (a + p.depth) 0 (initVars i₀ (bitsVal (inputCode n d)))).dist σ ≠ 0 → msz σ ≤ M.eval (n + d) := by
+  obtain ⟨e, hleaf⟩ := node_leaf
+  refine ⟨e, fun Θ hΘ hex => ?_⟩
+  obtain ⟨w, NB, hNB⟩ := hleaf Θ hΘ hex
+  set k := 14 + w + (topProg w NB).depth with hk
+  obtain ⟨K, hK⟩ := hNB k
+  refine ⟨14 + w, topProg w NB, tR w 4, tR w 4,
+    C 4 * K + C 40 * (opcP k).comp (X ^ 2 + 1) + C 30 * (opcP k).comp (X ^ 2 + 2) +
+      (C 54 * X ^ 2 + C 60) * (opcP k).comp (C 2 * X ^ 2 + C 10) + (X + C 4) * (C 45 * (opcP k).comp (X + C 7)),
+    X ^ 2 + 1, fun n d hne => ?_⟩
+  obtain ⟨hsim, hsz⟩ := top_sim w Θ e NB k K hK hex n d hne
+  have hn : n ≤ n + d := Nat.le_add_right n d
+  refine ⟨hsim.mono (Nat.cast_le.2 ?_), fun σ hσ => (hsz σ hσ).trans ?_⟩
+  · have h1 : K.eval n ≤ K.eval (n + d) := natPoly_mono K hn
+    have h2 : opc k (n * n + 1) ≤ opc k ((n + d) ^ 2 + 1) := opc_mono (by nlinarith)
+    have h3 : opc k (n * n + 2) ≤ opc k ((n + d) ^ 2 + 2) := opc_mono (by nlinarith)
+    have h4 : opc k (2 * (n * n) + 10) ≤ opc k (2 * (n + d) ^ 2 + 10) := opc_mono (by nlinarith)
+    have h5 : 54 * (n * n) + 60 ≤ 54 * (n + d) ^ 2 + 60 := by nlinarith
+    simp only [eval_add, eval_mul, eval_C, eval_comp, eval_X, eval_pow, eval_one, eval_ofNat, opcP_eval]
+    unfold KSamp KAtt
+    have h6 := Nat.mul_le_mul h5 h4
+    have h7 : 2 * (2 * K.eval n + 20 * opc k (n * n + 1)) + 30 * opc k (n * n + 2) +
+        (54 * (n * n) + 60) * opc k (2 * (n * n) + 10) + (n + d + 4) * (45 * opc k (n + d + 7)) ≤
+        4 * K.eval (n + d) + 40 * opc k ((n + d) ^ 2 + 1) + 30 * opc k ((n + d) ^ 2 + 2) +
+          (54 * (n + d) ^ 2 + 60) * opc k (2 * (n + d) ^ 2 + 10) + (n + d + 4) * (45 * opc k (n + d + 7)) := by
+      have e : 2 * (2 * K.eval n + 20 * opc k (n * n + 1)) = 4 * K.eval n + 40 * opc k (n * n + 1) := by ring
+      rw [e]
+      exact Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (Nat.add_le_add (by omega) (by omega)) (by omega)) h6)
+        le_rfl
+    exact h7
+  · simp only [eval_add, eval_pow, eval_X, eval_one]; nlinarith
+
 /-- **The VM sampler**: for supported parameters, a program over `k + 1` natural-number variables that, started
 from the input number in variable 0, simulates SAR-FULL (variable 0 at exit holds the adjacency matrix), with
 polynomial overhead (in `n + d`) and polynomially bounded results. Derived from `rs_sampler` by `vmProg_sim`. -/
-theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (k : ℕ) (B : NCode (k + 1)) (K V : Polynomial ℕ),
+theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll → ∃ (k : ℕ) (B : NCode (k + 1)) (K V : Polynomial ℕ),
     ∀ n d, (regAdj n d).Nonempty →
       Sim (B.aden (nInit k (bitsVal (inputCode n d)))) (outN n) (Θ.sampler n d) ((K.eval (n + d) : ℕ) : ℝ≥0∞) e ∧
       ∀ ν, (B.aden (nInit k (bitsVal (inputCode n d)))).dist ν ≠ 0 → nsz ν ≤ V.eval (n + d) := by
   obtain ⟨e, h⟩ := rs_sampler
-  refine ⟨e, fun Θ hΘ => ?_⟩
-  obtain ⟨a, p, i₀, o, K, M, hp⟩ := h Θ hΘ
+  refine ⟨e, fun Θ hΘ hex => ?_⟩
+  obtain ⟨a, p, i₀, o, K, M, hp⟩ := h Θ hΘ hex
   refine ⟨a + p.depth, vmProg p i₀ o, C 2 * (opcP (a + p.depth)).comp (X + 1) + (opcP (a + p.depth)).comp M + K,
     C (a + p.depth + 1) * (M + 1), fun n d hne => ?_⟩
   obtain ⟨hsim, hsz⟩ := hp n d hne
@@ -111,15 +159,15 @@ theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (k :
 
 /-- **Implementation**, with overhead polynomial in the input length: one coin machine per supported parameter
 choice, with a polynomial-time transition map, realizing SAR-FULL's output distribution. -/
-theorem exists_machine : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → ∃ (M : CoinMachine) (T S k : Polynomial ℕ),
+theorem exists_machine : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll → ∃ (M : CoinMachine) (T S k : Polynomial ℕ),
     Turing.MultiTapeTM.ComputableInTimeAndSpaceOfLength M.step encBits encBits
       (fun ℓ => T.eval ℓ) (fun ℓ => S.eval ℓ) ∧
     ∀ n d, (regAdj n d).Nonempty →
       Realizes M (inputCode n d) n (Θ.sampler n d) (fun ℓ => T.eval (ℓ + 1) + 1) e
         ((k.eval (n + d) : ℕ) : ℝ≥0∞) := by
   obtain ⟨e, hvm⟩ := vm_sampler
-  refine ⟨e, fun Θ hΘ => ?_⟩
-  obtain ⟨k, B, K, V, hB⟩ := hvm Θ hΘ
+  refine ⟨e, fun Θ hΘ hex => ?_⟩
+  obtain ⟨k, B, K, V, hB⟩ := hvm Θ hΘ hex
   obtain ⟨M, T, κ, hT, hM⟩ := vm_machineN B
   set Q : Polynomial ℕ := X + 2 + KinP.comp (X + 1) + (KprepP k).comp (X + 1) + KfinP.comp V + LfinP.comp V + 1
   refine ⟨M, T, 0, Polynomial.C κ * (Q + K), hT, fun n d hne => ?_⟩
