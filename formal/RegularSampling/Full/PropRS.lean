@@ -286,6 +286,138 @@ theorem addLS_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d
     at hrun
   refine hrun.mono (by unfold SA; norm_num) (max_le_max hmτ le_rfl)
 
+/-! ### The coin values as approximations -/
+
+theorem cbA_le {m : ℕ} (x : Fin m → ℕ) (a : Fin m) (rest : List (Fin m)) (k j : ℕ) (hk : 1 ≤ k) :
+    Num.cbA x a rest k j ≤ 2 ^ j := by
+  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+  unfold Num.cbA
+  set X := x a * ((rest : Multiset (Fin m)).map x).esymm (k' + 1 - 1) with hX
+  set D := (((a :: rest : List (Fin m)) : Multiset (Fin m)).map x).esymm (k' + 1) with hD
+  have hXD : X ≤ D := by
+    rw [hX, hD, ← Multiset.cons_coe, Multiset.map_cons, Num.esymm_cons, Nat.add_sub_cancel]
+    exact Nat.le_add_left _ _
+  rcases Nat.eq_zero_or_pos D with h0 | hpos
+  · rw [h0, mul_zero, Nat.div_zero]; exact Nat.zero_le _
+  · apply Nat.lt_succ_iff.1
+    rw [Nat.div_lt_iff_lt_mul (by omega)]
+    have := Nat.mul_le_mul_left (2 ^ (j + 1)) hXD
+    rw [pow_succ] at this ⊢
+    nlinarith
+
+/-- The coin approximations: the values of `cbProg`, at the `t`-th candidate with `k ≥ 1` to choose. -/
+def Acoin (c₀ n d E A u : ℕ) (t k j : ℕ) : ℤ :=
+  if h : t < (HL.clF n d E A u).length ∧ 1 ≤ k then (HL.coinVal c₀ n d E A u t k j h.1 : ℤ) else 0
+
+theorem Acoin_size (c₀ n d E A u t k j : ℕ) : Nat.size (Acoin c₀ n d E A u t k j).natAbs ≤ j + 1 := by
+  unfold Acoin
+  split_ifs with h
+  · rw [Int.natAbs_natCast]
+    exact Nat.size_le.2 ((cbA_le _ _ _ k j h.2).trans_lt (Nat.pow_lt_pow_right (by norm_num) (by omega)))
+  · simp
+
+/-- `κ = 2^20 (n + 1) (j + n + c₀ + 8)²`, from `j` (coin register `0`) and `n` (body register `0`). -/
+def KxK (c₀ : ℕ) : RM.LE (7 + 64) := .bin .add (.bin .add (.var (vA 64 0)) (.var (PR 0))) (.const (c₀ + 8))
+
+def KxC (c₀ : ℕ) : RM.LE (7 + 64) :=
+  .bin .mul (.bin .mul (.const (2 ^ 20)) (.bin .add (.var (PR 0)) (.const 1))) (.bin .mul (KxK c₀) (KxK c₀))
+
+/-- **The coin's approximation program**: `cbProg` through the wrapper. -/
+def apxC (c₀ : ℕ) : RS (7 + 64) :=
+  .det (HL.hlWrap (fun i => PR (eσ i)) inpC (PR 10) (KxC c₀) (HL.cbProg c₀) 37 (vA 64 4) (vA 64 5))
+
+/-- The per-round cost bound the coin's approximation program needs. -/
+def CoinCost (kk b₀ c₀ n d E A u c e : ℕ) (Ka : ℝ≥0∞) : Prop :=
+  ∀ j k, 1 ≤ k → k ≤ n →
+    (detK kk b₀ ((KxC c₀).steps + 12 * HL.coinκ c₀ n j + HL.coinS c₀ n d E A u k j (n + 1) + 9 * 51 + 40)
+      (max (max (j + 1) (n * n + n)) (Nat.size (HL.VB (2 ^ HL.coinκ c₀ n j) (n + 1))))
+      (max 3 (max (KxC c₀).mc (HL.cbProg c₀).cmx)) (max 30 (KxC c₀).nn) : ℝ≥0∞) ≤ Ka * ((c * (c + j + 1) ^ e : ℕ) + 1)
+
+set_option maxHeartbeats 1000000 in
+/-- **The coin's approximation program** at a loop state with `k ≥ 1` to choose at the `t`-th candidate. -/
+theorem apxC_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d ≤ n) {c₀ kk b₀ c e : ℕ}
+    {Ka : ℝ≥0∞} (hKa : CoinCost kk b₀ c₀ n d (encE v.E) (encA v.A) u c e Ka)
+    {t k : ℕ} {a : Fin n} {rest : List (Fin n)} {S : Finset (Fin n)}
+    (hdrop : ((v.cands d u).sort (· ≤ ·)).drop t = a :: rest) (hk : 0 < k) (hkr : k ≤ rest.length + 1)
+    (hS : S ⊆ (((v.cands d u).sort (· ≤ ·)).take t).toFinset) (j uu : ℕ) (huu : uu < 2 ^ j) :
+    Impl ((apxC c₀).den kk b₀
+        (apE (stP (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) t k (encE S) 1) (j, uu)))
+      (Rand.work c (c + j))
+      (fun _ => apA (stP (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) t k (encE S) 1)
+        (Acoin c₀ n d (encE v.E) (encA v.A) u t k) j uu) Ka e := by
+  set L := (v.cands d u).card with hLd
+  set σ₀ := propB n d (encE v.E) (encA v.A) u L with hσ₀
+  set σ := stP σ₀ t k (encE S) 1 with hσ
+  have hlen := (drop_cons_facts hdrop).1
+  have hLl : ((v.cands d u).sort (· ≤ ·)).length = L := Finset.length_sort _
+  have hLn : L ≤ n := (Finset.card_le_univ _).trans (by simp)
+  have hcl : t < (HL.clF n d (encE v.E) (encA v.A) u).length := by rw [clF_length_enc]; omega
+  have hkc : k ≤ (HL.clF n d (encE v.E) (encA v.A) u).length - t := by rw [clF_length_enc]; omega
+  have hkn : k ≤ n := by omega
+  have hE := encE_lt v.E
+  have hA := encA_lt v.A
+  have hSl := encE_lt S
+  have hu : (u : ℕ) < n := u.2
+  have hmσ : msz σ ≤ n * n + n :=
+    msz_stP σ₀ t k (encE S) 1 (msz_propB hd hE hA hu.le hLn) ((size_le_self'' t).trans (by nlinarith))
+      ((size_le_self'' k).trans (by nlinarith)) ((size_le_of_lt_pow hSl).trans (by nlinarith))
+      (by rw [Nat.size_one]; nlinarith)
+  have hB := HL.coinOK c₀ n d (encE v.E) (encA v.A) u t k j hn hd hE hA hu hcl hk hkc
+  have hT := HL.cbProg_HT hB
+  -- values of the coin state
+  have hσ0 : σ 0 = n := by simp [hσ, stP, hσ₀, propB]
+  have hz : ∀ i, σ (eσ i) = 0 := fun i => by
+    rw [hσ, stP_high _ _ _ _ _ (by show 9 ≤ 13 + (i : ℕ); omega), hσ₀,
+      propB_high _ _ _ _ _ _ (by show 10 ≤ 13 + (i : ℕ); omega)]
+  have hσT : σ 10 = 0 := by rw [hσ, stP_high _ _ _ _ _ (by decide), hσ₀, propB_high _ _ _ _ _ _ (by decide)]
+  have hK : (KxC c₀).eval (Function.update (apE σ (j, uu)) (Fin.natAdd 7 10) 1) = HL.coinκ c₀ n j := by
+    have e1 : Function.update (apE σ (j, uu)) (Fin.natAdd 7 10) 1 (vA 64 0) = j := by
+      rw [Function.update_of_ne (HL.natAdd_ne_vA _ _).symm, HL.apE_vA0]
+    have e2 : Function.update (apE σ (j, uu)) (Fin.natAdd 7 10) 1 (PR 0) = n := by
+      rw [Function.update_of_ne (show PR 0 ≠ Fin.natAdd 7 10 by decide), HL.apE_natAdd, hσ0]
+    simp only [KxC, KxK, RM.LE.eval, BOp.f, e1, e2, HL.coinκ, HL.coinK]
+    ring
+  have hκ : max (j + 1) (n * n + n) ≤ HL.coinκ c₀ n j := by
+    unfold HL.coinκ HL.coinK
+    have h1 : j + n + c₀ + 8 ≤ (j + n + c₀ + 8) ^ 2 := Nat.le_self_pow (by norm_num) _
+    have h2 : 1 ≤ 2 ^ 20 := Nat.one_le_two_pow
+    refine max_le ?_ ?_ <;> nlinarith
+  have hg := good_initSt (b := 6) (L := n + 1) inpC (apE σ (j, uu))
+    (Nat.pow_le_pow_right (by norm_num) ((HL.msz_apE σ huu).trans ((max_le_max le_rfl hmσ).trans hκ)))
+  have hsrc : ∀ (x : Fin 40) (r : Fin 64), inpC x = some (PR r) → HL.srcV inpC (apE σ (j, uu)) x = σ r :=
+    fun x r h => by rw [srcV_some h, HL.apE_natAdd]
+  have hpre : HL.CoinIn n d (encE v.E) (encA v.A) u t k j (HL.initSt inpC (apE σ (j, uu))) := by
+    refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_, ?_, ?_⟩ <;> simp only [HL.initSt]
+    · rw [hsrc 32 0 rfl, hσ0]
+    · rw [hsrc 33 1 rfl]; simp [hσ, stP, hσ₀, propB]
+    · rw [hsrc 34 2 rfl]; simp [hσ, stP, hσ₀, propB]
+    · rw [hsrc 35 3 rfl]; simp [hσ, stP, hσ₀, propB]
+    · rw [hsrc 36 4 rfl]; simp [hσ, stP, hσ₀, propB]
+    · rw [hsrc 25 5 rfl]; simp [hσ]
+    · rw [hsrc 26 6 rfl]; simp [hσ]
+    · rw [srcV_some (inp := inpC) (x := 37) (r := vA 64 0) rfl, HL.apE_vA0]
+  have hpost : ∀ τ' : HL.St 40 6, τ'.s 37 = HL.coinVal c₀ n d (encE v.E) (encA v.A) u t k j hB.ht →
+      τ'.s 37 = Acoin c₀ n d (encE v.E) (encA v.A) u t k j := fun τ' h => by
+    rw [h]; unfold Acoin; rw [dif_pos ⟨hcl, hk⟩]
+  have hcostb : (detK kk b₀ ((KxC c₀).steps + 12 * HL.coinκ c₀ n j +
+      HL.coinS c₀ n d (encE v.E) (encA v.A) u k j (n + 1) + 9 * (40 + 6 + 5) + 40)
+      (max (max (j + 1) (msz σ)) (Nat.size (HL.VB (2 ^ HL.coinκ c₀ n j) (n + 1))))
+      (max 3 (max (KxC c₀).mc (HL.cbProg c₀).cmx)) (max 30 (KxC c₀).nn) : ℝ≥0∞) ≤
+        Ka * ((c * (c + j + 1) ^ e : ℕ) + 1) := by
+    refine le_trans ?_ (hKa j k hk hkn)
+    exact_mod_cast HL.detK_mono (k := kk) (b₀ := b₀) le_rfl (max_le_max (max_le_max le_rfl hmσ) le_rfl)
+      le_rfl le_rfl
+  have hT10 : ∀ i, eσ i ≠ 10 := fun i h => by
+    have : (eσ i : ℕ) = 10 := congrArg Fin.val h
+    simp only [eσ] at this; omega
+  have key := HL.hlApx_impl (a := 40) (b' := 6) (ab := 64) kk b₀ eσ eσ_inj inpC 10 (KxC c₀) (HL.cbProg c₀) 37
+    hT10 inpC_ok σ hz hσT (Acoin c₀ n d (encE v.E) (encA v.A) u t k) c j uu huu Ka e
+    (O := 2 ^ HL.coinκ c₀ n j) (L := n + 1) (κ := HL.coinκ c₀ n j)
+    (S := HL.coinS c₀ n d (encE v.E) (encA v.A) u k j (n + 1))
+    (Pre := HL.CoinIn n d (encE v.E) (encA v.A) u t k j)
+    (Post := fun τ' => τ'.s 37 = HL.coinVal c₀ n d (encE v.E) (encA v.A) u t k j hB.ht) hK rfl hT hg hpre hpost hcostb
+  exact key
+
 end
 
 end FullParams
