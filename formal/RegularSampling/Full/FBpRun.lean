@@ -241,7 +241,7 @@ def bSP (k b₀ : ℕ) : ℕ := max b₀ (mszOut SB (nb t (eS 0 1 D.capJ D.capL 
 def runOutP (H : D.Pairing → ℕ) (o : Option D.Pairing) : Fin NB → ℕ := Option.elim o (failSt D t) (fun π => okSt D t (H π))
 
 /-- The cost bound of the switching loop and what follows it. -/
-noncomputable def KinP (k b₀ e So Co nnO : ℕ) : ℝ≥0∞ :=
+noncomputable def KinF (k b₀ e So Co nnO : ℕ) : ℝ≥0∞ :=
   (detK k b₀ 10 (Nat.size (VR D.M n)) 5 clrT.nnm : ℝ≥0∞) +
     (2 * ((KloopP k (bSP D t k b₀) D.M n e : ℝ≥0∞) + KloopP k (bSP D t k b₀) D.M n e + KloopP k (bSP D t k b₀) D.M n e) +
       KloopP k (bSP D t k b₀) D.M n e) * (2 + 1) +
@@ -252,7 +252,7 @@ noncomputable def KinP (k b₀ e So Co nnO : ℕ) : ℝ≥0∞ :=
 noncomputable def KrunP (k b₀ e So Co nnO : ℕ) : ℝ≥0∞ :=
   (detK k b₀ 20 (Nat.size (VR D.M n)) 5 cpIn.nnm : ℝ≥0∞) + (KPair k (bPP D t k b₀) D.M +
     ((detK k b₀ 40 (Nat.size (VR D.M n)) 5 cpOut.nnm : ℝ≥0∞) + ((detK k b₀ (1000 * (D.M + n + 1) ^ 4 + 240) (Nat.size (VR D.M n)) 5 chkLP.nnm : ℝ≥0∞) +
-      (KinP D t k b₀ e So Co nnO + (detK k b₀ 50 (Nat.size (VR D.M n)) 5 failIP.nnm : ℝ≥0∞) +
+      (KinF D t k b₀ e So Co nnO + (detK k b₀ 50 (Nat.size (VR D.M n)) 5 failIP.nnm : ℝ≥0∞) +
         (Kcond k b₀ (ev (QB 7) : RM.LE NB) (Nat.size (VR D.M n)) : ℝ≥0∞)))))
 
 open Classical in
@@ -285,7 +285,7 @@ theorem impl_innerRSP (outL : LS NB) (H : D.Pairing → ℕ) (So Co : ℕ) (hoc 
     (hout : ∀ π, LS.Run outL (nb t (eS 0 1 D.capJ 0 0 0 0 (0)) (sS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (dS (0) (0) (0) 0 0 0 0 0 0 0 0 0 0 0 0 0) (stOut D (some π))) (okSt D t (H π)) So (Nat.size (VR D.M n)))
     (k b₀ : ℕ) {e : ℕ} (he : 54 ≤ e) (π : D.Pairing) (hI : fbpInv D π) :
     Impl ((innerRSP outL).den k b₀ (nb t (eS 0 1 D.capJ D.capL 0 0 0 (1)) (sS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (dS (0) (0) (0) 0 0 0 0 0 0 0 0 0 0 0 0 0) (stE D π))) (Rand.iter π D.fbpSystem.body)
-      (runOutP D t H) (KinP D t k b₀ e So Co (outLP outL).nnm) e := by
+      (runOutP D t H) (KinF D t k b₀ e So Co (outLP outL).nnm) e := by
   obtain ⟨hm, hm4, how, hm2, hdl, hsq, hcap, hdV, hVU, hpa, hnn⟩ := run_facts D
   have hcapL := capL_le_VR D
   have hσo : ∀ o, msz (nb t (eS 0 1 D.capJ D.capL 0 0 0 (0)) (sS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (dS (0) (0) (0) 0 0 0 0 0 0 0 0 0 0 0 0 0) (stOut D o)) ≤ Nat.size (VR D.M n) := fun o =>
@@ -322,7 +322,7 @@ theorem impl_innerRSP (outL : LS NB) (H : D.Pairing → ℕ) (So Co : ℕ) (hoc 
   have hpt := Impl.pt_bind (k := (RS.seq ((RS.loop (ev (X 4)) stepPRS).rename SB) (RS.ite (ev (SB (X 21))) (.det (outLP outL)) (.det failLP))).den k b₀)
     (RS.det_point k b₀ clrT _) (RS.cost_det_run hclr 5 clrT_mc hσ1 k b₀) (by rw [hclr.exec]; exact hlp')
   refine (show Impl ((innerRSP outL).den k b₀ _) _ _ _ _ from hpt).mono ?_
-  unfold KinP
+  unfold KinF
   rw [add_comm]
   exact (add_assoc _ _ _).symm.le
 
@@ -353,7 +353,7 @@ theorem impl_runP (hM : Even D.M) (outL : LS NB) (H : D.Pairing → ℕ) (So Co 
         (nb t (eS 0 1 D.capJ D.capL 0 0 0 (0)) (sS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (dS (D.M) (D.M + 1) (arr (D.M + 1) (D.pext π) D.M) 0 0 0 0 0 0 0 0 0 0 0 0 0) (stE0 D)))
         (if D.fbpSystem.initial (D.fbpSystem.stratum π) then Rand.iter π D.fbpSystem.body else Rand.pure none)
         (runOutP D t H)
-        ((KinP D t k b₀ e So Co (outLP outL).nnm + (detK k b₀ 50 (Nat.size (VR D.M n)) 5 failIP.nnm : ℝ≥0∞) +
+        ((KinF D t k b₀ e So Co (outLP outL).nnm + (detK k b₀ 50 (Nat.size (VR D.M n)) 5 failIP.nnm : ℝ≥0∞) +
           (Kcond k b₀ (ev (QB 7) : RM.LE NB) (Nat.size (VR D.M n)) : ℝ≥0∞) +
           (detK k b₀ (1000 * (D.M + n + 1) ^ 4 + 240) (Nat.size (VR D.M n)) 5 chkLP.nnm : ℝ≥0∞)) +
           (detK k b₀ 40 (Nat.size (VR D.M n)) 5 cpOut.nnm : ℝ≥0∞)) e := by
@@ -374,7 +374,7 @@ theorem impl_runP (hM : Even D.M) (outL : LS NB) (H : D.Pairing → ℕ) (So Co 
     have hc := cond_cost_le k b₀ (ev (QB 7) : RM.LE NB) (ev_mc' _) hσT
     have hite : Impl ((RS.ite (ev (QB 7)) (innerRSP outL) (.det failIP)).den k b₀ (nb t (eS 0 1 D.capJ D.capL 0 0 0 T) (sS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (dS (0) (0) (0) 0 0 0 0 0 0 0 0 0 0 0 0 0) (stE D π)))
         (if D.fbpSystem.initial (D.fbpSystem.stratum π) then Rand.iter π D.fbpSystem.body else Rand.pure none)
-        (runOutP D t H) (KinP D t k b₀ e So Co (outLP outL).nnm + (detK k b₀ 50 (Nat.size (VR D.M n)) 5 failIP.nnm : ℝ≥0∞) +
+        (runOutP D t H) (KinF D t k b₀ e So Co (outLP outL).nnm + (detK k b₀ 50 (Nat.size (VR D.M n)) 5 failIP.nnm : ℝ≥0∞) +
           (Kcond k b₀ (ev (QB 7) : RM.LE NB) (Nat.size (VR D.M n)) : ℝ≥0∞)) e := by
       by_cases hin : D.fbpSystem.initial (D.fbpSystem.stratum π) = true
       · rw [if_pos hin]
