@@ -1,9 +1,9 @@
 /-
   M5, top level: the coin machine of SAR-FULL from a value-stack (VM) program.
 
-  `node_leaf` is the remaining implementation leaf: for supported parameters satisfying the exactness conditions, a
-  random LOOP program implementing one attempt step (`attemptBody`) at every node the process visits, on the node's
-  encoding (`NodeSpec`). `rs_sampler` builds the whole program around it (`topProg`: parsing, the attempt and
+  `node_leaf`: for supported parameters satisfying the exactness conditions, a random LOOP program implementing one
+  attempt step (`attemptBody`) at every node the process visits, on the node's encoding (`NodeSpec`), assembled from
+  the part leaves of `Full/NodeLeaves` (classification, BASE, FB-fallback, hand-off, formula nodes). `rs_sampler` builds the whole program around it (`topProg`: parsing, the attempt and
   sampler loops, the output phase) and shows that its meaning simulates `Θ.sampler n d` with polynomial overhead and
   polynomially bounded results (`top_sim`). `vm_sampler` turns it into an N-level program on the assembly's initial
   valuation (`RM.vmProg_sim`), and `exists_machine` derives the coin machine with `RM.vm_machineN` (input and output
@@ -11,6 +11,7 @@
 -/
 import RegularSampling.Full.Leaves
 import RegularSampling.Full.RSTopMain
+import RegularSampling.Full.NodeLeaves
 import RegularSampling.Machine.RM.NAssemble
 import RegularSampling.Machine.RM.NBridge
 
@@ -20,14 +21,6 @@ namespace FullParams
 
 open scoped ENNReal
 open RM Polynomial
-
-/-- **The node body** (M5.5, the remaining implementation leaf): for supported parameters satisfying the exactness
-conditions, a random LOOP program over the 14 top registers and `w` scratch registers that implements one attempt step
-at every node the process visits (with `U > 0`), from the node's encoding to the child's or the attempt's exit
-encoding, with overhead polynomial in `n` (`NodeSpec`). -/
-theorem node_leaf : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
-    ∃ (w : ℕ) (NB : RS (14 + w)), ∀ k, ∃ K : Polynomial ℕ, Θ.NodeSpec e w NB k K := by
-  sorry
 
 /-! ### The phase costs as polynomials -/
 
@@ -86,6 +79,36 @@ theorem opcP_eval (k B : ℕ) : (opcP k).eval B = opc k B := by
 
 theorem opc_mono {k B B' : ℕ} (h : B ≤ B') : opc k B ≤ opc k B' :=
   nK_mono (nA_le_of h) (Nat.mul_le_mul_left _ (by omega))
+
+/-- **The node body** (M5.5): for supported parameters satisfying the exactness conditions, a random LOOP program
+over the 14 top registers and `w` scratch registers that implements one attempt step at every node the process visits
+(with `U > 0`), from the node's encoding to the child's or the attempt's exit encoding, with overhead polynomial in `n`
+(`NodeSpec`). Assembled from the five part leaves of `Full/NodeLeaves` by `nodeSpec_of_parts`. -/
+theorem node_leaf : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
+    ∃ (w : ℕ) (NB : RS (14 + w)), ∀ k, ∃ K : Polynomial ℕ, Θ.NodeSpec e w NB k K := by
+  refine ⟨60, fun Θ hΘ hex => ?_⟩
+  obtain ⟨w₁, h₁⟩ := cls_leaf Θ hΘ
+  obtain ⟨w₂, h₂⟩ := base_leaf Θ hΘ hex 60 le_rfl
+  obtain ⟨w₃, h₃⟩ := fb_leaf Θ hΘ hex 60 le_rfl
+  obtain ⟨w₄, h₄⟩ := handoff_leaf Θ hΘ hex 60 le_rfl
+  obtain ⟨w₅, h₅⟩ := formula_leaf Θ hΘ hex 60 le_rfl
+  obtain ⟨w, hw⟩ : ∃ w, w = max w₁ (max w₂ (max w₃ (max w₄ w₅))) := ⟨_, rfl⟩
+  obtain ⟨cls, S, B, hcls⟩ := h₁ w (by omega)
+  obtain ⟨BR, hB⟩ := h₂ w (by omega)
+  obtain ⟨FR, hF⟩ := h₃ w (by omega)
+  obtain ⟨HR, hH⟩ := h₄ w (by omega)
+  obtain ⟨SR, hS⟩ := h₅ w (by omega)
+  refine ⟨w + 1, nodeBody w cls BR FR HR SR, fun k => ?_⟩
+  obtain ⟨KB, hKB⟩ := hB k
+  obtain ⟨KF, hKF⟩ := hF k
+  obtain ⟨KH, hKH⟩ := hH k
+  obtain ⟨KS, hKS⟩ := hS k
+  refine ⟨KB + KF + KH + KS + C 24 * (opcP k).comp (X ^ 2 + C 7) + S * (opcP k).comp (X ^ 2 + C 2 + B),
+    fun n d hd hne c hc v hv hU => ?_⟩
+  have h := nodeSpec_of_parts w Θ 60 k cls S B hcls BR FR HR SR KB KF KH KS hKB hKF hKH hKS n d hd hne c hc v hv hU
+  refine h.mono (le_of_eq ?_)
+  unfold KNode
+  simp only [eval_add, eval_mul, eval_C, eval_comp, eval_pow, eval_X, opcP_eval, sq]
 
 /-- Polynomials over `ℕ` are monotone. -/
 theorem natPoly_mono (p : Polynomial ℕ) {a b : ℕ} (h : a ≤ b) : p.eval a ≤ p.eval b := by

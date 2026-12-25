@@ -1,0 +1,49 @@
+/-
+  M5: the remaining implementation leaves, one per part of the node body.
+
+  * `cls_leaf`: the classification (a deterministic LOOP program writing the node type's code);
+  * `base_leaf`: BASE and BASE-fallback nodes (uniform completion by exact counting, Lemma BASE);
+  * `fb_leaf`: FB-fallback nodes (FB runs until success);
+  * `handoff_leaf`: hand-off nodes (one FB′ run);
+  * `formula_leaf`: formula nodes (one SAR-BF step: proposal, base coins, Huber's factory, acceptance).
+  Each holds for every scratch width from some point on (parts built on fewer registers are widened by renaming), and
+  for every size exponent `e ≥ 60`. `node_leaf` (`Full/MachineTop`) assembles them into the node body's specification.
+-/
+import RegularSampling.Full.RSNode
+
+namespace RegularSampling
+
+namespace FullParams
+
+open scoped ENNReal
+open RM RM.Comp RegularSampling.Rand Polynomial
+
+variable (Θ : FullParams)
+
+theorem cls_leaf (hΘ : Θ.Supported) :
+    ∃ w₀, ∀ w ≥ w₀, ∃ (cls : LS (14 + (w + 1))) (S B : Polynomial ℕ), ClsSpec w Θ cls S B := by
+  sorry
+
+theorem base_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
+    ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
+      PartSpec w Θ e R (fun t => t = .base ∨ t = .baseFallback) k K := by
+  sorry
+
+theorem fb_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
+    ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
+      PartSpec w Θ e R (fun t => t = .fbFallback) k K := by
+  sorry
+
+theorem handoff_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
+    ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
+      PartSpec w Θ e R (fun t => t = .handoff) k K := by
+  sorry
+
+theorem formula_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
+    ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
+      PartSpec w Θ e R (fun t => t = .outOfBand ∨ t = .tame) k K := by
+  sorry
+
+end FullParams
+
+end RegularSampling
