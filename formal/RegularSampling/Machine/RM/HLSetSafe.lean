@@ -51,6 +51,9 @@ theorem zb_ite {i j : ℕ} (p : Prop) [Decidable p] {a b : ℤ} (hZ : 1 ≤ Z) (
 theorem zb_pow {i : ℕ} {a : ℤ} (k : ℕ) (ha : |a| ≤ (Z : ℤ) ^ i) : |a ^ k| ≤ (Z : ℤ) ^ (i * k) := by
   rw [abs_pow, pow_mul]; exact pow_le_pow_left₀ (abs_nonneg _) ha k
 
+theorem zb_div {i : ℕ} {a : ℤ} (b : ℤ) (ha : |a| ≤ (Z : ℤ) ^ i) : |a / b| ≤ (Z : ℤ) ^ i :=
+  (Int.abs_ediv_le_abs a b).trans ha
+
 theorem zb_cast {i x : ℕ} (h : x ≤ Z ^ i) : |(x : ℤ)| ≤ (Z : ℤ) ^ i := by
   rw [Nat.abs_cast]; exact_mod_cast h
 
@@ -99,7 +102,7 @@ syntax "zb" term : tactic
 macro_rules
   | `(tactic| zb $hZ2) => `(tactic| repeat' (first
       | with_reducible apply zb_mul | with_reducible apply zb_add $hZ2 | with_reducible apply zb_sub $hZ2
-      | with_reducible apply zb_ite _ (le_of_lt (lt_of_lt_of_le one_lt_two $hZ2)) | with_reducible apply zb_pow
+      | with_reducible apply zb_ite _ (le_of_lt (lt_of_lt_of_le one_lt_two $hZ2)) | with_reducible apply zb_pow | with_reducible apply zb_div
       | with_reducible exact zb_zero | with_reducible exact zb_one | with_reducible exact zb_two $hZ2
       | with_reducible apply zb_cast
       | with_reducible apply zn_mul | with_reducible apply zn_add $hZ2 | with_reducible apply zn_sub
@@ -384,6 +387,140 @@ theorem cntB_safe (K : SetK) {n d m Z O L : ℕ} {R Y : ℕ → ℕ} {u : ℕ} (
     (fun j σ hj hI hgσ => cntBody_safe K hZ hO hm hd hnL hYle hRn hu (by rw [hN] at hj; exact hj) σ hgσ hI)
   rw [Arg.eval_v, h0.pc.ctx.h0]
   exact abs_natCast_lt (by omega)
+
+/-! ### `mayFB`, the power of `3`, Euclid and the outputs -/
+
+theorem mfB_safe (K : SetK) {n d m Z O L : ℕ} (hZ : K.S + n + 4 ≤ Z) (hO : Z ^ 40 < O) (hm : m ≤ n)
+    (hd : d ≤ n) (hQ : 0 < n - 1) (hced : 0 < K.ced) {ns dv : ℕ} (hns : ns ≤ n) (hdv : dv ≤ n) (τ : St 40 6)
+    (h : SCtx n d m τ) (h22 : τ.s 22 = ns) (h23 : τ.s 23 = dv) : (mfB K).Safe O L τ := by
+  unfold SetK.S at hZ
+  have hZ2 : 2 ≤ Z := by omega
+  simp (disch := decide) only [mfB, HS.Safe, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f,
+    setS_s_self, setS_s_ne, h.h0, h.h1, h.h2, h.h3, h.h33, h22, h23, reduceCtorEq, or_self, false_implies,
+    and_true, or_false, true_implies]
+  repeat' apply And.intro
+  all_goals first | exact True.intro | omega | exact Int.mul_pos (by exact_mod_cast hced) (by exact_mod_cast hQ) |
+    zbc hZ2, hO
+
+theorem tB_safe {O L : ℕ} (hO2 : 2 ≤ O) (τ : St 40 6) (hg : Good O L τ) {k : ℕ} {b : Prop} [Decidable b]
+    (h39 : τ.s 39 = (if b then 1 else 0)) (h31 : τ.s 31 = k) (hT : 3 ^ k < O) : tB.Safe O L τ := by
+  have hO1 : 1 ≤ O := by omega
+  have hk : k < O := (Nat.lt_pow_self (by norm_num : 1 < 3)).trans hT
+  have e1 : (HS.op 38 .add (.c 1) (.c 0) : HS 40 6).exec τ = HL.setS τ 38 1 := by simp [Op.f]
+  refine safe_seqG hO1 hg (safe_opG hg 38 .add (Arg.ok_c (by simp; omega)) (Arg.ok_c (by simp; omega))
+    (by simp [Op.f]; omega) (fun h => absurd h not_divmod_add)) fun g1 => ?_
+  rw [e1] at g1 ⊢
+  refine safe_iteG g1 trivial ?_
+  split_ifs with hc
+  · have q31 : (HL.setS (HL.setS τ 38 1) 26 0).s 31 = k := by
+      rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide), h31]
+    have hN : ((Arg.v 31 : Arg 40).eval (HL.setS (HL.setS τ 38 1) 26 0).s).toNat = k := by
+      rw [Arg.eval_v, q31]; simp
+    refine safe_loopG hO1 26 (.v 31) _ _ g1
+      (fun i σ => σ.s 38 = ((3 ^ i : ℕ) : ℤ) ∧ σ.s 26 = i) ⟨?_, by rw [setS_s_self]; rfl⟩
+      (fun i σ _ hI => ⟨?_, ?_⟩) ?_ (fun i σ hi hI _ => ⟨?_, ?_⟩)
+    · rw [setS_s_ne _ (by decide), setS_s_self]; simp
+    · show (HL.setS ((HS.op 38 .mul (.v 38) (.c 3)).exec σ) 26 _).s 38 = _
+      rw [setS_s_ne _ (by decide)]; simp [Op.f, hI.1, pow_succ]
+    · show (HL.setS ((HS.op 38 .mul (.v 38) (.c 3)).exec σ) 26 _).s 26 = _
+      rw [setS_s_self, exec_op, setS_s_ne _ (by decide), hI.2]; push_cast; rfl
+    · rw [Arg.eval_v, q31]; exact abs_natCast_lt hk
+    · rw [hN] at hi
+      have h3 : 3 ^ (i + 1) ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hi
+      have h3' : 3 ^ i ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hi.le
+      have h33 : 3 ≤ 3 ^ k := by
+        have := Nat.pow_le_pow_right (show 0 < 3 by norm_num) (show 1 ≤ k by omega); simpa using this
+      refine ⟨by simp only [Arg.eval_v, hI.1]; exact abs_natCast_lt (by omega), by simp; omega, ?_,
+        fun h => absurd h not_divmod_mul⟩
+      simp only [Arg.eval_v, Arg.eval_c, Op.f, hI.1]
+      rw [show ((3 ^ i : ℕ) : ℤ) * 3 = ((3 ^ (i + 1) : ℕ) : ℤ) by push_cast; ring]
+      exact abs_natCast_lt (by omega)
+    · rw [hN] at hi
+      simp only [exec_op, setS_s_ne σ (show (26 : Fin 40) ≠ 38 by decide), hI.2]
+      rw [show ((i : ℤ) + 1) = ((i + 1 : ℕ) : ℤ) by push_cast; rfl]
+      exact abs_natCast_lt (by omega)
+  · trivial
+
+theorem gcdB_safe (K : SetK) {O L : ℕ} (hO2 : 2 ≤ O) (τ : St 40 6) (hg : Good O L τ) {T : ℕ}
+    (h38 : τ.s 38 = T) (hM : K.bn * T < O) (hbd : K.bd + 2 < O) (hbn : K.bn < O) : (gcdB K).Safe O L τ := by
+  have hO1 : 1 ≤ O := by omega
+  set τ1 := HL.setS τ 9 ((K.bn * T : ℕ) : ℤ) with hτ1
+  have e1 : (HS.op 9 .mul (.c K.bn) (.v 38) : HS 40 6).exec τ = τ1 := by simp [τ1, Op.f, h38]
+  refine safe_seqG hO1 hg (safe_opG hg 9 .mul (Arg.ok_c (z := (K.bn : ℤ)) (by simp; omega)) trivial ?_
+    (fun h => absurd h not_divmod_mul)) fun g1 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, h38]
+    rw [show (K.bn : ℤ) * (T : ℤ) = ((K.bn * T : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt hM
+  rw [e1] at g1 ⊢
+  set τ2 := HL.setS τ1 10 (K.bd : ℤ) with hτ2
+  have e2 : (HS.op 10 .add (.c K.bd) (.c 0) : HS 40 6).exec τ1 = τ2 := by simp [τ2, Op.f]
+  refine safe_seqG hO1 g1 (safe_opG g1 10 .add (Arg.ok_c (z := (K.bd : ℤ)) (by simp; omega))
+    (Arg.ok_c (z := (0 : ℤ)) (by simp; omega)) (by simp [Op.f]; omega) (fun h => absurd h not_divmod_add)) fun g2 => ?_
+  rw [e2] at g2 ⊢
+  have hN : ((Arg.c (K.bd + 2 : ℤ) : Arg 40).eval (HL.setS τ2 26 0).s).toNat = K.bd + 2 := by
+    have : ((K.bd : ℤ) + 2) = ((K.bd + 2 : ℕ) : ℤ) := by push_cast; rfl
+    simp only [Arg.eval_c]; rw [this, Int.toNat_natCast]
+  refine safe_loopG hO1 26 (.c (K.bd + 2 : ℤ)) eucBody _ g2
+    (fun t σ => (∃ a b : ℕ, σ.s 9 = a ∧ σ.s 10 = b ∧ a < O ∧ b < O) ∧ σ.s 26 = t) ⟨⟨K.bn * T, K.bd, ?_, ?_, hM,
+      by omega⟩, by rw [setS_s_self]; rfl⟩ (fun t σ _ hI => ?_) ?_ (fun t σ ht hI hgσ => ?_)
+  · rw [setS_s_ne _ (by decide), hτ2, setS_s_ne _ (by decide), hτ1, setS_s_self]
+  · rw [setS_s_ne _ (by decide), hτ2, setS_s_self]
+  · obtain ⟨⟨a, b, ha, hb, haO, hbO⟩, h26⟩ := hI
+    show (∃ a b : ℕ, (HL.setS (eucBody.exec σ) 26 _).s 9 = a ∧ (HL.setS (eucBody.exec σ) 26 _).s 10 = b ∧
+      a < O ∧ b < O) ∧ (HL.setS (eucBody.exec σ) 26 ((eucBody.exec σ).s 26 + 1)).s 26 = t + 1
+    have e26 : (eucBody.exec σ).s 26 = t := (exec_s_frame 26 eucBody σ (by decide)).trans h26
+    refine ⟨?_, by rw [setS_s_self, e26]; try norm_num⟩
+    rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide)]
+    by_cases b0 : b = 0
+    · have e : eucBody.exec σ = σ := by simp [eucBody, hb, b0]
+      rw [e]; exact ⟨a, b, ha, hb, haO, hbO⟩
+    · have e : eucBody.exec σ = HL.setS (HL.setS (HL.setS σ 11 ((a % b : ℕ) : ℤ)) 9 (b : ℤ)) 10
+          ((a % b : ℕ) : ℤ) := by
+        simp (disch := decide) [eucBody, hb, b0, ha, Op.f, setS_s_ne]
+      rw [e]
+      refine ⟨b, a % b, ?_, ?_, hbO, ?_⟩
+      · rw [setS_s_ne _ (by decide), setS_s_self]
+      · rw [setS_s_self]
+      · have := Nat.mod_lt a (Nat.pos_of_ne_zero b0); omega
+  · simp only [Arg.eval_c]
+    rw [show ((K.bd : ℤ) + 2) = ((K.bd + 2 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt hbd
+  · rw [hN] at ht
+    obtain ⟨⟨a, b, ha, hb, haO, hbO⟩, h26⟩ := hI
+    have e26 : (eucBody.exec σ).s 26 = t := (exec_s_frame 26 eucBody σ (by decide)).trans h26
+    refine ⟨?_, (by rw [e26, show ((t : ℤ) + 1) = ((t + 1 : ℕ) : ℤ) by push_cast; rfl];
+                    exact abs_natCast_lt (by omega))⟩
+    refine safe_iteG hgσ trivial ?_
+    by_cases b0 : b = 0
+    · rw [if_neg (by rw [Arg.eval_v, hb, b0]; simp)]; trivial
+    · have hb' : (b : ℤ) ≠ 0 := by exact_mod_cast b0
+      rw [if_pos (by rw [Arg.eval_v, hb]; exact hb')]
+      have hmod : a % b < O := (Nat.mod_le a b).trans_lt haO
+      have m1 : |((a : ℤ) % (b : ℤ))| < O := by
+        rw [show ((a : ℤ) % (b : ℤ)) = ((a % b : ℕ) : ℤ) by push_cast; rfl]; exact abs_natCast_lt hmod
+      have m2 : |(a : ℤ)| < O := abs_natCast_lt haO
+      have m3 : |(b : ℤ)| < O := abs_natCast_lt hbO
+      simp (disch := decide) only [eucBody, HS.Safe, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f,
+        setS_s_self, setS_s_ne, ha, hb, add_zero, reduceCtorEq, or_self, false_implies, and_true, or_true,
+        true_implies, abs_zero]
+      refine ⟨⟨m2, m3, m1, by omega⟩, ⟨m3, by simp; omega, m3⟩, m1, by simp; omega, m1⟩
+
+theorem outB_safe (K : SetK) {n m Z O L : ℕ} (hZ : K.S + n + 4 ≤ Z) (hO : Z ^ 40 < O) (hm : m ≤ n)
+    (τ : St 40 6) {T g : ℕ} (h38 : τ.s 38 = T) (h9 : τ.s 9 = g) (h0 : τ.s 0 = m) (hg0 : 0 < g)
+    (hM : K.bn * T < O) (hTO : T < O) (hgO : g < O) : (outB K).Safe O L τ := by
+  unfold SetK.S at hZ
+  have hZ2 : 2 ≤ Z := by omega
+  have a1 : |(K.bn : ℤ) * (T : ℤ)| < O := by
+    rw [show (K.bn : ℤ) * (T : ℤ) = ((K.bn * T : ℕ) : ℤ) by push_cast; rfl]; exact abs_natCast_lt hM
+  have a2 : |(T : ℤ)| < O := abs_natCast_lt hTO
+  have a3 : |(g : ℤ)| < O := abs_natCast_lt hgO
+  simp (disch := decide) only [outB, HS.Safe, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f,
+    setS_s_self, setS_s_ne, h38, h9, h0, add_zero, reduceCtorEq, or_self, false_implies, and_true, or_false,
+    true_implies]
+  repeat' apply And.intro
+  all_goals first | exact True.intro | omega | with_reducible exact a1 | with_reducible exact a2 |
+    with_reducible exact a3 |
+    with_reducible exact (Int.abs_ediv_le_abs _ _).trans_lt a1 | (norm_cast; omega) | zbc hZ2, hO
 
 end HL
 

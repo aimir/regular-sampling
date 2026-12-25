@@ -703,6 +703,128 @@ theorem gcdB_exec (K : SetK) (τ : St 40 6) {T : ℕ} (h38 : τ.s 38 = T) :
   rw [ef]
   refine ⟨by rw [ha, ← hg, Nat.gcd_zero_right], fr, ar⟩
 
+/-! ### The outputs -/
+
+/-- `B_n T / g, B_d / g, 2 m²` into variables `12, 13, 14`. -/
+def outB (K : SetK) : HS 40 6 :=
+  .seq (.op 12 .mul (.c K.bn) (.v 38)) (.seq (.op 12 .div (.v 12) (.v 9)) (.seq (.op 13 .add (.c K.bd) (.c 0))
+    (.seq (.op 13 .div (.v 13) (.v 9)) (.seq (.op 14 .mul (.v 0) (.v 0)) (.op 14 .mul (.c 2) (.v 14))))))
+
+theorem outB_exec (K : SetK) (τ : St 40 6) {T g m : ℕ} (h38 : τ.s 38 = T) (h9 : τ.s 9 = g) (h0 : τ.s 0 = m) :
+    ((outB K).exec τ).s 12 = ((K.bn * T / g : ℕ) : ℤ) ∧ ((outB K).exec τ).s 13 = ((K.bd / g : ℕ) : ℤ) ∧
+      ((outB K).exec τ).s 14 = ((2 * m * m : ℕ) : ℤ) ∧
+      (∀ x : Fin 40, x ∉ ({12, 13, 14} : Finset (Fin 40)) → ((outB K).exec τ).s x = τ.s x) ∧
+      ((outB K).exec τ).A = τ.A := by
+  refine ⟨?_, ?_, ?_, fun x hx => ?_, ?_⟩
+  all_goals simp (disch := decide) only [outB, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f, setS_s_self,
+    setS_s_ne, setS_A, h38, h9, h0, add_zero]
+  · push_cast; rfl
+  · push_cast; rfl
+  · push_cast; ring
+  · simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+    simp only [setS, Function.update_apply, hx.1, hx.2.1, hx.2.2, if_false]
+
+/-! ### The exposed vertex -/
+
+/-- `U :=` the first maximum's vertex at OUT-OF-BAND nodes (type code `4` in variable `37`), else `R[0]`. -/
+def uB (K : SetK) : HS 40 6 := .seq (.op 21 .eq (.v 37) (.c 4)) (.ite (.v 21) (amB K) (.get 25 5 (.c 0)))
+
+theorem uB_exec (K : SetK) {n d m t : ℕ} {R Y : ℕ → ℕ} (hm : 0 < m) (hYle : ∀ q < m, Y q ≤ m - 1)
+    (hpos : t = 4 → ∀ q < m, 0 < (scK K n d m (Y q)).2) (τ : St 40 6) (h : PCtx n d m R Y τ) (h37 : τ.s 37 = t) :
+    ((uB K).exec τ).s 25 = (if t = 4 then R (bestP K n d m Y m) else R 0) ∧ PCtx n d m R Y ((uB K).exec τ) := by
+  set τ1 := HL.setS τ 21 (if (t : ℤ) = 4 then 1 else 0) with hτ1
+  have e1 : (HS.op 21 .eq (.v 37) (.c 4) : HS 40 6).exec τ = τ1 := by simp [τ1, Op.f, h37]
+  have p1 : PCtx n d m R Y τ1 := h.setS 21 (by decide) _
+  have q21 : τ1.s 21 = (if (t : ℤ) = 4 then 1 else 0) := by rw [hτ1, setS_s_self]
+  have ee : (uB K).exec τ = (HS.ite (.v 21) (amB K) (.get 25 5 (.c 0))).exec τ1 := by
+    show (HS.ite _ _ _).exec ((HS.op 21 .eq (.v 37) (.c 4)).exec τ) = _
+    rw [e1]
+  rw [ee]
+  by_cases ht : t = 4
+  · have ht' : (t : ℤ) = 4 := by rw [ht]; rfl
+    rw [if_pos ht'] at q21
+    rw [exec_ite, if_pos (by rw [Arg.eval_v, q21]; norm_num), if_pos ht]
+    have := amB_exec K hm hYle (hpos ht) τ1 p1
+    exact ⟨this.h25, this.pc⟩
+  · have ht' : ¬ (t : ℤ) = 4 := by exact_mod_cast ht
+    rw [if_neg ht'] at q21
+    rw [exec_ite, if_neg (by rw [Arg.eval_v, q21]; norm_num), if_neg ht]
+    simp only [exec_get, Arg.eval_c, Int.toNat_zero]
+    refine ⟨by rw [setS_s_self, p1.hR 0 hm], p1.setS 25 (by decide) _⟩
+
+/-! ### The setup program -/
+
+/-- **The setup program**: parse; `U`; counts; `mayFB` and `k`; `T`; `g`; outputs. -/
+def setP (K : SetK) : HS 40 6 :=
+  .seq resB (.seq degB (.seq aB (.seq (uB K) (.seq (cntB K) (.seq (mfB K) (.seq tB (.seq (gcdB K) (outB K))))))))
+
+section SetMath
+
+variable (K : SetK) (n d E A t : ℕ)
+
+/-- The number of residual vertices. -/
+def mS : ℕ := (resL E n).length
+/-- The residual degree at position `q`. -/
+def yS (q : ℕ) : ℕ := rdY n d E A (resR E n q)
+/-- The exposed vertex as computed. -/
+def uS : ℕ := if t = 4 then resR E n (bestP K n d (mS n E) (yS n d E A) (mS n E)) else resR E n 0
+/-- The near-severe count (other than `U`) and the deviant count. -/
+def nsS : ℕ := ((Finset.range (mS n E)).filter fun p => resR E n p ≠ uS K n d E A t ∧
+  nsK K n d (mS n E) (yS n d E A p)).card
+def dvS : ℕ := ((Finset.range (mS n E)).filter fun p => dvK K n d (mS n E) (yS n d E A p)).card
+/-- The envelope's power `T`. -/
+def tS : ℕ := if mayK K n d (mS n E) (nsS K n d E A t) (dvS K n d E A) then 3 ^ kK K n d (mS n E) else 1
+/-- The reduced fraction's divisor. -/
+def gS : ℕ := Nat.gcd (K.bn * tS K n d E A t) K.bd
+
+end SetMath
+
+/-- The setup's input. -/
+structure SIn (n d E A t : ℕ) (τ : St 40 6) : Prop where
+  pin : PIn n d E A 0 τ
+  h37 : τ.s 37 = t
+
+/-- **The setup program's result.** -/
+theorem setP_exec (K : SetK) {n d E A t : ℕ} (hm2 : 2 ≤ mS n E) (hQ : 0 < n - 1) (hd : d ≤ n - 1)
+    (hced : 0 < K.ced) (hYle : ∀ q < mS n E, yS n d E A q ≤ mS n E - 1)
+    (hpos : t = 4 → ∀ q < mS n E, 0 < (scK K n d (mS n E) (yS n d E A q)).2) (τ : St 40 6) (h : SIn n d E A t τ) :
+    ((setP K).exec τ).s 25 = uS K n d E A t ∧
+      ((setP K).exec τ).s 12 = ((K.bn * tS K n d E A t / gS K n d E A t : ℕ) : ℤ) ∧
+      ((setP K).exec τ).s 13 = ((K.bd / gS K n d E A t : ℕ) : ℤ) ∧
+      ((setP K).exec τ).s 14 = ((2 * mS n E * mS n E : ℕ) : ℤ) := by
+  set m := mS n E with hmdef
+  obtain ⟨h1, h10, h15⟩ := resB_exec τ h.pin
+  obtain ⟨h2, h20, h25, h2y⟩ := degB_exec _ h1 h10 h15
+  set τ2 := degB.exec (resB.exec τ) with hτ2
+  have q37 : τ2.s 37 = t := by
+    rw [hτ2, exec_s_frame 37 degB _ (by decide), exec_s_frame 37 resB _ (by decide), h.h37]
+  obtain ⟨c3, fr3, ar3⟩ := aB_exec (n := n) (d := d) (m := m) (by omega) (by omega) hd τ2 h20 h2.hn h2.hd
+  set τ3 := aB.exec τ2 with hτ3
+  have p3 : PCtx n d m (resR E n) (yS n d E A) τ3 :=
+    ⟨c3, fun q hq => by rw [ar3]; exact h2y q hq, fun q hq => by rw [ar3, h25 q hq, resR_eq hq]⟩
+  have q37' : τ3.s 37 = t := by rw [fr3 37 (by decide), q37]
+  have hYle' : ∀ q < m, yS n d E A q ≤ m - 1 := hYle
+  obtain ⟨u4, p4⟩ := uB_exec K (by omega) hYle' hpos τ3 p3 q37'
+  set τ4 := (uB K).exec τ3 with hτ4
+  have I5 := cntB_exec K hYle' τ4 p4 u4
+  set τ5 := (cntB K).exec τ4 with hτ5
+  obtain ⟨m39, m31, fr6, ar6⟩ := mfB_exec K (n := n) (d := d) (m := m) hm2 hQ hced τ5 I5.pc.ctx I5.h22 I5.h23
+  set τ6 := (mfB K).exec τ5 with hτ6
+  obtain ⟨t38, fr7, ar7⟩ := tB_exec τ6 m39 m31
+  set τ7 := tB.exec τ6 with hτ7
+  obtain ⟨g9, fr8, ar8⟩ := gcdB_exec K τ7 t38
+  set τ8 := (gcdB K).exec τ7 with hτ8
+  have q0 : τ8.s 0 = m := by
+    rw [fr8 0 (by decide), fr7 0 (by decide) (by decide), fr6 0 (by decide), I5.pc.ctx.h0]
+  have q38 : τ8.s 38 = ((if mayK K n d m (nsS K n d E A t) (dvS K n d E A) then 3 ^ kK K n d m else 1 : ℕ) : ℤ) := by
+    rw [fr8 38 (by decide), t38]; rfl
+  obtain ⟨o12, o13, o14, fr9, -⟩ := outB_exec K τ8 q38 g9 q0
+  have ee : (setP K).exec τ = (outB K).exec τ8 := rfl
+  rw [ee]
+  refine ⟨?_, o12, o13, o14⟩
+  rw [fr9 25 (by decide), fr8 25 (by decide), fr7 25 (by decide) (by decide), fr6 25 (by decide), I5.h25]
+  rfl
+
 end HL
 
 end RM
