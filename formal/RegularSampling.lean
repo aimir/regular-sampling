@@ -38,6 +38,7 @@ import RegularSampling.Analysis.PoissonBinomial
 import RegularSampling.Analysis.MVProof
 import RegularSampling.Analysis.BetaIter
 import RegularSampling.Analysis.FixExp
+import RegularSampling.Analysis.BetaAlg
 import RegularSampling.Analysis.TameDefs
 import RegularSampling.Analysis.TamePair
 import RegularSampling.Analysis.EdgeCount
