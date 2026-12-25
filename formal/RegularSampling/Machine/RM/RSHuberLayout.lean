@@ -80,6 +80,12 @@ theorem mszOut_natAdd_le (h : Fin m → ℕ) (σ : Fin n → ℕ) : mszOut (Fin.
       (fun i _ => ?_) (fun i hi => absurd ⟨i, rfl⟩ hi) j hj
     simp only [Fin.append_left]; exact size_le_msz h i
 
+/-- A list of programs in sequence. -/
+def lseq {n : ℕ} : List (LS n) → LS n
+  | [] => .skip
+  | [s] => s
+  | s :: t => .seq s (lseq t)
+
 end AppendGen
 
 /-! ### The phase region -/

@@ -94,12 +94,6 @@ end Records
 
 /-! ### The phase's deterministic programs -/
 
-/-- A list of programs in sequence. -/
-def lseq {n : ℕ} : List (LS n) → LS n
-  | [] => .skip
-  | [s] => s
-  | s :: t => .seq s (lseq t)
-
 /-- `x := c`. -/
 def setC (i : Fin (22 + PR)) (c : ℕ) : LS (22 + PR) := .assign i (.const c)
 

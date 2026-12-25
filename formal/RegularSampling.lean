@@ -120,4 +120,5 @@ import RegularSampling.Full.Rare
 import RegularSampling.Full.Leaves
 import RegularSampling.Machine.RM.RSHuber
 import RegularSampling.Prob.ApproxCoin
+import RegularSampling.Machine.RM.RSApprox
 import RegularSampling.Main
