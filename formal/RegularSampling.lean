@@ -188,4 +188,7 @@ import RegularSampling.Full.BaseDP
 import RegularSampling.Graph.BaseUnrank
 import RegularSampling.Full.BaseUnrankM
 import RegularSampling.Full.BaseIO
+import RegularSampling.Full.BaseGlue
+import RegularSampling.Full.BaseRS
+import RegularSampling.Full.BaseLeaf
 import RegularSampling.Main

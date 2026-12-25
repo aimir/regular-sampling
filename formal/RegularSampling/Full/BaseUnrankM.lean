@@ -590,7 +590,7 @@ theorem msz_aX_le_zero {W : ℕ} : msz (aX 0 0 0 0 0 0 0 0 0 0 0 0) ≤ W := by
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 theorem run_unL {V km B BT q4 ty P Y T n r0 N : ℕ} {y0 P' : ℕ → ℕ} {t : Fin 14 → ℕ}
-    (hb : DPB V km B BT q4) (htn : t 0 = n) (hP'n : ∀ l, P' l < n) (hnB : n < B)
+    (hb : DPB V km B BT q4) (htn : t 0 = n) (hP'n : 0 < km → ∀ l, P' l < n) (hnB : n < B)
     (hym : ∀ i < km, y0 i < km) (hz : ∀ i, km ≤ i → y0 i = 0) (hr0 : r0 < gcN km y0)
     (hTab : ∀ c', c' < q4 → dlen km c' ≤ km → T / BT ^ c' % BT = BaseCount.tval km c')
     (hnn : 2 ^ (n * n) ≤ V) (hHB : km * (km * 2 ^ (n * n + 1)) ≤ V) (hr0V : r0 ≤ V) (hNV : N ≤ V)
@@ -611,7 +611,10 @@ theorem run_unL {V km B BT q4 ty P Y T n r0 N : ℕ} {y0 P' : ℕ → ℕ} {t : 
   have hBTV := hb.BTV
   have hq4V := hb.q4V
   have hkmV : km ≤ V := by have := hb.hkmV; omega
-  have hUH : uH km y0 r0 P' n km ≤ V := (uH_le hP'n km y0 r0 km).trans hHB
+  have hUH : uH km y0 r0 P' n km ≤ V := by
+    rcases Nat.eq_zero_or_pos km with h0 | hpos
+    · subst h0; rw [uH_zero]; exact Nat.zero_le _
+    · exact (uH_le (hP'n hpos) km y0 r0 km).trans hHB
   have hrk : (uSt km y0 r0 km).2 ≤ V := (uSt_rk_le km y0 r0 km).trans hr0V
   have hUY : unY B km y0 r0 km ≤ V := by unfold unY; rw [Nat.sub_self]; simp [arr]
   have hUP : unP B km P' km ≤ V := by unfold unP; rw [Nat.sub_self]; simp [arr]
@@ -640,7 +643,7 @@ theorem run_unL {V km B BT q4 ty P Y T n r0 N : ℕ} {y0 P' : ℕ → ℕ} {t : 
   replace c5 := c5.mono (S' := 60) (by simp only [ev, ec, emul, eeq, eeqz, epos, elt, ele, eadd, esub, ene, ediv, emod, RM.LE.steps] <;> omega) le_rfl
   have c6 := LS.Run.rep (n := ev (GX 1)) (s := unStep) (σ := bstate t (gS ty km B P Y 0 0 0 BT q4 T 0 0 0 0 0 0 r0 Y P 0 0 0 0 0 0 0 0) (aX 0 0 0 0 0 0 0 0 0 0 0 0) (kS B km 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)) (N := km)
     (fun u => bstate t (gS ty km B P Y 0 0 0 BT q4 T 0 0 u 0 0 0 ((uSt km y0 r0 u).2) (unY B km y0 r0 u) (unP B km P' u) (uH km y0 r0 P' n u) 0 0 0 0 0 0 0) (aX 0 0 0 0 0 0 0 0 0 0 0 0) (kS B km 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))
-    (by rw [hY0, hP0]; simp only [unY, unP, uSt, Nat.sub_zero, zero_add, uH_zero]) (by bsimp) (fun j hj => run_unStep hj hb htn hP'n hnB (hym' hj) hz hr0 hTab hnn hHB hr0V (by ltac) ht (by simp only [msz_aX_le_zero])) (by btac)
+    (by rw [hY0, hP0]; simp only [unY, unP, uSt, Nat.sub_zero, zero_add, uH_zero]) (by bsimp) (fun j hj => run_unStep hj hb htn (hP'n (by omega)) hnB (hym' hj) hz hr0 hTab hnn hHB hr0V (by ltac) ht (by simp only [msz_aX_le_zero])) (by btac)
   have c7 := (LS.Run.assign (a := NBB) (GX 17) (ec 0) (W := Nat.size V)
     (σ := bstate t (gS ty km B P Y 0 0 0 BT q4 T 0 0 km 0 0 0 ((uSt km y0 r0 km).2) (unY B km y0 r0 km) (unP B km P' km) (uH km y0 r0 P' n km) 0 0 0 0 0 0 0) (aX 0 0 0 0 0 0 0 0 0 0 0 0) (kS B km 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)) (by btac)).congr_out
     (σ'' := bstate t (gS ty km B P Y 0 0 0 BT q4 T 0 0 km 0 0 0 0 (unY B km y0 r0 km) (unP B km P' km) (uH km y0 r0 P' n km) 0 0 0 0 0 0 0) (aX 0 0 0 0 0 0 0 0 0 0 0 0) (kS B km 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)) (by bsimp <;> rfl)
