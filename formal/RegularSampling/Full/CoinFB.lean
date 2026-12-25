@@ -172,6 +172,100 @@ theorem coreFB_impl {n : ℕ} (d : ℕ) (c : RegNode n) (hd : d ≤ n) (hM : Eve
   exact Impl.pt_bind (k := (runRS outL).den k b₀) (RS.det_point k b₀ setupN _)
     (RS.cost_det_run hs 5 setupN_mc (msz_clsNB d c hd) k b₀) (by rw [hs.exec]; exact h1)
 
+/-! ### One FB run at the child, on the coin's registers -/
+
+/-- The bit bound on the coin's registers during the FB run. -/
+def Wfb (n M : ℕ) : ℕ := Nat.size (VR M n) + (n * n + 3) * (n + 1) + 2 * n + 10
+
+theorem postFB_run (X : ℕ) (hw : 48 + 117 ≤ X) (hX : 2 ≤ X) (τ0 : Fin (7 + abC X) → ℕ)
+    (hb0 : τ0 ∘ fbB X hw = 0) (R : Fin NB → ℕ) (x : ℕ) (hx : 1 - R (QB 1) = x) {W : ℕ}
+    (hW : msz (merge (fbB X hw) τ0 R) ≤ W) (hW' : msz (merge (fbB X hw) (Function.update τ0 (zR X (cSR X hX)) x) R) ≤ W) :
+    LS.Run (postFB X hw) (merge (fbB X hw) τ0 R) (Function.update τ0 (zR X (cSR X hX)) x) 500 W := by
+  have hinj : Function.Injective (fbB X hw) := blkC_inj X 117 hw
+  have hout : ∀ i, fbB X hw i ≠ zR X (cSR X hX) := fun i hi => by
+    have := congrArg Fin.val hi
+    simp only [fbB, blkC_val] at this
+    simp [zR, cSR, zS] at this; omega
+  have r1 := LS.Run.assign (zR X (cSR X hX)) (.bin .sub (.const 1) (.var (fbB X hw (QB 1)))) hW
+  have e1 : (RM.LE.bin .sub (.const 1) (.var (fbB X hw (QB 1)))).eval (merge (fbB X hw) τ0 R) = x := by
+    show 1 - merge (fbB X hw) τ0 R (fbB X hw (QB 1)) = x
+    rw [merge_apply hinj]; exact hx
+  rw [e1, update_merge_out _ _ hout] at r1
+  have r2 := HL.ldAll_run (emb := fbB X hw) (fun _ => ec 0) (0 : Fin NB → ℕ)
+    (merge (fbB X hw) (Function.update τ0 (zR X (cSR X hX)) x) R) (fun _ _ _ => rfl) (c := 3)
+    (fun _ => le_rfl) (fun _ => by simp) hW' (List.finRange NB)
+  rw [HL.updL_finRange hinj, merge_merge] at r2
+  have hT : Function.update τ0 (zR X (cSR X hX)) x ∘ fbB X hw = 0 := by
+    funext i
+    simp only [Function.comp, Function.update_of_ne (hout i)]
+    exact congrFun hb0 i
+  have e2 : merge (fbB X hw) (Function.update τ0 (zR X (cSR X hX)) x) 0 = Function.update τ0 (zR X (cSR X hX)) x := by
+    have := merge_self hinj (Function.update τ0 (zR X (cSR X hX)) x)
+    rwa [hT] at this
+  rw [e2] at r2
+  refine ((r1.seq r2).mono ?_ le_rfl)
+  simp only [RM.LE.steps, List.length_finRange]
+  norm_num
+
+theorem fbRSc_impl (X : ℕ) (hw : 48 + 117 ≤ X) (hX : 2 ≤ X) {n d : ℕ} (v : RegNode n) (u : Fin n)
+    (S : Finset (Fin n)) (hd : d ≤ n) (hM : Even (resDS d (v.expose u S)).M) (z : Fin (2 + X) → ℕ) (hz : ZOk X z)
+    (k b : ℕ) {e : ℕ} (he : 54 ≤ e) :
+    Impl ((fbRSc X hw).den k b (cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update z (cTR X hX) 1)))
+      (resDS d (v.expose u S)).fbGraph
+      (fun o => cst X n d (encE v.E) (encA v.A) u (encE S)
+        (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) o.isSome.toNat))
+      ((Kcore d (v.expose u S) k (max b (mszOut (fbB X hw) (cst X n d (encE v.E) (encA v.A) u (encE S)
+          (Function.update z (cTR X hX) 1)))) e +
+        (detK k b 500 (Wfb n (resDS d (v.expose u S)).M) (postFB X hw).mc (postFB X hw).nnm : ℝ≥0∞)) +
+        (detK k b (chS n + 3) (Wfb n (resDS d (v.expose u S)).M) (preFB X hw).mc (preFB X hw).nnm : ℝ≥0∞)) e := by
+  have hinj : Function.Injective (fbB X hw) := blkC_inj X 117 hw
+  have hz1 : ∀ i, Function.update z (cTR X hX) 1 i ≤ 1 := fun i => by
+    rw [Function.update_apply]; split_ifs
+    · exact le_rfl
+    · exact hz.2.2 i
+  have hz2 : ∀ x : Fin X, 2 ≤ x.val → Function.update z (cTR X hX) 1 (zS X x) = 0 := fun x hx => by
+    rw [Function.update_of_ne (fun e => by have := congrArg Fin.val e; simp [cTR, zS] at this; omega)]
+    exact hz.2.1 x
+  have hVW : Nat.size (VR (resDS d (v.expose u S)).M n) ≤ Wfb n (resDS d (v.expose u S)).M := by
+    unfold Wfb; omega
+  have hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ Wfb n (resDS d (v.expose u S)).M := by
+    unfold Wfb; nlinarith [Nat.zero_le (Nat.size (VR (resDS d (v.expose u S)).M n))]
+  have hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ Wfb n (resDS d (v.expose u S)).M := by
+    unfold Wfb; nlinarith [Nat.zero_le (Nat.size (VR (resDS d (v.expose u S)).M n))]
+  have nnW : n * n + 3 ≤ Wfb n (resDS d (v.expose u S)).M := le_trans (by nlinarith) hW1
+  have r0 := preFB_run X hw d v u S hd _ hz1 hz2 hW1 hW2
+  have hm0 : msz (cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update z (cTR X hX) 1)) ≤ n * n + 3 := by
+    rw [cst_eq]
+    exact msz_cdat_le d v u S hd _ _ (fun i => by fin_cases i <;> simp [cr]) hz1
+  have vsc : ∀ x : Fin X, 2 ≤ x.val →
+      cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update z (cTR X hX) 1) (scC X x) = 0 := fun x hx => by
+    simp only [cst, scC, zR, Fin.append_right]; exact hz2 x hx
+  have hfin : ∀ x : ℕ, Function.update (cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update z (cTR X hX) 1))
+      (zR X (cSR X hX)) x =
+      cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) x) := by
+    intro x
+    rw [cst_eq, cst_eq, cdat_upd X n d _ _ _ _ (Function.update z (cTR X hX) 1) (cSR X hX) x]
+    exact update_append_natAdd _ _ _ _
+  generalize cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update z (cTR X hX) 1) = τ0 at r0 hm0 vsc hfin ⊢
+  have hb0 : τ0 ∘ fbB X hw = 0 := funext fun i => vsc ⟨2 + i.val, by have : i.val < 132 := i.isLt; omega⟩
+    (Nat.le_add_right _ _)
+  have hcore := coreFB_impl d (v.expose u S) hd hM k (max b (mszOut (fbB X hw) τ0)) he
+  have h2 := Impl.rename hinj k b coreFB (merge (fbB X hw) τ0 (clsNB (v.expose u S) d 0))
+    (by rw [mszOut_merge, merge_comp hinj]; exact hcore)
+  have hmR : ∀ (T : Fin (7 + abC X) → ℕ), msz T ≤ n * n + 3 → ∀ o,
+      msz (merge (fbB X hw) T (fbOut d (v.expose u S) o)) ≤ Wfb n (resDS d (v.expose u S)).M := fun T hT o =>
+    (msz_merge_le hinj _ _).trans (max_le ((msz_fbOut d _ hd o).trans hVW) (hT.trans nnW))
+  have h3 := Impl.then_det (Impl.congr_F h2 fun o => merge_merge _ _ _) (postFB X hw) (S := 500)
+    (F' := fun o => Function.update τ0 (zR X (cSR X hX)) o.isSome.toNat)
+    (fun o _ => postFB_run X hw hX τ0 hb0 _ _ (by rcases o with _ | G <;> simp [fbOut, preR, okSt])
+      (hmR τ0 hm0 o) (hmR _ ((RM.msz_update_le _ _ _).trans (max_le hm0 (by
+        rcases o with _ | G <;> simp <;> omega))) o))
+    (fun o _ => hmR τ0 hm0 o) le_rfl k b
+  have hσ0 : msz τ0 ≤ Wfb n (resDS d (v.expose u S)).M := hm0.trans nnW
+  have h4 := Impl.pt_bind (k := fun σ => (RS.seq (coreFB.rename (fbB X hw)) (.det (postFB X hw))).den k b σ)
+    (RS.det_point k b (preFB X hw) τ0) (RS.cost_det_run r0 _ le_rfl hσ0 k b) (by rw [r0.exec]; exact h3)
+  exact Impl.congr_F h4 fun o => hfin _
+
 end
 
 end FullParams
