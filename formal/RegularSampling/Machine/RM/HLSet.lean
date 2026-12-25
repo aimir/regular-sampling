@@ -22,6 +22,19 @@ structure SetK where
   ed : ℕ
   kn : ℕ
   kd : ℕ
+  hn : ℕ
+  hd : ℕ
+  dn : ℕ
+  dd : ℕ
+  csn : ℕ
+  csd : ℕ
+  cen : ℕ
+  ced : ℕ
+  bn : ℕ
+  bd : ℕ
+
+/-- `c_K` over `K`'s denominator. -/
+def SetK.cK (K : SetK) : ℕ := 2 * K.kd + 4 * K.kn
 
 /-! ### The arithmetic block -/
 
@@ -353,6 +366,190 @@ theorem amB_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} (hm : 0 < m) (hYle
     rw [Arg.eval_v, h0.pc.ctx.h0]; simp
   have := loop_result 26 (.v 0) (amBody K) ((amInit K).exec τ) (AInv K n d m R Y) h0
     (fun j σ hj hI => amBody_exec K hYle hpos (by rw [hN] at hj; exact hj) σ hI)
+  rw [hN] at this
+  exact this
+
+/-! ### The counts of near-severe vertices and of deviants -/
+
+/-- Constants of the counts: `caP = 2 ε_d K_d P`, `A = ε_n K_d P + 2 ε_d c_K Q`, `AP = A P`, `AR = A R̄`,
+`B = 2 K_n K_d P`, `C = c_K Q`, `ηP = η_n P`, `ηQ = 2 η_d Q`. -/
+def cntPre (K : SetK) : HS 40 6 :=
+  .seq (.op 18 .mul (.c (2 * K.ed * K.kd)) (.v 3)) (.seq (.op 19 .mul (.c (K.en * K.kd)) (.v 3))
+    (.seq (.op 20 .mul (.c (2 * K.ed * K.cK)) (.v 1)) (.seq (.op 19 .add (.v 19) (.v 20))
+      (.seq (.op 20 .mul (.v 19) (.v 4)) (.seq (.op 19 .mul (.v 19) (.v 3))
+        (.seq (.op 24 .mul (.c (2 * K.kn * K.kd)) (.v 3)) (.seq (.op 27 .mul (.c K.cK) (.v 1))
+          (.seq (.op 28 .mul (.c K.hn) (.v 3)) (.seq (.op 29 .mul (.c (2 * K.hd)) (.v 1))
+            (.seq (.op 22 .add (.c 0) (.c 0)) (.op 23 .add (.c 0) (.c 0))))))))))))
+
+/-- The values of the count constants. -/
+def aK (K : SetK) (n d m : ℕ) : ℕ := K.en * K.kd * (d * (m - 1)) + 2 * K.ed * K.cK * (n - 1)
+
+/-- Position `p` (variable `26`): near-severe and not `U` (variable `25`). -/
+def cnt1 (K : SetK) : HS 40 6 :=
+  .seq (.get 5 0 (.v 26)) (.seq (.get 21 5 (.v 26)) (.seq (.op 8 .mul (.v 5) (.v 1)) (.seq (.op 9 .mul (.v 8) (.v 18)) (.seq (.op 10 .lt (.v 9) (.v 19)) (.seq (.op 11 .mul (.v 8) (.c K.kd)) (.seq (.op 11 .add (.v 11) (.v 27)) (.seq (.op 11 .mul (.v 11) (.c K.kd)) (.seq (.op 12 .lt (.v 24) (.v 11)) (.seq (.op 13 .sub (.v 2) (.v 5)) (.seq (.op 13 .mul (.v 13) (.v 1)) (.seq (.op 13 .mul (.v 13) (.v 18)) (.seq (.op 14 .lt (.v 13) (.v 20)) (.seq (.op 15 .add (.v 10) (.v 12)) (.seq (.op 15 .add (.v 15) (.v 14)) (.seq (.op 15 .lt (.c 0) (.v 15)) (.seq (.op 16 .eq (.v 21) (.v 25)) (.seq (.op 16 .sub (.c 1) (.v 16)) (.seq (.op 17 .mul (.v 15) (.v 16)) (.op 22 .add (.v 22) (.v 17))))))))))))))))))))
+
+/-- Position `p`: deviant. -/
+def cnt2 (K : SetK) : HS 40 6 :=
+  .seq (.op 9 .lt (.v 8) (.v 3)) (.seq (.ite (.v 9) (.op 10 .sub (.v 3) (.v 8)) (.op 10 .sub (.v 8) (.v 3)))
+  (.seq (.op 10 .mul (.c K.hd) (.v 10)) (.seq (.op 10 .add (.v 10) (.v 29)) (.seq (.op 11 .lt (.v 28) (.v 10))
+    (.op 23 .add (.v 23) (.v 11))))))
+
+def cntBody (K : SetK) : HS 40 6 := .seq (cnt1 K) (cnt2 K)
+
+/-- Near-severe as computed (the HL form of `FullParams.nsN`). -/
+def nsK (K : SetK) (n d m y : ℕ) : Prop :=
+  y * (n - 1) * (2 * K.ed * K.kd * (d * (m - 1))) < aK K n d m * (d * (m - 1)) ∨
+    2 * K.kn * K.kd * (d * (m - 1)) < (y * (n - 1) * K.kd + K.cK * (n - 1)) * K.kd ∨
+    (m - 1 - y) * (n - 1) * (2 * K.ed * K.kd * (d * (m - 1))) < aK K n d m * ((n - 1 - d) * (m - 1))
+
+/-- Deviant as computed (the HL form of `devN η 2`). -/
+def dvK (K : SetK) (n d m y : ℕ) : Prop :=
+  K.hn * (d * (m - 1)) < K.hd * ((y * (n - 1) - d * (m - 1)) + (d * (m - 1) - y * (n - 1))) + 2 * K.hd * (n - 1)
+
+instance (K : SetK) (n d m y : ℕ) : Decidable (nsK K n d m y) := by unfold nsK; infer_instance
+instance (K : SetK) (n d m y : ℕ) : Decidable (dvK K n d m y) := by unfold dvK; infer_instance
+
+/-- The count constants in place. -/
+structure CK (K : SetK) (n d m : ℕ) (τ : St 40 6) : Prop where
+  h18 : τ.s 18 = ((2 * K.ed * K.kd * (d * (m - 1)) : ℕ) : ℤ)
+  h19 : τ.s 19 = ((aK K n d m * (d * (m - 1)) : ℕ) : ℤ)
+  h20 : τ.s 20 = ((aK K n d m * ((n - 1 - d) * (m - 1)) : ℕ) : ℤ)
+  h24 : τ.s 24 = ((2 * K.kn * K.kd * (d * (m - 1)) : ℕ) : ℤ)
+  h27 : τ.s 27 = ((K.cK * (n - 1) : ℕ) : ℤ)
+  h28 : τ.s 28 = ((K.hn * (d * (m - 1)) : ℕ) : ℤ)
+  h29 : τ.s 29 = ((2 * K.hd * (n - 1) : ℕ) : ℤ)
+
+theorem cnt1_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} {u j : ℕ} (hj : j < m) (hY : Y j ≤ m - 1) (τ : St 40 6)
+    (h : PCtx n d m R Y τ) (hc : CK K n d m τ) (h26 : τ.s 26 = j) (h25 : τ.s 25 = u) :
+    let τ' := (cnt1 K).exec τ
+    τ'.s 22 = τ.s 22 + (if R j ≠ u ∧ nsK K n d m (Y j) then 1 else 0) ∧ τ'.s 8 = ((Y j * (n - 1) : ℕ) : ℤ) ∧
+      (∀ x : Fin 40, x ≠ 5 → x ≠ 21 → x ≠ 22 → ¬ (8 ≤ x.val ∧ x.val ≤ 17) → τ'.s x = τ.s x) ∧ τ'.A = τ.A := by
+  intro τ'
+  have eM : (((m - 1 : ℕ) : ℤ) - (Y j : ℤ)) = ((m - 1 - Y j : ℕ) : ℤ) := by push_cast [Nat.cast_sub hY]; ring
+  refine ⟨?_, ?_, fun x h5 h21 h22 hx => ?_, ?_⟩
+  all_goals simp (disch := decide) only [τ', cnt1, exec_seq, exec_op, exec_get, Arg.eval_v, Arg.eval_c, Op.f,
+    setS_s_self, setS_s_ne, setS_A, h.ctx.h1, h.ctx.h2, h.ctx.h3, h.ctx.h4, hc.h18, hc.h19, hc.h20, hc.h24, hc.h27,
+    hc.h28, hc.h29, h26, h25, Int.toNat_natCast, h.hY j hj, h.hR j hj, eM]
+  · congr 1
+    unfold nsK aK SetK.cK
+    by_cases e : R j = u
+    · simp [e]
+    · simp only [e, ne_eq, not_false_eq_true, true_and, Nat.cast_inj]
+      push_cast
+      norm_cast
+      rw [mul_one]
+      split_ifs <;> simp_all <;> omega
+  · push_cast; ring
+  · simp only [setS, Function.update_apply]
+    repeat rw [if_neg (fun e => by subst e; first | exact h5 rfl | exact h21 rfl | exact h22 rfl | exact hx (by decide))]
+
+theorem cnt2_exec (K : SetK) {n d m : ℕ} {y : ℕ} (τ : St 40 6) (h : SCtx n d m τ) (hc : CK K n d m τ)
+    (h8 : τ.s 8 = ((y * (n - 1) : ℕ) : ℤ)) :
+    let τ' := (cnt2 K).exec τ
+    τ'.s 23 = τ.s 23 + (if dvK K n d m y then 1 else 0) ∧
+      (∀ x : Fin 40, x ≠ 23 → ¬ (8 ≤ x.val ∧ x.val ≤ 17) → τ'.s x = τ.s x) ∧ τ'.A = τ.A := by
+  intro τ'
+  by_cases c : y * (n - 1) < d * (m - 1)
+  · have c' : ((y * (n - 1) : ℕ) : ℤ) < ((d * (m - 1) : ℕ) : ℤ) := by exact_mod_cast c
+    have e : (((d * (m - 1) : ℕ) : ℤ) - ((y * (n - 1) : ℕ) : ℤ)) =
+        (((y * (n - 1) - d * (m - 1)) + (d * (m - 1) - y * (n - 1)) : ℕ) : ℤ) := by
+      rw [Nat.sub_eq_zero_of_le c.le, zero_add, Nat.cast_sub c.le]
+    refine ⟨?_, fun x h23 hx => ?_, ?_⟩
+    all_goals simp (disch := decide) only [τ', cnt2, exec_seq, exec_op, exec_ite, Arg.eval_v, Arg.eval_c, Op.f,
+      setS_s_self, setS_s_ne, setS_A, h.h3, hc.h28, hc.h29, h8, if_pos c', ne_eq, one_ne_zero, not_false_eq_true,
+      if_true, e]
+    · unfold dvK; push_cast; norm_cast
+    · simp only [setS, Function.update_apply]
+      repeat rw [if_neg (fun e => by subst e; first | exact h23 rfl | exact hx (by decide))]
+  · have c' : ¬ ((y * (n - 1) : ℕ) : ℤ) < ((d * (m - 1) : ℕ) : ℤ) := by exact_mod_cast c
+    have c2 : d * (m - 1) ≤ y * (n - 1) := by omega
+    have e : (((y * (n - 1) : ℕ) : ℤ) - ((d * (m - 1) : ℕ) : ℤ)) =
+        (((y * (n - 1) - d * (m - 1)) + (d * (m - 1) - y * (n - 1)) : ℕ) : ℤ) := by
+      rw [Nat.sub_eq_zero_of_le c2, add_zero, Nat.cast_sub c2]
+    refine ⟨?_, fun x h23 hx => ?_, ?_⟩
+    all_goals simp (disch := decide) only [τ', cnt2, exec_seq, exec_op, exec_ite, Arg.eval_v, Arg.eval_c, Op.f,
+      setS_s_self, setS_s_ne, setS_A, h.h3, hc.h28, hc.h29, h8, if_neg c', ne_eq, not_true_eq_false,
+      if_false, e]
+    · unfold dvK; push_cast; norm_cast
+    · simp only [setS, Function.update_apply]
+      repeat rw [if_neg (fun e => by subst e; first | exact h23 rfl | exact hx (by decide))]
+
+/-- The count loop's invariant at position `j`. -/
+structure CInv (K : SetK) (n d m : ℕ) (R Y : ℕ → ℕ) (u j : ℕ) (τ : St 40 6) : Prop where
+  pc : PCtx n d m R Y τ
+  ck : CK K n d m τ
+  h26 : τ.s 26 = j
+  h25 : τ.s 25 = u
+  h22 : τ.s 22 = ((Finset.range j).filter fun p => R p ≠ u ∧ nsK K n d m (Y p)).card
+  h23 : τ.s 23 = ((Finset.range j).filter fun p => dvK K n d m (Y p)).card
+
+theorem CK.of_frame {K : SetK} {n d m : ℕ} {σ τ : St 40 6} (h : CK K n d m σ)
+    (fr : ∀ x : Fin 40, x ∈ ({18, 19, 20, 24, 27, 28, 29} : Finset (Fin 40)) → τ.s x = σ.s x) : CK K n d m τ :=
+  ⟨(fr 18 (by decide)).trans h.h18, (fr 19 (by decide)).trans h.h19, (fr 20 (by decide)).trans h.h20,
+    (fr 24 (by decide)).trans h.h24, (fr 27 (by decide)).trans h.h27, (fr 28 (by decide)).trans h.h28,
+    (fr 29 (by decide)).trans h.h29⟩
+
+theorem filter_range_succ_card (P : ℕ → Prop) [DecidablePred P] (j : ℕ) :
+    ((Finset.range (j + 1)).filter P).card = ((Finset.range j).filter P).card + (if P j then 1 else 0) := by
+  rw [Finset.range_add_one, Finset.filter_insert]
+  split_ifs with h
+  · rw [Finset.card_insert_of_notMem (by simp)]
+  · rfl
+
+theorem cntBody_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} {u : ℕ} (hYle : ∀ q < m, Y q ≤ m - 1) {j : ℕ}
+    (hj : j < m) (τ : St 40 6) (h : CInv K n d m R Y u j τ) :
+    CInv K n d m R Y u (j + 1) (HS.body 26 (cntBody K) τ) := by
+  obtain ⟨e22, e8, fr1, ar1⟩ := cnt1_exec K hj (hYle j hj) τ h.pc h.ck h.h26 h.h25
+  set τ1 := (cnt1 K).exec τ with hτ1
+  have fr1' : ∀ x : Fin 40, (x.val ≤ 4 ∨ (18 ≤ x.val ∧ x.val ≤ 20) ∨ (23 ≤ x.val)) → τ1.s x = τ.s x :=
+    fun x hx => fr1 x (fun e => by rw [e] at hx; simp at hx) (fun e => by rw [e] at hx; simp at hx)
+      (fun e => by rw [e] at hx; simp at hx) (fun e => by omega)
+  have p1 : PCtx n d m R Y τ1 := h.pc.of_frame (fun x hx => fr1' x (by omega)) ar1
+  have k1 : CK K n d m τ1 := h.ck.of_frame (fun x hx => fr1' x (by fin_cases hx <;> simp))
+  obtain ⟨e23, fr2, ar2⟩ := cnt2_exec K (y := Y j) τ1 p1.ctx k1 e8
+  set τ2 := (cnt2 K).exec τ1 with hτ2
+  have eb : (cntBody K).exec τ = τ2 := rfl
+  have fr2' : ∀ x : Fin 40, (x.val ≤ 4 ∨ (18 ≤ x.val ∧ x.val ≤ 22) ∨ (24 ≤ x.val)) → τ2.s x = τ1.s x :=
+    fun x hx => fr2 x (fun e => by rw [e] at hx; simp at hx) (fun e => by omega)
+  show CInv K n d m R Y u (j + 1) (HL.setS ((cntBody K).exec τ) 26 (((cntBody K).exec τ).s 26 + 1))
+  rw [eb]
+  have q26 : τ2.s 26 = j := by rw [fr2' 26 (by decide), fr1' 26 (by decide), h.h26]
+  refine ⟨(p1.of_frame (fun x hx => fr2' x (by omega)) ar2).setS 26 (by decide) _,
+    (k1.of_frame (fun x hx => fr2' x (by fin_cases hx <;> simp))).of_frame
+      (fun x hx => setS_s_ne _ (fun e => by rw [e] at hx; simp at hx) _), ?_, ?_, ?_, ?_⟩
+  · rw [setS_s_self, q26]; push_cast; rfl
+  · rw [setS_s_ne _ (by decide), fr2' 25 (by decide), fr1' 25 (by decide), h.h25]
+  · rw [setS_s_ne _ (by decide), fr2' 22 (by decide), e22, h.h22, filter_range_succ_card]
+    split_ifs <;> push_cast <;> ring
+  · rw [setS_s_ne _ (by decide), e23, fr1' 23 (by decide), h.h23, filter_range_succ_card]
+    split_ifs <;> push_cast <;> ring
+
+/-- **The counts.** -/
+def cntB (K : SetK) : HS 40 6 := .seq (cntPre K) (.loop 26 (.v 0) (cntBody K))
+
+theorem cntPre_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} {u : ℕ} (τ : St 40 6) (h : PCtx n d m R Y τ)
+    (h25 : τ.s 25 = u) : CInv K n d m R Y u 0 (HL.setS ((cntPre K).exec τ) 26 0) := by
+  have fr : ∀ x : Fin 40, x ∉ ({18, 19, 20, 22, 23, 24, 27, 28, 29} : Finset (Fin 40)) →
+      ((cntPre K).exec τ).s x = τ.s x := fun x hx => by
+    simp only [cntPre, exec_seq, exec_op, setS, Function.update_apply]
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+    simp [hx]
+  have ar : ((cntPre K).exec τ).A = τ.A := by simp [cntPre]
+  refine ⟨(h.of_frame (fun x hx => fr x (by
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> intro e <;> rw [e] at hx <;> simp at hx)) ar).setS 26
+      (by decide) _, ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, by rw [setS_s_self]; rfl, ?_, ?_, ?_⟩
+  all_goals simp (disch := decide) only [cntPre, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f, setS_s_self,
+    setS_s_ne, h.ctx.h1, h.ctx.h3, h.ctx.h4, h25]
+  all_goals first | (unfold aK SetK.cK; push_cast; ring1) | simp
+
+theorem cntB_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} {u : ℕ} (hYle : ∀ q < m, Y q ≤ m - 1) (τ : St 40 6)
+    (h : PCtx n d m R Y τ) (h25 : τ.s 25 = u) : CInv K n d m R Y u m ((cntB K).exec τ) := by
+  have h0 := cntPre_exec K τ h h25
+  have hN : ((Arg.v 0 : Arg 40).eval (HL.setS ((cntPre K).exec τ) 26 0).s).toNat = m := by
+    rw [Arg.eval_v, h0.pc.ctx.h0]; simp
+  have := loop_result 26 (.v 0) (cntBody K) ((cntPre K).exec τ) (CInv K n d m R Y u) h0
+    (fun j σ hj hI => cntBody_exec K hYle (by rw [hN] at hj; exact hj) σ hI)
   rw [hN] at this
   exact this
 
