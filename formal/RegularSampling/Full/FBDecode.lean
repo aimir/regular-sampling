@@ -322,9 +322,6 @@ def dinit : LS 16 :=
   .seq (.assign 12 (ec 1)) (.seq (.rep (ev 0) dinitBody) (.seq (.assign 12 (ec 0)) (.seq (.assign 7 (ec 0))
     (.assign 4 (esub (ev 0) (ec 1))))))
 
-theorem arr_succ (B : ℕ) (f : ℕ → ℕ) (L : ℕ) : arr B f (L + 1) = arr B f L + f L * B ^ L := by
-  simp [arr, Finset.sum_range_succ]
-
 theorem iter_dinitBody (M B r x : ℕ) : ∀ t, (dinitBody.exec)^[t] (dS M B 0 r 0 0 0 0 0 0 0 0 1 0 0 x) =
     dS M B (arr B id t) r 0 0 0 t 0 0 0 0 (B ^ t) 0 0 x
   | 0 => by simp [arr]

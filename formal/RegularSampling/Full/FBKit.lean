@@ -93,6 +93,69 @@ theorem mb_le_reach (C W : ℕ) : ∀ (s : LS a) (σ : Fin a → ℕ), s.mc ≤ 
     refine max_le ((mb_le_e hc.1 h.1).trans (Nat.mul_le_mul_right _ (by omega))) (Finset.sup_le fun j hj => ?_)
     exact (mb_le_reach C W s _ hc.2 (h.2 j (Finset.mem_range.1 hj))).trans (Nat.mul_le_mul_right _ (by omega))
 
+theorem size_eval_le_max (σ : Fin a → ℕ) : ∀ e : RM.LE a, Nat.size (e.eval σ) ≤ max (msz σ) (e.mb σ)
+  | .var i => le_max_of_le_left (size_le_msz σ i)
+  | .const c => le_max_of_le_right le_rfl
+  | .bin o x y => le_max_of_le_right (by simp only [LE.mb]; exact le_max_right _ _)
+
+/-- The registers after a program: the initial ones or values it computed. -/
+theorem msz_exec_le : ∀ (s : LS a) (σ : Fin a → ℕ), msz (s.exec σ) ≤ max (msz σ) (s.mb σ)
+  | .skip, σ => le_max_left _ _
+  | .assign i e, σ => (msz_update_le σ i _).trans (max_le (le_max_left _ _) (size_eval_le_max σ e))
+  | .seq s t, σ => by
+    simp only [LS.exec, LS.mb]
+    have h1 := msz_exec_le s σ
+    have h2 := msz_exec_le t (s.exec σ)
+    omega
+  | .ite c s t, σ => by
+    simp only [LS.exec, LS.mb]
+    split_ifs
+    · have := msz_exec_le s σ; omega
+    · have := msz_exec_le t σ; omega
+  | .rep n s, σ => by
+    simp only [LS.exec, LS.mb]
+    have key : ∀ j ≤ n.eval σ, msz ((s.exec)^[j] σ) ≤
+        max (msz σ) ((Finset.range (n.eval σ)).sup fun i => s.mb ((s.exec)^[i] σ)) := by
+      intro j hj
+      induction j with
+      | zero => exact le_max_left _ _
+      | succ j ih =>
+        rw [Function.iterate_succ_apply']
+        have h1 := msz_exec_le s ((s.exec)^[j] σ)
+        have h2 : s.mb ((s.exec)^[j] σ) ≤ (Finset.range (n.eval σ)).sup fun i => s.mb ((s.exec)^[i] σ) :=
+          Finset.le_sup (f := fun i => s.mb ((s.exec)^[i] σ)) (Finset.mem_range.2 (by omega))
+        have := ih (by omega)
+        omega
+    have := key _ le_rfl
+    omega
+
+/-- **Reached states from bits**: a program computing values of at most `B` bits from registers of at most `B` bits
+only reaches states with registers of at most `B` bits. -/
+theorem reach_of_mb {B : ℕ} : ∀ (s : LS a) (σ : Fin a → ℕ), s.mb σ ≤ B → msz σ ≤ B → s.Reach B σ
+  | .skip, _, _, _ => trivial
+  | .assign _ _, _, _, h => h
+  | .seq s t, σ, hb, h => by
+    simp only [LS.mb, max_le_iff] at hb
+    exact ⟨reach_of_mb s σ hb.1 h, reach_of_mb t _ hb.2 ((msz_exec_le s σ).trans (max_le h hb.1))⟩
+  | .ite c s t, σ, hb, h => by
+    simp only [LS.mb, max_le_iff] at hb
+    refine ⟨h, ?_⟩
+    have h2 := hb.2
+    split_ifs at h2 ⊢
+    · exact reach_of_mb s σ h2 h
+    · exact reach_of_mb t σ h2 h
+  | .rep n s, σ, hb, h => by
+    simp only [LS.mb, max_le_iff, Finset.sup_le_iff, Finset.mem_range] at hb
+    refine ⟨h, fun j hj => reach_of_mb s _ (hb.2 j hj) ?_⟩
+    have key : ∀ i ≤ j, msz ((s.exec)^[i] σ) ≤ B := by
+      intro i hi
+      induction i with
+      | zero => exact h
+      | succ i ih =>
+        rw [Function.iterate_succ_apply']
+        exact (msz_exec_le s _).trans (max_le (ih (by omega)) (hb.2 i (by omega)))
+    exact key j le_rfl
+
 theorem Reach.mono {W W' : ℕ} (hW : W ≤ W') : ∀ (s : LS a) (σ : Fin a → ℕ), s.Reach W σ → s.Reach W' σ
   | .skip, _, _ => trivial
   | .assign _ _, _, h => h.trans hW
@@ -242,6 +305,9 @@ theorem seq {s₁ s₂ : LS a} {σ σ₁ σ₂ : Fin a → ℕ} {S₁ S₂ W : �
 theorem mono {s : LS a} {σ σ' : Fin a → ℕ} {S S' W W' : ℕ} (h : LS.Run s σ σ' S W) (hS : S ≤ S') (hW : W ≤ W') :
     LS.Run s σ σ' S' W' := ⟨h.exec, h.steps.trans hS, LS.Reach.mono hW s σ h.reach⟩
 
+theorem of_mb {s : LS a} {σ σ' : Fin a → ℕ} {S B : ℕ} (he : s.exec σ = σ') (hs : s.steps σ ≤ S) (hb : s.mb σ ≤ B)
+    (hσ : msz σ ≤ B) : LS.Run s σ σ' S B := ⟨he, hs, LS.reach_of_mb s σ hb hσ⟩
+
 theorem congr_out {s : LS a} {σ σ' σ'' : Fin a → ℕ} {S W : ℕ} (h : LS.Run s σ σ' S W) (e : σ' = σ'') :
     LS.Run s σ σ'' S W := e ▸ h
 
@@ -277,10 +343,46 @@ theorem rep {n : RM.LE a} {s : LS a} {σ : Fin a → ℕ} {N S W : ℕ} (f : ℕ
 
 end LS.Run
 
+/-! ### Renamed runs -/
+
+theorem LS.reach_rename {b : ℕ} {f : Fin a → Fin b} (hf : Function.Injective f) {W : ℕ} :
+    ∀ (s : LS a) (τ : Fin b → ℕ), s.Reach W (τ ∘ f) → mszOut f τ ≤ W → (s.rename f).Reach W τ
+  | .skip, _, _, _ => trivial
+  | .assign _ _, τ, h, ho => (msz_le_out hf τ).trans (max_le h ho)
+  | .seq s t, τ, h, ho => by
+    refine ⟨LS.reach_rename hf s τ h.1 ho, ?_⟩
+    rw [LS.exec_rename hf]
+    refine LS.reach_rename hf t _ ?_ ?_
+    · rw [merge_comp hf]; exact h.2
+    · rw [mszOut_merge]; exact ho
+  | .ite c s t, τ, h, ho => by
+    refine ⟨(msz_le_out hf τ).trans (max_le h.1 ho), ?_⟩
+    have h2 := h.2
+    simp only [LE.eval_rename]
+    split_ifs at h2 ⊢
+    · exact LS.reach_rename hf s τ h2 ho
+    · exact LS.reach_rename hf t τ h2 ho
+  | .rep n s, τ, h, ho => by
+    refine ⟨(msz_le_out hf τ).trans (max_le h.1 ho), fun j hj => ?_⟩
+    rw [LE.eval_rename] at hj
+    rw [LS.exec_rename' hf s (LS.exec_rename hf s)]
+    refine LS.reach_rename hf s _ ?_ ?_
+    · rw [merge_comp hf]; exact h.2 j hj
+    · rw [mszOut_merge]; exact ho
+
+/-- **A renamed run.** -/
+theorem LS.Run.rename {b : ℕ} {f : Fin a → Fin b} (hf : Function.Injective f) {s : LS a} {τ : Fin b → ℕ}
+    {σ' : Fin a → ℕ} {S W : ℕ} (h : LS.Run s (τ ∘ f) σ' S W) (ho : mszOut f τ ≤ W) :
+    LS.Run (s.rename f) τ (merge f τ σ') S W :=
+  ⟨by rw [LS.exec_rename hf, h.exec], by rw [LS.steps_rename hf]; exact h.steps, LS.reach_rename hf s τ h.reach ho⟩
+
 /-! ### Packed arrays -/
 
 /-- A packed array: entries `f t` (`t < L`) in base `B`. -/
 def arr (B : ℕ) (f : ℕ → ℕ) (L : ℕ) : ℕ := ∑ t ∈ Finset.range L, f t * B ^ t
+
+theorem arr_succ (B : ℕ) (f : ℕ → ℕ) (L : ℕ) : arr B f (L + 1) = arr B f L + f L * B ^ L := by
+  simp [arr, Finset.sum_range_succ]
 
 theorem arr_split (B : ℕ) (f : ℕ → ℕ) {t L : ℕ} (ht : t < L) :
     arr B f L = arr B f t + B ^ t * (f t + B * arr B (fun x => f (t + 1 + x)) (L - (t + 1))) := by
