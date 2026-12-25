@@ -145,6 +145,9 @@ The machine flips the twin `approxCoin A c` (`Prob/ApproxCoin`): a lazy comparis
 `A k` within `1` of `2^k x` (at most two prefixes per level stay undecided). `approxCoin_dist_eq`: same law as
 `realCoin x c`; `approxCoin_cost_le_realCoin`: cost within `8 Σ_j 2^{−j}(j + 1)^e` of it, whatever the
 approximations. So every real coin reduces to a deterministic program computing `A k` in `poly(c + k)`.
+On the machine (`RSApprox`): `apxCoinRS apx` (seven registers next to the data region) implements `approxCoin`
+(`apxCoinRS_impl`) and hence `realCoin x c` (`apxCoinRS_realCoin`), given a program `apx` that implements the round's
+declared work `work c (c + k)` while writing `A k` (with `|A k| < 2^{c + k + 1}` and `c ≥ 1`).
 
 Next: `sarbfStep`; the deterministic library (node data, counts); the numerics producing `A k` for the coins.
 

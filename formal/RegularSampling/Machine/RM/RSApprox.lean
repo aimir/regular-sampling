@@ -681,6 +681,17 @@ theorem apxCoinRS_impl (k b₀ : ℕ) (apx : RS (7 + ab)) (σ : Fin ab → ℕ) 
           _ ≤ ((40 * O : ℕ) : ℝ≥0∞) * (T + 1) := by gcongr; exact le_add_self
     _ = (2 * (Ka + 2 * Q + R) + ((40 * O : ℕ) : ℝ≥0∞)) * (T + 1) := by ring
 
+/-- **The machine coin implements `realCoin x c`**, given approximations `A j` within `1` of `2^j x`. -/
+theorem apxCoinRS_realCoin (k b₀ : ℕ) (apx : RS (7 + ab)) (σ : Fin ab → ℕ) (x : ℝ) (A : ℕ → ℤ) (c : ℕ)
+    (hc : 1 ≤ c) (Ka : ℝ≥0∞) {e : ℕ} (he : 53 ≤ e) (hA : ∀ j, |(A j : ℝ) - 2 ^ j * x| ≤ 1)
+    (hAsz : ∀ j, Nat.size (A j).natAbs ≤ c + j + 1)
+    (hapx : ∀ j u, u < 2 ^ j →
+      Impl (apx.den k b₀ (apE σ (j, u))) (Rand.work c (c + j)) (fun _ => apA σ A j u) Ka e) :
+    Impl ((apxCoinRS apx).den k b₀ (Fin.append (cr 0 0 0 0 0 0 0) σ)) (realCoin x c) (apOut σ)
+      (KAp Ka k b₀ (msz σ) * (8 * (∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e)) + 1)) e :=
+  Impl.trans_law (apxCoinRS_impl k b₀ apx σ A c hc Ka he hAsz hapx) (approxCoin_dist_eq A c x hA)
+    (approxCoin_cost_le_realCoin A c e x)
+
 end Comp
 end
 end RM
