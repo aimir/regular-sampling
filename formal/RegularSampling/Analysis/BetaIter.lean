@@ -12,7 +12,7 @@
   Reference: S. Chatterjee, P. Diaconis, A. Sly, *Random graphs with a given degree sequence*, Ann. Appl. Probab. 21
   (2011) 1400–1435, https://arxiv.org/abs/1005.1136 (the coordinate map `φ`).
 -/
-import RegularSampling.Analysis.MVProof
+import RegularSampling.Analysis.TameDefs
 
 namespace RegularSampling.IM
 
@@ -386,33 +386,33 @@ theorem bis_resid (β : Fin m → ℝ) (j : Fin m) (cmp : ℝ → Bool) (y ε : 
 /-- **Convergence of the boxed iteration.** All iterates and coordinate solutions lie in `[L, U]`; `β*` lies `D`
 inside it; each coordinate solution solves its equation up to `r` whenever the root is bracketed by `[L, U]`. Then
 the deviation after `t + 1` steps is at most `c^t R + ρ/(2(1 − c)) + ρ/2`, with `c = 1 − α/2`. -/
-theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U D R r : ℝ) (hm : 3 ≤ m) (hr0 : 0 ≤ r)
-    (hin : ∀ j, L + D ≤ βs j ∧ βs j ≤ U - D)
-    (hβ : ∀ t j, βt t j ∈ Set.Icc L U) (hb : ∀ t j, bt t j ∈ Set.Icc L U)
+theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U Lw Uw D R r : ℝ) (hm : 3 ≤ m) (hr0 : 0 ≤ r)
+    (hin : ∀ j, L + D ≤ βs j ∧ βs j ≤ U - D) (hLw : Lw ≤ L) (hUw : U ≤ Uw)
+    (hβ : ∀ t j, βt t j ∈ Set.Icc Lw Uw) (hb : ∀ t j, bt t j ∈ Set.Icc Lw Uw)
     (h0 : ∀ j, |βt 0 j - βs j| ≤ R)
     (hstep : ∀ t j, βt (t + 1) j = (βt t j + bt t j) / 2)
     (hbis : ∀ t j, gco (βt t) j L ≤ gco βs j (βs j) → gco βs j (βs j) ≤ gco (βt t) j U →
       |gco (βt t) j (bt t j) - gco βs j (βs j)| ≤ r)
-    (hDR : R + r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) /
-        (((m : ℝ) - 2) * ((Real.exp (-(2 * max |L| |U|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) / 2 +
-        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) / 2 ≤ D) :
+    (hDR : R + r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |Lw| |Uw|)) / 4)) /
+        (((m : ℝ) - 2) * ((Real.exp (-(2 * max |Lw| |Uw|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) / 2 +
+        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |Lw| |Uw|)) / 4)) / 2 ≤ D) :
     ∀ t, ∀ j, |βt (t + 1) j - βs j| ≤
-      (1 - ((m : ℝ) - 2) * ((Real.exp (-(2 * max |L| |U|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) ^ t * R +
-        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) /
-          (((m : ℝ) - 2) * ((Real.exp (-(2 * max |L| |U|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) / 2 +
-        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) / 2 := by
-  set M := 2 * max |L| |U| with hM
+      (1 - ((m : ℝ) - 2) * ((Real.exp (-(2 * max |Lw| |Uw|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) ^ t * R +
+        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |Lw| |Uw|)) / 4)) /
+          (((m : ℝ) - 2) * ((Real.exp (-(2 * max |Lw| |Uw|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) / 2 +
+        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |Lw| |Uw|)) / 4)) / 2 := by
+  set M := 2 * max |Lw| |Uw| with hM
   set wlo := Real.exp (-M) / 4 with hwlo
   set whi : ℝ := 1 / 4 with hwhi
   set c := 1 - ((m : ℝ) - 2) * (wlo / (((m : ℝ) - 1) * whi)) / 2 with hc
   set ρ := r / (((m : ℝ) - 1) * wlo) with hρ
   have hwlo0 : 0 < wlo := by positivity
-  have hW : ∀ x ∈ Set.Icc (2 * L) (2 * U), wlo ≤ logisticDeriv x ∧ logisticDeriv x ≤ whi := by
+  have hW : ∀ x ∈ Set.Icc (2 * Lw) (2 * Uw), wlo ≤ logisticDeriv x ∧ logisticDeriv x ≤ whi := by
     intro x hx
     refine ⟨(div_le_div_of_nonneg_right (Real.exp_le_exp.2 ?_) (by norm_num)).trans
       (exp_neg_abs_le_logisticDeriv x), logisticDeriv_le_quarter x⟩
     rw [neg_le_neg_iff, hM]
-    have h1 : |x| ≤ max |2 * L| |2 * U| := abs_le_max_abs_abs hx.1 hx.2
+    have h1 : |x| ≤ max |2 * Lw| |2 * Uw| := abs_le_max_abs_abs hx.1 hx.2
     rw [abs_mul, abs_mul, abs_two, ← mul_max_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2)] at h1
     exact h1
   have hm1 : (2 : ℝ) ≤ (m : ℝ) - 1 := by
@@ -427,7 +427,7 @@ theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U D R
     have hwlh : wlo ≤ whi := by
       rw [hwlo, hwhi]
       have : Real.exp (-M) ≤ 1 :=
-        Real.exp_le_one_iff.2 (by rw [hM]; have := le_max_left |L| |U|; linarith [abs_nonneg L])
+        Real.exp_le_one_iff.2 (by rw [hM]; have := le_max_left |Lw| |Uw|; linarith [abs_nonneg Lw])
       linarith
     have : wlo / (((m : ℝ) - 1) * whi) ≤ 1 / ((m : ℝ) - 1) := by
       rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
@@ -442,9 +442,10 @@ theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U D R
   have hR0 : 0 ≤ R := (abs_nonneg _).trans (h0 ⟨0, by omega⟩)
   have hRD : R ≤ D := by linarith
   have hD0 : 0 ≤ D := hR0.trans hRD
-  have h1' : ∀ j k, k ≠ j → βs j + βs k ∈ Set.Icc (2 * L) (2 * U) := fun j k _ =>
+  have h1' : ∀ j k, k ≠ j → βs j + βs k ∈ Set.Icc (2 * Lw) (2 * Uw) := fun j k _ =>
     ⟨by linarith [(hin j).1, (hin k).1], by linarith [(hin j).2, (hin k).2]⟩
-  have h2' : ∀ t j k, k ≠ j → bt t j + βt t k ∈ Set.Icc (2 * L) (2 * U) := fun t j k _ =>
+
+  have h2' : ∀ t j k, k ≠ j → bt t j + βt t k ∈ Set.Icc (2 * Lw) (2 * Uw) := fun t j k _ =>
     ⟨by linarith [(hb t j).1, (hβ t k).1], by linarith [(hb t j).2, (hβ t k).2]⟩
   -- the root is bracketed while the deviation is at most `D`
   have hbr : ∀ t, (∀ k, |βt t k - βs k| ≤ D) → ∀ j,
@@ -470,7 +471,7 @@ theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U D R
       rw [abs_le] at *
       rw [pow_zero, one_mul]; linarith
     | succ t ih =>
-      have hs := avg_step (βt t) βs (bt t) (c ^ t * (2 * R) + ρ / (1 - c)) r (2 * L) (2 * U) wlo whi hm hwlo0 hW
+      have hs := avg_step (βt t) βs (bt t) (c ^ t * (2 * R) + ρ / (1 - c)) r (2 * Lw) (2 * Uw) wlo whi hm hwlo0 hW
         h1' (h2' t) (hbr t ih.2) ih.1
       rw [← hρ, ← hc] at hs
       have hct : c ^ t ≤ 1 := pow_le_one₀ hc0 hc1
@@ -484,12 +485,92 @@ theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U D R
         refine (hs.1 k).trans ?_
         nlinarith [mul_le_mul_of_nonneg_right hct (show 0 ≤ 2 * R by linarith)]
   intro t j
-  have hs := avg_step (βt t) βs (bt t) (c ^ t * (2 * R) + ρ / (1 - c)) r (2 * L) (2 * U) wlo whi hm hwlo0 hW
+  have hs := avg_step (βt t) βs (bt t) (c ^ t * (2 * R) + ρ / (1 - c)) r (2 * Lw) (2 * Uw) wlo whi hm hwlo0 hW
     h1' (h2' t) (hbr t (inv t).2) (inv t).1
   rw [← hρ, ← hc] at hs
   rw [hstep]
   refine (hs.1 j).trans (le_of_eq ?_)
   ring
+
+/-! ### A priori bounds on `β*` -/
+
+theorem logistic_lt_one (x : ℝ) : logistic x < 1 := by
+  rw [logistic_eq, div_lt_one (by positivity)]; linarith
+
+theorem card_erase_real (j : Fin m) : ((univ.erase j).card : ℝ) = (m : ℝ) - 1 := by
+  rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+  have : 1 ≤ m := j.pos
+  rw [Nat.cast_sub this]; simp
+
+/-- **`β*` is within `(log(m − 1) + C)/2` of `0`** for `C`-tame sequences. -/
+theorem betaStar_abs_le (hm : 3 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) (j : Fin m) :
+    |betaStar y j| ≤ (Real.log ((m : ℝ) - 1) + C) / 2 := by
+  classical
+  obtain ⟨hd, hsp⟩ := ht
+  set βs := betaStar y with hβs
+  have hF : ∀ j, degMap βs j = y j := fun j => by have := hd j; rw [delta_complete'] at this; linarith
+  have hne : (univ : Finset (Fin m)).Nonempty := ⟨⟨0, by omega⟩, mem_univ _⟩
+  obtain ⟨jM, -, hjM⟩ := exists_max_image univ βs hne
+  obtain ⟨jm, -, hjm⟩ := exists_min_image univ βs hne
+  have hm1 : (2 : ℝ) ≤ (m : ℝ) - 1 := by
+    have : (3 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  -- every degree is in `[1, m − 2]`
+  have hy : ∀ j, (1 : ℝ) ≤ y j ∧ (y j : ℝ) ≤ (m : ℝ) - 2 := by
+    intro j
+    have hpos : (0 : ℝ) < y j := by
+      rw [← hF j]; unfold degMap
+      exact sum_pos (fun k _ => logistic_pos' _) ⟨⟨if j.val = 0 then 1 else 0, by split_ifs <;> omega⟩,
+        mem_erase.2 ⟨fun h => by have := congrArg Fin.val h; simp only at this; split_ifs at this <;> omega,
+          mem_univ _⟩⟩
+    have hlt : (y j : ℝ) < (m : ℝ) - 1 := by
+      rw [← hF j, ← card_erase_real j]; unfold degMap
+      rw [← nsmul_one, ← sum_const]
+      exact sum_lt_sum_of_nonempty ⟨⟨if j.val = 0 then 1 else 0, by split_ifs <;> omega⟩,
+        mem_erase.2 ⟨fun h => by have := congrArg Fin.val h; simp only at this; split_ifs at this <;> omega,
+          mem_univ _⟩⟩ fun k _ => logistic_lt_one _
+    have h1 : 1 ≤ y j := by exact_mod_cast (show (0 : ℝ) < y j from hpos)
+    have h2 : y j + 1 < m := by
+      have : ((y j + 1 : ℕ) : ℝ) < m := by push_cast; linarith
+      exact_mod_cast this
+    exact ⟨by exact_mod_cast h1, by
+      have : ((y j : ℕ) : ℝ) ≤ ((m - 2 : ℕ) : ℝ) := by exact_mod_cast (show y j ≤ m - 2 by omega)
+      rw [Nat.cast_sub (by omega)] at this; simpa using this⟩
+  have hspread : βs jM - βs jm ≤ C := (abs_le.1 (hsp jM jm)).2
+  have hlog : Real.log ((m : ℝ) - 2) ≤ Real.log ((m : ℝ) - 1) := Real.log_le_log (by linarith) (by linarith)
+  -- the maximum
+  have hMax : 2 * βs jM - C ≤ Real.log ((m : ℝ) - 1) := by
+    set x := 2 * βs jM - C
+    have hsum : ((m : ℝ) - 1) * logistic x ≤ y jM := by
+      rw [← hF jM, ← card_erase_real jM, ← nsmul_eq_mul, ← sum_const]; unfold degMap
+      exact sum_le_sum fun k _ => logistic_mono' (by linarith [hjm k (mem_univ _)])
+    have hex : Real.exp x ≤ (m : ℝ) - 2 := by
+      have h := hsum.trans (hy jM).2
+      rw [logistic_eq, mul_div_assoc', div_le_iff₀ (by positivity)] at h
+      nlinarith [Real.exp_pos x]
+    calc x = Real.log (Real.exp x) := (Real.log_exp x).symm
+      _ ≤ Real.log ((m : ℝ) - 2) := Real.log_le_log (Real.exp_pos x) hex
+      _ ≤ _ := hlog
+  -- the minimum
+  have hMin : -Real.log ((m : ℝ) - 1) ≤ 2 * βs jm + C := by
+    set x := 2 * βs jm + C
+    have hsum : (y jm : ℝ) ≤ ((m : ℝ) - 1) * logistic x := by
+      rw [← hF jm, ← card_erase_real jm, ← nsmul_eq_mul, ← sum_const]; unfold degMap
+      exact sum_le_sum fun k _ => logistic_mono' (by linarith [hjM k (mem_univ _)])
+    have hex : Real.exp (-x) ≤ (m : ℝ) - 2 := by
+      have h := (hy jm).1.trans hsum
+      rw [logistic_eq, mul_div_assoc', le_div_iff₀ (by positivity)] at h
+      have e1 : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add]; simp
+      nlinarith [Real.exp_pos x, Real.exp_pos (-x)]
+    have : -x ≤ Real.log ((m : ℝ) - 2) := by
+      calc -x = Real.log (Real.exp (-x)) := (Real.log_exp _).symm
+        _ ≤ _ := Real.log_le_log (Real.exp_pos _) hex
+    linarith
+  have hC : 0 ≤ C := (abs_nonneg _).trans (hsp jM jm)
+  rw [abs_le]
+  constructor
+  · have := hjm j (mem_univ _); linarith
+  · have := hjM j (mem_univ _); linarith
 
 end BetaIter
 
