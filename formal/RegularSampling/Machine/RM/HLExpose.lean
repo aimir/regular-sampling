@@ -419,6 +419,121 @@ theorem xP_HT {O L n u E A S : ℕ} (hn : 0 < n) (hO : 2 ^ (n * n + 1) ≤ O) (h
       (fun t ht => xBody_HT hO hL hE hS hA hu ht) (fun τ h => h.h6)
   exact HT.seq hO1 h1 h2
 
+/-! ### The exposed set -/
+
+theorem encE_insert' {n : ℕ} (S : Finset (Fin n)) (a : Fin n) (ha : a ∉ S) :
+    encE (insert a S) = encE S + 2 ^ (a : ℕ) := by
+  unfold encE
+  have hm : (a : ℕ) ∈ Finset.range n := Finset.mem_range.2 a.2
+  rw [← Finset.sum_erase_add _ _ hm, ← Finset.sum_erase_add _ _ hm]
+  have h1 : ∀ i ∈ (Finset.range n).erase (a : ℕ),
+      (decide (∃ h : i < n, (⟨i, h⟩ : Fin n) ∈ insert a S)).toNat * 2 ^ i =
+        (decide (∃ h : i < n, (⟨i, h⟩ : Fin n) ∈ S)).toNat * 2 ^ i := by
+    intro i hi
+    have hia : i ≠ (a : ℕ) := Finset.ne_of_mem_erase hi
+    congr 3
+    apply propext
+    constructor
+    · rintro ⟨h, hm⟩
+      refine ⟨h, ?_⟩
+      rcases Finset.mem_insert.1 hm with he | he
+      · exact absurd (congrArg Fin.val he) hia
+      · exact he
+    · rintro ⟨h, hm⟩; exact ⟨h, Finset.mem_insert_of_mem hm⟩
+  rw [Finset.sum_congr rfl h1]
+  have h2 : (decide (∃ h : (a : ℕ) < n, (⟨a, h⟩ : Fin n) ∈ insert a S)).toNat = 1 := by
+    simp
+  have h3 : (decide (∃ h : (a : ℕ) < n, (⟨a, h⟩ : Fin n) ∈ S)).toNat = 0 := by
+    simp [ha]
+  rw [h2, h3]
+  ring
+
+/-- `E ∪ {u}` on bit strings. -/
+def xE (u E : ℕ) : ℕ := if (E / 2 ^ u) % 2 = 1 then E else E + 2 ^ u
+
+theorem xE_eq {n : ℕ} (E : Finset (Fin n)) (u : Fin n) : xE u (encE E) = encE (insert u E) := by
+  unfold xE
+  rw [encE_bit E u]
+  by_cases h : u ∈ E
+  · simp [h, Finset.insert_eq_of_mem h]
+  · simp [h, encE_insert' E u h]
+
+/-- Variables `0 u, 1 E, 2 q, 3 k, 4 b, 5` result, `6` scratch: `q := 2^u; b := ⌊E/q⌋ mod 2; E + q (1 − b)`. -/
+def xEP : HS 8 1 :=
+  .seq (.op 2 .add (.c 1) (.c 0)) (.seq (.loop 3 (.v 0) (.op 2 .add (.v 2) (.v 2)))
+    (.seq (.op 4 .div (.v 1) (.v 2)) (.seq (.op 4 .mod (.v 4) (.c 2)) (.seq (.op 6 .sub (.c 1) (.v 4))
+      (.seq (.op 6 .mul (.v 2) (.v 6)) (.op 5 .add (.v 1) (.v 6)))))))
+
+theorem xEP_HT {O L n u E : ℕ} (hO : 2 ^ (n + 2) ≤ O) (hE : E < 2 ^ n) (hu : u < n) :
+    HT O L (fun σ => σ.s 0 = u ∧ σ.s 1 = E) xEP (fun σ => σ.s 5 = xE u E) (600 + u * 92) := by
+  have hO1 : 1 ≤ O := le_trans Nat.one_le_two_pow hO
+  have p1 : 2 ^ u < 2 ^ n := Nat.pow_lt_pow_right (by norm_num) hu
+  have p2 : 2 ^ n + 2 ^ n ≤ 2 ^ (n + 2) := by rw [pow_add]; omega
+  have p3 : 4 ≤ 2 ^ (n + 2) := by
+    calc 4 = 2 ^ 2 := by norm_num
+      _ ≤ 2 ^ (n + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have pn : n < 2 ^ n := Nat.lt_two_pow_self
+  have h1 : HT O L (fun σ : St 8 1 => σ.s 0 = u ∧ σ.s 1 = E) (.op 2 .add (.c 1) (.c 0))
+      (fun σ => σ.s 0 = u ∧ σ.s 1 = E ∧ σ.s 2 = 1) 80 :=
+    HT.op 2 .add (Arg.ok_c (by simp; omega)) (Arg.ok_c (by simp; omega)) fun σ _ h => by
+      obtain ⟨h0, h1⟩ := h
+      refine ⟨?_, fun h => absurd h (by decide), ?_, ?_, ?_⟩
+      · simp only [Arg.eval_c, Op.f]; norm_num; omega
+      · rw [setS_s_ne σ (show (0 : Fin 8) ≠ 2 by decide)]; exact h0
+      · rw [setS_s_ne σ (show (1 : Fin 8) ≠ 2 by decide)]; exact h1
+      · rw [setS_s_self]; simp [Arg.eval_c, Op.f]
+  have h2 : HT O L (fun σ : St 8 1 => σ.s 0 = u ∧ σ.s 1 = E ∧ σ.s 2 = 1) (.loop 3 (.v 0) (.op 2 .add (.v 2) (.v 2)))
+      (fun σ => σ.s 0 = u ∧ σ.s 1 = E ∧ σ.s 2 = 2 ^ u) (20 + u * (80 + 12)) :=
+    HT.loop hO1 3 (.v 0) _ u 80 (fun k σ => (σ.s 0 = u ∧ σ.s 1 = E ∧ σ.s 2 = 2 ^ k) ∧ σ.s 3 = k)
+      (fun σ _ h => by
+        obtain ⟨e0, e1, e2⟩ := h
+        refine ⟨?_, ?_, ⟨?_, ?_, ?_⟩, ?_⟩
+        all_goals simp (disch := decide) only [Arg.eval_v, setS_s_ne, setS_s_self, e0, e1, e2]
+        · rw [abs_lt]; constructor <;> push_cast <;> omega
+        · norm_cast
+        · norm_num
+        · norm_num)
+      (fun k hk => HT.op 2 .add (Arg.ok_v 2) (Arg.ok_v 2) fun σ _ h => by
+        obtain ⟨⟨e0, e1, e2⟩, e3⟩ := h
+        have pk : 2 ^ (k + 1) ≤ 2 ^ u := Nat.pow_le_pow_right (by norm_num) hk
+        have pk2 : 2 ^ k + 2 ^ k = 2 ^ (k + 1) := by rw [pow_succ]; ring
+        refine ⟨?_, fun h => absurd h (by decide), ?_, ⟨⟨?_, ?_, ?_⟩, ?_⟩⟩
+        all_goals simp (disch := decide) only [Arg.eval_v, Op.f, setS_s_ne, setS_s_self, e0, e1, e2, e3]
+        · have : (0 : ℤ) < 2 ^ k := by positivity
+          rw [abs_lt]; constructor
+          · omega
+          · norm_cast; omega
+        · rw [abs_lt]; constructor <;> push_cast <;> omega
+        · rw [pow_succ]; ring
+        · push_cast; ring)
+      (fun τ h => h.1)
+  have h3 : HT O L (fun σ : St 8 1 => σ.s 0 = u ∧ σ.s 1 = E ∧ σ.s 2 = 2 ^ u)
+      (.seq (.op 4 .div (.v 1) (.v 2)) (.seq (.op 4 .mod (.v 4) (.c 2)) (.seq (.op 6 .sub (.c 1) (.v 4))
+        (.seq (.op 6 .mul (.v 2) (.v 6)) (.op 5 .add (.v 1) (.v 6))))))
+      (fun σ => σ.s 5 = xE u E) 400 := by
+    have q1 := Nat.div_le_self E (2 ^ u)
+    have q2 := Nat.mod_two_eq_zero_or_one (E / 2 ^ u)
+    have q3 : 0 < 2 ^ u := by positivity
+    have e4 : (E : ℤ) / 2 ^ u = ((E / 2 ^ u : ℕ) : ℤ) := by push_cast; rfl
+    refine HT.of (fun τ hg h => ?_) (fun τ h => ?_) (fun τ h => by simp [HS.steps])
+    · simp (disch := decide) only [HS.Safe, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f, setS_s_ne, setS_s_self,
+        h.1, h.2.1, h.2.2, e4]
+      simp only [show ¬ (Op.add = Op.div ∨ Op.add = Op.mod) by decide,
+        show ¬ (Op.sub = Op.div ∨ Op.sub = Op.mod) by decide, show ¬ (Op.mul = Op.div ∨ Op.mul = Op.mod) by decide,
+        false_implies, and_true, true_or, or_true, true_implies]
+      have e5 : (((E / 2 ^ u : ℕ) : ℤ) % 2) = (((E / 2 ^ u) % 2 : ℕ) : ℤ) := by push_cast; rfl
+      rw [e5]
+      have hEO : E + 2 ^ u < O := by omega
+      rcases q2 with q2 | q2 <;> rw [q2] <;> norm_num <;> norm_cast <;> refine ⟨?_, ?_⟩ <;> omega
+    · simp (disch := decide) only [exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f, setS_s_ne, setS_s_self,
+        h.1, h.2.1, h.2.2, e4]
+      have e5 : (((E / 2 ^ u : ℕ) : ℤ) % 2) = (((E / 2 ^ u) % 2 : ℕ) : ℤ) := by push_cast; rfl
+      rw [e5]
+      unfold xE
+      rcases q2 with q2 | q2 <;> rw [q2] <;> simp
+  refine (HT.seq hO1 h1 (HT.seq hO1 h2 h3)).weaken ?_
+  nlinarith
+
 end HL
 
 end RM
