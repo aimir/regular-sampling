@@ -156,7 +156,7 @@ theorem huberLoop_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin 
     exact h1.trans (phaseBody_cost_ge base hmass s he')
   have hiter := RS.impl_loop_inv (e := e) k b₀ c (phaseStep baseRS o) (phaseBody base) HInv
     (fun s s' hs hD => hs.pres base hD) (phEnc σin) (phOut σin) dE hdE dOut hdOut hcE hcOut _ _ _ hstep hov
-    hovOut hcost s₀ hs₀
+    hovOut (fun s _ => hcost s) s₀ hs₀
   refine ⟨fun G => ?_, ?_⟩
   · rw [huberLoop, RS.den, tsum_work, hiter.1 G]
   rw [huberLoop, RS.den, Rand.cost_bind_work]

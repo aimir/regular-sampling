@@ -641,7 +641,7 @@ theorem apxCoinRS_impl (k b₀ : ℕ) (apx : RS (7 + ab)) (σ : Fin ab → ℕ) 
     refine le_trans ?_ (hW s)
     exact_mod_cast Nat.mul_le_mul hc (Nat.one_le_pow _ _ (by omega))
   have hiter := RS.impl_loop_inv (e := e) k b₀ cnd (apRound apx) (approxBody A c) Inv hpres (apE σ) (apOut σ) dE hdE
-    dOut hdOut hcE hcOut _ _ _ hstep hov hovOut hcost (0, 0) (by simp [Inv])
+    dOut hdOut hcE hcOut _ _ _ hstep hov hovOut (fun s _ => hcost s) (0, 0) (by simp [Inv])
   have hstart : ∀ G : (Fin (7 + ab) → ℕ) → ℝ≥0∞,
       ∑' τ, ((detA apStart).den k b₀ (Fin.append (cr 0 0 0 0 0 0 0) σ)).dist τ * G τ = G (apE σ (0, 0)) :=
     fun G => by rw [law_detA, exec_apStart]; rfl

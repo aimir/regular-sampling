@@ -194,12 +194,125 @@ theorem RS.loop_cost_le_xi {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (b
 
 
 
+theorem iterCostAux_mono_K_on {σ α : Type} (D : σ → σ ⊕ α → ℝ≥0∞) {K K' : σ → ℝ≥0∞} (P : σ → Prop)
+    (hP : ∀ s, P s → ∀ s', D s (.inl s') ≠ 0 → P s') (h : ∀ s, P s → K s ≤ K' s) :
+    ∀ N s, P s → iterCostAux D K N s ≤ iterCostAux D K' N s
+  | 0, _, _ => le_rfl
+  | N + 1, s, hs => by
+    rw [iterCostAux, iterCostAux]
+    refine add_le_add (h s hs) (ENNReal.tsum_le_tsum fun x => ?_)
+    by_cases hx : D s x = 0
+    · simp [hx]
+    · gcongr
+      cases x with
+      | inl s' => exact iterCostAux_mono_K_on D P hP h N s' (hP s hs s' hx)
+      | inr _ => exact le_rfl
+
+theorem iterCostLim_mono_on {σ α : Type} (D : σ → σ ⊕ α → ℝ≥0∞) {K K' : σ → ℝ≥0∞} (P : σ → Prop)
+    (hP : ∀ s, P s → ∀ s', D s (.inl s') ≠ 0 → P s') (h : ∀ s, P s → K s ≤ K' s) (s : σ) (hs : P s) :
+    iterCostLim D K s ≤ iterCostLim D K' s :=
+  iSup_mono fun N => iterCostAux_mono_K_on D P hP h N s hs
+
+/-- `iterCost_dom` with the continuation bound only at the images of invariant states. -/
+theorem iterCost_dom_on {σ τ α β : Type} (Dc : σ → σ ⊕ α → ℝ≥0∞) (Da : τ → τ ⊕ β → ℝ≥0∞) (Kc : σ → ℝ≥0∞)
+    (Ka : τ → ℝ≥0∞) (h : σ → τ) (f : α → β) (Inv : σ → Prop) (K : ℝ≥0∞)
+    (hK : ∀ x, Inv x → Kc x ≤ K * (Ka (h x) + 1))
+    (hsim : ∀ x, Inv x → ∀ H : τ ⊕ β → ℝ≥0∞, ∑' z, Dc x z * H (Sum.map h f z) = ∑' w, Da (h x) w * H w)
+    (hinv : ∀ x, Inv x → ∀ x', Dc x (.inl x') ≠ 0 → Inv x')
+    (hcont : ∀ x, Inv x → ∑' t', Da (h x) (.inl t') ≤ Ka (h x)) :
+    ∀ s, Inv s → iterCostLim Dc Kc s ≤ 2 * K * (iterCostLim Da Ka (h s) + 1) := by
+  classical
+  intro s hs
+  let P : τ → Prop := fun t => ∃ x, Inv x ∧ h x = t
+  have hP : ∀ t, P t → ∀ t', Da t (.inl t') ≠ 0 → P t' := by
+    rintro t ⟨x, hx, rfl⟩ t' ht'
+    have e := hsim x hx (fun w => if w = .inl t' then 1 else 0)
+    have e2 : ∑' w, Da (h x) w * (if w = (.inl t' : τ ⊕ β) then 1 else 0) = Da (h x) (.inl t') := by
+      rw [tsum_eq_single (.inl t') (fun w hw => by simp [hw]), if_pos rfl, mul_one]
+    rw [e2] at e
+    rw [← e] at ht'
+    obtain ⟨z, hz⟩ : ∃ z, Dc x z * (if Sum.map h f z = .inl t' then 1 else 0) ≠ 0 :=
+      not_forall.mp (fun hn => ht' (ENNReal.tsum_eq_zero.mpr hn))
+    by_cases hz' : Sum.map h f z = .inl t'
+    · rw [if_pos hz', mul_one] at hz
+      rcases z with x' | b
+      · exact ⟨x', hinv x hx x' hz, by simpa using hz'⟩
+      · simp at hz'
+    · rw [if_neg hz', mul_zero] at hz; exact absurd rfl hz
+  have h1 := iterCostLim_sim Dc Da h f Inv Kc (fun t => K * (Ka t + 1)) hK hsim hinv s hs
+  refine h1.trans ?_
+  rw [Sim.iterCostLim_mul Da (fun t => Ka t + 1) K]
+  have h2 := Sim.iterCostLim_add Da Ka (fun _ => 1) (h s)
+  have h3 := Sim.iterCost_one_le Da (h s)
+  have h4 := iterCostLim_mono_on Da (K := fun t => ∑' t', Da t (.inl t')) (K' := Ka) P hP
+    (by rintro t ⟨x, hx, rfl⟩; exact hcont x hx) (h s) ⟨s, hs, rfl⟩
+  set X := iterCostLim Da Ka (h s)
+  calc K * iterCostLim Da (fun t => Ka t + 1) (h s) ≤ K * (X + (1 + X)) :=
+        mul_le_mul_right (h2.trans (add_le_add le_rfl (h3.trans (add_le_add le_rfl h4)))) _
+    _ ≤ K * (2 * (X + 1)) := by
+        refine mul_le_mul_right ?_ _
+        rw [two_mul]
+        calc X + (1 + X) = (X + 1) + X := by ring
+          _ ≤ (X + 1) + (X + 1) := add_le_add le_rfl le_self_add
+    _ = 2 * K * (X + 1) := by ring
+
+/-- `Sim.iter` with the continuation bound only at the images of invariant states. -/
+theorem Sim.iter_on {σ τ α β : Type} (b₁ : σ → Rand (σ ⊕ α)) (b₂ : τ → Rand (τ ⊕ β)) (h : σ → τ) (f : α → β)
+    (Inv : σ → Prop) (K : ℝ≥0∞)
+    (hstep : ∀ s, Inv s → Sim (b₁ s) (Sum.map h f) (b₂ (h s)) K e)
+    (hinv : ∀ s, Inv s → ∀ s', (b₁ s).dist (.inl s') ≠ 0 → Inv s')
+    (hcont : ∀ s, Inv s → ∑' t', (b₂ (h s)).dist (.inl t') ≤ (b₂ (h s)).cost e) :
+    ∀ s, Inv s → Sim (Rand.iter s b₁) f (Rand.iter (h s) b₂) (2 * K) e := by
+  intro s hs
+  have hsim : ∀ x, Inv x → ∀ H : τ ⊕ β → ℝ≥0∞,
+      ∑' z, (fun s z => (b₁ s).dist z) x z * H (Sum.map h f z) = ∑' w, (fun t z => (b₂ t).dist z) (h x) w * H w :=
+    fun x hx H => (hstep x hx).1 H
+  refine ⟨fun G => ?_, ?_⟩
+  · have key := iterLim_sim (fun s z => (b₁ s).dist z) (fun t z => (b₂ t).dist z) h f Inv hsim hinv s hs G
+    have e1 : ∀ a, (Rand.iter s b₁).dist a = iterLim (fun s z => (b₁ s).dist z) s a := fun a => dist_iter s b₁ a
+    have e2 : ∀ b, (Rand.iter (h s) b₂).dist b = iterLim (fun t z => (b₂ t).dist z) (h s) b :=
+      fun b => dist_iter (h s) b₂ b
+    calc ∑' a, (Rand.iter s b₁).dist a * G (f a)
+        = ∑' a, iterLim (fun s z => (b₁ s).dist z) s a * G (f a) := tsum_congr fun a => by rw [e1 a]
+      _ = ∑' b, iterLim (fun t z => (b₂ t).dist z) (h s) b * G b := key
+      _ = ∑' b, (Rand.iter (h s) b₂).dist b * G b := tsum_congr fun b => by rw [e2 b]
+  · have e1 : (Rand.iter s b₁).cost 0 = iterCostLim (fun s z => (b₁ s).dist z) (fun s => (b₁ s).cost 0) s := by
+      unfold iterCostLim; exact cost_iter 0 s b₁
+    have e2 : (Rand.iter (h s) b₂).cost e =
+        iterCostLim (fun t z => (b₂ t).dist z) (fun t => (b₂ t).cost e) (h s) := by
+      unfold iterCostLim; exact cost_iter e (h s) b₂
+    rw [e1, e2]
+    exact iterCost_dom_on (fun s z => (b₁ s).dist z) (fun t z => (b₂ t).dist z) (fun s => (b₁ s).cost 0)
+      (fun t => (b₂ t).cost e) h f Inv K (fun x hx => (hstep x hx).2) hsim hinv hcont s hs
+
+/-- `dist_delay_inl_le` at one state. -/
+theorem dist_delay_inl_le_at {S β : Type} (body : S → Rand (S ⊕ β)) (e : ℕ) (t : S ⊕ β)
+    (hcost : ∀ s, t = .inl s → 1 ≤ (body s).cost e) :
+    ∑' t', (delayBody body t).dist (.inl t') ≤ (delayBody body t).cost e := by
+  classical
+  cases t with
+  | inl s =>
+    simp only [delayBody]
+    rw [cost_map]
+    refine le_trans ?_ (hcost s rfl)
+    have : ∀ t' : S ⊕ β, (Rand.map (Sum.inl : S ⊕ β → (S ⊕ β) ⊕ β) (body s)).dist (Sum.inl t') =
+        (body s).dist t' := by
+      intro t'
+      rw [dist_map_eq, tsum_eq_single t' (fun x hx => by simp [hx])]
+      simp
+    simp_rw [this]
+    exact mass_le_one _
+  | inr b =>
+    simp only [delayBody]
+    rw [cost_pure]
+    simp [dist_pure_ne]
+
 /-- **Iterations under an invariant**: `Impl.iter` with the round hypotheses only on an invariant set. -/
 theorem Impl.iter_inv {S T α β : Type} (b₁ : S → Rand (S ⊕ α)) (b₂ : T → Rand (T ⊕ β)) (F : T → S) (F' : β → α)
     (fi : S → T) (fi' : α → β) (hfi' : ∀ c, fi' (F' c) = c) (K : ℝ≥0∞)
     (P : T → Prop) (hfi : ∀ t, P t → fi (F t) = t) (hstep : ∀ t, P t → Impl (b₁ (F t)) (b₂ t) (Sum.map F F') K e)
     (hpres : ∀ t t', P t → (b₂ t).dist (.inl t') ≠ 0 → P t')
-    (hcont : ∀ t, ∑' t', (b₂ t).dist (.inl t') ≤ (b₂ t).cost e) (t₀ : T) (ht₀ : P t₀) :
+    (hcont : ∀ t, P t → ∑' t', (b₂ t).dist (.inl t') ≤ (b₂ t).cost e) (t₀ : T) (ht₀ : P t₀) :
     Impl (Rand.iter (F t₀) b₁) (Rand.iter t₀ b₂) F' (2 * K) e := by
   let Inv : S → Prop := fun s => ∃ t, P t ∧ s = F t
   have hsim : ∀ s, Inv s → Sim (b₁ s) (Sum.map fi fi') (b₂ (fi s)) K e := by
@@ -218,7 +331,8 @@ theorem Impl.iter_inv {S T α β : Type} (b₁ : S → Rand (S ⊕ α)) (b₂ : 
     rcases w with w | w
     · exact ⟨w, hpres t w ht hw0, by simpa using hw⟩
     · simp at hw
-  have h := Sim.iter b₁ b₂ fi fi' Inv K hsim hinv hcont (F t₀) ⟨t₀, ht₀, rfl⟩
+  have h := Sim.iter_on b₁ b₂ fi fi' Inv K hsim hinv
+    (by rintro s ⟨t, ht, rfl⟩; rw [hfi t ht]; exact hcont t ht) (F t₀) ⟨t₀, ht₀, rfl⟩
   rw [hfi t₀ ht₀] at h
   refine Sim.toImpl h F' fun a ha => ?_
   have hsupp := iterLim_supp (fun s z => (b₁ s).dist z) Inv (fun y => ∃ c, y = F' c) (by
@@ -241,7 +355,7 @@ theorem RS.impl_loop_inv {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (bod
       Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ') (body s) (Sum.elim E Eout) K e)
     (hov : ∀ s, Inv s → (2 * opc k (bitsE b₀ c (E s)) : ℝ≥0∞) ≤ K₀ * ((body s).cost e + 1))
     (hovOut : ∀ b, (2 * opc k (bitsE b₀ c (Eout b)) : ℝ≥0∞) ≤ K₁)
-    (hcost : ∀ s, 1 ≤ (body s).cost e) (s₀ : S) (hs₀ : Inv s₀) :
+    (hcost : ∀ s, Inv s → 1 ≤ (body s).cost e) (s₀ : S) (hs₀ : Inv s₀) :
     Impl (Rand.iter (E s₀) (loopBodyD k b₀ c (p.den k b₀))) (Rand.iter s₀ body) Eout
       (2 * (K + K₀ + K₁)) e := by
   classical
@@ -299,7 +413,7 @@ theorem RS.impl_loop_inv {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (bod
       · trivial
     · exfalso; apply hd; simp only [delayBody]; exact dist_pure_ne Sum.inr_ne_inl
   have h := Impl.iter_inv (loopBodyD k b₀ c (p.den k b₀)) (delayBody body) F Eout fi dOut hdOut _ RP hfi hstep'
-    hpres' (dist_delay_inl_le body e hcost) (.inl s₀) hs₀
+    hpres' (fun x hx => dist_delay_inl_le_at body e x (fun s hxs => by subst hxs; exact hcost s hx)) (.inl s₀) hs₀
   change Impl (Rand.iter (E s₀) _) _ _ _ _ at h
   refine ⟨fun G => ?_, ?_⟩
   · rw [h.1 G]
