@@ -584,6 +584,84 @@ theorem exec_clsCore (n d E A : ℕ) :
 
 end Whole
 
+/-! ### At a node -/
+
+section Node
+variable (Θ : FullParams) {n : ℕ} (d : ℕ) (v : RegNode n)
+
+theorem codeOf_congr {A A' B B' C C' E E' F F' : Prop} [Decidable A] [Decidable A'] [Decidable B] [Decidable B']
+    [Decidable C] [Decidable C'] [Decidable E] [Decidable E'] [Decidable F] [Decidable F'] (h1 : A ↔ A') (h2 : B ↔ B')
+    (h3 : C ↔ C') (h4 : E ↔ E') (h5 : F ↔ F') : codeOf A B C E F = codeOf A' B' C' E' F' := by
+  unfold codeOf; simp only [h1, h2, h3, h4, h5]
+
+theorem yv_node (j : Fin n) : yv n d (encE v.E) (encA v.A) j = v.resDeg d j := by
+  rw [yv, rdC_enc]; rfl
+
+/-- A sum over vertices `< n` as a sum over residual vertices. -/
+theorem sum_resid (f : ℕ → ℕ) :
+    ∑ j ∈ Finset.range n, (1 - (encE v.E / 2 ^ j) % 2) * f j = ∑ j ∈ v.residual, f j := by
+  rw [← Fin.sum_univ_eq_sum_range (fun j => (1 - (encE v.E / 2 ^ j) % 2) * f j) n, RegNode.residual,
+    Finset.sdiff_eq_filter, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [encE_bit]; by_cases h : j ∈ v.E <;> simp [h]
+
+theorem csev_node : Θ.csev n d (encE v.E) (encA v.A) v.m n =
+    ∑ j ∈ v.residual, (decide (Θ.sevN n d v.m (v.resDeg d j))).toNat := by
+  unfold csev
+  rw [sum_resid v (fun j => (decide (Θ.sevN n d v.m (yv n d (encE v.E) (encA v.A) j))).toNat)]
+  exact Finset.sum_congr rfl fun j _ => by rw [yv_node]
+
+theorem cnib_node : Θ.cnib n d (encE v.E) (encA v.A) v.m n =
+    ∑ j ∈ v.residual, (1 - (decide (Θ.inBandN n d v.m (v.resDeg d j))).toNat) := by
+  unfold cnib
+  rw [sum_resid v (fun j => 1 - (decide (Θ.inBandN n d v.m (yv n d (encE v.E) (encA v.A) j))).toNat)]
+  exact Finset.sum_congr rfl fun j _ => by rw [yv_node]
+
+theorem cdev_node : Θ.cdev n d (encE v.E) (encA v.A) v.m n =
+    (v.residual.filter fun j => devN Θ.ηZ 0 n d v.m (v.resDeg d j)).card := by
+  unfold cdev
+  rw [sum_resid v (fun j => (decide (devN Θ.ηZ 0 n d v.m (yv n d (encE v.E) (encA v.A) j))).toNat),
+    Finset.card_filter]
+  exact Finset.sum_congr rfl fun j _ => by rw [yv_node]; by_cases h : devN Θ.ηZ 0 n d v.m (v.resDeg d j) <;> simp [h]
+
+theorem sum_toNat_ne_zero {s : Finset (Fin n)} (p : Fin n → Prop) [DecidablePred p] :
+    ∑ j ∈ s, (decide (p j)).toNat ≠ 0 ↔ ∃ j ∈ s, p j := by
+  rw [Ne, Finset.sum_eq_zero_iff]; simp
+
+theorem sum_not_toNat_ne_zero {s : Finset (Fin n)} (p : Fin n → Prop) [DecidablePred p] :
+    ∑ j ∈ s, (1 - (decide (p j)).toNat) ≠ 0 ↔ ∃ j ∈ s, ¬ p j := by
+  rw [Ne, Finset.sum_eq_zero_iff]
+  simp only [not_forall, exists_prop]
+  refine exists_congr fun j => and_congr_right fun _ => ?_
+  by_cases h : p j <;> simp [h]
+
+theorem encE_eq_zero_iff : encE v.E = 0 ↔ v.E = ∅ := by
+  constructor
+  · intro h
+    ext i
+    have := encE_bit v.E i
+    rw [h] at this
+    simp only [Nat.zero_div, Nat.zero_mod] at this
+    simp only [Finset.notMem_empty, iff_false]
+    intro hi; simp [hi] at this
+  · intro h; rw [h]; simp [encE]
+
+/-- **The classification program at a node** writes the node's type code. -/
+theorem exec_clsCore_node (hε : 0 < Θ.ε) (hK : 0 < Θ.K) (hδ : 0 < Θ.δZ) (hη : 0 < Θ.ηZ) (hC : 0 < Θ.Cstar)
+    (hB : 0 < Θ.B) (hd : d ≤ n - 1) :
+    (clsCore Θ).exec (wS (rdS n d (encE v.E) (encA v.A) 0 0 0 0 0 0 0 0) (clsR 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)) =
+      wS (rdS n d (encE v.E) (encA v.A) 0 0 0 0 0 0 0 0)
+        (clsR (tyCode (Θ.nodeType d v)) 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) := by
+  rw [exec_clsCore, zc_encE, Θ.tyCode_nodeType d v hε hK hδ hη hC hB hd]
+  congr 2
+  refine codeOf_congr ?_ ?_ Iff.rfl ?_ ?_
+  · rw [lgc_eq_log]; rfl
+  · rw [csev_node, cdev_node, sum_toNat_ne_zero]
+  · rw [encE_eq_zero_iff]
+  · rw [cnib_node, sum_not_toNat_ne_zero]
+
+end Node
+
 end
 
 end FullParams

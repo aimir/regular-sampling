@@ -131,5 +131,6 @@ import RegularSampling.Full.RSTopMain
 import RegularSampling.Full.ClsMath
 import RegularSampling.Full.ClsProg
 import RegularSampling.Full.RSNode
+import RegularSampling.Full.ClsLeaf
 import RegularSampling.Full.NodeLeaves
 import RegularSampling.Main
