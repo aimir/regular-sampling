@@ -230,20 +230,26 @@ theorem scSel_succ (pr : ℕ → Bool) (r T : ℕ) :
       simp [hp, h1, hc]
   · simp [hp]
 
+theorem scSel_le (pr : ℕ → Bool) (r T : ℕ) : scSel pr r T ≤ T := by
+  unfold scSel; split_ifs with h
+  · exact (Nat.nth_lt_of_lt_count h).le
+  · exact Nat.zero_le _
+
 variable {P : LS a} {i c r s b N : Fin a}
 
 theorem exec_scanBody (pr : ℕ → Bool) (σ : Fin a → ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hb0 : σ b = 0)
-    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
-    (T : ℕ) :
+    (hP : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
+    (T : ℕ) (hT : T < σ N) :
     (scanBody P i c r s b).exec (scSt σ i c s (Nat.count (fun t => pr t = true) T) (scSel pr (σ r) T) T) =
       scSt σ i c s (Nat.count (fun t => pr t = true) (T + 1)) (scSel pr (σ r) (T + 1)) (T + 1) := by
   have hr : ∀ cv sv t, scSt σ i c s cv sv t r = σ r := fun cv sv t => by
     simp [scSt, Function.update_of_ne hri, Function.update_of_ne hrs, Function.update_of_ne hrc]
   have hb : ∀ cv sv t, scSt σ i c s cv sv t b = 0 := fun cv sv t => by
     simp [scSt, Function.update_of_ne hbi, Function.update_of_ne hbs, Function.update_of_ne hbc, hb0]
-  simp only [scanBody, LS.exec, hP]
+  have hPT := hP (Nat.count (fun t => pr t = true) T) (scSel pr (σ r) T) T (Nat.count_le _) (scSel_le pr (σ r) T) hT
+  simp only [scanBody, LS.exec, hPT]
   rw [scSel_succ, Nat.count_succ]
   funext j
   have := hci.symm; have := hsi.symm; have := hcs.symm; have := hbi.symm; have := hbc.symm; have := hbs.symm
@@ -262,20 +268,20 @@ theorem scSel_zero (pr : ℕ → Bool) (r : ℕ) : scSel pr r 0 = 0 := by simp [
 theorem iter_scanBody (pr : ℕ → Bool) (σ : Fin a → ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hb0 : σ b = 0)
-    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
-    (T : ℕ) : ((scanBody P i c r s b).exec)^[T] (scSt σ i c s 0 0 0) =
+    (hP : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
+    (T : ℕ) (hT : T ≤ σ N) : ((scanBody P i c r s b).exec)^[T] (scSt σ i c s 0 0 0) =
       scSt σ i c s (Nat.count (fun t => pr t = true) T) (scSel pr (σ r) T) T := by
   induction T with
   | zero => simp [scSel_zero]
   | succ T ih =>
-    rw [Function.iterate_succ_apply', ih]
-    exact exec_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP T
+    rw [Function.iterate_succ_apply', ih (by omega)]
+    exact exec_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP T (by omega)
 
 /-- **The scan's result.** -/
 theorem exec_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hNi : N ≠ i) (hNc : N ≠ c) (hNs : N ≠ s) (hb0 : σ b = 0)
-    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat) :
+    (hP : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat) :
     (scanL P i c r s b N).exec σ =
       scSt σ i c s (Nat.count (fun t => pr t = true) (σ N)) (scSel pr (σ r) (σ N)) (σ N) := by
   have h0 : Function.update (Function.update (Function.update σ c 0) s 0) i 0 =
@@ -285,7 +291,7 @@ theorem exec_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ)
     simp [scSt, Function.update_of_ne hNi, Function.update_of_ne hNs, Function.update_of_ne hNc]
   simp only [scanL, LS.exec, ec_eval]
   rw [h0, Nat.count_zero, scSel_zero, hN]
-  exact iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP _
+  exact iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP _ le_rfl
 
 /-! ### Runs: result, operation count and reached states together -/
 
@@ -575,22 +581,17 @@ theorem mb_setL (X B t v pw : Fin a) (hB : pw ≠ B) (ht : pw ≠ t) (hX : pw �
 
 /-! ### Operation counts and bits of scans -/
 
-theorem scSel_le (pr : ℕ → Bool) (r T : ℕ) : scSel pr r T ≤ T := by
-  unfold scSel; split_ifs with h
-  · exact (Nat.nth_lt_of_lt_count h).le
-  · exact Nat.zero_le _
-
 theorem steps_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ) (SP : ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hNi : N ≠ i) (hNc : N ≠ c) (hNs : N ≠ s) (hb0 : σ b = 0)
-    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
+    (hP : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
     (hPs : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.steps (scSt σ i c s cv sv t) ≤ SP) :
     (scanL P i c r s b N).steps σ ≤ 12 + σ N * (SP + 80) := by
   have hN : (ev N : RM.LE a).eval (scSt σ i c s 0 0 0) = σ N := by
     simp [scSt, Function.update_of_ne hNi, Function.update_of_ne hNs, Function.update_of_ne hNc]
   have h := LSK.steps_rep_le (ev N) (scanBody P i c r s b) (scSt σ i c s 0 0 0) (SP + 74) (fun j hj => by
     rw [hN] at hj
-    rw [iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP]
+    rw [iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP j hj.le]
     have := hPs (Nat.count (fun t => pr t = true) j) (scSel pr (σ r) j) j (Nat.count_le _) (scSel_le _ _ _) hj
     simp only [scanBody, LS.steps, ev, ec, eadd, eeq, eeqz, epos, elt, esub, RM.LE.steps]
     split_ifs <;> (try simp only [LS.steps]) <;> omega)
@@ -611,7 +612,7 @@ theorem msz_le_of (σ σ' : Fin a → ℕ) (V : ℕ) (h : ∀ j, σ' j = σ j �
 theorem reach_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ) (W : ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hNi : N ≠ i) (hNc : N ≠ c) (hNs : N ≠ s) (hb0 : σ b = 0)
-    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
+    (hP : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
     (hW : msz σ ≤ W) (hW1 : 1 ≤ W)
     (hPr : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.Reach W (scSt σ i c s cv sv t)) :
     (scanL P i c r s b N).Reach W σ := by
@@ -632,10 +633,10 @@ theorem reach_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ) (W : ℕ)
   · change T < (ev N : RM.LE a).eval (scSt σ i c s 0 0 0) at hT
     change LS.Reach W _ ((scanBody P i c r s b).exec^[T] (scSt σ i c s 0 0 0))
     rw [hN] at hT
-    rw [iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP]
+    rw [iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP T hT.le]
     have hcT : Nat.count (fun t => pr t = true) T ≤ T := Nat.count_le _
     have hsT := scSel_le pr (σ r) T
-    simp only [scanBody, LS.Reach, LS.exec, hP]
+    simp only [scanBody, LS.Reach, LS.exec, hP _ _ T hcT hsT hT]
     refine ⟨hPr _ _ _ hcT hsT hT, ?_⟩
     have hbound : ∀ x, x ≤ T + 1 → x ≤ max (σ N) 1 := fun x hx => by omega
     have hNW1 : Nat.size (max (σ N) 1) ≤ W := by
@@ -711,7 +712,7 @@ theorem LS.Run.setL (X B t v pw : Fin a) (hB : pw ≠ B) (ht : pw ≠ t) (hX : p
 theorem LS.Run.scanL (pr : ℕ → Bool) {σ : Fin a → ℕ} {SP W : ℕ}
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hNi : N ≠ i) (hNc : N ≠ c) (hNs : N ≠ s) (hb0 : σ b = 0)
-    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
+    (hP : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
     (hPR : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N →
       LS.Run P (scSt σ i c s cv sv t) (Function.update (scSt σ i c s cv sv t) b (pr t).toNat) SP W)
     (hW : msz σ ≤ W) (hW1 : 1 ≤ W) :

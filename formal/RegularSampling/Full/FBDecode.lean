@@ -285,14 +285,14 @@ theorem exec_dround (M : ℕ) (π : ℕ → ℕ) (r : ℕ) (h2 : 2 ≤ (unp M π
   have e2 := exec_scanL (P := fixP) (i := 7) (c := 8) (r := 9) (s := 10) (b := 11) (N := 0) (prP PA B)
     (dS M B PA r K 0 0 i c 0 s 0 0 0 0 x) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_dS, exec_fixP, dS_u11])
+    (fun cv sv t _ _ _ => by rw [scSt_dS, exec_fixP, dS_u11])
   rw [scSt_dS] at e2
   simp only [dS_0, dS_9, hsp] at e2
   have e5 := exec_scanL (P := fixQ) (i := 7) (c := 8) (r := 9) (s := 10) (b := 11) (N := 0) (prQ PA B p)
     (dS M B PA (r / K) K p 0 M (Nat.count (fun t => prP PA B t = true) M) (r % K) p 0 0 0 0 x) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_dS, exec_fixQ, dS_u11])
+    (fun cv sv t _ _ _ => by rw [scSt_dS, exec_fixQ, dS_u11])
   rw [scSt_dS] at e5
   simp only [dS_0, dS_9, hsq] at e5
   simp only [dround]
@@ -531,7 +531,7 @@ theorem run_dround (M : ℕ) (π : ℕ → ℕ) (r : ℕ) (h2 : 2 ≤ (unp M π)
     (σ := dS M (M + 1) PA r K 0 0 i c 0 s 0 0 0 0 x) (SP := 12 * M + 60) (W := Nat.size (dV M))
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_dS, exec_fixP, dS_u11])
+    (fun cv sv t _ _ _ => by rw [scSt_dS, exec_fixP, dS_u11])
     (fun cv sv t h1 h2 ht => by
       rw [scSt_dS, dS_u11]; simp only [dS_0] at ht
       exact run_fixP M hPAV hr hKM (by omega) (by omega) (by omega) (by omega) hx (by omega))
@@ -551,7 +551,7 @@ theorem run_dround (M : ℕ) (π : ℕ → ℕ) (r : ℕ) (h2 : 2 ≤ (unp M π)
     (σ := dS M (M + 1) PA (r / K) K p 0 M U.card (r % K) p 0 0 0 0 x) (SP := 12 * M + 80) (W := Nat.size (dV M))
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_dS, exec_fixQ, dS_u11])
+    (fun cv sv t _ _ _ => by rw [scSt_dS, exec_fixQ, dS_u11])
     (fun cv sv t h1 h2 ht => by
       rw [scSt_dS, dS_u11]; simp only [dS_0] at ht
       exact run_fixQ M hPAV hrK hKM (by omega) (by omega) hrK' (by omega) hx (by omega))

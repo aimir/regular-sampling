@@ -350,7 +350,7 @@ theorem run_multL (hv : ∀ v ∈ [pa, ow, lc, bad, dbl, i2, c2, r2, s2, b2, i1,
     (σ := tS m (m + 1) pa ow (nv + 1) nv lc bad dbl i2 c2 r2 s2 b2 i1 c1 0 s1 0 u w 0 0 0 0 nn) (SP := 36 * m + 120)
     (W := Nat.size (VT m nv)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_tS_in, exec_predM, tS_u18])
+    (fun cv sv t _ _ _ => by rw [scSt_tS_in, exec_predM, tS_u18])
     (fun cv sv t hc hs ht => by
       rw [scSt_tS_in, tS_u18]; simp only [tS_0] at ht
       exact run_predM (by
@@ -511,7 +511,7 @@ theorem exec_multL (m b pa ow bo nv lc bad dbl i2 c2 r2 s2 b2 i1 c1 s1 u w nn : 
   have h := exec_scanL (P := predM) (i := 14) (c := 15) (r := 16) (s := 17) (b := 18) (N := 0) (prM pa b ow bo u w)
     (tS m b pa ow bo nv lc bad dbl i2 c2 r2 s2 b2 i1 c1 0 s1 0 u w 0 0 0 0 nn) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-    (by decide) (by simp) (fun cv sv t => by rw [scSt_tS_in, exec_predM, tS_u18])
+    (by decide) (by simp) (fun cv sv t _ _ _ => by rw [scSt_tS_in, exec_predM, tS_u18])
   rw [scSt_tS_in] at h
   simp only [tS_0, tS_16] at h
   exact h
@@ -553,7 +553,7 @@ theorem run_scanLC (hpa : pa ≤ VT m nv) (how : ow ≤ VT m nv) :
     (σ := tS m (m + 1) pa ow (nv + 1) nv 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 (nv * nv)) (SP := 36 * m + 100)
     (W := Nat.size (VT m nv)) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by
+    (fun cv sv t _ _ _ => by
       rw [scSt_tS_lc, tS_u18]
       simp only [predL, LS.exec, exec_stGets, eeq_eval, ev_eval, tS_21, tS_23, tS_u18, stClr, ec_eval, tS_u21, tS_u22,
         tS_u23]
@@ -582,7 +582,7 @@ theorem run_scanBad (hpa : pa ≤ VT m nv) (how : ow ≤ VT m nv) (hlc : lc ≤ 
     (σ := tS m (m + 1) pa ow (nv + 1) nv lc 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 (nv * nv))
     (SP := 50 + m * (36 * m + 200)) (W := Nat.size (VT m nv)) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_tS_bad, tS_u13, exec_predBad])
+    (fun cv sv t _ _ _ => by rw [scSt_tS_bad, tS_u13, exec_predBad])
     (fun cv sv t hc hs ht => by
       rw [scSt_tS_bad, tS_u13]; simp only [tS_25] at ht
       exact run_predBad (by
@@ -607,7 +607,7 @@ theorem run_scanDbl (hpa : pa ≤ VT m nv) (how : ow ≤ VT m nv) (hlc : lc ≤ 
     (σ := tS m (m + 1) pa ow (nv + 1) nv lc bad 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 (nv * nv))
     (SP := 80 + m * (36 * m + 200)) (W := Nat.size (VT m nv)) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by simp)
-    (fun cv sv t => by rw [scSt_tS_dbl, tS_u13, exec_predDbl])
+    (fun cv sv t _ _ _ => by rw [scSt_tS_dbl, tS_u13, exec_predDbl])
     (fun cv sv t hc hs ht => by
       rw [scSt_tS_dbl, tS_u13]; simp only [tS_25] at ht
       exact run_predDbl (by
