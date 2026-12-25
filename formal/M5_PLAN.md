@@ -149,7 +149,13 @@ On the machine (`RSApprox`): `apxCoinRS apx` (seven registers next to the data r
 (`apxCoinRS_impl`) and hence `realCoin x c` (`apxCoinRS_realCoin`), given a program `apx` that implements the round's
 declared work `work c (c + k)` while writing `A k` (with `|A k| < 2^{c + k + 1}` and `c ≥ 1`).
 
-Next: `sarbfStep`; the deterministic library (node data, counts); the numerics producing `A k` for the coins.
+SAR-BF on the machine (`RSSarbf`): `bcRS` (draw `i`, flip `coinFor i`, clear) implements the base coin
+`q >>= coinFor`; `accRS` the acceptance stage `Rand.loop (accBody q coinFor)`; `sarbfRS` (Huber over `bcRS`, then
+`accRS` on heads) implements `sarbfStep q coinFor B̃ ε` (`sarbfRS_impl`), given machine implementations of the
+proposal and of the coins as families over the ambient bit bound.
+
+Next: the node data and the node programs (proposal: `bernRS`, `condBernoulli`, uniform neighbourhoods; coins; BASE
+counting; switching samplers); the numerics producing `A k` for the coins; the attempt and sampler loops.
 
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
