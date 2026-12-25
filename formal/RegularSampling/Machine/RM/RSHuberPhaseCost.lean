@@ -528,6 +528,329 @@ theorem phaseSome_cost (k b₀ : ℕ) (σin : Fin ab → ℕ) (Cn Cd kn kd en ed
               push_cast; ring
           _ ≤ _ := by gcongr
 
+
+/-! ### Helpers -/
+
+theorem size_two_mul_le (x : ℕ) : Nat.size (2 * x) ≤ Nat.size x + 1 := by
+  rw [Nat.size_le]; have := Nat.lt_size_self x; rw [pow_succ]; omega
+
+theorem size_mul_le' (x y : ℕ) : Nat.size (x * y) ≤ Nat.size x + Nat.size y := by
+  rw [Nat.size_le, pow_add]
+  exact Nat.mul_lt_mul'' (Nat.lt_size_self x) (Nat.lt_size_self y)
+
+theorem size_add_le' (x y : ℕ) : Nat.size (x + y) ≤ max (Nat.size x) (Nat.size y) + 1 := by
+  rw [Nat.size_le]
+  have h1 := Nat.lt_size_self x
+  have h2 := Nat.lt_size_self y
+  have h3 : 2 ^ Nat.size x ≤ 2 ^ max (Nat.size x) (Nat.size y) := Nat.pow_le_pow_right (by norm_num) (le_max_left _ _)
+  have h4 : 2 ^ Nat.size y ≤ 2 ^ max (Nat.size x) (Nat.size y) := Nat.pow_le_pow_right (by norm_num) (le_max_right _ _)
+  rw [pow_succ]; omega
+
+theorem mszOut_wMap_le (h : Fin 22 → ℕ) (ph : Fin 4 → ℕ) (pq : Fin 11 → ℕ) (gc : Fin 3 → ℕ) (tm : Fin 4 → ℕ)
+    (σ : Fin ab → ℕ) : mszOut (wMap ab) (Fin.append (reg h ph pq gc tm) σ) ≤
+      msz (Fin.append ph (Fin.append pq (Fin.append gc tm))) := by
+  unfold mszOut
+  refine Finset.sup_le fun j _ => ?_
+  split_ifs with hj
+  · exact Nat.zero_le _
+  · revert hj
+    refine Fin.addCases (fun i => ?_) (fun i hi => absurd ⟨Fin.natAdd 22 i, by simp [wMap]⟩ hi) j
+    intro hi
+    revert hi
+    refine Fin.addCases (fun a ha => absurd ⟨Fin.castAdd ab a, by simp [wMap, vW]⟩ ha) (fun a _ => ?_) i
+    simp only [Fin.append_left, reg, Fin.append_right]
+    exact size_le_msz _ a
+
+theorem one_le_bernoulliPow_cost (q : ℚ) (j : ℕ) (hj : 1 ≤ j) (e : ℕ) : 1 ≤ (bernoulliPow q j).cost e := by
+  obtain ⟨r, rfl⟩ : ∃ r, j = r + 1 := ⟨j - 1, by omega⟩
+  refine le_trans ?_ (cost_iter_ge e (r + 1) (powBody q))
+  simp only [powBody, Nat.add_one_ne_zero, ↓reduceIte]
+  rw [Rand.cost_bind_work]
+  have : 1 ≤ 1 * (Nat.log2 (r + 1) + 1) ^ e := by rw [one_mul]; exact Nat.one_le_pow _ _ (by omega)
+  exact le_trans (by exact_mod_cast this) le_self_add
+
+/-! ### Constants -/
+
+/-- The coin `R`'s constant (before its inflation). -/
+def KP0 (k b m : ℕ) : ℕ := 10 * 143 * 2 ^ 107 * 4 ^ 107 * 5 ^ 53 * KR k (max b m)
+/-- The deterministic part of a phase that exits at `j`. -/
+def KPS (k b m : ℕ) : ℕ := 1110 * 11 * 201 ^ 53 * KR k (max b m)
+/-- The deterministic part of a phase that returns `true`. -/
+def KPN (k b m : ℕ) : ℕ := 110 * 57 ^ 53 * KR k (max b m)
+/-- **A phase's constant.** -/
+def KPhase (Kb : ℝ≥0∞) (cb k b m : ℕ) : ℝ≥0∞ := KWalk Kb cb k b m + KPN k b m + KPS k b m + 2 * KP0 k b m
+
+
+/-- **One phase, implemented**: the phase step with the loop's test implements `phaseBody` at a phase start. -/
+theorem phaseStep_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab → ℕ) (ho : σin o = 0)
+    (base : Rand Bool) (hmass : base.mass = 1) (Kb : ℝ≥0∞) (cb e₁ : ℕ)
+    (hbase : ∀ b, Impl (baseRS.den k b σin) base (fun B => Function.update σin o B.toNat)
+      (Kb * (((b + 1) ^ cb : ℕ) : ℝ≥0∞)) e₁)
+    (hb1 : 1 ≤ base.cost e₁)
+    (s : HuberState) (hsC : 2 ≤ s.C) (hsε : 0 < s.ε) (hsk : 0 < s.k) {e : ℕ} (he : cb + e₁ ≤ e) (he' : 160 ≤ e) :
+    Impl (withTest k b₀ (.var (Fin.castAdd ab (vP 2))) (phaseStep baseRS o) (phEnc σin s)) (phaseBody base s)
+      (Sum.elim (phEnc σin) (phOut σin)) (KPhase Kb cb k b₀ (msz σin)) e := by
+  classical
+  refine ⟨fun G => ?_, ?_⟩
+  · rw [withTest, tsum_bind]
+    simp_rw [tsum_work, tsum_rpure]
+    exact phaseStep_law k b₀ baseRS o σin ho base (fun b H => (hbase b).1 H) s hsC hsε hsk G
+  -- the fields
+  obtain ⟨hC, hcopC, hCn0⟩ := rat_pos_num_den (show (0 : ℚ) < s.C by linarith)
+  obtain ⟨hε, hcopε, hen0⟩ := rat_pos_num_den hsε
+  obtain ⟨hk, -, hkn0⟩ := rat_pos_num_den hsk
+  have hCd0 : 0 < s.C.den := s.C.den_pos
+  have hed0 : 0 < s.ε.den := s.ε.den_pos
+  have hkd0 : 0 < s.k.den := s.k.den_pos
+  have hsz : Nat.size s.C.num.toNat ≤ s.size ∧ Nat.size s.C.den ≤ s.size ∧ Nat.size s.ε.num.toNat ≤ s.size ∧
+      Nat.size s.ε.den ≤ s.size ∧ Nat.size s.k.num.toNat ≤ s.size ∧ Nat.size s.k.den ≤ s.size := by
+    have := size_num_le s.C; have := size_den_le s.C; have := size_num_le s.ε; have := size_den_le s.ε
+    have := size_num_le s.k; have := size_den_le s.k
+    unfold HuberState.size; omega
+  obtain ⟨sC1, sC2, sε1, sε2, sk1, sk2⟩ := hsz
+  set Cn := s.C.num.toNat with hCn_def
+  set Cd := s.C.den with hCd_def
+  set en := s.ε.num.toNat with hen_def
+  set ed := s.ε.den with hed_def
+  set kn := s.k.num.toNat with hkn_def
+  set kd := s.k.den with hkd_def
+  set L := s.size with hL
+  set m := msz σin with hm
+  have hCC : Cd ≤ Cn := by
+    have : (1 : ℚ) ≤ (Cn : ℚ) / Cd := by rw [hC]; linarith
+    rw [le_div_iff₀ (by exact_mod_cast hCd0), one_mul] at this
+    exact_mod_cast this
+  have hC2 : 2 * Cd ≤ Cn := by
+    have : (2 : ℚ) ≤ (Cn : ℚ) / Cd := by rw [hC]; exact hsC
+    rw [le_div_iff₀ (by exact_mod_cast hCd0)] at this
+    exact_mod_cast this
+  have hc1 := size_Cn_le_bitSize Cn Cd hCd0 hCC hcopC s.C hC
+  -- the phase's cost, from the walk and the coins
+  rw [phaseBody_cost]
+  set W := (huberWalk base s.C s.k s.size s.i).cost e with hW
+  have hw0 : hw (Cn - Cd) Cn Cn Cd kn kd 0 s.i 0 0 1 0 0 = walkH Cn Cd kn kd s.i 1 0 := rfl
+  rw [phEnc, phSt, hw0, phaseStep, withTest_seq]
+  -- the walk
+  have hmo : mszOut (wMap ab) (Fin.append (reg (walkH Cn Cd kn kd s.i 1 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+      (p4 0 0 0 0)) σin) ≤ L + 1 := by
+    refine (mszOut_wMap_le _ _ _ _ _ σin).trans (msz_le_of _ _ ?_)
+    have h1 : Nat.size 1 ≤ L + 1 := by simp
+    refine size_append_le _ _ _ (size_p4_le _ _ _ _ _ (by omega) (by omega) h1 (by simp)) (msz_le_of _ _ ?_)
+    refine size_append_le _ _ _ (size_q11_le _ _ _ _ _ (by simp) (by simp) (by simp) (by simp)) (msz_le_of _ _ ?_)
+    exact size_append_le _ _ _ (size_g3_le _ _ _ (by simp) (by simp))
+      (msz_le_of _ _ (size_p4_le _ _ _ _ _ (by simp) (by simp) (by simp) (by simp)))
+  have hWimpl := Impl.rename wMap_inj k b₀ (walkRS baseRS o) (Fin.append (reg (walkH Cn Cd kn kd s.i 1 0)
+      (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0)) σin) (by
+    rw [append_comp_wMap]
+    exact walkRS_impl k _ baseRS o σin ho base hmass Kb cb e₁ hbase hb1 Cn Cd kn kd hkd0 hCd0 hCC hC2 s.C hC hcopC L
+      (by omega) (by omega) (by omega) (by omega) hc1 s.i b₀ (by omega) he he')
+  rw [hk] at hWimpl
+  rw [(RS.den_rename wMap_inj k 0 _ b₀ _).1, append_comp_wMap,
+    walkRS_law k _ baseRS o σin ho base (fun b H => (hbase b).1 H) Cn Cd kn kd hkd0 hCd0 hCC s.C hC hcopC L s.i,
+    hk, tsum_option]
+  simp only [merge_wMap]
+  -- the walk's own cost
+  have hA := hWimpl.2
+  -- the walk returned `none`
+  have hYW : ((((L + 1) ^ 53 : ℕ)) : ℝ≥0∞) ≤ W := by
+    have h1 := walk_Y_ge (L + Nat.log2 (max s.i ⌈s.k⌉₊)) s.C he'
+    have h2 : (((L + 1) ^ 53 : ℕ) : ℝ≥0∞) ≤ (((L + Nat.log2 (max s.i ⌈s.k⌉₊) + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
+      exact_mod_cast Nat.pow_le_pow_left (by omega) 53
+    have h3 := walkBody_cost_eq e base hmass s.C s.k L s.i
+    have h4 := cost_iter_ge e s.i (walkBody base s.C s.k L)
+    refine h2.trans (h1.trans ?_)
+    refine le_trans ?_ h4
+    rw [h3]; exact le_add_self
+  have hN : (withTest k b₀ (.var (Fin.castAdd ab (vP 2)))
+      (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+        (detR phNone))
+      (Fin.append (reg (walkEnc Cn Cd kn kd (.inr none)) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+        (p4 0 0 0 0)) σin)).cost 0 ≤ (KPN k b₀ m : ℝ≥0∞) * W := by
+    have h1 := phaseNone_cost k b₀ baseRS o σin Cn Cd kn kd en ed (L + 1) (by omega) (by omega) (by omega)
+      (by omega) (by omega) (by omega) (by omega)
+    refine h1.trans ?_
+    have h2 : 110 * opc k (max (max b₀ m) (16 * (L + 1) + 40)) ≤ KPN k b₀ m * (L + 1) ^ 53 := by
+      have h3 := opc_le_KR k (max b₀ m) (16 * (L + 1) + 40)
+      have h4 : (16 * (L + 1) + 40 + 1) ^ 53 ≤ 57 ^ 53 * (L + 1) ^ 53 := by
+        rw [← mul_pow]; exact Nat.pow_le_pow_left (by omega) 53
+      unfold KPN
+      calc 110 * opc k (max (max b₀ m) (16 * (L + 1) + 40))
+          ≤ 110 * (KR k (max b₀ m) * (57 ^ 53 * (L + 1) ^ 53)) :=
+            Nat.mul_le_mul_left 110 (h3.trans (Nat.mul_le_mul_left _ h4))
+        _ = 110 * 57 ^ 53 * KR k (max b₀ m) * (L + 1) ^ 53 := by ring
+    calc ((110 * opc k (max (max b₀ m) (16 * (L + 1) + 40)) : ℕ) : ℝ≥0∞)
+        ≤ ((KPN k b₀ m * (L + 1) ^ 53 : ℕ) : ℝ≥0∞) := by exact_mod_cast h2
+      _ = (KPN k b₀ m : ℝ≥0∞) * (((L + 1) ^ 53 : ℕ) : ℝ≥0∞) := by push_cast; ring
+      _ ≤ _ := by gcongr
+  -- the coin `R`
+  set q : ℚ := 1 / (1 + s.ε / 2) with hq_def
+  have hq : (((2 * ed : ℕ) : ℚ) / ((2 * ed + en : ℕ) : ℚ)) = q := by
+    rw [hq_def, ← hε]; push_cast
+    have : (ed : ℚ) ≠ 0 := by exact_mod_cast hed0.ne'
+    field_simp
+  have hc₁ := size_powD_le en ed hed0 hcopε q hq
+  have s2ed : Nat.size (2 * ed) ≤ L + 1 := (size_two_mul_le ed).trans (by omega)
+  have sD : Nat.size (2 * ed + en) ≤ L + 2 := (size_add_le' _ _).trans (by omega)
+  have sx1 : Nat.size (Cn * (2 * ed + en)) ≤ 2 * L + 2 := (size_mul_le' _ _).trans (by omega)
+  have sy1 : Nat.size (2 * Cd * ed) ≤ 2 * L + 1 := (size_mul_le' _ _).trans (by have := size_two_mul_le Cd; omega)
+  have s2kn : Nat.size (2 * kn) ≤ L + 1 := (size_two_mul_le kn).trans (by omega)
+  have hsub : Nat.size (Cn - Cd) ≤ L := (Nat.size_le_size (Nat.sub_le _ _)).trans (by omega)
+  have hpowj : ∀ j, 1 ≤ j → Impl ((powR ab).den k b₀ (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+      (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin))
+      (inflate (L + Nat.log2 j) (bernoulliPow q j)) (fun B => Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0
+        0 0 0) (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) 0 B.toNat) (g3 0 0) (p4 0 0 0 0)) σin)
+      (2 * (KP0 k b₀ m : ℝ≥0∞)) e := by
+    intro j hj
+    have hmsz : mszOut (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0)
+        (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin) ≤ max m (L + Nat.size j + 3) := by
+      refine (mszOut_le_msz _).trans (msz_le_of _ _ (size_append_le _ _ _ ?_ (le_max_left _ _)))
+      intro i
+      refine le_trans ?_ (le_max_right _ _)
+      revert i
+      refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+        (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+        (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+      all_goals first | (rw [Nat.size_zero]; exact Nat.zero_le _) | (rw [Nat.size_one]; omega) | omega
+    have h0 := powRS_bernoulliPow k (max b₀ (mszOut (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0
+      0 0 0) (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin))) (2 * ed) (2 * ed + en) q
+      (by omega) (by omega) hq 1 hc₁ j hj (e := 107) le_rfl
+    have hK' : 5 * KPow k (max b₀ (mszOut (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+        (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin))) 1 * 2 ≤
+        KP0 k b₀ m * (L + Nat.log2 j + 1) ^ 53 := by
+      have e1 : KR k (max b₀ (mszOut (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+          (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin))) ≤
+          KR k (max b₀ m) * (5 ^ 53 * (L + Nat.log2 j + 1) ^ 53) := by
+        refine (KR_mono (show _ ≤ max (max b₀ m) (L + Nat.size j + 3) by omega)).trans
+          ((KR_max_le k _ _).trans (Nat.mul_le_mul_left _ ?_))
+        rw [← mul_pow]; exact Nat.pow_le_pow_left (by have := size_le_log2_succ j; omega) 53
+      unfold KPow KP0
+      simp only [show (1 + 3 : ℕ) = 4 from rfl]
+      generalize KR k (max b₀ (mszOut (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+        (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin))) = r at e1
+      generalize KR k (max b₀ m) = r₁ at e1
+      generalize (L + Nat.log2 j + 1) ^ 53 = P at e1
+      generalize (5 : ℕ) ^ 53 = F at e1
+      generalize (2 : ℕ) ^ 107 = T
+      generalize (4 : ℕ) ^ 107 = U
+      calc 5 * (143 * r * T * U) * 2 = (1430 * T * U) * r := by ring
+        _ ≤ (1430 * T * U) * (r₁ * (F * P)) := Nat.mul_le_mul_left _ e1
+        _ = 10 * 143 * T * U * F * r₁ * P := by ring
+    have hK : 5 * (KPow k (max b₀ (mszOut (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+        (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin))) 1 : ℝ≥0∞) * (1 + 1) ≤
+        (KP0 k b₀ m : ℝ≥0∞) * (((L + Nat.log2 j + 1) ^ 53 : ℕ) : ℝ≥0∞) := by
+      rw [show (1 + 1 : ℝ≥0∞) = ((2 : ℕ) : ℝ≥0∞) by norm_num, ← Nat.cast_ofNat (R := ℝ≥0∞) (n := 5)]
+      exact_mod_cast hK'
+    have h1 := Impl.inflate_right (h0.mono_K hK) (by omega : 53 + 107 ≤ e) (one_le_bernoulliPow_cost q j hj 107)
+    have h2 := Impl.rename qMap_inj k b₀ powRS (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+      (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin)
+      (by rw [append_comp_qMap, ← powIn_eq]; exact h1)
+    have hF : (fun B => merge (qMap ab) (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0)
+        (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0) (g3 0 0) (p4 0 0 0 0)) σin) (powOut (2 * ed) (2 * ed + en) B)) =
+        (fun B => Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0)
+          (q11 (2 * ed) (2 * ed + en) 0 B.toNat) (g3 0 0) (p4 0 0 0 0)) σin) := by
+      funext B; rw [merge_qMap, powOut_eq]
+    rw [hF] at h2
+    exact h2
+  -- one exit
+  have hT : ∀ j, (huberWalk base s.C s.k L s.i).dist (some j) ≠ 0 →
+      (withTest k b₀ (.var (Fin.castAdd ab (vP 2)))
+        (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+          (detR phNone))
+        (Fin.append (reg (walkEnc Cn Cd kn kd (.inr (some j))) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+          (p4 0 0 0 0)) σin)).cost 0 ≤
+        ((KPS k b₀ m : ℝ≥0∞) + 2 * KP0 k b₀ m) * (inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e +
+          2 * KP0 k b₀ m := by
+    intro j hjd
+    have hj : 1 ≤ j := by
+      by_contra hj0
+      have : j = 0 := by omega
+      subst this
+      exact hjd (huberWalk_dist_some base s.C s.k L s.i 0 (by push_cast; linarith))
+    set X := 2 * (L + Nat.size j) + 8 with hX
+    have h1 := phaseSome_cost k b₀ σin Cn Cd kn kd en ed j X hCn0 hen0 hed0 hkn0 (by omega) (by omega) (by omega)
+      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+      (inflate (L + Nat.log2 j) (bernoulliPow q j)) (2 * (KP0 k b₀ m : ℝ≥0∞)) (hpowj j hj)
+    have h2 : 1110 * (X + 1) * opc k (max (max b₀ m) (16 * X + 40)) ≤ KPS k b₀ m * (L + Nat.log2 j + 1) ^ 54 := by
+      have hsj := size_le_log2_succ j
+      have h3 := opc_le_KR k (max b₀ m) (16 * X + 40)
+      have h4 : (16 * X + 40 + 1) ^ 53 ≤ 201 ^ 53 * (L + Nat.log2 j + 1) ^ 53 := by
+        rw [← mul_pow]; exact Nat.pow_le_pow_left (by omega) 53
+      have h5 : X + 1 ≤ 11 * (L + Nat.log2 j + 1) := by omega
+      unfold KPS
+      calc 1110 * (X + 1) * opc k (max (max b₀ m) (16 * X + 40))
+          ≤ 1110 * (11 * (L + Nat.log2 j + 1)) * (KR k (max b₀ m) * (201 ^ 53 * (L + Nat.log2 j + 1) ^ 53)) :=
+            Nat.mul_le_mul (Nat.mul_le_mul_left _ h5) (h3.trans (Nat.mul_le_mul_left _ h4))
+        _ = 1110 * 11 * 201 ^ 53 * KR k (max b₀ m) * (L + Nat.log2 j + 1) ^ 54 := by
+          rw [show (L + Nat.log2 j + 1) ^ 54 = (L + Nat.log2 j + 1) ^ 53 * (L + Nat.log2 j + 1) from pow_succ _ 53]
+          generalize (L + Nat.log2 j + 1) ^ 53 = P
+          generalize (201 : ℕ) ^ 53 = F
+          generalize KR k (max b₀ m) = r
+          ring
+    have h6 : (((L + Nat.log2 j + 1) ^ 54 : ℕ) : ℝ≥0∞) ≤ (inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e := by
+      refine le_trans ?_ (cost_inflate_ge e 54 (L + Nat.log2 j) (by omega) (bernoulliPow q j))
+      exact le_mul_of_one_le_right zero_le (one_le_bernoulliPow_cost q j hj _)
+    have hwe : walkEnc Cn Cd kn kd (.inr (some j)) = hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 1 0 := rfl
+    rw [hwe]
+    refine h1.trans ?_
+    calc ((1110 * (X + 1) * opc k (max (max b₀ m) (16 * X + 40)) : ℕ) : ℝ≥0∞) +
+          2 * (KP0 k b₀ m : ℝ≥0∞) * ((inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e + 1)
+        ≤ (KPS k b₀ m : ℝ≥0∞) * (inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e +
+          2 * (KP0 k b₀ m : ℝ≥0∞) * ((inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e + 1) := by
+          gcongr
+          calc ((1110 * (X + 1) * opc k (max (max b₀ m) (16 * X + 40)) : ℕ) : ℝ≥0∞)
+              ≤ ((KPS k b₀ m * (L + Nat.log2 j + 1) ^ 54 : ℕ) : ℝ≥0∞) := by exact_mod_cast h2
+            _ = (KPS k b₀ m : ℝ≥0∞) * (((L + Nat.log2 j + 1) ^ 54 : ℕ) : ℝ≥0∞) := by rw [Nat.cast_mul]
+            _ ≤ _ := by gcongr
+      _ = _ := by
+          generalize (inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e = c
+          generalize (KPS k b₀ m : ℝ≥0∞) = D
+          generalize (KP0 k b₀ m : ℝ≥0∞) = F
+          ring
+  -- the sum over the exits
+  set Rc : ℕ → ℝ≥0∞ := fun j => (inflate (L + Nat.log2 j) (bernoulliPow q j)).cost e with hRc
+  set S := ∑' j, (huberWalk base s.C s.k L s.i).dist (some j) * Rc j with hS
+  have hmass1 : ∑' j, (huberWalk base s.C s.k L s.i).dist (some j) ≤ 1 := by
+    have := mass_le_one (huberWalk base s.C s.k L s.i)
+    rw [mass, tsum_option] at this
+    exact le_trans le_add_self this
+  have hsum : ∑' j, (huberWalk base s.C s.k L s.i).dist (some j) *
+      (withTest k b₀ (.var (Fin.castAdd ab (vP 2)))
+        (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+          (detR phNone))
+        (Fin.append (reg (walkEnc Cn Cd kn kd (.inr (some j))) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+          (p4 0 0 0 0)) σin)).cost 0 ≤ ((KPS k b₀ m : ℝ≥0∞) + 2 * KP0 k b₀ m) * S + 2 * KP0 k b₀ m := by
+    calc _ ≤ ∑' j, (huberWalk base s.C s.k L s.i).dist (some j) *
+          (((KPS k b₀ m : ℝ≥0∞) + 2 * KP0 k b₀ m) * Rc j + 2 * KP0 k b₀ m) := by
+          refine ENNReal.tsum_le_tsum fun j => ?_
+          by_cases hjd : (huberWalk base s.C s.k L s.i).dist (some j) = 0
+          · rw [hjd, zero_mul, zero_mul]
+          · gcongr; exact hT j hjd
+      _ = ((KPS k b₀ m : ℝ≥0∞) + 2 * KP0 k b₀ m) * S +
+          2 * KP0 k b₀ m * ∑' j, (huberWalk base s.C s.k L s.i).dist (some j) := by
+          rw [hS, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left, ← ENNReal.tsum_add]
+          exact tsum_congr fun j => by ring
+      _ ≤ ((KPS k b₀ m : ℝ≥0∞) + 2 * KP0 k b₀ m) * S + 2 * KP0 k b₀ m * 1 := by gcongr
+      _ = _ := by rw [mul_one]
+  have hnone : (huberWalk base s.C s.k L s.i).dist none *
+      (withTest k b₀ (.var (Fin.castAdd ab (vP 2)))
+        (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+          (detR phNone))
+        (Fin.append (reg (walkEnc Cn Cd kn kd (.inr none)) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+          (p4 0 0 0 0)) σin)).cost 0 ≤ (KPN k b₀ m : ℝ≥0∞) * W :=
+    le_trans (mul_le_of_le_one_left zero_le (dist_le_one _ _)) hN
+  calc _ ≤ KWalk Kb cb k b₀ m * (W + 1) + ((KPN k b₀ m : ℝ≥0∞) * W +
+        (((KPS k b₀ m : ℝ≥0∞) + 2 * KP0 k b₀ m) * S + 2 * KP0 k b₀ m)) := add_le_add hA (add_le_add hnone hsum)
+    _ ≤ KPhase Kb cb k b₀ m * (W + S + 1) := by
+        unfold KPhase
+        generalize KWalk Kb cb k b₀ m = A at *
+        generalize (KPN k b₀ m : ℝ≥0∞) = B
+        generalize (KPS k b₀ m : ℝ≥0∞) = D
+        generalize (KP0 k b₀ m : ℝ≥0∞) = F
+        calc A * (W + 1) + (B * W + ((D + 2 * F) * S + 2 * F))
+            ≤ A * (W + 1) + (B * W + ((D + 2 * F) * S + 2 * F)) + (A * S + B * S + B + D * W + D + 2 * F * W) :=
+              le_self_add
+          _ = (A + B + D + 2 * F) * (W + S + 1) := by ring
+
 end Comp
 end
 end RM
