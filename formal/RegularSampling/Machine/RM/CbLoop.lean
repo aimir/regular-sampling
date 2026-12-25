@@ -16,6 +16,88 @@ open RegularSampling.Rand
 
 noncomputable section
 
+/-! ### Loops with an invariant on the results -/
+
+/-- `RS.impl_loop_inv` with an invariant `Oinv` on the results, so the exit overhead need only be bounded there. -/
+theorem RS.impl_loop_inv' {a e : ℕ} {S β : Type} (k b₀ : ℕ) (c : LE a) (p : RS a) (body : S → Rand (S ⊕ β))
+    (Inv : S → Prop) (hpres : ∀ s s', Inv s → (body s).dist (.inl s') ≠ 0 → Inv s') (Oinv : β → Prop)
+    (hpresO : ∀ s b, Inv s → (body s).dist (.inr b) ≠ 0 → Oinv b)
+    (E : S → Fin a → ℕ) (Eout : β → Fin a → ℕ) (dE : (Fin a → ℕ) → S) (hdE : ∀ s, Inv s → dE (E s) = s)
+    (dOut : (Fin a → ℕ) → β) (hdOut : ∀ b, dOut (Eout b) = b)
+    (hcE : ∀ s, c.eval (E s) ≠ 0) (hcOut : ∀ b, c.eval (Eout b) = 0) (K K₀ K₁ : ℝ≥0∞)
+    (hstep : ∀ s, Inv s → Impl (Rand.bind (p.den k b₀ (E s)) fun σ' =>
+      Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ') (body s) (Sum.elim E Eout) K e)
+    (hov : ∀ s, Inv s → (2 * opc k (bitsE b₀ c (E s)) : ℝ≥0∞) ≤ K₀ * ((body s).cost e + 1))
+    (hovOut : ∀ b, Oinv b → (2 * opc k (bitsE b₀ c (Eout b)) : ℝ≥0∞) ≤ K₁)
+    (hcost : ∀ s, Inv s → 1 ≤ (body s).cost e) (s₀ : S) (hs₀ : Inv s₀) :
+    Impl (Rand.iter (E s₀) (loopBodyD k b₀ c (p.den k b₀))) (Rand.iter s₀ body) Eout
+      (2 * (K + K₀ + K₁)) e := by
+  classical
+  let F : S ⊕ β → Fin a → ℕ := Sum.elim E Eout
+  let fi : (Fin a → ℕ) → S ⊕ β := fun σ => if c.eval σ ≠ 0 then .inl (dE σ) else .inr (dOut σ)
+  let RP : S ⊕ β → Prop := Sum.elim Inv Oinv
+  have hfi : ∀ x, RP x → fi (F x) = x := by
+    intro x hx
+    rcases x with s | b
+    · simp [fi, F, hcE s, hdE s hx]
+    · simp [fi, F, hcOut b, hdOut]
+  have hin : ∀ s, Inv s → Impl (loopBodyD k b₀ c (p.den k b₀) (E s)) (delayBody body (.inl s)) (Sum.map F Eout)
+      (K + K₀ + K₁) e := by
+    intro s hs
+    unfold loopBodyD
+    rw [if_pos (hcE s)]
+    refine ⟨fun G => ?_, ?_⟩
+    · rw [tsum_work, delayBody, tsum_rmap, tsum_rmap]
+      rw [(hstep s hs).1 (fun z => G (.inl z))]
+      refine tsum_congr fun w => ?_
+      rcases w with w | w <;> rfl
+    · rw [cost_bind, cost_work, tsum_unit, dist_work, one_mul, delayBody, cost_map, cost_map]
+      simp only [zero_add, one_pow, mul_one]
+      calc ((2 * opc k (bitsE b₀ c (E s)) : ℕ) : ℝ≥0∞) + (Rand.bind (p.den k b₀ (E s)) fun σ' =>
+            Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ').cost 0
+          ≤ K₀ * ((body s).cost e + 1) + K * ((body s).cost e + 1) := by
+            gcongr
+            · exact_mod_cast hov s hs
+            · exact (hstep s hs).2
+        _ ≤ (K + K₀ + K₁) * ((body s).cost e + 1) := by
+            rw [add_mul, add_mul, add_comm (K * _)]
+            exact le_self_add
+  have hout : ∀ b, Oinv b → Impl (loopBodyD k b₀ c (p.den k b₀) (Eout b)) (delayBody body (.inr b))
+      (Sum.map F Eout) (K + K₀ + K₁) e := by
+    intro b hb
+    unfold loopBodyD
+    rw [if_neg (by simp [hcOut b])]
+    refine ⟨fun G => by rw [tsum_work, delayBody, tsum_rpure, tsum_rpure]; rfl, ?_⟩
+    rw [cost_bind, cost_work, tsum_unit, dist_work, one_mul, delayBody, cost_pure, cost_pure]
+    simp only [zero_add, one_pow, mul_one, add_zero]
+    calc ((2 * opc k (bitsE b₀ c (Eout b)) : ℕ) : ℝ≥0∞) ≤ K₁ := by exact_mod_cast hovOut b hb
+      _ ≤ K + K₀ + K₁ := le_add_self
+  have hstep' : ∀ x : S ⊕ β, RP x → Impl (loopBodyD k b₀ c (p.den k b₀) (F x)) (delayBody body x)
+      (Sum.map F Eout) (K + K₀ + K₁) e := fun x hx => match x, hx with
+    | .inl s, hs => hin s hs
+    | .inr b, hb => hout b hb
+  have hpres' : ∀ x x', RP x → (delayBody body x).dist (.inl x') ≠ 0 → RP x' := by
+    intro x x' hx hd
+    rcases x with s | b
+    · rcases x' with s' | b'
+      · refine hpres s s' hx ?_
+        have := Rand.map_dist_injective (Sum.inl : S ⊕ β → (S ⊕ β) ⊕ β) Sum.inl_injective (body s) (.inl s')
+        simp only [delayBody] at hd
+        rwa [this] at hd
+      · refine hpresO s b' hx ?_
+        have := Rand.map_dist_injective (Sum.inl : S ⊕ β → (S ⊕ β) ⊕ β) Sum.inl_injective (body s) (.inr b')
+        simp only [delayBody] at hd
+        rwa [this] at hd
+    · exfalso; apply hd; simp only [delayBody]; exact dist_pure_ne Sum.inr_ne_inl
+  have h := Impl.iter_inv (loopBodyD k b₀ c (p.den k b₀)) (delayBody body) F Eout fi dOut hdOut _ RP hfi hstep'
+    hpres' (fun x hx => dist_delay_inl_le_at body e x (fun s hxs => by subst hxs; exact hcost s hx)) (.inl s₀) hs₀
+  change Impl (Rand.iter (E s₀) _) _ _ _ _ at h
+  refine ⟨fun G => ?_, ?_⟩
+  · rw [h.1 G]
+    exact tsum_congr fun b => by rw [dist_iter_delay]
+  · rw [← cost_iter_delay body e s₀]; exact h.2
+
+
 /-! ### Lookahead iterations -/
 
 section Look

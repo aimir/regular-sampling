@@ -277,6 +277,299 @@ theorem updL_run_false (addS : LS (7 + 64)) (σ₀ : Fin 64 → ℕ) (t k s : �
 
 end Machine
 
+/-! ### Implementation -/
+
+section Impl
+
+theorem Impl.congr_law {α β : Type} {e : ℕ} {p : Rand α} {q r : Rand β} {F : β → α} {K : ℝ≥0∞} (h : Impl p q F K e)
+    (hl : ∀ y, q.dist y = r.dist y) (hc : q.cost e ≤ r.cost e) : Impl p r F K e :=
+  ⟨fun G => by rw [h.1 G]; exact tsum_congr fun b => by rw [hl b], h.2.trans (by gcongr)⟩
+
+theorem Impl.cond_tail' {a : ℕ} {β : Type} {e : ℕ} {p : Rand (Fin a → ℕ)} {q : Rand β} {F : β → Fin a → ℕ}
+    {K K₀ : ℝ≥0∞} (h : Impl p q F K e) (cc : (Fin a → ℕ) → ℕ) (hc : ∀ b, q.dist b ≠ 0 → (cc (F b) : ℝ≥0∞) ≤ K₀) :
+    Impl (Rand.bind p fun σ' => Rand.bind (Rand.work (cc σ') 0) fun _ => Rand.pure σ') q F (K + K₀) e := by
+  have hb := Impl.bind (k₁ := fun σ' => Rand.bind (Rand.work (cc σ') 0) fun _ => Rand.pure σ')
+    (k₂ := fun b => Rand.pure b) (G' := F) h (fun b hb => by
+      have := Impl.work_left (e := e) (cc (F b)) (Impl.pure_pure (F := F) b) (hc b hb)
+      simpa using this)
+  have := Impl.of_bind_pure (g := id) (by simpa using hb)
+  simpa using this
+
+theorem KAp_mono (Ka : ℝ≥0∞) (k b : ℕ) {m m' : ℕ} (h : m ≤ m') : KAp Ka k b m ≤ KAp Ka k b m' := by
+  unfold KAp KO
+  have h1 : max b m ≤ max b m' := max_le_max le_rfl h
+  have h2 : KR k (max b m) ≤ KR k (max b m') := by unfold KR; gcongr
+  have h3 := opc_mono' (k := k) (max_le_max h1 (le_refl 2))
+  have h4 := opc_mono' (k := k) (max_le_max h1 (le_refl 12))
+  gcongr
+
+theorem esymm_eq_zero_of_lt {s : Multiset ℝ} {k : ℕ} (h : Multiset.card s < k) : s.esymm k = 0 := by
+  rw [Multiset.esymm, Multiset.powersetCard_eq_empty _ h]; simp
+
+theorem dist_bind_pure_const {γ δ : Type} (q : Rand γ) (hq : ∑' b, q.dist b = 1) (f : γ → δ) (z : δ)
+    (hf : ∀ b, q.dist b ≠ 0 → f b = z) (y : δ) :
+    (Rand.bind q fun b => Rand.pure (f b)).dist y = (Rand.pure z).dist y := by
+  rw [dist_bind]
+  calc ∑' b, q.dist b * (Rand.pure (f b)).dist y = ∑' b, q.dist b * (Rand.pure z).dist y :=
+        tsum_congr fun b => by
+          by_cases h : q.dist b = 0
+          · rw [h, zero_mul, zero_mul]
+          · rw [hf b h]
+    _ = (Rand.pure z).dist y := by rw [ENNReal.tsum_mul_right, hq, one_mul]
+
+theorem realCoin_tsum (z : ℝ) (c : ℕ) : ∑' b, (realCoin z c).dist b = 1 := by
+  rw [Rand.tsum_bool, add_comm]; exact Rand.realCoin_mass c z
+
+theorem one_le_realCoin_cost (z : ℝ) {c : ℕ} (hc : 1 ≤ c) (e : ℕ) : 1 ≤ (realCoin z c).cost e := by
+  rw [realCoin, Rand.cost_bind_work]
+  refine le_trans ?_ le_self_add
+  exact_mod_cast Nat.mul_le_mul hc (Nat.one_le_pow _ _ (by omega))
+
+variable {α : Type} [DecidableEq α]
+
+/-- The state encoding of the loop. -/
+def cbE (σ₀ : Fin 64 → ℕ) (L : ℕ) (encS : Finset α → ℕ) (s : List α × ℕ × Finset α) : Fin (7 + 64) → ℕ :=
+  Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (L - s.1.length) s.2.1 (encS s.2.2) 1)
+
+/-- The result encoding of the loop. -/
+def cbOut (σ₀ : Fin 64 → ℕ) (L k₀ : ℕ) (encS : Finset α → ℕ) (S : Finset α) : Fin (7 + 64) → ℕ :=
+  Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ L (k₀ - S.card) (encS S) 0)
+
+/-- The loop invariant: a nonempty suffix at the right position, `k + |S| = k₀`, and `S` among the decided
+elements. -/
+def CbInv (l₀ : List α) (k₀ : ℕ) (s : List α × ℕ × Finset α) : Prop :=
+  s.1 ≠ [] ∧ l₀.drop (l₀.length - s.1.length) = s.1 ∧ s.2.1 + s.2.2.card = k₀ ∧
+    s.2.2 ⊆ (l₀.take (l₀.length - s.1.length)).toFinset
+
+theorem drop_cons_facts {l₀ : List α} {t : ℕ} {a : α} {rest : List α} (h : l₀.drop t = a :: rest) :
+    t + rest.length + 1 = l₀.length ∧ l₀.drop (t + 1) = rest ∧ l₀.take (t + 1) = l₀.take t ++ [a] := by
+  have hl := congrArg List.length h
+  simp only [List.length_drop, List.length_cons] at hl
+  refine ⟨by omega, ?_, ?_⟩
+  · rw [← List.drop_drop, h]; rfl
+  · rw [List.take_add, h]; rfl
+
+theorem not_mem_take_of_drop {l₀ : List α} (hnd : l₀.Nodup) {t : ℕ} {a : α} {rest : List α}
+    (h : l₀.drop t = a :: rest) : a ∉ l₀.take t := by
+  intro ha
+  have := List.take_append_drop t l₀
+  rw [h] at this
+  rw [← this] at hnd
+  exact (List.nodup_append.1 hnd).2.2 a ha a (List.mem_cons_self) rfl
+
+end Impl
+
+/-! ### The step -/
+
+section Step
+
+variable {α : Type} [DecidableEq α]
+
+/-- **Hypotheses of the loop**: the coin approximations `A t k` (within `1` of `2^j` times the bias, with the size
+bounds of the approximation coin), the approximation program and the adder on the loop states, and size bounds. -/
+structure CbHyp (kk b₀ : ℕ) (apx : RS (7 + 64)) (addS : LS (7 + 64)) (l₀ : List α) (x : α → ℝ) (k₀ c : ℕ)
+    (σ₀ : Fin 64 → ℕ) (encS : Finset α → ℕ) (W Sa C : ℕ) (A : ℕ → ℕ → ℕ → ℤ) (Ka : ℝ≥0∞) (e : ℕ) : Prop where
+  hc : 1 ≤ c
+  he : 53 ≤ e
+  hL : σ₀ 9 = l₀.length
+  hnd : l₀.Nodup
+  h0 : msz σ₀ ≤ W
+  hLW : Nat.size (l₀.length + 1) ≤ W
+  hkW : Nat.size k₀ ≤ W
+  hSW : ∀ S, S ⊆ l₀.toFinset → Nat.size (encS S) ≤ W
+  h1 : 1 ≤ W
+  hC : addS.mc ≤ C
+  hC1 : 1 ≤ C
+  hA : ∀ t a rest k, l₀.drop t = a :: rest → 0 < k → k ≤ rest.length + 1 →
+    ∀ j, |(A t k j : ℝ) - 2 ^ j * cbX x a rest k| ≤ 1
+  hAsz : ∀ t k j, Nat.size (A t k j).natAbs ≤ c + j + 1
+  hapx : ∀ t a rest k S, l₀.drop t = a :: rest → 0 < k → k ≤ rest.length + 1 → S ⊆ (l₀.take t).toFinset →
+    ∀ j u, u < 2 ^ j → Impl (apx.den kk b₀ (apE (stP σ₀ t k (encS S) 1) (j, u))) (Rand.work c (c + j))
+      (fun _ => apA (stP σ₀ t k (encS S) 1) (A t k) j u) Ka e
+  hadd : ∀ t a rest k S, l₀.drop t = a :: rest → 0 < k → S ⊆ (l₀.take t).toFinset →
+    LS.Run addS (Fin.append (cr 0 0 0 1 0 0 0) (stP σ₀ t k (encS S) 1))
+      (Fin.append (cr 0 0 0 1 0 0 0) (stP σ₀ t k (encS (insert a S)) 1)) Sa W
+
+/-- The step's constant. -/
+def KcbStep (Ka : ℝ≥0∞) (kk b₀ W Sa C e : ℕ) (addS : LS (7 + 64)) : ℝ≥0∞ :=
+  KAp Ka kk b₀ W * (8 * (∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e)) + 1) +
+    (detK kk b₀ (Sa + 30) W C (updL addS).nnm : ℝ≥0∞) + (detK kk b₀ 12 W C advL.nnm : ℝ≥0∞) +
+    (Kcond kk b₀ needE W : ℝ≥0∞)
+
+theorem needE_mc : needE.mc ≤ 5 := by decide
+theorem advL_mc : advL.mc ≤ 1 := by decide
+
+theorem updL_mc (addS : LS (7 + 64)) {C : ℕ} (h : addS.mc ≤ C) (h1 : 1 ≤ C) : (updL addS).mc ≤ C := by
+  have := advL_mc
+  simp only [updL, LS.mc, RM.LE.mc, max_le_iff] at this ⊢
+  simp only [Nat.size_one, Nat.size_zero]
+  omega
+
+end Step
+
+section StepImpl
+
+variable {α : Type} [DecidableEq α]
+
+theorem take_sub {l₀ : List α} (t : ℕ) : (l₀.take t).toFinset ⊆ l₀.toFinset := fun y hy =>
+  List.mem_toFinset.2 (List.mem_of_mem_take (List.mem_toFinset.1 hy))
+
+theorem mem_of_drop {l₀ : List α} {t : ℕ} {a : α} {rest : List α} (h : l₀.drop t = a :: rest) : a ∈ l₀ :=
+  List.mem_of_mem_drop (h ▸ List.mem_cons_self)
+
+set_option maxHeartbeats 4000000 in
+/-- **One step of the loop implements the lookahead step.** -/
+theorem cbStep_impl {kk b₀ : ℕ} {apx : RS (7 + 64)} {addS : LS (7 + 64)} {l₀ : List α} {x : α → ℝ} {k₀ c : ℕ}
+    {σ₀ : Fin 64 → ℕ} {encS : Finset α → ℕ} {W Sa C : ℕ} {A : ℕ → ℕ → ℕ → ℤ} {Ka : ℝ≥0∞} {e : ℕ}
+    (H : CbHyp kk b₀ apx addS l₀ x k₀ c σ₀ encS W Sa C A Ka e) (s : List α × ℕ × Finset α) (hs : CbInv l₀ k₀ s) :
+    Impl ((cbStepRS apx addS).den kk b₀ (cbE σ₀ l₀.length encS s)) (look (cbBody x c) cbFin s)
+      (Sum.elim (cbE σ₀ l₀.length encS) (cbOut σ₀ l₀.length k₀ encS)) (KcbStep Ka kk b₀ W Sa C e addS) e := by
+  obtain ⟨l', k, S⟩ := s
+  obtain ⟨hne, hdrop, hkS, hSsub⟩ := hs
+  simp only at hne hdrop hkS hSsub
+  cases l' with
+  | nil => exact absurd rfl hne
+  | cons a rest =>
+  set L := l₀.length with hLdef
+  set t := L - (a :: rest).length with htdef
+  obtain ⟨hlen, hdrop1, htake1⟩ := drop_cons_facts hdrop
+  have hlen' : (a :: rest).length = rest.length + 1 := rfl
+  have haS : a ∉ S := fun h => not_mem_take_of_drop H.hnd hdrop (List.mem_toFinset.1 (hSsub h))
+  have haL : a ∈ l₀ := mem_of_drop hdrop
+  have hS0 : S ⊆ l₀.toFinset := hSsub.trans (take_sub t)
+  have hS1 : insert a S ⊆ l₀.toFinset := Finset.insert_subset (List.mem_toFinset.2 haL) hS0
+  have hkk : k ≤ k₀ := by omega
+  have hsz_t1 : Nat.size (t + 1) ≤ W := (Nat.size_le_size (by omega : t + 1 ≤ L + 1)).trans H.hLW
+  have hsz_t : Nat.size t ≤ W := (Nat.size_le_size (by omega : t ≤ t + 1)).trans hsz_t1
+  have hsz_k : Nat.size k ≤ W := (Nat.size_le_size hkk).trans H.hkW
+  have hsz_S := H.hSW S hS0
+  have hsz_S1 := H.hSW _ hS1
+  set σs := stP σ₀ t k (encS S) 1 with hσs
+  have hE : cbE σ₀ L encS (a :: rest, k, S) = Fin.append (cr 0 0 0 0 0 0 0) σs := rfl
+  have c0 : ∀ i, cr 0 0 0 0 0 0 0 i ≤ 1 := cr_le_one (by omega) (by omega) (by omega) (by omega) (by omega)
+    (by omega) (by omega)
+  have c1 : ∀ i, cr 0 0 0 1 0 0 0 i ≤ 1 := cr_le_one (by omega) (by omega) (by omega) le_rfl (by omega)
+    (by omega) (by omega)
+  have hWσ : msz σs ≤ W := msz_stP σ₀ t k (encS S) 1 H.h0 hsz_t hsz_k hsz_S (by rw [Nat.size_one]; exact H.h1)
+  have hWE : msz (Fin.append (cr 0 0 0 0 0 0 0) σs) ≤ W := msz_st _ c0 σ₀ t k (encS S) 1 H.h0 hsz_t hsz_k hsz_S le_rfl H.h1
+  have hL9 : σ₀ 9 = L := H.hL
+  -- the targets of the step
+  have hF : ∀ (k' : ℕ) (S' : Finset α), k' + S'.card = k₀ → S' ⊆ l₀.toFinset →
+      Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS) (lookF cbFin (.inl (rest, k', S'))) =
+        Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (t + 1) k' (encS S') (decide (t + 1 < σ₀ 9)).toNat) := by
+    intro k' S' hk' _
+    rw [lookF_cb]
+    by_cases hr : rest = []
+    · subst hr
+      simp only [if_true, Sum.elim_inr, cbOut]
+      have h1 : t + 1 = L := by simp at hlen; omega
+      have h2 : k₀ - S'.card = k' := by omega
+      rw [hL9, h1, h2]; simp
+    · simp only [hr, if_false, Sum.elim_inl, cbE]
+      have h1 : L - rest.length = t + 1 := by omega
+      have h2 : t + 1 < L := by have := List.length_pos_of_ne_nil hr; omega
+      rw [h1, hL9]; simp [h2]
+  by_cases hneed : 0 < k ∧ k ≤ rest.length + 1
+  · -- the coin
+    have hA' := H.hA t a rest k hdrop hneed.1 hneed.2
+    have hcoin := apxCoinRS_realCoin kk b₀ apx σs (cbX x a rest k) (A t k) c H.hc Ka H.he hA' (H.hAsz t k)
+      (H.hapx t a rest k S hdrop hneed.1 hneed.2 hSsub)
+    have h₂ : ∀ b, (realCoin (cbX x a rest k) c).dist b ≠ 0 →
+        Impl ((RS.det (updL addS)).den kk b₀ (apOut σs b)) (Rand.pure (lookF cbFin (.inl (cbUpd a rest k S b))))
+          (Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS)) (detK kk b₀ (Sa + 30) W C (updL addS).nnm) e := by
+      intro b _
+      cases b with
+      | true =>
+        have hrun : LS.Run (updL addS) (apOut σs true)
+            (Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (t + 1) (k - 1) (encS (insert a S)) (decide (t + 1 < σ₀ 9)).toNat))
+            (Sa + 30) W :=
+          updL_run_true addS σ₀ t k (encS S) (encS (insert a S))
+            (H.hadd t a rest k S hdrop hneed.1 hSsub) H.h0 hsz_t1 hsz_k hsz_S hsz_S1 H.h1
+        have hW1 : msz (apOut σs true) ≤ W := msz_st _ c1 σ₀ t k (encS S) 1 H.h0 hsz_t hsz_k hsz_S le_rfl H.h1
+        have hu : cbUpd a rest k S true = (rest, k - 1, insert a S) := by simp [cbUpd, hneed.1]
+        have hx : Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS) (lookF cbFin (.inl (cbUpd a rest k S true))) =
+            Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (t + 1) (k - 1) (encS (insert a S)) (decide (t + 1 < σ₀ 9)).toNat) := by
+          rw [hu, hF (k - 1) (insert a S) (by rw [Finset.card_insert_of_notMem haS]; omega) hS1]
+        exact Impl.det_run hrun C (updL_mc addS H.hC H.hC1) hW1 kk b₀ hx
+      | false =>
+        have hrun : LS.Run (updL addS) (apOut σs false)
+            (Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (t + 1) k (encS S) (decide (t + 1 < σ₀ 9)).toNat)) 30 W :=
+          updL_run_false addS σ₀ t k (encS S) H.h0 hsz_t1 hsz_k hsz_S H.h1
+        have hu : cbUpd a rest k S false = (rest, k, S) := by simp [cbUpd]
+        have hx : Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS) (lookF cbFin (.inl (cbUpd a rest k S false))) =
+            Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (t + 1) k (encS S) (decide (t + 1 < σ₀ 9)).toNat) := by
+          rw [hu, hF k S hkS hS0]
+        exact (Impl.det_run hrun C (updL_mc addS H.hC H.hC1) hWE kk b₀ hx).mono
+          (by exact_mod_cast HL.detK_mono (k := kk) (b₀ := b₀) (by omega : 30 ≤ Sa + 30) le_rfl le_rfl le_rfl)
+    have hb := Impl.bind' hcoin h₂
+    have hlook := Impl.congr_law hb (r := look (cbBody x c) cbFin (a :: rest, k, S))
+      (fun y => (look_cons_dist x c a rest k S y).symm)
+      (by rw [look_cons_cost, cost_bind_pure])
+    have hc1 : needE.eval (cbE σ₀ L encS (a :: rest, k, S)) ≠ 0 := by
+      rw [hE, needE_eval, hL9]; omega
+    have hw : ((condC kk b₀ needE (cbE σ₀ L encS (a :: rest, k, S)) +
+        2 * opc kk (bitsE b₀ needE (cbE σ₀ L encS (a :: rest, k, S))) : ℕ) : ℝ≥0∞) ≤ (Kcond kk b₀ needE W : ℕ) := by
+      exact_mod_cast cond_cost_le kk b₀ needE needE_mc (hE ▸ hWE)
+    have hseq : Impl ((RS.seq (apxCoinRS apx) (.det (updL addS))).den kk b₀ (cbE σ₀ L encS (a :: rest, k, S)))
+        (look (cbBody x c) cbFin (a :: rest, k, S)) (Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS))
+        (KAp Ka kk b₀ (msz σs) * (8 * (∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e)) + 1) +
+          (detK kk b₀ (Sa + 30) W C (updL addS).nnm : ℝ≥0∞)) e := hlook
+    have hite := Impl.ite_pos (q := .det advL) hc1 hseq hw
+    refine hite.mono ?_
+    generalize hX : (8 * (∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e)) + 1) = X
+    have hK : KAp Ka kk b₀ (msz σs) * X ≤ KAp Ka kk b₀ W * X := by gcongr; exact KAp_mono Ka kk b₀ hWσ
+    unfold KcbStep
+    rw [hX]
+    generalize (detK kk b₀ (Sa + 30) W C (updL addS).nnm : ℝ≥0∞) = D2
+    generalize (detK kk b₀ 12 W C advL.nnm : ℝ≥0∞) = D3
+    generalize ((Kcond kk b₀ needE W : ℕ) : ℝ≥0∞) = D4
+    calc KAp Ka kk b₀ (msz σs) * X + D2 + D4 ≤ KAp Ka kk b₀ W * X + D2 + D4 := by gcongr
+      _ ≤ KAp Ka kk b₀ W * X + D2 + D3 + D4 := add_le_add le_self_add le_rfl
+  · -- no coin needed
+    have hrun := advL_run (cr 0 0 0 0 0 0 0) σ₀ t k (encS S) 1 hWE
+      (msz_st _ c0 σ₀ (t + 1) k (encS S) 1 H.h0 hsz_t1 hsz_k hsz_S le_rfl H.h1)
+    have hd := Impl.det_run (e := e) hrun C (advL_mc.trans H.hC1) hWE kk b₀
+      (x := lookF cbFin (.inl (rest, k, S))) (F := Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS))
+      (hF k S hkS hS0)
+    have hl : ∀ y, (Rand.pure (lookF cbFin (.inl (rest, k, S)))).dist y =
+        (look (cbBody x c) cbFin (a :: rest, k, S)).dist y := by
+      intro y
+      rw [look_cons_dist]
+      refine (dist_bind_pure_const _ (realCoin_tsum _ c) _ _ (fun b hb => ?_) y).symm
+      rcases Nat.eq_zero_or_pos k with hk0 | hk0
+      · subst hk0; simp [cbUpd]
+      · have hbig : rest.length + 1 < k := by omega
+        have hX : cbX x a rest k = 0 := by
+          unfold cbX
+          rw [esymm_eq_zero_of_lt (s := (((a :: rest).map x : List ℝ) : Multiset ℝ)) (by simpa using hbig), div_zero]
+        cases b with
+        | true =>
+          exfalso; apply hb
+          rw [hX, (realCoin_dist 0 le_rfl zero_le_one c).1]; simp
+        | false => simp [cbUpd]
+    have hlook := Impl.congr_law hd hl (by rw [cost_pure]; exact zero_le)
+    have hc0 : needE.eval (cbE σ₀ L encS (a :: rest, k, S)) = 0 := by
+      by_contra h
+      have h' : needE.eval (cbE σ₀ L encS (a :: rest, k, S)) ≠ 0 := h
+      rw [hE, needE_eval, hL9] at h'
+      exact hneed ⟨h'.1, by omega⟩
+    have hw : ((condC kk b₀ needE (cbE σ₀ L encS (a :: rest, k, S)) +
+        2 * opc kk (bitsE b₀ needE (cbE σ₀ L encS (a :: rest, k, S))) : ℕ) : ℝ≥0∞) ≤ (Kcond kk b₀ needE W : ℕ) := by
+      exact_mod_cast cond_cost_le kk b₀ needE needE_mc (hE ▸ hWE)
+    have hdet : Impl ((RS.det advL).den kk b₀ (cbE σ₀ L encS (a :: rest, k, S)))
+        (look (cbBody x c) cbFin (a :: rest, k, S)) (Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS))
+        (detK kk b₀ 12 W C advL.nnm : ℝ≥0∞) e := hlook
+    have hite := Impl.ite_neg (p := .seq (apxCoinRS apx) (.det (updL addS))) hc0 hdet hw
+    refine hite.mono ?_
+    unfold KcbStep
+    generalize (KAp Ka kk b₀ W * (8 * (∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e)) + 1)) = D1
+    generalize (detK kk b₀ (Sa + 30) W C (updL addS).nnm : ℝ≥0∞) = D2
+    generalize (detK kk b₀ 12 W C advL.nnm : ℝ≥0∞) = D3
+    generalize ((Kcond kk b₀ needE W : ℕ) : ℝ≥0∞) = D4
+    exact add_le_add le_add_self le_rfl
+
+end StepImpl
+
 end
 
 end FullParams
