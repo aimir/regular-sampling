@@ -166,6 +166,196 @@ theorem scB_exec (K : SetK) {n d m y : ℕ} (hy : y ≤ m - 1) (τ : St 40 6) (h
   · show (scMax2.exec τ2).A = τ.A
     rw [ar3, ar2, ar1]
 
+/-! ### The first maximum of the scores (the exposed vertex) -/
+
+/-- The data read by position: the residual vertices `R` and their residual degrees `Y`. -/
+structure PCtx (n d m : ℕ) (R Y : ℕ → ℕ) (σ : St 40 6) : Prop where
+  ctx : SCtx n d m σ
+  hY : ∀ q < m, σ.A 0 q = Y q
+  hR : ∀ q < m, σ.A 5 q = R q
+
+theorem PCtx.of_frame {n d m : ℕ} {R Y : ℕ → ℕ} {σ τ : St 40 6} (h : PCtx n d m R Y σ)
+    (fr : ∀ x : Fin 40, (x.val ≤ 4 ∨ 32 ≤ x.val) → τ.s x = σ.s x) (ha : τ.A = σ.A) : PCtx n d m R Y τ :=
+  ⟨⟨(fr 0 (by decide)).trans h.ctx.h0, (fr 32 (by decide)).trans h.ctx.h32, (fr 33 (by decide)).trans h.ctx.h33,
+    (fr 1 (by decide)).trans h.ctx.h1, (fr 2 (by decide)).trans h.ctx.h2, (fr 3 (by decide)).trans h.ctx.h3,
+    (fr 4 (by decide)).trans h.ctx.h4⟩, fun q hq => by rw [ha]; exact h.hY q hq,
+    fun q hq => by rw [ha]; exact h.hR q hq⟩
+
+/-- The score of a position. -/
+def gP (K : SetK) (n d m : ℕ) (Y : ℕ → ℕ) (q : ℕ) : ℚ := fv (scK K n d m (Y q))
+
+/-- The position of the first maximum among the first `j` positions. -/
+def bestP (K : SetK) (n d m : ℕ) (Y : ℕ → ℕ) (j : ℕ) : ℕ := (List.range j).foldl (amStep (gP K n d m Y)) 0
+
+theorem bestP_succ (K : SetK) (n d m : ℕ) (Y : ℕ → ℕ) (j : ℕ) :
+    bestP K n d m Y (j + 1) = amStep (gP K n d m Y) (bestP K n d m Y j) j := by
+  unfold bestP; rw [List.range_succ, List.foldl_append]; rfl
+
+theorem bestP_lt (K : SetK) (n d m : ℕ) (Y : ℕ → ℕ) (j : ℕ) (hj : 0 < j) : bestP K n d m Y j < j := by
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    rw [bestP_succ]; unfold amStep
+    split_ifs
+    · omega
+    · rcases Nat.eq_zero_or_pos j with h | h
+      · subst h; simp [bestP]
+      · have := ih h; omega
+
+/-- `y := Y[0]; (b₁, b₂) := score; U := R[0]`. -/
+def amInit (K : SetK) : HS 40 6 :=
+  .seq (.get 5 0 (.c 0)) (.seq (scB K) (.seq (.op 18 .add (.v 6) (.c 0)) (.seq (.op 19 .add (.v 7) (.c 0))
+    (.get 25 5 (.c 0)))))
+
+/-- Position `j`: its score, and a move on strict improvement. -/
+def amBody (K : SetK) : HS 40 6 :=
+  .seq (.get 5 0 (.v 26)) (.seq (scB K) (.seq (.op 15 .mul (.v 18) (.v 7)) (.seq (.op 16 .mul (.v 6) (.v 19))
+    (.seq (.op 17 .lt (.v 15) (.v 16)) (.ite (.v 17) (.seq (.op 18 .add (.v 6) (.c 0))
+      (.seq (.op 19 .add (.v 7) (.c 0)) (.get 25 5 (.v 26)))) .skip)))))
+
+/-- **The scan**: `U` (variable `25`) is the vertex of the first maximal score. -/
+def amB (K : SetK) : HS 40 6 := .seq (amInit K) (.loop 26 (.v 0) (amBody K))
+
+/-- The scan's invariant at position `j`. -/
+structure AInv (K : SetK) (n d m : ℕ) (R Y : ℕ → ℕ) (j : ℕ) (τ : St 40 6) : Prop where
+  pc : PCtx n d m R Y τ
+  h26 : τ.s 26 = j
+  h25 : τ.s 25 = R (bestP K n d m Y j)
+  h18 : τ.s 18 = (scK K n d m (Y (bestP K n d m Y j))).1
+  h19 : τ.s 19 = (scK K n d m (Y (bestP K n d m Y j))).2
+
+theorem SCtx.setS {n d m : ℕ} {σ : St 40 6} (h : SCtx n d m σ) (x : Fin 40) (hx : 4 < x.val ∧ x.val < 32) (v : ℤ) :
+    SCtx n d m (HL.setS σ x v) := by
+  have ne : ∀ y : Fin 40, (y.val ≤ 4 ∨ 32 ≤ y.val) → y ≠ x := fun y hy e => by rw [e] at hy; omega
+  exact ⟨by rw [setS_s_ne _ (ne 0 (by decide))]; exact h.h0, by rw [setS_s_ne _ (ne 32 (by decide))]; exact h.h32,
+    by rw [setS_s_ne _ (ne 33 (by decide))]; exact h.h33, by rw [setS_s_ne _ (ne 1 (by decide))]; exact h.h1,
+    by rw [setS_s_ne _ (ne 2 (by decide))]; exact h.h2, by rw [setS_s_ne _ (ne 3 (by decide))]; exact h.h3,
+    by rw [setS_s_ne _ (ne 4 (by decide))]; exact h.h4⟩
+
+theorem PCtx.setS {n d m : ℕ} {R Y : ℕ → ℕ} {σ : St 40 6} (h : PCtx n d m R Y σ) (x : Fin 40)
+    (hx : 4 < x.val ∧ x.val < 32) (v : ℤ) : PCtx n d m R Y (HL.setS σ x v) :=
+  ⟨h.ctx.setS x hx v, fun q hq => by rw [setS_A]; exact h.hY q hq, fun q hq => by rw [setS_A]; exact h.hR q hq⟩
+
+theorem PCtx.scB {n d m : ℕ} {R Y : ℕ → ℕ} (K : SetK) {σ : St 40 6} (h : PCtx n d m R Y σ) {y : ℕ}
+    (hy : y ≤ m - 1) (h5 : σ.s 5 = y) : PCtx n d m R Y ((scB K).exec σ) := by
+  obtain ⟨-, -, fr, ar⟩ := scB_exec K hy σ h.ctx h5
+  exact h.of_frame (fun x hx => fr x (fun hw => by unfold scW at hw; omega)) ar
+
+/-- The move. -/
+def amIte : HS 40 6 :=
+  .ite (.v 17) (.seq (.op 18 .add (.v 6) (.c 0)) (.seq (.op 19 .add (.v 7) (.c 0)) (.get 25 5 (.v 26)))) .skip
+
+theorem amBody_eq (K : SetK) : amBody K = .seq (.get 5 0 (.v 26)) (.seq (scB K) (.seq (.op 15 .mul (.v 18) (.v 7))
+    (.seq (.op 16 .mul (.v 6) (.v 19)) (.seq (.op 17 .lt (.v 15) (.v 16)) amIte)))) := rfl
+
+theorem amIte_pos (σ : St 40 6) (h : σ.s 17 ≠ 0) :
+    amIte.exec σ = HL.setS (HL.setS (HL.setS σ 18 (σ.s 6)) 19 (σ.s 7)) 25 (σ.A 5 (σ.s 26).toNat) := by
+  simp (disch := decide) [amIte, h, setS_s_ne, Op.f]
+
+theorem amIte_neg (σ : St 40 6) (h : σ.s 17 = 0) : amIte.exec σ = σ := by
+  simp [amIte, h]
+
+theorem amBody_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} (hYle : ∀ q < m, Y q ≤ m - 1)
+    (hpos : ∀ q < m, 0 < (scK K n d m (Y q)).2) {j : ℕ} (hj : j < m) (τ : St 40 6) (h : AInv K n d m R Y j τ) :
+    AInv K n d m R Y (j + 1) (HS.body 26 (amBody K) τ) := by
+  have hb : bestP K n d m Y j < m := by
+    rcases Nat.eq_zero_or_pos j with h0 | h0
+    · subst h0; simp [bestP]; omega
+    · exact (bestP_lt K n d m Y j h0).trans hj
+  set τ1 := HL.setS τ 5 (Y j : ℤ) with hτ1
+  have e1 : (HS.get 5 0 (.v 26) : HS 40 6).exec τ = τ1 := by
+    simp only [exec_get, Arg.eval_v, h.h26, Int.toNat_natCast, h.pc.hY j hj, hτ1]
+  have p1 : PCtx n d m R Y τ1 := h.pc.setS 5 (by decide) _
+  obtain ⟨s6, s7, fr2, ar2⟩ := scB_exec K (hYle j hj) τ1 p1.ctx (by rw [hτ1, setS_s_self])
+  set τ2 := (scB K).exec τ1 with hτ2
+  have p2 : PCtx n d m R Y τ2 := p1.scB K (hYle j hj) (by rw [hτ1, setS_s_self])
+  have k18 : τ2.s 18 = (scK K n d m (Y (bestP K n d m Y j))).1 := by
+    rw [fr2 18 (by unfold scW; decide), hτ1, setS_s_ne _ (by decide), h.h18]
+  have k19 : τ2.s 19 = (scK K n d m (Y (bestP K n d m Y j))).2 := by
+    rw [fr2 19 (by unfold scW; decide), hτ1, setS_s_ne _ (by decide), h.h19]
+  have k25 : τ2.s 25 = R (bestP K n d m Y j) := by
+    rw [fr2 25 (by unfold scW; decide), hτ1, setS_s_ne _ (by decide), h.h25]
+  have k26 : τ2.s 26 = j := by rw [fr2 26 (by unfold scW; decide), hτ1, setS_s_ne _ (by decide), h.h26]
+  set b := scK K n d m (Y (bestP K n d m Y j)) with hbd
+  set c := scK K n d m (Y j) with hcd
+  have hlt : (b.1 * c.2 < c.1 * b.2) ↔ gP K n d m Y (bestP K n d m Y j) < gP K n d m Y j := by
+    unfold gP; rw [fv_lt_iff (hpos _ hb) (hpos _ hj)]
+  have hstep := bestP_succ K n d m Y j
+  unfold amStep at hstep
+  show AInv K n d m R Y (j + 1) (HL.setS ((amBody K).exec τ) 26 (((amBody K).exec τ).s 26 + 1))
+  have eb : (amBody K).exec τ = amIte.exec
+        (HL.setS (HL.setS (HL.setS τ2 15 ((b.1 : ℤ) * c.2)) 16 ((c.1 : ℤ) * b.2))
+          17 (if (b.1 : ℤ) * c.2 < (c.1 : ℤ) * b.2 then 1 else 0)) := by
+    show amIte.exec ((HS.op 17 .lt (.v 15) (.v 16)).exec ((HS.op 16 .mul (.v 6) (.v 19)).exec
+      ((HS.op 15 .mul (.v 18) (.v 7)).exec ((scB K).exec ((HS.get 5 0 (.v 26)).exec τ))))) = _
+    rw [e1, ← hτ2]
+    simp (disch := decide) only [exec_op, Arg.eval_v, Op.f, setS_s_ne, setS_s_self, k18, k19, s6, s7]
+  rw [eb]
+  set σ3 := HL.setS (HL.setS (HL.setS τ2 15 ((b.1 : ℤ) * c.2)) 16 ((c.1 : ℤ) * b.2))
+          17 (if (b.1 : ℤ) * c.2 < (c.1 : ℤ) * b.2 then 1 else 0) with hσ3
+  have p3 : PCtx n d m R Y σ3 := (p2.setS 15 (by decide) _).setS 16 (by decide) _ |>.setS 17 (by decide) _
+  have q6 : σ3.s 6 = c.1 := by rw [hσ3]; simp (disch := decide) only [setS_s_ne]; exact s6
+  have q7 : σ3.s 7 = c.2 := by rw [hσ3]; simp (disch := decide) only [setS_s_ne]; exact s7
+  have q18 : σ3.s 18 = b.1 := by rw [hσ3]; simp (disch := decide) only [setS_s_ne]; exact k18
+  have q19 : σ3.s 19 = b.2 := by rw [hσ3]; simp (disch := decide) only [setS_s_ne]; exact k19
+  have q25 : σ3.s 25 = R (bestP K n d m Y j) := by rw [hσ3]; simp (disch := decide) only [setS_s_ne]; exact k25
+  have q26 : σ3.s 26 = j := by rw [hσ3]; simp (disch := decide) only [setS_s_ne]; exact k26
+  have q17 : σ3.s 17 = (if (b.1 : ℤ) * c.2 < (c.1 : ℤ) * b.2 then 1 else 0) := by rw [hσ3, setS_s_self]
+  by_cases hc : b.1 * c.2 < c.1 * b.2
+  · have hc' : (b.1 : ℤ) * c.2 < (c.1 : ℤ) * b.2 := by exact_mod_cast hc
+    rw [if_pos (hlt.1 hc)] at hstep
+    rw [if_pos hc'] at q17
+    rw [amIte_pos σ3 (by rw [q17]; norm_num), q6, q7, q26, Int.toNat_natCast, p3.hR j hj]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · exact (((p3.setS 18 (by decide) _).setS 19 (by decide) _).setS 25 (by decide) _).setS 26 (by decide) _
+    · rw [setS_s_self, setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_ne _ (by decide), q26]; push_cast; rfl
+    · rw [setS_s_ne _ (by decide), setS_s_self, hstep]
+    · rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_self, hstep]
+    · rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_self, hstep]
+  · have hc' : ¬ (b.1 : ℤ) * c.2 < (c.1 : ℤ) * b.2 := by exact_mod_cast hc
+    rw [if_neg (fun e => hc (hlt.2 e))] at hstep
+    rw [if_neg hc'] at q17
+    rw [amIte_neg σ3 q17]
+    refine ⟨p3.setS 26 (by decide) _, ?_, ?_, ?_, ?_⟩
+    · rw [setS_s_self, q26]; push_cast; rfl
+    · rw [setS_s_ne _ (by decide), q25, hstep]
+    · rw [setS_s_ne _ (by decide), q18, hstep]
+    · rw [setS_s_ne _ (by decide), q19, hstep]
+
+theorem amInit_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} (hm : 0 < m) (hYle : ∀ q < m, Y q ≤ m - 1) (τ : St 40 6)
+    (h : PCtx n d m R Y τ) : AInv K n d m R Y 0 (HL.setS ((amInit K).exec τ) 26 0) := by
+  set τ1 := HL.setS τ 5 (Y 0 : ℤ) with hτ1
+  have e1 : (HS.get 5 0 (.c 0) : HS 40 6).exec τ = τ1 := by
+    simp only [exec_get, Arg.eval_c, Int.toNat_zero, h.hY 0 hm, hτ1]
+  have p1 : PCtx n d m R Y τ1 := h.setS 5 (by decide) _
+  obtain ⟨s6, s7, fr2, ar2⟩ := scB_exec K (hYle 0 hm) τ1 p1.ctx (by rw [hτ1, setS_s_self])
+  have p2 : PCtx n d m R Y ((scB K).exec τ1) := p1.scB K (hYle 0 hm) (by rw [hτ1, setS_s_self])
+  have e : (amInit K).exec τ = HL.setS (HL.setS (HL.setS ((scB K).exec τ1) 18 (((scB K).exec τ1).s 6)) 19
+      (((scB K).exec τ1).s 7)) 25 (((scB K).exec τ1).A 5 0) := by
+    show (HS.get 25 5 (.c 0)).exec ((HS.op 19 .add (.v 7) (.c 0)).exec ((HS.op 18 .add (.v 6) (.c 0)).exec
+      ((scB K).exec ((HS.get 5 0 (.c 0)).exec τ)))) = _
+    rw [e1]
+    simp (disch := decide) [Op.f, setS_s_ne]
+  rw [e]
+  have b0 : bestP K n d m Y 0 = 0 := rfl
+  refine ⟨(((p2.setS 18 (by decide) _).setS 19 (by decide) _).setS 25 (by decide) _).setS 26 (by decide) _,
+    by rw [setS_s_self]; rfl, ?_, ?_, ?_⟩
+  · rw [setS_s_ne _ (by decide), setS_s_self, b0, p2.hR 0 hm]
+  · rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_self, s6, b0]
+  · rw [setS_s_ne _ (by decide), setS_s_ne _ (by decide), setS_s_self, s7, b0]
+
+/-- **The scan's result.** -/
+theorem amB_exec (K : SetK) {n d m : ℕ} {R Y : ℕ → ℕ} (hm : 0 < m) (hYle : ∀ q < m, Y q ≤ m - 1)
+    (hpos : ∀ q < m, 0 < (scK K n d m (Y q)).2) (τ : St 40 6) (h : PCtx n d m R Y τ) :
+    AInv K n d m R Y m ((amB K).exec τ) := by
+  have h0 := amInit_exec K hm hYle τ h
+  have hN : ((Arg.v 0 : Arg 40).eval (HL.setS ((amInit K).exec τ) 26 0).s).toNat = m := by
+    rw [Arg.eval_v, h0.pc.ctx.h0]; simp
+  have := loop_result 26 (.v 0) (amBody K) ((amInit K).exec τ) (AInv K n d m R Y) h0
+    (fun j σ hj hI => amBody_exec K hYle hpos (by rw [hN] at hj; exact hj) σ hI)
+  rw [hN] at this
+  exact this
+
 end HL
 
 end RM
