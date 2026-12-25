@@ -140,4 +140,5 @@ import RegularSampling.Full.ClsCost
 import RegularSampling.Full.NodeLeaves
 import RegularSampling.Full.FBKit
 import RegularSampling.Full.FBDecode
+import RegularSampling.Full.FBPair
 import RegularSampling.Main
