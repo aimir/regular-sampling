@@ -42,6 +42,7 @@ import RegularSampling.Analysis.BetaAlg
 import RegularSampling.Analysis.BetaParams
 import RegularSampling.Analysis.LogErr
 import RegularSampling.Analysis.WeightApx
+import RegularSampling.Analysis.CBias
 import RegularSampling.Analysis.TameDefs
 import RegularSampling.Analysis.TamePair
 import RegularSampling.Analysis.EdgeCount
