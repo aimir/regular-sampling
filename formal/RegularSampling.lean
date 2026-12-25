@@ -94,6 +94,7 @@ import RegularSampling.Analysis.MatPert
 import RegularSampling.Analysis.Border
 import RegularSampling.Analysis.WickBits
 import RegularSampling.Analysis.FpExact
+import RegularSampling.Analysis.ElemApx
 import RegularSampling.Analysis.FpInputs
 import RegularSampling.Analysis.FpStageA
 import RegularSampling.Analysis.FpStageB
