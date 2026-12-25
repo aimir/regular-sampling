@@ -379,6 +379,266 @@ theorem outerBody_steps (L : ℕ) {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : Lis
   omega
 
 
+theorem dpOuter_init {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k : ℕ) (ht : t < cl.length)
+    (τ : St 40 6) (hin : CbIn Q N J uu cl t k τ) (h4 : ∀ r ≤ k, τ.A 4 r = if r = 0 then 1 else 0) :
+    OutInv Q N J uu cl t k 0 (setS ((HS.op 32 .sub (.v 32) (.c 1) : HS 40 6).exec
+      ((HS.op 32 .sub (.v 24) (.v 25) : HS 40 6).exec τ)) 28 0) ∧
+    ((Arg.v 32 : Arg 40).eval (setS ((HS.op 32 .sub (.v 32) (.c 1) : HS 40 6).exec
+      ((HS.op 32 .sub (.v 24) (.v 25) : HS 40 6).exec τ)) 28 0).s).toNat = cl.length - (t + 1) := by
+  set τ1 := (HS.op 32 .sub (.v 32) (.c 1) : HS 40 6).exec ((HS.op 32 .sub (.v 24) (.v 25) : HS 40 6).exec τ)
+  have h1 : CbIn Q N J uu cl t k τ1 := hin.of_frame (fun x hx => by
+    fin_cases hx <;> simp [τ1, setS, Function.update_apply]) rfl rfl
+  refine ⟨⟨h1.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl rfl, by simp,
+    fun r hr => ?_⟩, ?_⟩
+  · simp only [setS_A, List.take_zero, Multiset.coe_nil, Multiset.map_zero]
+    rw [show τ1.A 4 r = τ.A 4 r from rfl, h4 r hr]
+    rcases r with _ | r
+    · simp [Multiset.esymm, Multiset.powersetCard_zero_left]
+    · simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  · simp [τ1, setS, Function.update_apply, hin.hc, hin.ht, Op.f]; omega
+
+theorem dpOuter_safe {Q N Z j M O L m : ℕ} (B : CbOK Q N Z j M O L m) {J : ℕ} (uu : Fin m → ℕ)
+    (hZ : ∀ i, uu i ≤ Z) (cl : List (Fin m)) (hcM : cl.length ≤ M) (t k : ℕ) (ht : t < cl.length) (hkM : k ≤ M)
+    (τ : St 40 6) (hg : Good O L τ) (hin : CbIn Q N J uu cl t k τ)
+    (h4 : ∀ r ≤ k, τ.A 4 r = if r = 0 then 1 else 0) : dpOuter.Safe O L τ := by
+  have hO1 := B.O1
+  have hM := B.M_lt
+  refine safe_seqG hO1 hg (safe_opG hg 32 .sub trivial trivial ?_ (fun h => absurd h not_divmod_sub))
+    fun g1 => ?_
+  · simp only [Arg.eval_v, Op.f, hin.hc, hin.ht]
+    rw [show ((cl.length : ℤ) - t) = ((cl.length - t : ℕ) : ℤ) by omega]
+    exact abs_natCast_lt (by omega)
+  refine safe_seqG hO1 g1 (safe_opG g1 32 .sub trivial (Arg.ok_c (by simp; omega)) ?_
+    (fun h => absurd h not_divmod_sub)) fun g2 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f]
+    rw [show ((HS.op 32 .sub (.v 24) (.v 25) : HS 40 6).exec τ).s 32 = ((cl.length - t : ℕ) : ℤ) by
+      simp [setS, Op.f, hin.hc, hin.ht]; omega]
+    rw [show (((cl.length - t : ℕ) : ℤ) - 1) = ((cl.length - t - 1 : ℕ) : ℤ) by omega]
+    exact abs_natCast_lt (by omega)
+  obtain ⟨h0, hN⟩ := dpOuter_init uu cl t k ht τ hin h4
+  refine safe_loopG hO1 28 (.v 32) outerBody _ g2 (OutInv Q N J uu cl t k) h0
+    (fun q σ hq hσ => by rw [hN] at hq; exact outerBody_exec uu cl t k q hq σ hσ) ?_
+    (fun q τ' hq hτ hgτ => by rw [hN] at hq; exact outerBody_safe B uu hZ cl hcM t k hkM q hq τ' hgτ hτ)
+  rw [← Int.toNat_of_nonneg (show (0 : ℤ) ≤ (Arg.v 32 : Arg 40).eval _ by
+    simp [setS, Function.update_apply, Op.f, hin.hc, hin.ht]; omega), hN]
+  exact abs_natCast_lt (by omega)
+
+theorem dpOuter_steps (L : ℕ) {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k : ℕ) (ht : t < cl.length)
+    (τ : St 40 6) (hin : CbIn Q N J uu cl t k τ) (h4 : ∀ r ≤ k, τ.A 4 r = if r = 0 then 1 else 0) :
+    dpOuter.steps L τ ≤ 180 + cl.length * (752 + 24 * L + 412 * N + k * (692 + 36 * L)) := by
+  obtain ⟨h0, hN⟩ := dpOuter_init uu cl t k ht τ hin h4
+  have s := steps_loop_le L 28 (.v 32) outerBody _ (OutInv Q N J uu cl t k) h0
+    (fun q σ hq hσ => by rw [hN] at hq; exact outerBody_exec uu cl t k q hq σ hσ) _
+    (fun q τ' _ hτ => outerBody_steps L uu cl t k q τ' hτ)
+  rw [hN] at s
+  show 80 + (80 + HS.steps L (HS.loop 28 (.v 32) outerBody) _) ≤ _
+  have : (cl.length - (t + 1)) * (740 + 24 * L + 412 * N + k * (692 + 36 * L) + 12) ≤
+      cl.length * (752 + 24 * L + 412 * N + k * (692 + 36 * L)) :=
+    Nat.mul_le_mul (by omega) (by omega)
+  omega
+
+
+/-! ### The final block and the coin value -/
+
+set_option maxHeartbeats 1000000 in
+theorem finalB_safe {Q N Z j M O L m : ℕ} (B : CbOK Q N Z j M O L m) (uu : Fin m → ℕ)
+    (hZ : ∀ i, uu i ≤ Z) (cl : List (Fin m)) (hcM : cl.length ≤ M) (t k : ℕ) (ht : t < cl.length) (hk1 : 1 ≤ k)
+    (hkc : k ≤ cl.length - t) (τ : St 40 6) (hg : Good O L τ) (hin : CbIn Q N (2 ^ (j + 1)) uu cl t k τ)
+    (hA : ∀ r ≤ k, τ.A 4 r = (((cl.drop (t + 1) : List (Fin m)) : Multiset (Fin m)).map (wX Q N uu)).esymm r) :
+    finalB.Safe O L τ := by
+  have hO1 := B.O1
+  have hO2 := B.O2
+  have hM := B.M_lt
+  have hML := B.hML
+  have hmL := B.hmL
+  have hE := B.E_lt
+  have hE1 := B.E1
+  have hEB1 := B.EB1
+  have hcb := B.hO
+  have hZE : Z < expB Q Z N := le_expB Q Z N B.hN1
+  set E := expB Q Z N with hEdef
+  set EB := 2 ^ M * E ^ M with hEBdef
+  set rest := cl.drop (t + 1) with hrest
+  set a : Fin m := cl[t] with ha
+  set x := wX Q N uu with hx
+  have hrestl : rest.length = cl.length - (t + 1) := by simp [rest]
+  set e1 := (((rest : List (Fin m)) : Multiset (Fin m)).map x).esymm (k - 1) with he1
+  set e0 := (((rest : List (Fin m)) : Multiset (Fin m)).map x).esymm k with he0
+  have he1B : e1 ≤ EB := esymm_mono_len _ _ hE1 (wX_le uu hZ) rest M (by omega) _
+  have he0B : e0 ≤ EB := esymm_mono_len _ _ hE1 (wX_le uu hZ) rest M (by omega) _
+  have he1p : 1 ≤ e1 := esymm_pos_nat x (fun i => one_le_expFix _ _ _ B.hN1) rest (k - 1) (by omega)
+  have hxa : x a ≤ E := wX_le uu hZ a
+  have hxa1 : 1 ≤ x a := one_le_expFix _ _ _ B.hN1
+  have hNm : x a * e1 ≤ E * EB := Nat.mul_le_mul hxa he1B
+  have hNm1 : 1 ≤ x a * e1 := Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega))
+  have hEB_E : EB ≤ E * EB := Nat.le_mul_of_pos_left _ hE1
+  have hj : 4 ≤ 2 ^ (j + 2) := by
+    calc 4 = 2 ^ 2 := by norm_num
+      _ ≤ 2 ^ (j + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+  have hcbV : 2 ^ (j + 3) * (E * EB) < O := B.EB_le.trans_lt hcb
+  have hJ : 2 ^ (j + 3) = 2 * 2 ^ (j + 2) := by rw [pow_succ]; ring
+  have hJ' : 2 ^ (j + 2) = 2 * 2 ^ (j + 1) := by rw [pow_succ]; ring
+  have hX : 2 ^ (j + 1) * (x a * e1) + (e0 + x a * e1) ≤ 2 ^ (j + 2) * (E * EB) := by
+    have h1 : 2 ^ (j + 1) * (x a * e1) ≤ 2 ^ (j + 1) * (E * EB) := Nat.mul_le_mul_left _ hNm
+    have hP2 : 2 ≤ 2 ^ (j + 1) := by
+      calc 2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ (j + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have h2 : 2 * (E * EB) ≤ 2 ^ (j + 1) * (E * EB) := Nat.mul_le_mul_right _ hP2
+    have h3 : 2 ^ (j + 2) * (E * EB) = 2 * (2 ^ (j + 1) * (E * EB)) := by rw [hJ']; ring
+    omega
+  have hXO : 2 ^ (j + 2) * (E * EB) < O := by
+    have : 2 ^ (j + 2) * (E * EB) ≤ 2 ^ (j + 3) * (E * EB) := Nat.mul_le_mul_right _ (by omega)
+    omega
+  unfold finalB
+  refine safe_seqG hO1 hg (safe_getG hg 36 3 trivial (by simp [hin.ht]) (by simp [hin.ht]; omega)) fun g1 => ?_
+  set τ1 := (HS.get 36 3 (.v 25) : HS 40 6).exec τ with hτ1
+  have t36 : τ1.s 36 = (a : ℕ) := by
+    simp only [τ1, exec_get, setS_s_self, Arg.eval_v, hin.ht, Int.toNat_natCast]; exact hin.hcl t ht
+  refine safe_seqG hO1 g1 (safe_getG g1 17 1 trivial (by simp [t36]) (by simp [t36]; omega)) fun g2 => ?_
+  set τ2 := (HS.get 17 1 (.v 36) : HS 40 6).exec τ1 with hτ2
+  have u17 : τ2.s 17 = uu a := by
+    simp only [τ2, exec_get, setS_s_self, Arg.eval_v, t36, Int.toNat_natCast]; exact hin.hu a a.isLt
+  have hua := hZ a
+  refine safe_seqG hO1 g2 (safe_opG g2 19 .add trivial (Arg.ok_c (by simp; omega)) ?_
+    (fun h => absurd h not_divmod_add)) fun g3 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, u17, add_zero]; exact abs_natCast_lt (by omega)
+  set τ3 := (HS.op 19 .add (.v 17) (.c 0) : HS 40 6).exec τ2 with hτ3
+  have v19 : τ3.s 19 = uu a := by simp [τ3, setS, Op.f, u17]
+  have v1 : τ3.s 1 = 2 ^ Q := by simp [τ3, τ2, τ1, setS, Function.update_apply, hin.hQ]
+  have v2 : τ3.s 2 = N := by simp [τ3, τ2, τ1, setS, Function.update_apply, hin.hN]
+  refine safe_seqG hO1 g3 (expC_safe τ3 v19 v1 v2 ((expB_mono hua).trans_lt hE)) fun g4 => ?_
+  have hEx := expC_exec Q (uu a) N τ3 v19 v1 v2
+  set τ4 := expC.exec τ3 with hτ4
+  have f4 : ∀ x : Fin 40, expC.wS x = false → τ4.s x = τ3.s x := fun x hx => exec_s_frame x expC τ3 hx
+  have f4A : τ4.A = τ3.A := funext fun A => exec_A_frame A expC τ3 (by fin_cases A <;> decide)
+  have w26 : τ4.s 26 = k := by rw [f4 26 (by decide)]; simp [τ3, τ2, τ1, setS, Function.update_apply, hin.hk]
+  have w27 : τ4.s 27 = 2 ^ (j + 1) := by
+    rw [f4 27 (by decide)]; simp [τ3, τ2, τ1, setS, Function.update_apply, hin.hJ]
+  have wA : τ4.A 4 = τ.A 4 := by rw [f4A]; rfl
+  refine safe_seqG hO1 g4 (safe_opG g4 31 .add trivial (Arg.ok_c (by simp; omega)) ?_
+    (fun h => absurd h not_divmod_add)) fun g5 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, hEx, add_zero]
+    exact abs_natCast_lt (by have := hxa; simp only [x, wX] at this; omega)
+  set τ5 := (HS.op 31 .add (.v 21) (.c 0) : HS 40 6).exec τ4 with hτ5
+  have x31 : τ5.s 31 = x a := by simp [τ5, setS, Op.f, hEx, x, wX]
+  have x26 : τ5.s 26 = k := by simp [τ5, setS, Function.update_apply, w26]
+  have x27 : τ5.s 27 = 2 ^ (j + 1) := by simp [τ5, setS, Function.update_apply, w27]
+  have xA : τ5.A 4 = τ.A 4 := wA
+  refine safe_seqG hO1 g5 (safe_opG g5 38 .sub trivial (Arg.ok_c (by simp; omega)) ?_
+    (fun h => absurd h not_divmod_sub)) fun g6 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, x26]
+    rw [show ((k : ℤ) - 1) = ((k - 1 : ℕ) : ℤ) by omega]; exact abs_natCast_lt (by omega)
+  set τ6 := (HS.op 38 .sub (.v 26) (.c 1) : HS 40 6).exec τ5 with hτ6
+  have y38 : τ6.s 38 = ((k - 1 : ℕ) : ℤ) := by simp [τ6, setS, Op.f, x26]; omega
+  refine safe_seqG hO1 g6 (safe_getG g6 39 4 trivial (by simp [y38]) (by simp [y38]; omega)) fun g7 => ?_
+  set τ7 := (HS.get 39 4 (.v 38) : HS 40 6).exec τ6 with hτ7
+  have z39 : τ7.s 39 = e1 := by
+    simp only [τ7, exec_get, setS_s_self, Arg.eval_v, y38, Int.toNat_natCast]
+    rw [show τ6.A 4 = τ.A 4 from xA, hA (k - 1) (by omega)]
+  have z31 : τ7.s 31 = x a := by simp [τ7, τ6, setS, Function.update_apply, x31]
+  have z26 : τ7.s 26 = k := by simp [τ7, τ6, setS, Function.update_apply, x26]
+  have z27 : τ7.s 27 = 2 ^ (j + 1) := by simp [τ7, τ6, setS, Function.update_apply, x27]
+  refine safe_seqG hO1 g7 (safe_opG g7 34 .mul trivial trivial ?_ (fun h => absurd h not_divmod_mul))
+    fun g8 => ?_
+  · simp only [Arg.eval_v, Op.f, z31, z39]; rw [← Nat.cast_mul]
+    exact abs_natCast_lt ((hNm.trans (Nat.le_mul_of_pos_left _ (by positivity))).trans_lt hcbV)
+  set τ8 := (HS.op 34 .mul (.v 31) (.v 39) : HS 40 6).exec τ7 with hτ8
+  have a34 : τ8.s 34 = ((x a * e1 : ℕ) : ℤ) := by simp [τ8, setS, Op.f, z31, z39]
+  have a26 : τ8.s 26 = k := by simp [τ8, setS, Function.update_apply, z26]
+  have a27 : τ8.s 27 = 2 ^ (j + 1) := by simp [τ8, setS, Function.update_apply, z27]
+  refine safe_seqG hO1 g8 (safe_getG g8 33 4 trivial (by simp [a26]) (by simp [a26]; omega)) fun g9 => ?_
+  set τ9 := (HS.get 33 4 (.v 26) : HS 40 6).exec τ8 with hτ9
+  have b33 : τ9.s 33 = e0 := by
+    simp only [τ9, exec_get, setS_s_self, Arg.eval_v, a26, Int.toNat_natCast]
+    rw [show τ8.A 4 = τ.A 4 from xA, hA k le_rfl]
+  have b34 : τ9.s 34 = ((x a * e1 : ℕ) : ℤ) := by simp [τ9, setS, Function.update_apply, a34]
+  have b27 : τ9.s 27 = 2 ^ (j + 1) := by simp [τ9, setS, Function.update_apply, a27]
+  refine safe_seqG hO1 g9 (safe_opG g9 35 .add trivial trivial ?_ (fun h => absurd h not_divmod_add))
+    fun g10 => ?_
+  · simp only [Arg.eval_v, Op.f, b33, b34]; rw [← Nat.cast_add]
+    exact abs_natCast_lt (by omega)
+  set τ10 := (HS.op 35 .add (.v 33) (.v 34) : HS 40 6).exec τ9 with hτ10
+  have c35 : τ10.s 35 = ((e0 + x a * e1 : ℕ) : ℤ) := by simp [τ10, setS, Op.f, b33, b34]
+  have c34 : τ10.s 34 = ((x a * e1 : ℕ) : ℤ) := by simp [τ10, setS, Function.update_apply, b34]
+  have c27 : τ10.s 27 = ((2 ^ (j + 1) : ℕ) : ℤ) := by simp [τ10, setS, Function.update_apply, b27]
+  refine safe_seqG hO1 g10 (safe_opG g10 37 .mul trivial trivial ?_ (fun h => absurd h not_divmod_mul))
+    fun g11 => ?_
+  · simp only [Arg.eval_v, Op.f, c27, c34]; rw [← Nat.cast_mul]
+    exact abs_natCast_lt (by omega)
+  set τ11 := (HS.op 37 .mul (.v 27) (.v 34) : HS 40 6).exec τ10 with hτ11
+  have d37 : τ11.s 37 = ((2 ^ (j + 1) * (x a * e1) : ℕ) : ℤ) := by simp [τ11, setS, Op.f, c27, c34]
+  have d35 : τ11.s 35 = ((e0 + x a * e1 : ℕ) : ℤ) := by simp [τ11, setS, Function.update_apply, c35]
+  refine safe_seqG hO1 g11 (safe_opG g11 37 .add trivial trivial ?_ (fun h => absurd h not_divmod_add))
+    fun g12 => ?_
+  · simp only [Arg.eval_v, Op.f, d37, d35]; rw [← Nat.cast_add]
+    exact abs_natCast_lt (by omega)
+  set τ12 := (HS.op 37 .add (.v 37) (.v 35) : HS 40 6).exec τ11 with hτ12
+  have e37 : τ12.s 37 = ((2 ^ (j + 1) * (x a * e1) + (e0 + x a * e1) : ℕ) : ℤ) := by
+    simp [τ12, setS, Op.f, d37, d35]
+  have e35 : τ12.s 35 = ((e0 + x a * e1 : ℕ) : ℤ) := by simp [τ12, setS, Function.update_apply, d35]
+  refine safe_seqG hO1 g12 (safe_opG g12 38 .mul (Arg.ok_c (by simp; omega)) trivial ?_
+    (fun h => absurd h not_divmod_mul)) fun g13 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, e35]
+    rw [show ((2 : ℤ) * ((e0 + x a * e1 : ℕ) : ℤ)) = ((2 * (e0 + x a * e1) : ℕ) : ℤ) by push_cast; rfl]
+    have h4 : 4 * (E * EB) ≤ 2 ^ (j + 3) * (E * EB) := Nat.mul_le_mul_right _ (by omega)
+    exact abs_natCast_lt (by omega)
+  set τ13 := (HS.op 38 .mul (.c 2) (.v 35) : HS 40 6).exec τ12 with hτ13
+  have f38 : τ13.s 38 = ((2 * (e0 + x a * e1) : ℕ) : ℤ) := by simp [τ13, setS, Op.f, e35]
+  have f37 : τ13.s 37 = ((2 ^ (j + 1) * (x a * e1) + (e0 + x a * e1) : ℕ) : ℤ) := by
+    simp [τ13, setS, Function.update_apply, e37]
+  refine safe_opG g13 37 .div trivial trivial ?_ (fun _ => ?_)
+  · simp only [Arg.eval_v, Op.f, f37, f38]
+    rw [← Int.natCast_div]
+    exact abs_natCast_lt ((Nat.div_le_self _ _).trans_lt (by omega))
+  · simp only [Arg.eval_v, f38]; exact_mod_cast (by omega : 0 < 2 * (e0 + x a * e1))
+
+theorem finalB_steps (L N : ℕ) (τ : St 40 6) (h2 : τ.s 2 = N) : finalB.steps L τ ≤ 1500 + 48 * L + 412 * N := by
+  set τ1 := (HS.get 36 3 (.v 25) : HS 40 6).exec τ with hτ1
+  set τ2 := (HS.get 17 1 (.v 36) : HS 40 6).exec τ1 with hτ2
+  set τ3 := (HS.op 19 .add (.v 17) (.c 0) : HS 40 6).exec τ2 with hτ3
+  have v2 : τ3.s 2 = N := by simp [τ3, τ2, τ1, setS, Function.update_apply, h2]
+  have he := expC_steps L N τ3 v2
+  show (100 + 12 * L) + ((100 + 12 * L) + (80 + (expC.steps L τ3 + (80 + (80 + ((100 + 12 * L) + (80 +
+    ((100 + 12 * L) + (80 + (80 + (80 + (80 + 80)))))))))))) ≤ _
+  omega
+
+/-- The operation count of the coin value. -/
+def cbS (L N c k : ℕ) : ℕ :=
+  280 + 12 * L + (k + 1) * (172 + 12 * L) + (180 + c * (752 + 24 * L + 412 * N + k * (692 + 36 * L))) +
+    (1500 + 48 * L + 412 * N)
+
+theorem cbVal_safe {Q N Z j M O L m : ℕ} (B : CbOK Q N Z j M O L m) (uu : Fin m → ℕ)
+    (hZ : ∀ i, uu i ≤ Z) (cl : List (Fin m)) (hcM : cl.length ≤ M) (t k : ℕ) (ht : t < cl.length) (hk1 : 1 ≤ k)
+    (hkc : k ≤ cl.length - t) (τ : St 40 6) (hg : Good O L τ) (hin : CbIn Q N (2 ^ (j + 1)) uu cl t k τ) :
+    cbVal.Safe O L τ := by
+  have hO1 := B.O1
+  have hkM : k ≤ M := by omega
+  refine safe_seqG hO1 hg (initE_safe B hkM τ hg hin) fun g1 => ?_
+  obtain ⟨hin1, hA1⟩ := initE_exec τ hin
+  refine safe_seqG hO1 g1 (dpOuter_safe B uu hZ cl hcM t k ht hkM _ g1 hin1 hA1) fun g2 => ?_
+  obtain ⟨hin2, hA2⟩ := dpOuter_exec uu cl t k ht _ hin1 hA1
+  exact finalB_safe B uu hZ cl hcM t k ht hk1 hkc _ g2 hin2 hA2
+
+theorem cbVal_steps (L : ℕ) {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k : ℕ) (ht : t < cl.length)
+    (τ : St 40 6) (hin : CbIn Q N J uu cl t k τ) : cbVal.steps L τ ≤ cbS L N cl.length k := by
+  have s1 := initE_steps L k τ hin
+  obtain ⟨hin1, hA1⟩ := initE_exec τ hin
+  have s2 := dpOuter_steps L uu cl t k ht _ hin1 hA1
+  have s3 := finalB_steps L N _ (dpOuter_exec uu cl t k ht _ hin1 hA1).1.hN
+  show initE.steps L τ + (dpOuter.steps L (initE.exec τ) + finalB.steps L (dpOuter.exec (initE.exec τ))) ≤ _
+  unfold cbS
+  omega
+
+/-- **The coin value as a triple.** -/
+theorem cbVal_HT {Q N Z j M O L m : ℕ} (B : CbOK Q N Z j M O L m) (uu : Fin m → ℕ)
+    (hZ : ∀ i, uu i ≤ Z) (cl : List (Fin m)) (hcM : cl.length ≤ M) (t k : ℕ) (ht : t < cl.length) (hk1 : 1 ≤ k)
+    (hkc : k ≤ cl.length - t) :
+    HT O L (CbIn Q N (2 ^ (j + 1)) uu cl t k) cbVal
+      (fun σ' => σ'.s 37 = cbA (wX Q N uu) cl[t] (cl.drop (t + 1)) k j) (cbS L N cl.length k) :=
+  HT.of (fun σ hg h => cbVal_safe B uu hZ cl hcM t k ht hk1 hkc σ hg h)
+    (fun σ h => cbVal_exec j uu cl t k ht hk1 σ h) (fun σ h => cbVal_steps L uu cl t k ht σ h)
+
+
 end HL
 
 end RM

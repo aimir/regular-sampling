@@ -173,6 +173,7 @@ import RegularSampling.Machine.RM.HLCB
 import RegularSampling.Machine.RM.HLTriple
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
+import RegularSampling.Machine.RM.HLCBSafe
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
