@@ -206,6 +206,204 @@ theorem exec_phAcc4 :
 
 end Exec
 
+
+/-! ### Reduced fractions -/
+
+theorem rat_div_num_den (a b : ℕ) (hb : 0 < b) :
+    ((a : ℚ) / b).num = ((a / Nat.gcd a b : ℕ) : ℤ) ∧ ((a : ℚ) / b).den = b / Nat.gcd a b := by
+  have hg : 0 < Nat.gcd a b := Nat.gcd_pos_of_pos_right a hb
+  have hcop := Nat.coprime_div_gcd_div_gcd hg
+  have hb' : 0 < b / Nat.gcd a b := Nat.div_pos (Nat.le_of_dvd hb (Nat.gcd_dvd_right a b)) hg
+  have hg0 : ((Nat.gcd a b : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hg.ne'
+  have e : ((a : ℚ) / b) = (((a / Nat.gcd a b : ℕ) : ℤ) : ℚ) / (((b / Nat.gcd a b : ℕ) : ℤ) : ℚ) := by
+    rw [Int.cast_natCast, Int.cast_natCast, Nat.cast_div (Nat.gcd_dvd_left a b) hg0,
+      Nat.cast_div (Nat.gcd_dvd_right a b) hg0]
+    field_simp
+  have hb'' : (0 : ℤ) < ((b / Nat.gcd a b : ℕ) : ℤ) := Int.natCast_pos.2 hb'
+  have hc : Nat.Coprime (((a / Nat.gcd a b : ℕ) : ℤ)).natAbs (((b / Nat.gcd a b : ℕ) : ℤ)).natAbs := by
+    rw [Int.natAbs_natCast, Int.natAbs_natCast]; exact hcop
+  refine ⟨by rw [e, Rat.num_div_eq_of_coprime hb'' hc], ?_⟩
+  have := Rat.den_div_eq_of_coprime hb'' hc
+  rw [e]; exact_mod_cast this
+
+/-- A positive rational as a reduced fraction of naturals. -/
+theorem rat_pos_num_den {x : ℚ} (hx : 0 < x) :
+    ((x.num.toNat : ℕ) : ℚ) / x.den = x ∧ Nat.Coprime x.num.toNat x.den ∧ 0 < x.num.toNat := by
+  have hn : 0 < x.num := Rat.num_pos.2 hx
+  have h1 : ((x.num.toNat : ℕ) : ℤ) = x.num := Int.toNat_of_nonneg hn.le
+  refine ⟨?_, ?_, by omega⟩
+  · have : ((x.num.toNat : ℕ) : ℚ) = (x.num : ℚ) := by exact_mod_cast h1
+    rw [this]; exact Rat.num_div_den x
+  · have := x.reduced
+    rwa [show x.num.natAbs = x.num.toNat by omega] at this
+
+theorem rat_red_eq {x : ℚ} {a b : ℕ} (hb : 0 < b) (hx : x = (a : ℚ) / b) :
+    x.num.toNat = a / Nat.gcd a b ∧ x.den = b / Nat.gcd a b := by
+  obtain ⟨h1, h2⟩ := rat_div_num_den a b hb
+  rw [hx, h1, h2]; exact ⟨Int.toNat_natCast _, rfl⟩
+
+/-! ### The phase step -/
+
+variable {ab : ℕ}
+
+/-- A deterministic block of the region. -/
+def detR (s : LS (22 + PR)) : RS (22 + PR + ab) := .det (s.rename (Fin.castAdd ab))
+/-- Euclid's algorithm on its region. -/
+def gcdR (ab : ℕ) : RS (22 + PR + ab) := gcdRS.rename (gMap ab)
+/-- The coin `R` on its region. -/
+def powR (ab : ℕ) : RS (22 + PR + ab) := powRS.rename (qMap ab)
+
+def tW (ab : ℕ) (j : Fin 22) : LE (22 + PR + ab) := .var (Fin.castAdd ab (vW j))
+def tQ (ab : ℕ) (j : Fin 11) : LE (22 + PR + ab) := .var (Fin.castAdd ab (vQ j))
+
+/-- Heads: the next phase's constants, each reduced. -/
+def phAccept (ab : ℕ) : RS (22 + PR + ab) :=
+  .seq (detR phAcc1) (.seq (gcdR ab) (.seq (detR phAcc2) (.seq (gcdR ab) (.seq (detR phAcc3)
+    (.seq (gcdR ab) (detR phAcc4))))))
+
+/-- **One phase of Huber's factory.** -/
+def phaseStep (baseRS : RS ab) (o : Fin ab) : RS (22 + PR + ab) :=
+  .seq ((walkRS baseRS o).rename (wMap ab))
+    (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+      (detR phNone))
+
+/-- The phase state for `C = Cn/Cd`, `ε = en/ed`, `k = kn/kd`, position `i`. -/
+def phSt (σin : Fin ab → ℕ) (Cn Cd en ed kn kd i : ℕ) : Fin (22 + PR + ab) → ℕ :=
+  Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 i 0 0 1 0 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0)) σin
+
+/-- The state of a phase start. -/
+def phEnc (σin : Fin ab → ℕ) (s : HuberState) : Fin (22 + PR + ab) → ℕ :=
+  phSt σin s.C.num.toNat s.C.den s.ε.num.toNat s.ε.den s.k.num.toNat s.k.den s.i
+
+/-- The state after Huber's factory returns `b`. -/
+def phOut (σin : Fin ab → ℕ) (b : Bool) : Fin (22 + PR + ab) → ℕ :=
+  Fin.append (reg (hw 0 0 0 0 0 0 0 0 0 0 0 0 0) (p4 0 0 0 b.toNat) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0)) σin
+
+/-! ### Laws of the blocks -/
+
+section Blocks
+variable (k b₀ : ℕ) (h : Fin 22 → ℕ) (ph : Fin 4 → ℕ) (pq : Fin 11 → ℕ) (gc : Fin 3 → ℕ) (tm : Fin 4 → ℕ)
+  (σ : Fin ab → ℕ)
+
+theorem law_detR (s : LS (22 + PR)) (r : Fin (22 + PR) → ℕ) (G : (Fin (22 + PR + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ', ((detR s).den k b₀ (Fin.append r σ)).dist σ' * G σ' = G (Fin.append (s.exec r) σ) := by
+  rw [detR, RS.den, tsum_work, tsum_rpure, LS.exec_rename (Fin.castAdd_injective _ _), append_comp_castAdd',
+    merge_castAdd]
+
+theorem law_gcdR (x y : ℕ) (G : (Fin (22 + PR + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ', ((gcdR ab).den k b₀ (Fin.append (reg h ph pq (g3 x y) tm) σ)).dist σ' * G σ' =
+      G (Fin.append (reg h ph pq (g3 (Nat.gcd x y) 0) tm) σ) := by
+  rw [gcdR, (RS.den_rename gMap_inj k 0 gcdRS b₀ _).1, append_comp_gMap, ← gcdSt_eq, gcdRS_law]
+  show G (merge (gMap ab) _ (g3 (Nat.gcd x y) 0)) = _
+  rw [merge_gMap]
+
+theorem law_ite (c : LE (22 + PR + ab)) (p q : RS (22 + PR + ab)) (τ : Fin (22 + PR + ab) → ℕ)
+    (G : (Fin (22 + PR + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ', ((RS.ite c p q).den k b₀ τ).dist σ' * G σ' =
+      if c.eval τ ≠ 0 then ∑' σ', (p.den k b₀ τ).dist σ' * G σ' else ∑' σ', (q.den k b₀ τ).dist σ' * G σ' := by
+  rw [RS.den, tsum_work]
+  split_ifs <;> rfl
+
+theorem law_seq (p q : RS (22 + PR + ab)) (τ : Fin (22 + PR + ab) → ℕ) (G : (Fin (22 + PR + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ', ((RS.seq p q).den k b₀ τ).dist σ' * G σ' =
+      ∑' τ', (p.den k b₀ τ).dist τ' * ∑' σ', (q.den k b₀ τ').dist σ' * G σ' := by
+  rw [RS.den, tsum_bind]
+
+end Blocks
+
+
+/-- **The law of a phase**: the phase step at a phase start implements `phaseBody`. -/
+theorem phaseStep_law (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab → ℕ) (ho : σin o = 0)
+    (base : Rand Bool)
+    (hbase : ∀ b, ∀ H : (Fin ab → ℕ) → ℝ≥0∞, ∑' τ, (baseRS.den k b σin).dist τ * H τ =
+      ∑' B, base.dist B * H (Function.update σin o B.toNat))
+    (s : HuberState) (hsC : 2 ≤ s.C) (hsε : 0 < s.ε) (hsk : 0 < s.k) (G : (Fin (22 + PR + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ', ((phaseStep baseRS o).den k b₀ (phEnc σin s)).dist σ' * G σ' =
+      ∑' x, (phaseBody base s).dist x * G (Sum.elim (phEnc σin) (phOut σin) x) := by
+  classical
+  obtain ⟨hC, hcopC, hCn⟩ := rat_pos_num_den (show (0 : ℚ) < s.C by linarith)
+  obtain ⟨hε, -, hen⟩ := rat_pos_num_den hsε
+  obtain ⟨hk, -, -⟩ := rat_pos_num_den hsk
+  have hCd : 0 < s.C.den := s.C.den_pos
+  have hed : 0 < s.ε.den := s.ε.den_pos
+  have hkd : 0 < s.k.den := s.k.den_pos
+  set Cn := s.C.num.toNat with hCn_def
+  set Cd := s.C.den with hCd_def
+  set en := s.ε.num.toNat with hen_def
+  set ed := s.ε.den with hed_def
+  set kn := s.k.num.toNat with hkn_def
+  set kd := s.k.den with hkd_def
+  have hCC : Cd ≤ Cn := by
+    have : (1 : ℚ) ≤ (Cn : ℚ) / Cd := by rw [hC]; linarith
+    rw [le_div_iff₀ (by exact_mod_cast hCd), one_mul] at this
+    exact_mod_cast this
+  have hw0 : hw (Cn - Cd) Cn Cn Cd kn kd 0 s.i 0 0 1 0 0 = walkH Cn Cd kn kd s.i 1 0 := rfl
+  -- the walk
+  rw [phEnc, phSt, hw0, phaseStep, law_seq, (RS.den_rename wMap_inj k 0 _ b₀ _).1, append_comp_wMap,
+    walkRS_law k _ baseRS o σin ho base hbase Cn Cd kn kd hkd hCd hCC s.C hC hcopC s.size s.i, hk,
+    phaseBody, tsum_bind]
+  refine tsum_congr fun r => ?_
+  by_cases hr : (huberWalk base s.C s.k s.size s.i).dist r = 0
+  · rw [hr, zero_mul, zero_mul]
+  refine congrArg (HMul.hMul _) ?_
+  rw [merge_wMap]
+  rcases r with _ | j
+  · -- the walk reached `0`
+    have e1 : walkEnc Cn Cd kn kd (.inr none) = hw (Cn - Cd) Cn Cn Cd kn kd 0 0 0 0 0 0 0 := rfl
+    rw [e1, law_ite, if_neg (by simp [tW, LE.eval]), law_detR, exec_phNone]
+    dsimp only
+    rw [tsum_rpure]
+    rfl
+  · -- the walk exited at `j ≥ k`
+    have hj : 1 ≤ j := by
+      by_contra hj0
+      have : j = 0 := by omega
+      subst this
+      exact hr (huberWalk_dist_some base s.C s.k s.size s.i 0 (by push_cast; linarith))
+    have e1 : walkEnc Cn Cd kn kd (.inr (some j)) = hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 1 0 := rfl
+    have hq : (((2 * ed : ℕ) : ℚ) / ((2 * ed + en : ℕ) : ℚ)) = 1 / (1 + s.ε / 2) := by
+      rw [← hε]; push_cast
+      have : (ed : ℚ) ≠ 0 := by exact_mod_cast hed.ne'
+      field_simp
+    rw [e1, law_ite, if_pos (by simp [tW, LE.eval]), law_seq, law_detR, exec_phSetPow, law_seq, powR,
+      (RS.den_rename qMap_inj k 0 powRS b₀ _).1, append_comp_qMap, ← powIn_eq,
+      (powRS_bernoulliPow k _ (2 * ed) (2 * ed + en) (1 / (1 + s.ε / 2)) (by omega) (by omega) hq
+        (Nat.size (2 * ed + en) + 1) (Nat.le_mul_of_pos_right _ (by omega)) j hj (e := 107) le_rfl).1]
+    dsimp only
+    rw [tsum_bind]
+    refine tsum_congr fun B => ?_
+    rw [dist_inflate]
+    refine congrArg (HMul.hMul _) ?_
+    rw [powOut_eq, merge_qMap, law_ite]
+    cases B
+    · -- tails
+      rw [if_neg (by simp [tQ, LE.eval]), Bool.toNat_false, law_detR, exec_phRej]
+      simp only [Bool.false_eq_true, ↓reduceIte]
+      rw [tsum_rpure]
+      rfl
+    · -- heads
+      rw [if_pos (by simp [tQ, LE.eval]), Bool.toNat_true, phAccept, law_seq, law_detR, exec_phAcc1, law_seq,
+        law_gcdR, law_seq, law_detR, exec_phAcc2, law_seq, law_gcdR, law_seq, law_detR, exec_phAcc3, law_seq,
+        law_gcdR, law_detR, exec_phAcc4]
+      simp only [↓reduceIte]
+      rw [tsum_rpure]
+      simp only [Sum.elim_inl]
+      -- the next phase's constants, reduced
+      have h2ed : 0 < 2 * Cd * ed := by positivity
+      obtain ⟨c1, c2⟩ := rat_red_eq (x := s.C * (1 + s.ε / 2)) (a := Cn * (2 * ed + en)) (b := 2 * Cd * ed) h2ed (by
+        rw [← hC, ← hε]; push_cast
+        have : (ed : ℚ) ≠ 0 := by exact_mod_cast hed.ne'
+        have : (Cd : ℚ) ≠ 0 := by exact_mod_cast hCd.ne'
+        field_simp)
+      obtain ⟨c3, c4⟩ := rat_red_eq (x := s.ε / 2) (a := en) (b := 2 * ed) (by omega) (by
+        rw [← hε]; push_cast
+        have : (ed : ℚ) ≠ 0 := by exact_mod_cast hed.ne'
+        field_simp)
+      obtain ⟨c5, c6⟩ := rat_red_eq (x := s.k * 2) (a := 2 * kn) (b := kd) hkd (by
+        rw [← hk]; push_cast; ring)
+      simp only [phEnc, phSt, c1, c2, c3, c4, c5, c6]
+      rfl
+
 end Comp
 end
 end RM
