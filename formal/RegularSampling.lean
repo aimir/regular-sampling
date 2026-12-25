@@ -182,4 +182,6 @@ import RegularSampling.Full.FBpRun
 import RegularSampling.Full.FBpPart
 import RegularSampling.Full.FBpLeaf
 import RegularSampling.Full.BaseNode
+import RegularSampling.Full.BaseLayout
+import RegularSampling.Full.BaseSub
 import RegularSampling.Main
