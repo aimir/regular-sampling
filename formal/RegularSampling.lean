@@ -195,6 +195,8 @@ import RegularSampling.Full.PropRS
 import RegularSampling.Full.PropUni
 import RegularSampling.Full.PropMain
 import RegularSampling.Full.PropCost
+import RegularSampling.Full.FormPart
+import RegularSampling.Full.FormLeaf
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup

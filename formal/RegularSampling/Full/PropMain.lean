@@ -181,7 +181,7 @@ theorem Lwrap_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) {k₀ :
     · rw [v34]
     · rw [v35]
     · rw [v36]
-  obtain ⟨hrun, hpost⟩ := HL.hlWrap_run (O := 2 ^ κA n) (L := n + 1) (fun i => PR (eσ i)) emb_inj inpL (PR 10) KxA
+  obtain ⟨hrun, hpost⟩ := HL.hlWrap_run (O := 2 ^ κA n) (L := n + 1) (fun i => PR (eσ i)) embR_inj inpL (PR 10) KxA
     HL.parseP 24 (PR 9) (PR 11) (fun i => PR_eσ_ne (by decide)) (fun i => PR_eσ_ne (by decide))
     (fun i => PR_eσ_ne (by decide)) (by decide) (by decide) (by decide) inpL_ok τ hz hτT hK rfl hT hg hpre
   rw [hpost.2.2.2.1, ← HL.clF_length, clF_length_enc] at hrun

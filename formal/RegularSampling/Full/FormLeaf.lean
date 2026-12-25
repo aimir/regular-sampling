@@ -396,6 +396,83 @@ theorem formula_leaf_of_parts (hΘ : Θ.Supported) (hex : Θ.ExactAll) {X : ℕ}
           push_cast; gcongr; exact_mod_cast hmono
       _ ≤ _ := by exact_mod_cast hfin
 
+/-! ### The parts' specifications -/
+
+/-- **The setup's specification**: from the classified state, the formula part's setup writes Huber's input (`B̃` and
+the slack as reduced fractions) and the proposal's input at the exposed vertex, in polynomially many steps on
+polynomially many bits. -/
+def SetupSpec (Θ : FullParams) (X : ℕ) (fSet : LS (NF X)) (PS : Polynomial ℕ) : Prop :=
+  ∀ n d, 2 * d ≤ n - 1 → (regAdj n d).Nonempty → ∀ c ≤ 1, ∀ v : RegNode n,
+    Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → (Θ.nodeType d v).isFormula = true →
+    0 < Θ.U n d v → ∀ h : v.residual.Nonempty,
+    LS.Run fSet (Fin.append (fH Θ n d c v) 0) (Fin.append (fH Θ n d c v)
+      (hIn (Fin.append (Pin n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h)) 0)
+        (Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h)).num.toNat
+        (Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h)).den (slack v).num.toNat (slack v).den))
+      (PS.eval n) (PS.eval n)
+
+/-- **The output's specification**: from the SAR-BF step's result, the formula part's output writes the child's
+node state (or the rejection) and clears the rest, in polynomially many steps on polynomially many bits. -/
+def OutSpec (Θ : FullParams) (X : ℕ) (fOut : LS (NF X)) (PS : Polynomial ℕ) : Prop :=
+  ∀ n d, 2 * d ≤ n - 1 → (regAdj n d).Nonempty → ∀ c ≤ 1, ∀ v : RegNode n,
+    Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → (Θ.nodeType d v).isFormula = true →
+    0 < Θ.U n d v → ∀ h : v.residual.Nonempty, ∀ o : Option (Finset (Fin n)),
+    LS.Run fOut (Fin.append (fH Θ n d c v) (sbOut (Fin.append (Pin n d (encE v.E) (encA v.A)
+        (RegNode.exposed (Θ.rule d) v h)) 0) (riF X) (encE (n := n)) o))
+      (Fin.append (fOutH d c v (RegNode.exposed (Θ.rule d) v h) o) 0) (PS.eval n) (PS.eval n)
+
+/-- **The coin machine's specification**: for every size exponent `e' ≥ Ec`, the base coins of SAR-BF at every
+proposal outcome, from the base region (`rf = 0`) and from the acceptance stage's (`rf = 1`), with a constant
+polynomial in `n` times `(b + 1)^cc`, `cc ≤ Ccc`. -/
+def CoinSpec (Θ : FullParams) (X : ℕ) (cRS : RS (ABr X)) (Ec Ccc : ℕ) : Prop :=
+  ∀ k e', Ec ≤ e' → ∃ (KC : Polynomial ℕ) (cc : ℕ), cc ≤ Ccc ∧ ∀ n d, 2 * d ≤ n - 1 →
+    (regAdj n d).Nonempty → ∀ v : RegNode n,
+    Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v → (Θ.nodeType d v).isFormula = true →
+    0 < Θ.U n d v → ∀ h : v.residual.Nonempty, ∀ b S,
+    (proposal d v (RegNode.exposed (Θ.rule d) v h)).dist S ≠ 0 →
+    Impl (cRS.den k b (Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S) 0))
+      (Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S)
+      (fun B => Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S)
+        (Function.update 0 (Fin.castAdd X 0) B.toNat))
+      (((KC.eval n : ℕ) : ℝ≥0∞) * (((b + 1) ^ cc : ℕ) : ℝ≥0∞)) e' ∧
+    Impl (cRS.den k b (Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S)
+        (Function.update 0 (Fin.castAdd X 1) 1)))
+      (Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S)
+      (fun B => Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S)
+        (Function.update (Function.update 0 (Fin.castAdd X 1) 1) (Fin.castAdd X 0) B.toNat))
+      (((KC.eval n : ℕ) : ℝ≥0∞) * (((b + 1) ^ cc : ℕ) : ℝ≥0∞)) e'
+
+/-- The coin machine's size-exponent threshold. -/
+def coinE : ℕ := 400
+
+/-- The coin machine's bound on the bit-bound exponent. -/
+def coinC : ℕ := 200
+
+/-- The formula leaf's size-exponent threshold. -/
+def formE : ℕ := max coinE 224 + max 53 coinC
+
+theorem PS_le (P Q : Polynomial ℕ) (n : ℕ) : P.eval n ≤ (P + Q + Polynomial.X ^ 2 + 3).eval n := by
+  simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_ofNat]; omega
+
+theorem PS_le' (P Q : Polynomial ℕ) (n : ℕ) : Q.eval n ≤ (P + Q + Polynomial.X ^ 2 + 3).eval n := by
+  simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_ofNat]; omega
+
+theorem PS_ge (P Q : Polynomial ℕ) (n : ℕ) : n * n + 3 ≤ (P + Q + Polynomial.X ^ 2 + 3).eval n := by
+  simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_ofNat]; nlinarith
+
+/-- **The formula leaf from its specified parts.** -/
+theorem formula_leaf_of_specs (hΘ : Θ.Supported) (hex : Θ.ExactAll) {X : ℕ} {fSet fOut : LS (NF X)}
+    {cRS : RS (ABr X)} {P₁ P₂ : Polynomial ℕ} (hs : SetupSpec Θ X fSet P₁) (ho : OutSpec Θ X fOut P₂)
+    (hc : CoinSpec Θ X cRS coinE coinC) (e : ℕ) (he : formE ≤ e) :
+    ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
+      PartSpec w Θ e R (fun t => t = .outOfBand ∨ t = .tame) k K :=
+  Θ.formula_leaf_of_parts hΘ hex fSet fOut cRS (P₁ + P₂ + Polynomial.X ^ 2 + 3) (PS_ge P₁ P₂)
+    (max fSet.mc fOut.mc) (le_max_left _ _) (le_max_right _ _)
+    (fun n d h2 hne c hc' v hv hf hU h => (hs n d h2 hne c hc' v hv hf hU h).mono (PS_le _ _ n) (PS_le _ _ n))
+    (fun n d h2 hne c hc' v hv hf hU h o =>
+      (ho n d h2 hne c hc' v hv hf hU h o).mono (PS_le' _ _ n) (PS_le' _ _ n))
+    coinE coinC hc e he
+
 end
 
 end FullParams

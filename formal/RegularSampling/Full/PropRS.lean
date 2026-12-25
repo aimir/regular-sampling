@@ -167,7 +167,7 @@ def addLS : LS (7 + 64) := HL.hlWrap (fun i => PR (eσ i)) inpA (PR 10) KxA HL.a
 def SA (n : ℕ) : ℕ := KxA.steps + 12 * κA n + HL.addS (n + 1) n + 9 * 51 + 40
 def WA (n : ℕ) : ℕ := max (n * n + n) (Nat.size (HL.VB (2 ^ κA n) (n + 1)))
 
-theorem emb_inj : Function.Injective (fun i : Fin 51 => PR (eσ i)) := fun x y h =>
+theorem embR_inj : Function.Injective (fun i : Fin 51 => PR (eσ i)) := fun x y h =>
   eσ_inj (Fin.natAdd_injective _ _ h)
 
 theorem srcV_some {a n : ℕ} {inp : Fin a → Option (Fin n)} {x : Fin a} {r : Fin n} (h : inp x = some r)
@@ -272,7 +272,7 @@ theorem addLS_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d
     · rw [v36]
     · rw [v25]
     · rw [v10]
-  obtain ⟨hrun, hpost⟩ := HL.hlWrap_run (O := 2 ^ κA n) (L := n + 1) (fun i => PR (eσ i)) emb_inj inpA (PR 10) KxA
+  obtain ⟨hrun, hpost⟩ := HL.hlWrap_run (O := 2 ^ κA n) (L := n + 1) (fun i => PR (eσ i)) embR_inj inpA (PR 10) KxA
     HL.addP 11 (PR 7) (PR 11) (fun i => PR_eσ_ne (by decide)) (fun i => PR_eσ_ne (by decide))
     (fun i => PR_eσ_ne (by decide)) (by decide) (by decide) (by decide) inpA_ok τ hz hτT hK rfl hT hg hpre
   rw [hpost, candV_eq v u hdrop] at hrun
