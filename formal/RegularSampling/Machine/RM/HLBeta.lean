@@ -139,6 +139,19 @@ theorem gtTerm_sum (P : BP) {m : ℕ} (u : Fin m → ℕ) (j : Fin m) (v : ℕ) 
 def GtInv (P : BP) {m : ℕ} (u : Fin m → ℕ) (j : Fin m) (v : ℕ) (k : ℕ) (τ : St 24 3) : Prop :=
   GtIn P u j v τ ∧ τ.s 11 = k ∧ τ.s 15 = ∑ i ∈ Finset.range k, (gtTerm P u j v i : ℤ)
 
+theorem gtInv_step (P : BP) {m : ℕ} (u : Fin m → ℕ) (j : Fin m) (v k : ℕ) (τ : St 24 3) (hk : k < m)
+    (hτ : GtInv P u j v k τ) : GtInv P u j v (k + 1) (HS.body 11 gtBody τ) := by
+  obtain ⟨hin, h11, h15⟩ := hτ
+  obtain ⟨e15, hin', e11⟩ := gtBody_exec P u j v τ hin k hk h11
+  refine ⟨hin'.of_frame (by simp [HS.body, setS, Function.update_apply])
+    (by simp [HS.body, setS, Function.update_apply]) (by simp [HS.body, setS, Function.update_apply])
+    (by simp [HS.body, setS, Function.update_apply]) (by simp [HS.body, setS, Function.update_apply])
+    (by simp [HS.body, setS, Function.update_apply]) rfl, ?_, ?_⟩
+  · simp [HS.body, setS, e11]
+  · simp only [HS.body, setS, Function.update_apply]
+    simp only [show (15 : Fin 24) ≠ 11 by decide, if_false]
+    rw [e15, h15, Finset.sum_range_succ]
+
 theorem gtP_exec (P : BP) {m : ℕ} (u : Fin m → ℕ) (j : Fin m) (v : ℕ) (σ : St 24 3) (h : GtIn P u j v σ) :
     (gtP.exec σ).s 15 = gT P u j v ∧ GtIn P u j v (gtP.exec σ) := by
   set σ1 := (HS.op 15 .add (.c 0) (.c 0) : HS 24 3).exec σ with hσ1
@@ -155,17 +168,7 @@ theorem gtP_exec (P : BP) {m : ℕ} (u : Fin m → ℕ) (j : Fin m) (v : ℕ) (�
       (by simp [setS, Function.update_apply]) (by simp [setS, Function.update_apply]) rfl, by simp, ?_⟩
     simp [σ1, setS, Function.update_apply, Op.f]
   have hres := loop_result 11 (.v 0) gtBody σ1 (GtInv P u j v) h0 (fun k τ hk hτ => by
-    rw [hN] at hk
-    obtain ⟨hin, h11, h15⟩ := hτ
-    obtain ⟨e15, hin', e11⟩ := gtBody_exec P u j v τ hin k hk h11
-    refine ⟨hin'.of_frame (by simp [HS.body, setS, Function.update_apply])
-      (by simp [HS.body, setS, Function.update_apply]) (by simp [HS.body, setS, Function.update_apply])
-      (by simp [HS.body, setS, Function.update_apply]) (by simp [HS.body, setS, Function.update_apply])
-      (by simp [HS.body, setS, Function.update_apply]) rfl, ?_, ?_⟩
-    · simp [HS.body, setS, e11]
-    · simp only [HS.body, setS, Function.update_apply]
-      simp only [show (15 : Fin 24) ≠ 11 by decide, if_false]
-      rw [e15, h15, Finset.sum_range_succ])
+    rw [hN] at hk; exact gtInv_step P u j v k τ hk hτ)
   rw [hN, ← e] at hres
   obtain ⟨hin, -, h15⟩ := hres
   refine ⟨?_, hin⟩
@@ -496,9 +499,27 @@ theorem initB_exec (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 
   · intro i hi; rw [hA0, gA0, h.hy i hi]
   · rw [hx 7 (by decide), g 7 (by decide), h.hT]
 
+theorem itInv_step (P : BP) {m : ℕ} (y : Fin m → ℕ) (t : ℕ) (τ : St 24 3) (hτ : ItInv P y t τ) :
+    ItInv P y (t + 1) (HS.body 8 roundP τ) := by
+  obtain ⟨hinτ, h8, hA⟩ := hτ
+  obtain ⟨hin', hA'⟩ := roundP_exec P y (iterT P y t) τ hinτ hA
+  have f8 : (roundP.exec τ).s 8 = τ.s 8 := exec_s_frame 8 roundP τ (by decide)
+  refine ⟨hin'.of_frame (fun x hx => by fin_cases hx <;> simp [HS.body, setS, Function.update_apply]) rfl,
+    by simp [HS.body, setS, f8, h8], fun i hi => ?_⟩
+  simp only [HS.body, setS_A]
+  rw [hA' i hi]
+  rfl
+
+theorem betaP_init (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) (h : BetaIn P y T σ) :
+    ItInv P y 0 (setS (initB.exec σ) 8 0) ∧ ((Arg.v 7 : Arg 24).eval (setS (initB.exec σ) 8 0).s).toNat = T := by
+  obtain ⟨hin, hu, h7⟩ := initB_exec P y T σ h
+  refine ⟨⟨hin.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
+      fun i hi => by simp [hu i hi, iterT]⟩, ?_⟩
+  simp [setS, Function.update_apply, h7]
+
 /-- **The β* algorithm**: after `betaP`, the array `u` holds `iterT P y T`. -/
 theorem betaP_exec (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) (h : BetaIn P y T σ) :
-    ∀ i (hi : i < m), (betaP.exec σ).A 1 i = iterT P y T ⟨i, hi⟩ := by
+    RdIn P y (betaP.exec σ) ∧ ∀ i (hi : i < m), (betaP.exec σ).A 1 i = iterT P y T ⟨i, hi⟩ := by
   obtain ⟨hin, hu, h7⟩ := initB_exec P y T σ h
   set σ1 := initB.exec σ
   have e : betaP.exec σ = (HS.loop 8 (.v 7) roundP).exec σ1 := rfl
@@ -507,17 +528,9 @@ theorem betaP_exec (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 
   have h0 : ItInv P y 0 (setS σ1 8 0) :=
     ⟨hin.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
       fun i hi => by simp [hu i hi, iterT]⟩
-  have hres := loop_result 8 (.v 7) roundP σ1 (ItInv P y) h0 (fun t τ _ hτ => by
-    obtain ⟨hinτ, h8, hA⟩ := hτ
-    obtain ⟨hin', hA'⟩ := roundP_exec P y (iterT P y t) τ hinτ hA
-    have f8 : (roundP.exec τ).s 8 = τ.s 8 := exec_s_frame 8 roundP τ (by decide)
-    refine ⟨hin'.of_frame (fun x hx => by fin_cases hx <;> simp [HS.body, setS, Function.update_apply]) rfl,
-      by simp [HS.body, setS, f8, h8], fun i hi => ?_⟩
-    simp only [HS.body, setS_A]
-    rw [hA' i hi]
-    rfl)
+  have hres := loop_result 8 (.v 7) roundP σ1 (ItInv P y) h0 (fun t τ _ hτ => itInv_step P y t τ hτ)
   rw [hN, ← e] at hres
-  exact hres.2.2
+  exact ⟨hres.1, hres.2.2⟩
 
 end HL
 

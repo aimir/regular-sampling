@@ -149,6 +149,68 @@ theorem run (hO : 1 ≤ O) (h : HT O L P s Q S) {σ : St a b} (hg : Good O L σ)
 
 end HT
 
+/-! ### Safety step by step, threading `Good` -/
+
+section SafeG
+
+variable {s t : HS a b} {σ : St a b}
+
+theorem safe_seqG (hO : 1 ≤ O) (hg : Good O L σ) (hs : s.Safe O L σ)
+    (ht : Good O L (s.exec σ) → t.Safe O L (s.exec σ)) : (HS.seq s t).Safe O L σ :=
+  ⟨hs, ht (good_exec hO hg hs)⟩
+
+theorem safe_opG (hg : Good O L σ) (x : Fin a) (o : Op) {y z : Arg a} (hy : y.ok O) (hz : z.ok O)
+    (hf : |o.f (y.eval σ.s) (z.eval σ.s)| < O) (hd : (o = .div ∨ o = .mod) → 0 < z.eval σ.s) :
+    (HS.op x o y z : HS a b).Safe O L σ :=
+  ⟨Arg.lt_of_ok hg hy, Arg.lt_of_ok hg hz, hf, hd⟩
+
+theorem safe_getG (hg : Good O L σ) (x : Fin a) (A : Fin b) {i : Arg a} (hi : i.ok O) (h0 : 0 ≤ i.eval σ.s)
+    (hL : i.eval σ.s < L) : (HS.get x A i : HS a b).Safe O L σ :=
+  ⟨h0, hL, Arg.lt_of_ok hg hi⟩
+
+theorem safe_putG (hg : Good O L σ) (A : Fin b) {i y : Arg a} (hi : i.ok O) (hy : y.ok O) (h0 : 0 ≤ i.eval σ.s)
+    (hL : i.eval σ.s < L) : (HS.put A i y : HS a b).Safe O L σ :=
+  ⟨h0, hL, Arg.lt_of_ok hg hi, Arg.lt_of_ok hg hy⟩
+
+theorem safe_iteG (hg : Good O L σ) {c : Arg a} (hc : c.ok O)
+    (h : if c.eval σ.s ≠ 0 then s.Safe O L σ else t.Safe O L σ) : (HS.ite c s t).Safe O L σ :=
+  ⟨Arg.lt_of_ok hg hc, h⟩
+
+theorem not_divmod_add : ¬ (Op.add = .div ∨ Op.add = .mod) := by decide
+theorem not_divmod_sub : ¬ (Op.sub = .div ∨ Op.sub = .mod) := by decide
+theorem not_divmod_mul : ¬ (Op.mul = .div ∨ Op.mul = .mod) := by decide
+theorem not_divmod_lt : ¬ (Op.lt = .div ∨ Op.lt = .mod) := by decide
+theorem not_divmod_eq : ¬ (Op.eq = .div ∨ Op.eq = .mod) := by decide
+
+/-- **Safe loops**, threading `Good` through an invariant. -/
+theorem safe_loopG (hO : 1 ≤ O) (x : Fin a) (n : Arg a) (s : HS a b) (σ : St a b) (hg : Good O L σ)
+    (P : ℕ → St a b → Prop) (h0 : P 0 (setS σ x 0))
+    (hstep : ∀ j τ, j < (n.eval (setS σ x 0).s).toNat → P j τ → P (j + 1) (HS.body x s τ))
+    (hn : |n.eval (setS σ x 0).s| < O)
+    (hs : ∀ j τ, j < (n.eval (setS σ x 0).s).toNat → P j τ → Good O L τ → s.Safe O L τ ∧ |(s.exec τ).s x + 1| < O) :
+    (HS.loop x n s).Safe O L σ := by
+  have hit : ∀ j ≤ (n.eval (setS σ x 0).s).toNat, Good O L ((HS.body x s)^[j] (setS σ x 0)) := by
+    intro j hj
+    induction j with
+    | zero => exact Good_setS hg x (by simp; omega)
+    | succ j ih =>
+      have g := ih (by omega)
+      obtain ⟨a1, b1⟩ := hs j _ (by omega) (loop_inv x n s σ P h0 hstep j (by omega)) g
+      rw [Function.iterate_succ_apply']
+      exact Good_setS (good_exec hO g a1) x b1
+  exact ⟨hn, fun j hj => hs j _ hj (loop_inv x n s σ P h0 hstep j hj.le) (hit j hj.le)⟩
+
+end SafeG
+
+namespace HT
+
+/-- A triple from separate semantics, safety and operation count. -/
+theorem of {P Q : St a b → Prop} {s : HS a b} {S : ℕ} (hs : ∀ σ, Good O L σ → P σ → s.Safe O L σ)
+    (hq : ∀ σ, P σ → Q (s.exec σ)) (hst : ∀ σ, P σ → s.steps L σ ≤ S) : HT O L P s Q S :=
+  fun σ hg hp => ⟨hs σ hg hp, hq σ hp, hst σ hp⟩
+
+end HT
+
 end HL
 
 end RM
