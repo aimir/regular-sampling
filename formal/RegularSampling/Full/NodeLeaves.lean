@@ -8,7 +8,8 @@
   * `handoff_leaf` (proved, `Full/FBpLeaf`): hand-off nodes (one FB′ run);
   * `formula_leaf`: formula nodes (one SAR-BF step: proposal, base coins, Huber's factory, acceptance).
   Each holds for every scratch width from some point on (parts built on fewer registers are widened by renaming), and
-  for every size exponent `e ≥ 60`. `node_leaf` (`Full/MachineTop`) assembles them into the node body's specification.
+  for every size exponent `e ≥ 60` (`e ≥ 160` for formula nodes, as Huber's factory needs). `node_leaf`
+  (`Full/MachineTop`) assembles them, at `e = 200`, into the node body's specification.
 -/
 import RegularSampling.Full.RSNode
 import RegularSampling.Full.ClsCost
@@ -44,7 +45,7 @@ theorem handoff_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60
       PartSpec w Θ e R (fun t => t = .handoff) k K :=
   Θ.handoff_leaf_proof e he
 
-theorem formula_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
+theorem formula_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 160 ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
       PartSpec w Θ e R (fun t => t = .outOfBand ∨ t = .tame) k K := by
   sorry

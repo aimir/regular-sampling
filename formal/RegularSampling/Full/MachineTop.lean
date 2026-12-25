@@ -56,12 +56,12 @@ over the 14 top registers and `w` scratch registers that implements one attempt 
 (`NodeSpec`). Assembled from the five part leaves of `Full/NodeLeaves` by `nodeSpec_of_parts`. -/
 theorem node_leaf : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
     ∃ (w : ℕ) (NB : RS (14 + w)), ∀ k, ∃ K : Polynomial ℕ, Θ.NodeSpec e w NB k K := by
-  refine ⟨60, fun Θ hΘ hex => ?_⟩
+  refine ⟨200, fun Θ hΘ hex => ?_⟩
   obtain ⟨w₁, h₁⟩ := cls_leaf Θ hΘ
-  obtain ⟨w₂, h₂⟩ := base_leaf Θ hΘ hex 60 le_rfl
-  obtain ⟨w₃, h₃⟩ := fb_leaf Θ hΘ hex 60 le_rfl
-  obtain ⟨w₄, h₄⟩ := handoff_leaf Θ hΘ hex 60 le_rfl
-  obtain ⟨w₅, h₅⟩ := formula_leaf Θ hΘ hex 60 le_rfl
+  obtain ⟨w₂, h₂⟩ := base_leaf Θ hΘ hex 200 (by norm_num)
+  obtain ⟨w₃, h₃⟩ := fb_leaf Θ hΘ hex 200 (by norm_num)
+  obtain ⟨w₄, h₄⟩ := handoff_leaf Θ hΘ hex 200 (by norm_num)
+  obtain ⟨w₅, h₅⟩ := formula_leaf Θ hΘ hex 200 (by norm_num)
   obtain ⟨w, hw⟩ : ∃ w, w = max w₁ (max w₂ (max w₃ (max w₄ w₅))) := ⟨_, rfl⟩
   obtain ⟨cls, S, B, hcls⟩ := h₁ w (by omega)
   obtain ⟨BR, hB⟩ := h₂ w (by omega)
@@ -75,7 +75,7 @@ theorem node_leaf : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactA
   obtain ⟨KS, hKS⟩ := hS k
   refine ⟨KB + KF + KH + KS + C 24 * (opcP k).comp (Polynomial.X ^ 2 + C 7) + S * (opcP k).comp (Polynomial.X ^ 2 + C 2 + B),
     fun n d hd hne c hc v hv hU => ?_⟩
-  have h := nodeSpec_of_parts w Θ 60 k cls S B hcls BR FR HR SR KB KF KH KS hKB hKF hKH hKS n d hd hne c hc v hv hU
+  have h := nodeSpec_of_parts w Θ 200 k cls S B hcls BR FR HR SR KB KF KH KS hKB hKF hKH hKS n d hd hne c hc v hv hU
   refine h.mono (le_of_eq ?_)
   unfold KNode
   simp only [eval_add, eval_mul, eval_C, eval_comp, eval_pow, eval_X, opcP_eval, sq]
