@@ -386,7 +386,7 @@ structure CbHyp (kk b₀ : ℕ) (apx : RS (7 + 64)) (addS : LS (7 + 64)) (l₀ :
   hapx : ∀ t a rest k S, l₀.drop t = a :: rest → 0 < k → k ≤ rest.length + 1 → S ⊆ (l₀.take t).toFinset →
     ∀ j u, u < 2 ^ j → Impl (apx.den kk b₀ (apE (stP σ₀ t k (encS S) 1) (j, u))) (Rand.work c (c + j))
       (fun _ => apA (stP σ₀ t k (encS S) 1) (A t k) j u) Ka e
-  hadd : ∀ t a rest k S, l₀.drop t = a :: rest → 0 < k → S ⊆ (l₀.take t).toFinset →
+  hadd : ∀ t a rest k S, l₀.drop t = a :: rest → 0 < k → k ≤ k₀ → S ⊆ (l₀.take t).toFinset →
     LS.Run addS (Fin.append (cr 0 0 0 1 0 0 0) (stP σ₀ t k (encS S) 1))
       (Fin.append (cr 0 0 0 1 0 0 0) (stP σ₀ t k (encS (insert a S)) 1)) Sa W
 
@@ -484,7 +484,7 @@ theorem cbStep_impl {kk b₀ : ℕ} {apx : RS (7 + 64)} {addS : LS (7 + 64)} {l�
             (Fin.append (cr 0 0 0 0 0 0 0) (stP σ₀ (t + 1) (k - 1) (encS (insert a S)) (decide (t + 1 < σ₀ 9)).toNat))
             (Sa + 30) W :=
           updL_run_true addS σ₀ t k (encS S) (encS (insert a S))
-            (H.hadd t a rest k S hdrop hneed.1 hSsub) H.h0 hsz_t1 hsz_k hsz_S hsz_S1 H.h1
+            (H.hadd t a rest k S hdrop hneed.1 hkk hSsub) H.h0 hsz_t1 hsz_k hsz_S hsz_S1 H.h1
         have hW1 : msz (apOut σs true) ≤ W := msz_st _ c1 σ₀ t k (encS S) 1 H.h0 hsz_t hsz_k hsz_S le_rfl H.h1
         have hu : cbUpd a rest k S true = (rest, k - 1, insert a S) := by simp [cbUpd, hneed.1]
         have hx : Sum.elim (cbE σ₀ L encS) (cbOut σ₀ L k₀ encS) (lookF cbFin (.inl (cbUpd a rest k S true))) =

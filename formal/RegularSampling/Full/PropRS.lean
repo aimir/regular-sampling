@@ -418,6 +418,68 @@ theorem apxC_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d
     (Post := fun τ' => τ'.s 37 = HL.coinVal c₀ n d (encE v.E) (encA v.A) u t k j hB.ht) hK rfl hT hg hpre hpost hcostb
   exact key
 
+/-! ### The weighted conditional-Bernoulli loop at a node -/
+
+/-- The adder's constant bound. -/
+def CA : ℕ := max 3 (max KxA.mc HL.addP.cmx)
+
+theorem addLS_mc : addLS.mc ≤ CA := HL.hlWrap_mc _ _ _ _ _ _ _ _
+
+theorem size_WA (n : ℕ) : n * n + n ≤ WA n := le_max_left _ _
+
+/-- **The loop's hypotheses at a node.** -/
+theorem propCbHyp {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d ≤ n) {Cc : ℝ}
+    (ht : IM.Tame Cc (resSeq d v)) (hm : 3 ≤ v.m) {c₀ : ℕ} (hC : Cc + 2 ≤ c₀) {kk b₀ c e : ℕ} (hc : 1 ≤ c)
+    (he : 53 ≤ e) {Ka : ℝ≥0∞} (hKa : CoinCost kk b₀ c₀ n d (encE v.E) (encA v.A) u c e Ka) :
+    CbHyp kk b₀ (apxC c₀) addLS ((v.cands d u).sort (· ≤ ·)) (weight d v) (v.resDeg d u) c
+      (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) encE (WA n) (SA n) CA
+      (Acoin c₀ n d (encE v.E) (encA v.A) u) Ka e := by
+  have hLn : (v.cands d u).card ≤ n := (Finset.card_le_univ _).trans (by simp)
+  have hk₀ : v.resDeg d u ≤ n := (Nat.sub_le _ _).trans hd
+  have hW := size_WA n
+  have hu : (u : ℕ) < n := u.2
+  refine ⟨hc, he, by simp [propB, Finset.length_sort], Finset.sort_nodup _ _, ?_, ?_, ?_, ?_, by nlinarith, addLS_mc,
+    by unfold CA; omega, ?_, ?_, ?_, ?_⟩
+  · exact (msz_propB hd (encE_lt _) (encA_lt _) hu.le hLn).trans hW
+  · rw [Finset.length_sort]
+    exact ((size_le_self'' _).trans (by omega : (v.cands d u).card + 1 ≤ n + 1)).trans (by nlinarith)
+  · exact ((size_le_self'' _).trans hk₀).trans (by nlinarith)
+  · intro S _; exact (size_le_of_lt_pow (encE_lt S)).trans (by nlinarith)
+  · intro t a rest k hdrop hk hkr j
+    have hlen := (drop_cons_facts hdrop).1
+    have hcl : t < (HL.clF n d (encE v.E) (encA v.A) u).length := by
+      rw [clF_length_enc, ← Finset.length_sort (· ≤ ·)]; omega
+    have hkm : k ≤ v.m := by
+      have : (v.cands d u).card ≤ v.m := by
+        unfold RegNode.cands RegNode.m
+        exact (Finset.card_filter_le _ _).trans (Finset.card_erase_le)
+      rw [← Finset.length_sort (· ≤ ·)] at this; omega
+    unfold Acoin
+    rw [dif_pos ⟨hcl, hk⟩]
+    exact coinVal_spec v d ht hm hC u t k j hdrop hk hkr hkm hcl
+  · intro t k j; exact (Acoin_size _ _ _ _ _ _ t k j).trans (by omega)
+  · intro t a rest k S hdrop hk hkr hS j uu huu
+    exact apxC_impl v u hn hd hKa hdrop hk hkr hS j uu huu
+  · intro t a rest k S hdrop _ hkk hS
+    exact addLS_run v u hn hd hdrop hS (hkk.trans hk₀)
+
+/-- **The weighted proposal loop implements the conditional-Bernoulli law with weights `e^{β*}`.** -/
+theorem propCB_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d ≤ n) {Cc : ℝ}
+    (ht : IM.Tame Cc (resSeq d v)) (hm : 3 ≤ v.m) {c₀ : ℕ} (hC : Cc + 2 ≤ c₀) {kk b₀ c e : ℕ} (hc : 1 ≤ c)
+    (he : 53 ≤ e) {Ka : ℝ≥0∞} (hKa : CoinCost kk b₀ c₀ n d (encE v.E) (encA v.A) u c e Ka)
+    (hne : (v.cands d u).Nonempty) :
+    Impl ((cbLoopRS (apxC c₀) addLS).den kk b₀
+        (cbE (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) ((v.cands d u).sort (· ≤ ·)).length encE
+          ((v.cands d u).sort (· ≤ ·), v.resDeg d u, ∅)))
+      (condBernoulli ((v.cands d u).sort (· ≤ ·)) (weight d v) (v.resDeg d u) c)
+      (cbOut (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) ((v.cands d u).sort (· ≤ ·)).length
+        (v.resDeg d u) encE) (KcbLoop Ka kk b₀ (WA n) (SA n) CA e addLS) e :=
+  cbLoop_impl (propCbHyp v u hn hd ht hm hC hc he hKa) (decE n) decE_encE (by
+    intro h
+    have := congrArg List.length h
+    rw [Finset.length_sort, List.length_nil] at this
+    exact Finset.card_ne_zero.2 hne this)
+
 end
 
 end FullParams
