@@ -89,6 +89,7 @@ import RegularSampling.Analysis.MatPert
 import RegularSampling.Analysis.FpInputs
 import RegularSampling.Analysis.FpStageA
 import RegularSampling.Analysis.FpStageB
+import RegularSampling.Analysis.FpStageC
 import RegularSampling.Analysis.IMProof.GaussTail
 import RegularSampling.Analysis.IMProof.F3Deriv
 import RegularSampling.Analysis.IMProof.DeltaBound
