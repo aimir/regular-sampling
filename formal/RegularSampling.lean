@@ -26,6 +26,7 @@ import RegularSampling.Graph.SuccNumerics
 import RegularSampling.Graph.FBSucc
 import RegularSampling.Graph.BaseCount
 import RegularSampling.Graph.BaseCode
+import RegularSampling.Graph.BaseDecode
 import RegularSampling.Graph.FBCost
 import RegularSampling.Graph.SwitchSamplers
 import RegularSampling.Graph.NbhdSymm
@@ -180,4 +181,5 @@ import RegularSampling.Full.FBpLoop
 import RegularSampling.Full.FBpRun
 import RegularSampling.Full.FBpPart
 import RegularSampling.Full.FBpLeaf
+import RegularSampling.Full.BaseNode
 import RegularSampling.Main
