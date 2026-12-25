@@ -393,6 +393,141 @@ theorem phAccept_cost (k b₀ : ℕ) (σin : Fin ab → ℕ) (Cn Cd kn kd en ed 
           (add_le_add b7 b8))))))
     _ ≤ _ := by exact_mod_cast hsum
 
+
+/-- **The phase after the walk returned `none`**: exit with `true`. -/
+theorem phaseNone_cost (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab → ℕ) (Cn Cd kn kd en ed X : ℕ)
+    (hX1 : 1 ≤ X) (hCn : Nat.size Cn ≤ X) (hCd : Nat.size Cd ≤ X) (hkn : Nat.size kn ≤ X)
+    (hkd : Nat.size kd ≤ X) (hen : Nat.size en ≤ X) (hed : Nat.size ed ≤ X) :
+    (withTest k b₀ (.var (Fin.castAdd ab (vP 2)))
+      (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+        (detR phNone))
+      (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 0 0 0 0 0 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+        (p4 0 0 0 0)) σin)).cost 0 ≤
+      ((110 * opc k (max (max b₀ (msz σin)) (16 * X + 40)) : ℕ) : ℝ≥0∞) := by
+  have hsub : Nat.size (Cn - Cd) ≤ X := (Nat.size_le_size (Nat.sub_le _ _)).trans hCn
+  have h1 : Nat.size 1 ≤ X := by simpa using hX1
+  rw [withTest_ite, if_neg (by simp [tW, LE.eval]), withTest_detR, exec_phNone]
+  have r0 : ∀ i, Nat.size (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 0 0 0 0 0 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0)
+      (p4 0 0 0 0) i) ≤ X := by
+    refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+    all_goals szb
+  have r1 : ∀ i, Nat.size (reg (hw 0 0 0 0 0 0 0 0 0 0 0 0 0) (p4 0 0 0 1) (q11 0 0 0 0) (g3 0 0)
+      (p4 0 0 0 0) i) ≤ X := by
+    refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+    all_goals szb
+  set m := msz σin
+  set Op := opc k (max (max b₀ m) (16 * X + 40))
+  have b0 := (condC_var_le k b₀ (Fin.castAdd ab (vW 19)) _ σin X r0).trans
+    (Nat.mul_le_mul_left 5 (opc_mono' (k := k) (show max (max b₀ m) (X + 1) ≤ max (max b₀ m) (16 * X + 40) by omega)))
+  have b1 := (cost_detR_le k b₀ phNone phProgs_straight.1 _ σin X 100 (16 * X + 32) r0 ((phProgs_steps _).1)
+    (phNone_bm X)).trans (show _ ≤ ((100 * Op : ℕ) : ℝ≥0∞) by
+      exact_mod_cast Nat.mul_le_mul_left 100 (opc_mono' (by omega)))
+  have b2 := (le_trans (Nat.le_add_right _ _) (condC_var_le k b₀ (Fin.castAdd ab (vP 2)) _ σin X r1)).trans
+    (Nat.mul_le_mul_left 5 (opc_mono' (k := k) (show max (max b₀ m) (X + 1) ≤ max (max b₀ m) (16 * X + 40) by omega)))
+  calc _ ≤ ((5 * Op : ℕ) : ℝ≥0∞) + (((100 * Op : ℕ) : ℝ≥0∞) + ((5 * Op : ℕ) : ℝ≥0∞)) := by
+        gcongr
+        all_goals first | exact_mod_cast b0 | exact_mod_cast b2
+    _ = ((110 * Op : ℕ) : ℝ≥0∞) := by push_cast; ring
+
+
+/-- **The phase after the walk exited at `j`**, given the coin `R`'s implementation. -/
+theorem phaseSome_cost (k b₀ : ℕ) (σin : Fin ab → ℕ) (Cn Cd kn kd en ed j X : ℕ)
+    (hCn0 : 0 < Cn) (hen0 : 0 < en) (hed0 : 0 < ed) (hkn0 : 0 < kn) (hX1 : 1 ≤ X)
+    (hCn : Nat.size Cn ≤ X) (hCd : Nat.size Cd ≤ X) (hkn : Nat.size kn ≤ X) (hkd : Nat.size kd ≤ X)
+    (hen : Nat.size en ≤ X) (hed : Nat.size ed ≤ X) (hj : Nat.size j ≤ X) (h2ed : Nat.size (2 * ed) ≤ X)
+    (hD : Nat.size (2 * ed + en) ≤ X) (hx1 : Nat.size (Cn * (2 * ed + en)) ≤ X) (hy1 : Nat.size (2 * Cd * ed) ≤ X)
+    (h2kn : Nat.size (2 * kn) ≤ X) (R : Rand Bool) (Kp : ℝ≥0∞) {e : ℕ}
+    (hpow : Impl ((powR ab).den k b₀ (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) j 0)
+      (g3 0 0) (p4 0 0 0 0)) σin)) R (fun B => Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0)
+        (q11 (2 * ed) (2 * ed + en) 0 B.toNat) (g3 0 0) (p4 0 0 0 0)) σin) Kp e) :
+    (withTest k b₀ (.var (Fin.castAdd ab (vP 2)))
+      (.ite (tW ab 19) (.seq (detR phSetPow) (.seq (powR ab) (.ite (tQ ab 10) (phAccept ab) (detR phRej))))
+        (detR phNone))
+      (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 1 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0)) σin)).cost 0 ≤
+      ((1110 * (X + 1) * opc k (max (max b₀ (msz σin)) (16 * X + 40)) : ℕ) : ℝ≥0∞) + Kp * (R.cost e + 1) := by
+  have hsub : Nat.size (Cn - Cd) ≤ X := (Nat.size_le_size (Nat.sub_le _ _)).trans hCn
+  have h1 : Nat.size 1 ≤ X := by simpa using hX1
+  rw [withTest_ite, if_pos (by simp [tW, LE.eval]), withTest_seq, law_detR, exec_phSetPow, withTest_seq, hpow.1]
+  beta_reduce
+  have r0 : ∀ i, Nat.size (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 1 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0) i) ≤ X := by
+    refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+    all_goals szb
+  have r1 : ∀ i, Nat.size (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0) (q11 0 0 0 0) (g3 0 0) (p4 0 0 0 0) i) ≤ X := by
+    refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+    all_goals szb
+  have r2 : ∀ B : Bool, ∀ i, Nat.size (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) 0 B.toNat)
+      (g3 0 0) (p4 0 0 0 0) i) ≤ X := by
+    intro B
+    have hb : Nat.size B.toNat ≤ X := by cases B <;> simp <;> omega
+    refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+    all_goals szb
+  have r3 : ∀ i, Nat.size (reg (hw 0 0 0 0 0 0 0 0 0 0 0 0 0) (p4 0 0 0 0) (q11 0 0 0 0) (g3 0 0)
+      (p4 0 0 0 0) i) ≤ X := by
+    refine size_reg_le _ _ _ _ _ _ (size_hw_le _ _ _ _ _ _ _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_q11_le _ _ _ _ _ ?_ ?_ ?_ ?_) (size_g3_le _ _ _ ?_ ?_)
+      (size_p4_le _ _ _ _ _ ?_ ?_ ?_ ?_)
+    all_goals szb
+  set m := msz σin
+  set Op := opc k (max (max b₀ m) (16 * X + 40))
+  have hop : opc k (max (max b₀ m) (X + 1)) ≤ Op := opc_mono' (by omega)
+  have hop' : opc k (max (max b₀ m) (max (X + 1) (16 * X + 32))) ≤ Op := opc_mono' (by omega)
+  have b0 := (condC_var_le k b₀ (Fin.castAdd ab (vW 19)) _ σin X r0).trans (Nat.mul_le_mul_left 5 hop)
+  have b1 := (cost_detR_le k b₀ phSetPow phProgs_straight.2.2.1 _ σin X 100 (16 * X + 32) r0
+    ((phProgs_steps _).2.2.1) (phSetPow_bm X)).trans (show _ ≤ ((100 * Op : ℕ) : ℝ≥0∞) by
+      exact_mod_cast Nat.mul_le_mul_left 100 hop')
+  -- after the coin
+  have b2 : ∀ B : Bool, (withTest k b₀ (.var (Fin.castAdd ab (vP 2))) (.ite (tQ ab 10) (phAccept ab) (detR phRej))
+      (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) 0 B.toNat) (g3 0 0) (p4 0 0 0 0))
+        σin)).cost 0 ≤ ((1005 * (X + 1) * Op : ℕ) : ℝ≥0∞) := by
+    intro B
+    rw [withTest_ite]
+    have c0 := (condC_var_le k b₀ (Fin.castAdd ab (vQ 10)) _ σin X (r2 B)).trans (Nat.mul_le_mul_left 5 hop)
+    cases B
+    · rw [if_neg (by simp [tQ, LE.eval]), Bool.toNat_false, withTest_detR, exec_phRej]
+      have c1 := (cost_detR_le k b₀ phRej phProgs_straight.2.1 _ σin X 100 (16 * X + 32) (r2 false)
+        ((phProgs_steps _).2.1) (phRej_bm X)).trans (show _ ≤ ((100 * Op : ℕ) : ℝ≥0∞) by
+          exact_mod_cast Nat.mul_le_mul_left 100 hop')
+      have c2 := (le_trans (Nat.le_add_right _ _) (condC_var_le k b₀ (Fin.castAdd ab (vP 2)) _ σin X r3)).trans
+        (Nat.mul_le_mul_left 5 hop)
+      calc _ ≤ ((5 * Op : ℕ) : ℝ≥0∞) + (((100 * Op : ℕ) : ℝ≥0∞) + ((5 * Op : ℕ) : ℝ≥0∞)) := by
+            gcongr
+            all_goals first | exact_mod_cast c0 | exact_mod_cast c1 | exact_mod_cast c2
+        _ ≤ _ := by
+            rw [← Nat.cast_add, ← Nat.cast_add]
+            exact_mod_cast (show 5 * Op + (100 * Op + 5 * Op) ≤ 1005 * (X + 1) * Op by nlinarith)
+    · rw [if_pos (by simp [tQ, LE.eval]), Bool.toNat_true]
+      have c1 := phAccept_cost k b₀ σin Cn Cd kn kd en ed j X hCn0 hen0 hed0 hkn0 hX1 hCn hCd hkn hkd hen hed hj
+        h2ed hD hx1 hy1 h2kn
+      calc _ ≤ ((5 * Op : ℕ) : ℝ≥0∞) + ((1000 * (X + 1) * Op : ℕ) : ℝ≥0∞) := by
+            gcongr
+            exact_mod_cast c0
+        _ ≤ _ := by
+            rw [← Nat.cast_add]
+            exact_mod_cast (show 5 * Op + 1000 * (X + 1) * Op ≤ 1005 * (X + 1) * Op by nlinarith)
+  have b3 : ∑' B, R.dist B * (withTest k b₀ (.var (Fin.castAdd ab (vP 2))) (.ite (tQ ab 10) (phAccept ab) (detR phRej))
+      (Fin.append (reg (hw (Cn - Cd) Cn Cn Cd kn kd 0 j 0 0 0 0 0) (p4 en ed 1 0) (q11 (2 * ed) (2 * ed + en) 0 B.toNat) (g3 0 0) (p4 0 0 0 0))
+        σin)).cost 0 ≤ ((1005 * (X + 1) * Op : ℕ) : ℝ≥0∞) := tsum_le_of_supp' R _ _ fun B _ => b2 B
+  calc _ ≤ ((5 * Op : ℕ) : ℝ≥0∞) + (((100 * Op : ℕ) : ℝ≥0∞) + (Kp * (R.cost e + 1) +
+        ((1005 * (X + 1) * Op : ℕ) : ℝ≥0∞))) :=
+        add_le_add (by exact_mod_cast b0) (add_le_add b1 (add_le_add hpow.2 (le_of_eq_of_le rfl b3)))
+    _ ≤ _ := by
+        have : 5 * Op + (100 * Op + 1005 * (X + 1) * Op) ≤ 1110 * (X + 1) * Op := by nlinarith
+        calc ((5 * Op : ℕ) : ℝ≥0∞) + (((100 * Op : ℕ) : ℝ≥0∞) + (Kp * (R.cost e + 1) +
+              ((1005 * (X + 1) * Op : ℕ) : ℝ≥0∞)))
+            = (((5 * Op + (100 * Op + 1005 * (X + 1) * Op)) : ℕ) : ℝ≥0∞) + Kp * (R.cost e + 1) := by
+              push_cast; ring
+          _ ≤ _ := by gcongr
+
 end Comp
 end
 end RM
