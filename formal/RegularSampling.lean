@@ -187,6 +187,7 @@ import RegularSampling.Machine.RM.CbLoop
 import RegularSampling.Full.CbLoopRS
 import RegularSampling.Full.PropGlue
 import RegularSampling.Full.PropRS
+import RegularSampling.Full.PropUni
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
