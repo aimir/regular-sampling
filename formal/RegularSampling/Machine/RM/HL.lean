@@ -686,6 +686,428 @@ theorem compile_exec (hO : 1 ≤ O) : ∀ (s : HS a b) (σ : St a b), Good O L �
 
 end Correct
 
+
+/-! ### Operation counts -/
+
+/-- A bound on the operations of the compiled program (`L` bounds the array indices). -/
+def HS.steps (L : ℕ) : HS a b → St a b → ℕ
+  | .skip, _ => 1
+  | .op _ _ _ _, _ => 80
+  | .get _ _ _, _ => 100 + 12 * L
+  | .put _ _ _, _ => 160 + 12 * L
+  | .seq s t, σ => s.steps L σ + t.steps L (s.exec σ)
+  | .ite c s t, σ => 30 + if c.eval σ.s ≠ 0 then s.steps L σ else t.steps L σ
+  | .loop x n s, σ => 20 + ∑ j ∈ Finset.range (n.eval (setS σ x 0).s).toNat,
+      (s.steps L ((HS.body x s)^[j] (setS σ x 0)) + 12)
+
+theorem repSteps_eq {n : ℕ} (st : (Fin n → ℕ) → ℕ) (ex : (Fin n → ℕ) → Fin n → ℕ) :
+    ∀ (N : ℕ) (σ : Fin n → ℕ), LS.repSteps st ex N σ = 1 + ∑ j ∈ Finset.range N, (st (ex^[j] σ) + 6)
+  | 0, _ => by simp [LS.repSteps]
+  | N + 1, σ => by
+    rw [LS.repSteps, repSteps_eq st ex N (ex σ), Finset.sum_range_succ']
+    simp only [Function.iterate_succ_apply, Function.iterate_zero, id]
+    ring
+
+theorem cArg_steps (y : Arg a) : (cArg (b := b) y).steps ≤ 4 := by
+  cases y with
+  | v x => simp [cArg, ev, LE.steps]
+  | c z => simp only [cArg]; split_ifs <;> simp [eadd, esub, ev, ec, LE.steps]
+
+theorem cOpE_steps (o : Op) (X Y : RM.LE n) (hX : X.steps ≤ 4) (hY : Y.steps ≤ 4) :
+    (cOpE o (ev i) X Y).steps ≤ 60 := by
+  cases o <;> simp only [cOpE, eadd, esub, emul, ediv, emod, elt, ev, ec, LE.steps] <;> omega
+
+theorem powC_steps {O L : ℕ} (σ : St a b) (i : Arg a) (hi0 : 0 ≤ i.eval σ.s) (hiL : i.eval σ.s < L)
+    (hi : |i.eval σ.s| < O) : (powC (cArg i)).steps (enc O L σ) ≤ 12 + 12 * L := by
+  have hc : (esub (cArg i) (ev rO)).eval (Function.update (enc O L σ) rp 1) = (i.eval σ.s).toNat := by
+    simp only [esub_eval, ev_eval]
+    rw [cArg_eval σ _ (agree_update (enc_agree σ) rp (fun x => (rs_ne_rp).symm) 1)
+      (by rw [Function.update_of_ne rO_ne_rp]; simp) i hi, Function.update_of_ne rO_ne_rp, enc_rO]
+    unfold encZ; omega
+  have h4 := cArg_steps (b := b) i
+  simp only [powC, LS.steps, LS.exec, ec_eval]
+  rw [hc, repSteps_eq]
+  simp only [emul, ev, ec, LE.steps, esub, Finset.sum_const, Finset.card_range, smul_eq_mul]
+  have : (i.eval σ.s).toNat ≤ L := by omega
+  omega
+
+
+section Steps
+
+variable {O L : ℕ}
+
+/-- The states of a compiled loop. -/
+theorem loop_states (hO : 1 ≤ O) (x : Fin a) (s : HS a b) (σ0 : St a b) (hg0 : Good O L σ0) (N : ℕ)
+    (hit : ∀ j < N, s.Safe O L ((HS.body x s)^[j] σ0) ∧ |(s.exec ((HS.body x s)^[j] σ0)).s x + 1| < O) :
+    ∀ j ≤ N, ((LS.seq (compile s) (.assign (rs x) (eadd (ev (rs x)) (ec 1)))).exec)^[j] (enc O L σ0) =
+      enc O L ((HS.body x s)^[j] σ0) ∧ Good O L ((HS.body x s)^[j] σ0) := by
+  intro j
+  induction j with
+  | zero => intro _; exact ⟨rfl, hg0⟩
+  | succ j ihj =>
+    intro hj
+    obtain ⟨e1, g1⟩ := ihj (by omega)
+    obtain ⟨hsafe, hx1⟩ := hit j (by omega)
+    obtain ⟨e2, g2⟩ := compile_exec hO s _ g1 hsafe
+    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', e1]
+    refine ⟨?_, Good_setS g2 x hx1⟩
+    simp only [LS.exec, e2, eadd_eval, ev_eval, ec_eval, enc_rs]
+    rw [HS.body, enc_setS]
+    congr 1
+    have c1 := encZ_cast hx1
+    have c2 := encZ_cast (g2.1 x)
+    omega
+
+/-- **Operation counts of compiled programs.** -/
+theorem compile_steps (hO : 1 ≤ O) : ∀ (s : HS a b) (σ : St a b), Good O L σ → s.Safe O L σ →
+    (compile s).steps (enc O L σ) ≤ s.steps L σ := by
+  intro s
+  induction s with
+  | skip => intro σ _ _; simp [compile, LS.steps, HS.steps]
+  | op x o y z =>
+    intro σ _ _
+    simp only [compile, LS.steps, HS.steps]
+    have := cOpE_steps (i := (rO : Fin (a + b + 5))) o (cArg y) (cArg z) (cArg_steps y) (cArg_steps z)
+    omega
+  | get x A i =>
+    intro σ hg hs
+    obtain ⟨hi0, hiL, hi⟩ := hs
+    simp only [compile, LS.steps, HS.steps]
+    have := powC_steps σ i hi0 hiL hi
+    simp only [decE, emod, ediv, ev, ec, eadd, esub, emul, LE.steps]
+    omega
+  | put A i y =>
+    intro σ hg hs
+    obtain ⟨hi0, hiL, hi, hy⟩ := hs
+    simp only [compile, LS.steps, HS.steps]
+    have := powC_steps σ i hi0 hiL hi
+    have hy4 := cArg_steps (b := b) y
+    simp only [zzE, emod, ediv, ev, ec, eadd, esub, emul, elt, LE.steps]
+    omega
+  | seq s t ihs iht =>
+    intro σ hg hs
+    obtain ⟨h1, h2⟩ := compile_exec hO s σ hg hs.1
+    simp only [compile, LS.steps, HS.steps, h1]
+    exact Nat.add_le_add (ihs σ hg hs.1) (iht _ h2 hs.2)
+  | ite c s t ihs iht =>
+    intro σ hg hs
+    obtain ⟨hc, hst⟩ := hs
+    have hc4 := cArg_steps (b := b) c
+    have hcond : (eadd (elt (cArg (b := b) c) (ev rO)) (elt (ev rO) (cArg (b := b) c))).steps ≤ 20 := by
+      simp only [eadd, elt, ev, LE.steps]; omega
+    have key := (compile_exec hO (.ite c s t) σ hg ⟨hc, hst⟩)
+    simp only [compile, LS.steps, HS.steps]
+    by_cases h : c.eval σ.s ≠ 0
+    · rw [if_pos h] at hst ⊢
+      have hC := cArg_eval σ (enc O L σ) (enc_agree σ) (enc_rO O L σ) c hc
+      have cC := encZ_cast hc
+      have hne : (eadd (elt (cArg c) (ev rO)) (elt (ev rO) (cArg c))).eval (enc O L σ) ≠ 0 := by
+        simp only [eadd_eval, elt_eval, ev_eval, enc_rO, hC]
+        rcases lt_or_gt_of_ne h with h3 | h3
+        · have : encZ O (c.eval σ.s) < O := by omega
+          simp [this]
+        · have : O < encZ O (c.eval σ.s) := by omega
+          simp [this]
+      rw [if_pos hne]
+      have := ihs σ hg hst
+      omega
+    · rw [if_neg h] at hst ⊢
+      have hC := cArg_eval σ (enc O L σ) (enc_agree σ) (enc_rO O L σ) c hc
+      have h0 : c.eval σ.s = 0 := by simpa using h
+      have hne : ¬ (eadd (elt (cArg c) (ev rO)) (elt (ev rO) (cArg c))).eval (enc O L σ) ≠ 0 := by
+        simp only [eadd_eval, elt_eval, ev_eval, enc_rO, hC, h0]
+        unfold encZ; simp
+      rw [if_neg hne]
+      have := iht σ hg hst
+      omega
+  | loop x n s ih =>
+    intro σ hg hs
+    obtain ⟨hn, hit⟩ := hs
+    have hO0 : |(0 : ℤ)| < O := by simp; omega
+    set σ0 := setS σ x 0
+    have hg0 : Good O L σ0 := Good_setS hg x hO0
+    have he0 : Function.update (enc O L σ) (rs x) O = enc O L σ0 := by
+      rw [enc_setS]; congr 1; unfold encZ; simp
+    set N := (n.eval σ0.s).toNat
+    have hN : (esub (cArg n) (ev rO)).eval (enc O L σ0) = N := by
+      simp only [esub_eval, ev_eval, enc_rO]
+      rw [cArg_eval σ0 (enc O L σ0) (enc_agree σ0) (enc_rO O L σ0) n hn]
+      unfold encZ; omega
+    have hst := loop_states hO x s σ0 hg0 N hit
+    have hn4 := cArg_steps (b := b) n
+    set bd : LS (a + b + 5) := .seq (compile s) (.assign (rs x) (eadd (ev (rs x)) (ec 1)))
+    have hsteps : (compile (.loop x n s)).steps (enc O L σ) =
+        ((ev rO : RM.LE (a + b + 5)).steps + 2) + ((esub (cArg (b := b) n) (ev rO)).steps + 1 +
+          LS.repSteps bd.steps bd.exec N (enc O L σ0)) := by
+      have : (compile (.loop x n s)).steps (enc O L σ) = ((ev rO : RM.LE (a + b + 5)).steps + 2) +
+          ((esub (cArg (b := b) n) (ev rO)).steps + 1 + LS.repSteps bd.steps bd.exec
+            ((esub (cArg n) (ev rO)).eval (Function.update (enc O L σ) (rs x) ((ev rO).eval (enc O L σ))))
+            (Function.update (enc O L σ) (rs x) ((ev rO).eval (enc O L σ)))) := rfl
+      rw [this, ev_eval, enc_rO, he0, hN]
+    have hrhs : HS.steps L (.loop x n s) σ = 20 + ∑ j ∈ Finset.range N, (s.steps L ((HS.body x s)^[j] σ0) + 12) :=
+      rfl
+    rw [hsteps, hrhs, repSteps_eq]
+    have hsum : ∑ j ∈ Finset.range N, (bd.steps ((bd.exec)^[j] (enc O L σ0)) + 6) ≤
+        ∑ j ∈ Finset.range N, (s.steps L ((HS.body x s)^[j] σ0) + 12) := by
+      refine Finset.sum_le_sum fun j hj => ?_
+      have hjN := Finset.mem_range.1 hj
+      obtain ⟨e, g⟩ := hst j hjN.le
+      rw [e]
+      have := ih _ g (hit j hjN).1
+      have hb : bd.steps (enc O L ((HS.body x s)^[j] σ0)) =
+          (compile s).steps (enc O L ((HS.body x s)^[j] σ0)) + 6 := by
+        simp only [bd, LS.steps, eadd, ev, ec, LE.steps]
+      omega
+    simp only [esub, ev, LE.steps]
+    omega
+
+end Steps
+
+
+/-! ### Register sizes -/
+
+theorem exec_assign' {n : ℕ} (i : Fin n) (e : RM.LE n) (σ : Fin n → ℕ) :
+    (LS.assign i e).exec σ = Function.update σ i (e.eval σ) := rfl
+
+section Reach
+
+variable {O L : ℕ}
+
+theorem put_val {σ : St a b} (hg : Good O L σ) (A : Fin b) {k : ℕ} (hk : k < L) (v : ℤ)
+    (τ3 : Fin (a + b + 5) → ℕ) (h3A : τ3 (ra A) = encA O L (σ.A A)) (h3p : τ3 rp = (4 * O) ^ k)
+    (h3r1 : τ3 r1 = zz (σ.A A k)) (h3r2 : τ3 r2 = zz v) :
+    LE.eval τ3 (esub (eadd (ev (ra A)) (emul (ev rp) (ev r2))) (emul (ev rp) (ev r1))) =
+      encA O L (Function.update (σ.A A) k v) := by
+  simp only [esub_eval, eadd_eval, emul_eval, ev_eval, h3A, h3p, h3r1, h3r2]
+  have hle' : zz (σ.A A k) * (4 * O) ^ k ≤ arr (4 * O) (fun t => zz (σ.A A t)) L := by
+    rw [arr_split _ _ hk]
+    beta_reduce
+    rw [Nat.mul_add, mul_comm (zz _)]
+    omega
+  have hset : arr (4 * O) (fun t => zz (σ.A A t)) L - zz (σ.A A k) * (4 * O) ^ k + zz v * (4 * O) ^ k =
+      arr (4 * O) (Function.update (fun t => zz (σ.A A t)) k (zz v)) L :=
+    arr_set (cells_lt hg A) hk
+  have e2 : encA O L (Function.update (σ.A A) k v) =
+      arr (4 * O) (Function.update (fun t => zz (σ.A A t)) k (zz v)) L := by
+    unfold encA
+    congr 1
+    funext t
+    by_cases ht : t = k
+    · subst ht; simp
+    · simp [Function.update_of_ne ht]
+  rw [e2, ← hset]
+  unfold encA
+  rw [mul_comm ((4 * O) ^ k), mul_comm ((4 * O) ^ k)]
+  omega
+
+/-- The bound on all register values. -/
+def VB (O L : ℕ) : ℕ := (4 * O) ^ (L + 1)
+
+theorem pow_le_VB (hO : 1 ≤ O) {j : ℕ} (hj : j ≤ L + 1) : (4 * O) ^ j ≤ VB O L :=
+  Nat.pow_le_pow_right (by omega) hj
+
+theorem le_VB_of_lt4 (hO : 1 ≤ O) {v : ℕ} (hv : v < 4 * O) : v ≤ VB O L := by
+  have := pow_le_VB (L := L) hO (j := 1) (by omega)
+  rw [pow_one] at this
+  omega
+
+theorem encZ_le_VB (hO : 1 ≤ O) {z : ℤ} (hz : |z| < O) : encZ O z ≤ VB O L := by
+  apply le_VB_of_lt4 hO
+  have := encZ_cast hz
+  have := abs_lt.1 hz
+  omega
+
+theorem encA_le_VB (hO : 1 ≤ O) {f : ℕ → ℤ} (hf : ∀ t, |f t| < O) : encA O L f ≤ VB O L :=
+  ((arr_le (fun t _ => zz_lt (hf t)) (by omega : 1 ≤ 4 * O)).le).trans (pow_le_VB hO (by omega))
+
+theorem enc_le_VB (hO : 1 ≤ O) {σ : St a b} (hg : Good O L σ) : ∀ j, enc O L σ j ≤ VB O L := by
+  intro j
+  rcases reg_cases (b := b) j with ⟨y, rfl⟩ | ⟨A, rfl⟩ | rfl | rfl | rfl | rfl | rfl
+  · rw [enc_rs]; exact encZ_le_VB hO (hg.1 y)
+  · rw [enc_ra]; exact encA_le_VB hO (hg.2.1 A)
+  · rw [enc_rO]; exact le_VB_of_lt4 hO (by omega)
+  · rw [enc_rB]
+    have := pow_le_VB (L := L) hO (j := 1) (by omega)
+    rwa [pow_one] at this
+  · rw [enc_rp]; exact Nat.zero_le _
+  · rw [enc_r1]; exact Nat.zero_le _
+  · rw [enc_r2]; exact Nat.zero_le _
+
+theorem le_update {n V : ℕ} {τ : Fin n → ℕ} (h : ∀ k, τ k ≤ V) (j : Fin n) {v : ℕ} (hv : v ≤ V) :
+    ∀ k, Function.update τ j v k ≤ V := fun k => by
+  rw [Function.update_apply]; split_ifs
+  · exact hv
+  · exact h k
+
+theorem msz_enc (hO : 1 ≤ O) {σ : St a b} (hg : Good O L σ) : msz (enc O L σ) ≤ Nat.size (VB O L) :=
+  msz_le_size_of_le (enc_le_VB hO hg)
+
+theorem powC_reach (hO : 1 ≤ O) (σ : St a b) (hg : Good O L σ) (i : Arg a) (hi0 : 0 ≤ i.eval σ.s)
+    (hiL : i.eval σ.s < L) (hi : |i.eval σ.s| < O) : (powC (cArg i)).Reach (Nat.size (VB O L)) (enc O L σ) := by
+  have hle := enc_le_VB hO hg
+  have hc : (esub (cArg i) (ev rO)).eval (Function.update (enc O L σ) rp 1) = (i.eval σ.s).toNat := by
+    simp only [esub_eval, ev_eval]
+    rw [cArg_eval σ _ (agree_update (enc_agree σ) rp (fun x => (rs_ne_rp).symm) 1)
+      (by rw [Function.update_of_ne rO_ne_rp]; simp) i hi, Function.update_of_ne rO_ne_rp, enc_rO]
+    unfold encZ; omega
+  show msz (enc O L σ) ≤ _ ∧ (msz ((LS.assign rp (ec 1)).exec (enc O L σ)) ≤ _ ∧ ∀ j < _, _)
+  simp only [exec_assign', ec_eval]
+  refine ⟨msz_enc hO hg, msz_le_size_of_le (le_update hle rp (le_VB_of_lt4 hO (by omega))), fun j hj => ?_⟩
+  rw [hc] at hj
+  show msz _ ≤ _
+  rw [iter_powBody rp rB rB_ne_rp.symm, enc_rB]
+  exact msz_le_size_of_le (le_update hle rp (pow_le_VB hO (by omega)))
+
+/-- **Register sizes of compiled programs.** -/
+theorem compile_reach (hO : 1 ≤ O) : ∀ (s : HS a b) (σ : St a b), Good O L σ → s.Safe O L σ →
+    (compile s).Reach (Nat.size (VB O L)) (enc O L σ) := by
+  intro s
+  induction s with
+  | skip => intro _ _ _; trivial
+  | op x o y z => intro σ hg _; exact msz_enc hO hg
+  | get x A i =>
+    intro σ hg hs
+    obtain ⟨hi0, hiL, hi⟩ := hs
+    have hle := enc_le_VB hO hg
+    have hk : (i.eval σ.s).toNat < L := by omega
+    have hpc := powC_reach hO σ hg i hi0 hiL hi
+    simp only [compile, LS.Reach, exec_assign']
+    rw [powC_exec σ i hi0 hi]
+    set k := (i.eval σ.s).toNat
+    have hP : (4 * O) ^ k ≤ VB O L := pow_le_VB hO (by omega)
+    have hv1 : LE.eval (Function.update (enc O L σ) rp ((4 * O) ^ k)) (emod (ediv (ev (ra A)) (ev rp)) (ev rB)) =
+        zz (σ.A A k) := by
+      simp only [emod_eval, ediv_eval, ev_eval, Function.update_of_ne ra_ne_rp, Function.update_of_ne rB_ne_rp,
+        Function.update_self, enc_ra, enc_rB, encA]
+      exact arr_get (cells_lt hg A) hk
+    rw [hv1]
+    have hv2 : LE.eval (Function.update (Function.update (enc O L σ) rp ((4 * O) ^ k)) r1 (zz (σ.A A k)))
+        (decE (ev rO) (ev r1)) = encZ O (σ.A A k) := by
+      have := decE_eval (ev rO) (ev r1) (Function.update (Function.update (enc O L σ) rp ((4 * O) ^ k)) r1
+        (zz (σ.A A k))) (z := σ.A A k) (by simp) (by
+          simp only [ev_eval, Function.update_of_ne rO_ne_r1, Function.update_of_ne rO_ne_rp, enc_rO]
+          exact hg.2.1 A k)
+      rw [this]
+      simp only [ev_eval, Function.update_of_ne rO_ne_r1, Function.update_of_ne rO_ne_rp, enc_rO]
+    rw [hv2]
+    simp only [ec_eval]
+    have h1 := le_update hle rp hP
+    have h2 := le_update h1 r1 (le_VB_of_lt4 hO (zz_lt (hg.2.1 A k)))
+    have h3 := le_update h2 (rs x) (encZ_le_VB hO (hg.2.1 A k))
+    have h4 := le_update h3 rp (Nat.zero_le (VB O L))
+    exact ⟨hpc, msz_le_size_of_le h1, msz_le_size_of_le h2, msz_le_size_of_le h3, msz_le_size_of_le h4⟩
+  | put A i y =>
+    intro σ hg hs
+    obtain ⟨hi0, hiL, hi, hy⟩ := hs
+    have hle := enc_le_VB hO hg
+    have hk : (i.eval σ.s).toNat < L := by omega
+    have hpc := powC_reach hO σ hg i hi0 hiL hi
+    simp only [compile, LS.Reach, exec_assign']
+    rw [powC_exec σ i hi0 hi]
+    set k := (i.eval σ.s).toNat
+    have hP : (4 * O) ^ k ≤ VB O L := pow_le_VB hO (by omega)
+    have hv1 : LE.eval (Function.update (enc O L σ) rp ((4 * O) ^ k)) (emod (ediv (ev (ra A)) (ev rp)) (ev rB)) =
+        zz (σ.A A k) := by
+      simp only [emod_eval, ediv_eval, ev_eval, Function.update_of_ne ra_ne_rp, Function.update_of_ne rB_ne_rp,
+        Function.update_self, enc_ra, enc_rB, encA]
+      exact arr_get (cells_lt hg A) hk
+    rw [hv1]
+    set τ2 := Function.update (Function.update (enc O L σ) rp ((4 * O) ^ k)) r1 (zz (σ.A A k))
+    have hv2 : LE.eval τ2 (zzE (ev rO) (cArg y)) = zz (y.eval σ.s) := by
+      have hτs : ∀ x, τ2 (rs x) = encZ O (σ.s x) := fun x => by
+        simp only [τ2, Function.update_of_ne rs_ne_r1, Function.update_of_ne rs_ne_rp, enc_rs]
+      have hτO : τ2 rO = O := by
+        simp only [τ2, Function.update_of_ne rO_ne_r1, Function.update_of_ne rO_ne_rp, enc_rO]
+      have hO' : (ev rO : RM.LE (a + b + 5)).eval τ2 = O := by simp only [ev_eval, hτO]
+      exact zzE_eval (ev rO) (cArg y) τ2 (z := y.eval σ.s) (by rw [hO']; exact cArg_eval σ τ2 hτs hτO y hy)
+        (by rw [hO']; exact hy)
+    rw [hv2]
+    set τ3 := Function.update τ2 r2 (zz (y.eval σ.s))
+    have hv3 := put_val hg A hk (y.eval σ.s) τ3
+      (by simp [τ3, τ2, Function.update_of_ne ra_ne_r2, Function.update_of_ne ra_ne_r1,
+        Function.update_of_ne ra_ne_rp])
+      (by simp [τ3, τ2, Function.update_of_ne rp_ne_r2, Function.update_of_ne rp_ne_r1])
+      (by simp [τ3, τ2, Function.update_of_ne r1_ne_r2])
+      (by simp [τ3])
+    rw [hv3]
+    simp only [ec_eval]
+    have h1 := le_update hle rp hP
+    have h2 : ∀ k, τ2 k ≤ VB O L := le_update h1 r1 (le_VB_of_lt4 hO (zz_lt (hg.2.1 A k)))
+    have h3 : ∀ k, τ3 k ≤ VB O L := le_update h2 r2 (le_VB_of_lt4 hO (zz_lt hy))
+    have hnew : encA O L (Function.update (σ.A A) k (y.eval σ.s)) ≤ VB O L :=
+      encA_le_VB hO (fun t => by
+        by_cases ht : t = k
+        · subst ht; simpa using hy
+        · simpa [Function.update_of_ne ht] using hg.2.1 A t)
+    have h4 := le_update h3 (ra A) hnew
+    have h5 := le_update h4 rp (Nat.zero_le (VB O L))
+    have h6 := le_update h5 r1 (Nat.zero_le (VB O L))
+    exact ⟨hpc, msz_le_size_of_le h1, msz_le_size_of_le h2, msz_le_size_of_le h3, msz_le_size_of_le h4,
+      msz_le_size_of_le h5, msz_le_size_of_le h6⟩
+  | seq s t ihs iht =>
+    intro σ hg hs
+    obtain ⟨h1, h2⟩ := compile_exec hO s σ hg hs.1
+    refine ⟨ihs σ hg hs.1, ?_⟩
+    rw [h1]
+    exact iht _ h2 hs.2
+  | ite c s t ihs iht =>
+    intro σ hg hs
+    obtain ⟨hc, hst⟩ := hs
+    refine ⟨msz_enc hO hg, ?_⟩
+    have hC := cArg_eval σ (enc O L σ) (enc_agree σ) (enc_rO O L σ) c hc
+    have cC := encZ_cast hc
+    by_cases h : c.eval σ.s ≠ 0
+    · rw [if_pos h] at hst
+      have hne : (eadd (elt (cArg c) (ev rO)) (elt (ev rO) (cArg c))).eval (enc O L σ) ≠ 0 := by
+        simp only [eadd_eval, elt_eval, ev_eval, enc_rO, hC]
+        rcases lt_or_gt_of_ne h with h3 | h3
+        · have : encZ O (c.eval σ.s) < O := by omega
+          simp [this]
+        · have : O < encZ O (c.eval σ.s) := by omega
+          simp [this]
+      simp only [compile, if_pos hne]
+      exact ihs σ hg hst
+    · rw [if_neg h] at hst
+      have h0 : c.eval σ.s = 0 := by simpa using h
+      have hne : ¬ (eadd (elt (cArg c) (ev rO)) (elt (ev rO) (cArg c))).eval (enc O L σ) ≠ 0 := by
+        simp only [eadd_eval, elt_eval, ev_eval, enc_rO, hC, h0]
+        unfold encZ; simp
+      simp only [compile, if_neg hne]
+      exact iht σ hg hst
+  | loop x n s ih =>
+    intro σ hg hs
+    obtain ⟨hn, hit⟩ := hs
+    have hO0 : |(0 : ℤ)| < O := by simp; omega
+    set σ0 := setS σ x 0
+    have hg0 : Good O L σ0 := Good_setS hg x hO0
+    have he0 : Function.update (enc O L σ) (rs x) O = enc O L σ0 := by
+      rw [enc_setS]; congr 1; unfold encZ; simp
+    set N := (n.eval σ0.s).toNat
+    have hN : (esub (cArg n) (ev rO)).eval (enc O L σ0) = N := by
+      simp only [esub_eval, ev_eval, enc_rO]
+      rw [cArg_eval σ0 (enc O L σ0) (enc_agree σ0) (enc_rO O L σ0) n hn]
+      unfold encZ; omega
+    have hst := loop_states hO x s σ0 hg0 N hit
+    refine ⟨msz_enc hO hg, ?_⟩
+    show (LS.rep (esub (cArg n) (ev rO)) _).Reach _ (Function.update (enc O L σ) (rs x) ((ev rO).eval (enc O L σ)))
+    rw [ev_eval, enc_rO, he0]
+    refine ⟨msz_enc hO hg0, fun j hj => ?_⟩
+    rw [hN] at hj
+    obtain ⟨e, g⟩ := hst j hj.le
+    rw [e]
+    obtain ⟨e2, g2⟩ := compile_exec hO s _ g (hit j hj).1
+    refine ⟨ih _ g (hit j hj).1, ?_⟩
+    show msz _ ≤ _
+    rw [e2]
+    exact msz_enc hO g2
+
+/-- **A compiled run**: result, operation count and register sizes. -/
+theorem compile_run (hO : 1 ≤ O) (s : HS a b) (σ : St a b) (hg : Good O L σ) (hs : s.Safe O L σ) :
+    LS.Run (compile s) (enc O L σ) (enc O L (s.exec σ)) (s.steps L σ) (Nat.size (VB O L)) :=
+  ⟨(compile_exec hO s σ hg hs).1, compile_steps hO s σ hg hs, compile_reach hO s σ hg hs⟩
+
+end Reach
+
 end HL
 
 end RM
