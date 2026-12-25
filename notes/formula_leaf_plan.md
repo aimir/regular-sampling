@@ -110,3 +110,31 @@ Remaining (in order):
    (nested square roots, Mathlib's `Real.pi_gt_sqrtTwoAddSeries`/`pi_lt_sqrtTwoAddSeries`), square roots; error
    assembly (log-error calculus); coin biases for every child type (BASE count, `1/c_FB′`, FB-fallback, formula).
 6. Coin machine, `sarbfRS_impl` instance, setup/output/embedding, cost bound, `formula_leaf`.
+
+## Status after `setup_part` (update)
+
+Proved: `setup_part` (`Full/FormSet.lean`, HL program `HL.setP` in `Machine/RM/HLSet.lean` with safety and step
+bounds in `HLSetSafe.lean`), `out_part` (`Full/FormOut.lean`), and the assembly `formula_leaf_of_specs`. The only
+remaining `sorry` is `coin_part` (`Full/NodeLeaves.lean`).
+
+### Plan for `coin_part`
+
+The coin machine runs on `ABr X = 7 + (64 + (2 + X))`. The first seven registers are the coin registers of
+`apxCoinRS` (`Pout` starts with `cr 0 … 0`), so `apxCoinRS apx` runs in place with `σ` = proposal block + flags +
+scratch. Shape:
+
+    cRS = det tyL ; ite (type(c) = FB-fallback)
+            (fbRun ; ite success (apxCoinRS apxFB) (det writeFalse))
+            (apxCoinRS apxGen) ; det (copy result to oF, clear)
+
+Leaves (each a separate spec):
+1. `tyL` (LS): child data `expose u S` (HL `xP`/`xEP`, as in `FormOut`) and its type code (the classification
+   program of `cls_leaf`, renamed onto scratch), polynomial run.
+2. `fbRun` (RS): one FB run on the child (`FBRun.runRS`, renamed), implementing `(resDS d c).fbGraph`'s success flag.
+3. `apxGen`, `apxFB` (approximation programs, the `hapx` hypothesis of `apxCoinRS_realCoin`): `A j` within `1` of
+   `2^j x` for `x = U(c)/(q(S) U(v) B̃)` resp. `1/(c_FB(c) q(S) U(v) B̃)`, within `work c (c + j)`:
+   - `U(v) = Γ F_p(v) K_m`, `U(c)` per child type: formula (`F_p`), BASE (`N(c)`, the BASE DP), hand-off
+     (`1/c_FB′`, exact rational from the strata recursion `sigma`), FB-fallback (`c_FB`, same);
+   - `q(S)` from the weights `e^{β*}` (as in the proposal coins, `HLCB`) and `|nbhds|`;
+   - `B̃` exact (`setup`).
+4. Glue (`coin_part_of_specs`): `Impl` composition with `apxCoinRS_realCoin`.
