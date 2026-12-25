@@ -170,4 +170,5 @@ import RegularSampling.Full.FBLeaf
 import RegularSampling.Full.FBpPred
 import RegularSampling.Full.FBpMath
 import RegularSampling.Full.FBpInv
+import RegularSampling.Full.FBpScan
 import RegularSampling.Main
