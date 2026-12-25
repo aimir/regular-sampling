@@ -7,6 +7,7 @@
   they give the node specification (`nodeSpec_of_parts`).
 -/
 import RegularSampling.Full.RSTopMain
+import RegularSampling.Full.ClsMath
 
 namespace RegularSampling
 
@@ -16,15 +17,6 @@ open scoped ENNReal
 open RM RM.Comp RegularSampling.Rand
 
 noncomputable section
-
-/-- The node type as a number. -/
-def tyCode : NodeType → ℕ
-  | .base => 0
-  | .baseFallback => 1
-  | .fbFallback => 2
-  | .handoff => 3
-  | .outOfBand => 4
-  | .tame => 5
 
 variable (w : ℕ)
 
