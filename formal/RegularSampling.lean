@@ -204,6 +204,7 @@ import RegularSampling.Full.FormLeaf
 import RegularSampling.Full.FormOut
 import RegularSampling.Full.FormSet
 import RegularSampling.Full.CoinPart
+import RegularSampling.Full.CoinTy
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup

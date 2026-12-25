@@ -9,6 +9,7 @@
 import RegularSampling.Full.CoinPart
 import RegularSampling.Full.FormOut
 import RegularSampling.Full.RSNode
+import RegularSampling.Full.ClsCost
 
 namespace RegularSampling
 
@@ -374,6 +375,183 @@ theorem chL_run {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin
   · rw [HL.xA_eq, HL.xE_eq]; rfl
 
 end ChRun
+
+/-! ### The type flag -/
+
+section Ty
+
+/-- `[x = 2]`. -/
+def eq2 {N : ℕ} (r : Fin N) : RM.LE N := .bin .sub (.bin .lt (.var r) (.const 3)) (.bin .lt (.var r) (.const 2))
+
+theorem eq2_eval {N : ℕ} (r : Fin N) (τ : Fin N → ℕ) (t : NodeType) (h : τ r = tyCode t) :
+    (eq2 r).eval τ = if t = .fbFallback then 1 else 0 := by
+  simp only [eq2, RM.LE.eval, BOp.f, h]
+  cases t <;> simp [tyCode]
+
+variable (X w : ℕ) (hw : 48 + w ≤ X)
+
+/-- Clearing the block. -/
+def clrBk : LS (7 + abC X) :=
+  .seq (.assign (blkC X w hw (tyR w)) (.const 0)) (.seq (.assign (bk X w hw 0) (.const 0))
+  (.seq (.assign (bk X w hw 1) (.const 0)) (.seq (.assign (bk X w hw 2) (.const 0))
+  (.seq (.assign (bk X w hw 3) (.const 0)) (.seq (.assign (bk X w hw 5) (.const 0))
+    (.assign (bk X w hw 6) (.const 0)))))))
+
+/-- **The type program**: the child's state, its classification, the flag, clearing. -/
+def tyLp (cls : LS (14 + (w + 1))) : LS (7 + abC X) :=
+  .seq (chL X w hw) (.seq (cls.rename (blkC X w hw))
+    (.seq (.assign (scC X ⟨0, by omega⟩) (eq2 (blkC X w hw (tyR w)))) (clrBk X w hw)))
+
+theorem run_bk' (τ : Fin (7 + abC X) → ℕ) (h h' : Fin 14 → ℕ) (t : Fin (w + 1) → ℕ) (k : Fin 14)
+    (e : RM.LE (7 + abC X)) {x W : ℕ}
+    (he : e.eval (merge (blkC X w hw) τ (Fin.append h t)) = x) (hh : Function.update h k x = h')
+    (hW : msz (merge (blkC X w hw) τ (Fin.append h t)) ≤ W) :
+    LS.Run (.assign (bk X w hw k) e) (merge (blkC X w hw) τ (Fin.append h t))
+      (merge (blkC X w hw) τ (Fin.append h' t)) (e.steps + 2) W := by
+  have r := run_assign_blk (blkC_inj X w hw) τ (Fin.append h t) (Fin.castAdd (w + 1) k) e he hW
+  rwa [update_append_castAdd, hh] at r
+
+
+theorem tyL_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial ℕ) (hcls : ClsSpec w Θ cls Sp Bp)
+    (hX : 2 ≤ X) {n d : ℕ} (v : RegNode n) (h : v.residual.Nonempty) (S : Finset (Fin n))
+    (hc : CoinAt Θ n d v h S) (z : Fin (2 + X) → ℕ) (hz : ZOk X z) {W : ℕ}
+    (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W) (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W) (hWB : Bp.eval n ≤ W) :
+    LS.Run (tyLp X w hw cls)
+      (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z)
+      (cst X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
+        (Function.update z (cTR X hX) (if Θ.nodeType d (cChild Θ d v h S) = .fbFallback then 1 else 0)))
+      (chS n + Sp.eval n + 40) W := by
+  unfold cChild
+  have hd : d ≤ n := by have := hc.h2; omega
+  have hinj := blkC_inj X w hw
+  have nnW : n * n + 3 ≤ W := le_trans (by nlinarith) hW1
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  set c := v.expose u S with hcdef
+  set x := if Θ.nodeType d c = .fbFallback then 1 else 0 with hx
+  have sx : Nat.size x ≤ n * n + 3 := (Nat.size_le_size (show x ≤ 1 by rw [hx]; split_ifs <;> omega)).trans
+    (by rw [Nat.size_one]; omega)
+  have r1 := chL_run X w hw d v u S hd z hz hW1 hW2
+  have hm0 : msz (cst X n d (encE v.E) (encA v.A) u (encE S) z) ≤ n * n + 3 := by
+    rw [cst_eq]
+    exact msz_cdat_le d v u S hd _ z (fun i => by fin_cases i <;> simp [cr]) hz.2.2
+  have vsc : ∀ x : Fin X, cst X n d (encE v.E) (encA v.A) u (encE S) z (scC X x) = 0 := fun x => by
+    simp only [cst, scC, zR, Fin.append_right]; exact hz.2.1 x
+  have hfin : Function.update (cst X n d (encE v.E) (encA v.A) u (encE S) z) (scC X ⟨0, by omega⟩) x =
+      cst X n d (encE v.E) (encA v.A) u (encE S) (Function.update z (cTR X hX) x) := by
+    rw [cst_eq, cst_eq, cdat_upd]
+    exact update_append_natAdd _ _ _ _
+  rw [← hfin]
+  generalize cst X n d (encE v.E) (encA v.A) u (encE S) z = τ0 at r1 hm0 vsc ⊢
+  -- the classification
+  obtain ⟨hex, hst, hmb⟩ := hcls n d hc.h2 0 (by omega) c
+  have sE : Nat.size (encE c.E) ≤ n * n + 3 := size_le_nn' (size_encE_le _)
+  have sA : Nat.size (encA c.A) ≤ n * n + 3 := size_le_nn' (size_encA_le _)
+  have sn : Nat.size n ≤ n * n + 3 := size_le_nn le_rfl
+  have sd : Nat.size d ≤ n * n + 3 := size_le_nn hd
+  have s1 : Nat.size 1 ≤ n * n + 3 := by rw [Nat.size_one]; omega
+  have hcode : Nat.size (tyCode (Θ.nodeType d c)) ≤ n * n + 3 :=
+    (Nat.size_le.2 (show tyCode (Θ.nodeType d c) < 2 ^ 3 by cases Θ.nodeType d c <;> simp [tyCode])).trans
+      (by omega)
+  have mA : ∀ (T : Fin (7 + abC X) → ℕ) (hT : msz T ≤ n * n + 3) (h : Fin 14 → ℕ) (t : Fin (w + 1) → ℕ),
+      (∀ i, Nat.size (h i) ≤ n * n + 3) → (∀ i, Nat.size (t i) ≤ n * n + 3) →
+      msz (merge (blkC X w hw) T (Fin.append h t)) ≤ W := fun T hT h t hh ht =>
+    (msz_merge_le hinj _ _).trans (max_le ((msz_append_le _ _).trans
+      (max_le ((RM.msz_le_of _ _ hh).trans nnW) ((RM.msz_le_of _ _ ht).trans nnW))) (hT.trans nnW))
+  have hns : msz (nodeSt (w + 1) n d 0 c) ≤ W := by
+    refine (msz_append_le _ _).trans (max_le ((RM.msz_le_of _ _ fun i => ?_).trans nnW) (by rw [msz_zero_fn]; omega))
+    fin_cases i <;> simp <;> first | assumption | omega
+  have rc : LS.Run cls (nodeSt (w + 1) n d 0 c) (clsSt w Θ n d 0 c) (Sp.eval n) W :=
+    LS.Run.of_mb hex hst (hmb.trans hWB) hns
+  have r2 := LS.Run.rename hinj (τ := merge (blkC X w hw) τ0 (nodeSt (w + 1) n d 0 c))
+    (by rw [merge_comp hinj]; exact rc) (by rw [mszOut_merge]; exact (mszOut_le_msz _).trans (hm0.trans nnW))
+  rw [merge_merge] at r2
+  have hcs : clsSt w Θ n d 0 c = Fin.append (topR n d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+      (Function.update 0 0 (tyCode (Θ.nodeType d c))) := by
+    unfold clsSt nodeSt topSt tyR; rw [update_append_natAdd]
+  rw [hcs] at r2
+  -- the flag
+  have hW3 : msz (merge (blkC X w hw) τ0 (Fin.append (topR n d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+      (Function.update 0 0 (tyCode (Θ.nodeType d c))))) ≤ W :=
+    mA _ hm0 _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by rw [Function.update_apply]; split_ifs <;> first | assumption | simp)
+  have r3 := LS.Run.assign (scC X ⟨0, by omega⟩) (eq2 (blkC X w hw (tyR w))) hW3
+  rw [eq2_eval _ _ (Θ.nodeType d c) (by rw [merge_apply hinj]; simp [tyR]),
+    update_merge_out _ _ (fun i hi => by
+      have := congrArg Fin.val hi; simp only [blkC_val, scC_val] at this; omega)] at r3
+  rw [← hx] at r3
+  have hT : msz (Function.update τ0 (scC X ⟨0, by omega⟩) x) ≤ n * n + 3 :=
+    (RM.msz_update_le _ _ _).trans (max_le hm0 sx)
+  have hTb : ∀ i, Function.update τ0 (scC X ⟨0, by omega⟩) x (blkC X w hw i) = 0 := fun i => by
+    rw [Function.update_of_ne (fun e => by
+      have := congrArg Fin.val e; simp only [blkC_val, scC_val] at this; omega)]
+    exact vsc _
+  generalize Function.update τ0 (scC X ⟨0, by omega⟩) x = T at r3 hT hTb
+  -- clearing
+  have r4 := run_assign_blk hinj T (Fin.append (topR n d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+      (Function.update 0 0 (tyCode (Θ.nodeType d c)))) (tyR w) (.const 0) (x := 0) rfl (mA _ hT _ _
+    (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+    (fun i => by rw [Function.update_apply]; split_ifs <;> first | assumption | simp))
+  have z0 : Function.update (Function.update (0 : Fin (w + 1) → ℕ) 0 (tyCode (Θ.nodeType d c))) 0 0 = 0 := by
+    rw [Function.update_idem]; funext j; by_cases hj : j = 0 <;> simp [hj]
+  rw [show tyR w = Fin.natAdd 14 0 from rfl, update_append_natAdd, z0] at r4
+  have r5 := run_bk X w hw T (topR n d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+    (topR 0 d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0) 0 (.const 0) (x := 0) rfl
+    (by funext j; fin_cases j <;> rfl) (mA _ hT _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by simp))
+  have r6 := run_bk X w hw T (topR 0 d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+    (topR 0 0 (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0) 1 (.const 0) (x := 0) rfl
+    (by funext j; fin_cases j <;> rfl) (mA _ hT _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by simp))
+  have r7 := run_bk X w hw T (topR 0 0 (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+    (topR 0 0 0 (encA c.A) 0 1 1 0 0 0 0 0 0 0) 2 (.const 0) (x := 0) rfl
+    (by funext j; fin_cases j <;> rfl) (mA _ hT _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by simp))
+  have r8 := run_bk X w hw T (topR 0 0 0 (encA c.A) 0 1 1 0 0 0 0 0 0 0)
+    (topR 0 0 0 0 0 1 1 0 0 0 0 0 0 0) 3 (.const 0) (x := 0) rfl
+    (by funext j; fin_cases j <;> rfl) (mA _ hT _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by simp))
+  have r9 := run_bk X w hw T (topR 0 0 0 0 0 1 1 0 0 0 0 0 0 0)
+    (topR 0 0 0 0 0 0 1 0 0 0 0 0 0 0) 5 (.const 0) (x := 0) rfl
+    (by funext j; fin_cases j <;> rfl) (mA _ hT _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by simp))
+  have r10 := run_bk X w hw T (topR 0 0 0 0 0 0 1 0 0 0 0 0 0 0)
+    (topR 0 0 0 0 0 0 0 0 0 0 0 0 0 0) 6 (.const 0) (x := 0) rfl
+    (by funext j; fin_cases j <;> rfl) (mA _ hT _ _ (fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (fun i => by simp))
+  have hb : merge (blkC X w hw) T (Fin.append (topR 0 0 0 0 0 0 0 0 0 0 0 0 0 0) 0) = T := by
+    rw [topR_zero, append_zero']
+    have hb0 : T ∘ blkC X w hw = 0 := funext fun i => hTb i
+    have := merge_self hinj T
+    rwa [hb0] at this
+  refine ((r1.seq (r2.seq (r3.seq (r4.seq (r5.seq (r6.seq (r7.seq (r8.seq (r9.seq r10))))))))).mono ?_
+    le_rfl).congr_out hb
+  simp only [eq2, RM.LE.steps]
+  omega
+
+
+theorem chS_le (n : ℕ) : chS n ≤ 10000 * (n + 1) ^ 3 := by
+  have := Sout_le n
+  unfold Sout at this; unfold chS; omega
+
+open Polynomial in
+/-- **The type flag's leaf.** -/
+theorem coin_ty_proof (Θ : FullParams) (hΘ : Θ.Supported) :
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (tyL : LS (7 + abC X)) (P : Polynomial ℕ), TySpec Θ X hX tyL P := by
+  obtain ⟨w₀, hcls⟩ := Θ.cls_leaf_proof hΘ
+  obtain ⟨cls, Sp, Bp, hc⟩ := hcls w₀ le_rfl
+  refine ⟨48 + w₀, fun X hX hX2 => ⟨tyLp X w₀ hX cls,
+    Sp + Bp + C 20000 * (Polynomial.X + C 1) ^ 3 + C 1000, ?_⟩⟩
+  intro n d v h S hcd z hz
+  have ev : (Sp + Bp + C 20000 * (Polynomial.X + C 1) ^ 3 + C 1000 : Polynomial ℕ).eval n =
+      Sp.eval n + Bp.eval n + 20000 * (n + 1) ^ 3 + 1000 := by simp
+  rw [ev]
+  have h3 : (n * n + 1 + 2) * (n + 1) + 1 ≤ 20000 * (n + 1) ^ 3 := by nlinarith
+  have h4 : (n + 2 + 2) * (1 + 1) + 1 ≤ 20000 * (n + 1) ^ 3 := by nlinarith
+  have r := tyL_run X w₀ hX Θ cls Sp Bp hc hX2 v h S hcd z hz
+    (W := Sp.eval n + Bp.eval n + 20000 * (n + 1) ^ 3 + 1000) (by omega) (by omega) (by omega)
+  exact r.mono (by have := chS_le n; omega) le_rfl
+
+end Ty
 
 end
 

@@ -21,7 +21,7 @@ import RegularSampling.Full.BaseLeaf
 import RegularSampling.Full.FormLeaf
 import RegularSampling.Full.FormOut
 import RegularSampling.Full.FormSet
-import RegularSampling.Full.CoinPart
+import RegularSampling.Full.CoinTy
 
 namespace RegularSampling
 
@@ -63,8 +63,8 @@ theorem out_part (hΘ : Θ.Supported) :
 
 /-- **The coin machine's type flag**: is the child an FB-fallback node? -/
 theorem coin_ty (hΘ : Θ.Supported) :
-    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (tyL : LS (7 + abC X)) (P : Polynomial ℕ), TySpec Θ X hX tyL P := by
-  sorry
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (tyL : LS (7 + abC X)) (P : Polynomial ℕ), TySpec Θ X hX tyL P :=
+  Θ.coin_ty_proof hΘ
 
 /-- **The coin machine's FB run** at an FB-fallback child. -/
 theorem coin_fb (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
