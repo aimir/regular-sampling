@@ -1,7 +1,7 @@
 /-
   M5: the remaining implementation leaves, one per part of the node body.
 
-  * `cls_leaf`: the classification (a deterministic LOOP program writing the node type's code);
+  * `cls_leaf` (proved, `Full/ClsCost`): the classification (a deterministic LOOP program writing the type code);
   * `base_leaf`: BASE and BASE-fallback nodes (uniform completion by exact counting, Lemma BASE);
   * `fb_leaf`: FB-fallback nodes (FB runs until success);
   * `handoff_leaf`: hand-off nodes (one FB′ run);
@@ -10,6 +10,7 @@
   for every size exponent `e ≥ 60`. `node_leaf` (`Full/MachineTop`) assembles them into the node body's specification.
 -/
 import RegularSampling.Full.RSNode
+import RegularSampling.Full.ClsCost
 
 namespace RegularSampling
 
@@ -21,8 +22,8 @@ open RM RM.Comp RegularSampling.Rand Polynomial
 variable (Θ : FullParams)
 
 theorem cls_leaf (hΘ : Θ.Supported) :
-    ∃ w₀, ∀ w ≥ w₀, ∃ (cls : LS (14 + (w + 1))) (S B : Polynomial ℕ), ClsSpec w Θ cls S B := by
-  sorry
+    ∃ w₀, ∀ w ≥ w₀, ∃ (cls : LS (14 + (w + 1))) (S B : Polynomial ℕ), ClsSpec w Θ cls S B :=
+  Θ.cls_leaf_proof hΘ
 
 theorem base_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
