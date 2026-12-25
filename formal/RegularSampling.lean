@@ -180,6 +180,7 @@ import RegularSampling.Machine.RM.HLParams
 import RegularSampling.Machine.RM.HLCoin
 import RegularSampling.Machine.RM.HLCoinBound
 import RegularSampling.Machine.RM.HLApx
+import RegularSampling.Machine.RM.HLAdd
 import RegularSampling.Machine.RM.CbLoop
 import RegularSampling.Full.CbLoopRS
 import RegularSampling.Full.PropGlue
