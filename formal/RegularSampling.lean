@@ -139,4 +139,5 @@ import RegularSampling.Machine.RM.BitBound
 import RegularSampling.Full.ClsCost
 import RegularSampling.Full.NodeLeaves
 import RegularSampling.Full.FBKit
+import RegularSampling.Full.FBDecode
 import RegularSampling.Main

@@ -224,6 +224,59 @@ theorem exec_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ)
   rw [h0, Nat.count_zero, scSel_zero, hN]
   exact iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP _
 
+/-! ### Runs: result, operation count and reached states together -/
+
+/-- `s` runs from `σ` to `σ'` in at most `S` operations, through states of registers of at most `W` bits. -/
+structure LS.Run (s : LS a) (σ σ' : Fin a → ℕ) (S W : ℕ) : Prop where
+  exec : s.exec σ = σ'
+  steps : s.steps σ ≤ S
+  reach : s.Reach W σ
+
+namespace LS.Run
+
+theorem seq {s₁ s₂ : LS a} {σ σ₁ σ₂ : Fin a → ℕ} {S₁ S₂ W : ℕ} (h₁ : LS.Run s₁ σ σ₁ S₁ W)
+    (h₂ : LS.Run s₂ σ₁ σ₂ S₂ W) : LS.Run (.seq s₁ s₂) σ σ₂ (S₁ + S₂) W :=
+  ⟨by simp only [LS.exec, h₁.exec, h₂.exec], by simp only [LS.steps, h₁.exec]; exact Nat.add_le_add h₁.steps h₂.steps,
+    ⟨h₁.reach, by rw [h₁.exec]; exact h₂.reach⟩⟩
+
+theorem mono {s : LS a} {σ σ' : Fin a → ℕ} {S S' W W' : ℕ} (h : LS.Run s σ σ' S W) (hS : S ≤ S') (hW : W ≤ W') :
+    LS.Run s σ σ' S' W' := ⟨h.exec, h.steps.trans hS, LS.Reach.mono hW s σ h.reach⟩
+
+theorem congr_out {s : LS a} {σ σ' σ'' : Fin a → ℕ} {S W : ℕ} (h : LS.Run s σ σ' S W) (e : σ' = σ'') :
+    LS.Run s σ σ'' S W := e ▸ h
+
+theorem assign (i : Fin a) (e : RM.LE a) {σ : Fin a → ℕ} {W : ℕ} (h : msz σ ≤ W) :
+    LS.Run (.assign i e) σ (Function.update σ i (e.eval σ)) (e.steps + 2) W := ⟨rfl, le_rfl, h⟩
+
+theorem skip {σ : Fin a → ℕ} {W : ℕ} : LS.Run (.skip : LS a) σ σ 1 W := ⟨rfl, le_rfl, trivial⟩
+
+theorem ite_pos {c : RM.LE a} {s t : LS a} {σ σ' : Fin a → ℕ} {S W : ℕ} (hc : c.eval σ ≠ 0) (h : LS.Run s σ σ' S W)
+    (hW : msz σ ≤ W) : LS.Run (.ite c s t) σ σ' (c.steps + 4 + S) W :=
+  ⟨by simp [LS.exec, hc, h.exec], by have := h.steps; simp only [LS.steps, if_pos hc]; omega,
+    ⟨hW, by simp only [if_pos hc]; exact h.reach⟩⟩
+
+theorem ite_neg {c : RM.LE a} {s t : LS a} {σ σ' : Fin a → ℕ} {S W : ℕ} (hc : c.eval σ = 0) (h : LS.Run t σ σ' S W)
+    (hW : msz σ ≤ W) : LS.Run (.ite c s t) σ σ' (c.steps + 4 + S) W :=
+  ⟨by simp [LS.exec, hc, h.exec], by
+    have := h.steps; simp only [LS.steps, hc, ne_eq, not_true_eq_false, if_false]; omega,
+    ⟨hW, by simp only [hc, ne_eq, not_true_eq_false, if_false]; exact h.reach⟩⟩
+
+/-- A counted loop through given states. -/
+theorem rep {n : RM.LE a} {s : LS a} {σ : Fin a → ℕ} {N S W : ℕ} (f : ℕ → Fin a → ℕ) (h0 : f 0 = σ)
+    (hN : n.eval σ = N) (h : ∀ j < N, LS.Run s (f j) (f (j + 1)) S W) (hW : msz σ ≤ W) :
+    LS.Run (.rep n s) σ (f N) (n.steps + 2 + N * (S + 6)) W := by
+  have hit : ∀ j ≤ N, (s.exec)^[j] σ = f j := by
+    intro j hj
+    induction j with
+    | zero => simp [h0]
+    | succ j ih => rw [Function.iterate_succ_apply', ih (by omega), (h j (by omega)).exec]
+  refine ⟨by simp only [LS.exec, hN]; exact hit N le_rfl, ?_, ⟨hW, fun j hj => ?_⟩⟩
+  · have := LSK.steps_rep_le n s σ S (fun j hj => by rw [hit j (by omega)]; exact (h j (by omega)).steps)
+    rwa [hN] at this
+  · rw [hN] at hj; rw [hit j hj.le]; exact (h j hj).reach
+
+end LS.Run
+
 /-! ### Packed arrays -/
 
 /-- A packed array: entries `f t` (`t < L`) in base `B`. -/
@@ -420,18 +473,23 @@ theorem mb_setL (X B t v pw : Fin a) (hB : pw ≠ B) (ht : pw ≠ t) (hX : pw �
 
 /-! ### Operation counts and bits of scans -/
 
+theorem scSel_le (pr : ℕ → Bool) (r T : ℕ) : scSel pr r T ≤ T := by
+  unfold scSel; split_ifs with h
+  · exact (Nat.nth_lt_of_lt_count h).le
+  · exact Nat.zero_le _
+
 theorem steps_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ) (SP : ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
     (hrs : r ≠ s) (hrb : r ≠ b) (hNi : N ≠ i) (hNc : N ≠ c) (hNs : N ≠ s) (hb0 : σ b = 0)
     (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
-    (hPs : ∀ cv sv t, t < σ N → P.steps (scSt σ i c s cv sv t) ≤ SP) :
+    (hPs : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N → P.steps (scSt σ i c s cv sv t) ≤ SP) :
     (scanL P i c r s b N).steps σ ≤ 12 + σ N * (SP + 80) := by
   have hN : (ev N : RM.LE a).eval (scSt σ i c s 0 0 0) = σ N := by
     simp [scSt, Function.update_of_ne hNi, Function.update_of_ne hNs, Function.update_of_ne hNc]
   have h := LSK.steps_rep_le (ev N) (scanBody P i c r s b) (scSt σ i c s 0 0 0) (SP + 74) (fun j hj => by
     rw [hN] at hj
     rw [iter_scanBody pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hb0 hP]
-    have := hPs (Nat.count (fun t => pr t = true) j) (scSel pr (σ r) j) j hj
+    have := hPs (Nat.count (fun t => pr t = true) j) (scSel pr (σ r) j) j (Nat.count_le _) (scSel_le _ _ _) hj
     simp only [scanBody, LS.steps, ev, ec, eadd, eeq, eeqz, epos, elt, esub, RM.LE.steps]
     split_ifs <;> (try simp only [LS.steps]) <;> omega)
   rw [hN] at h
@@ -447,11 +505,6 @@ theorem msz_le_of (σ σ' : Fin a → ℕ) (V : ℕ) (h : ∀ j, σ' j = σ j �
   rcases h j with h | h
   · rw [h]; exact le_max_of_le_left (size_le_msz σ j)
   · exact le_max_of_le_right (Nat.size_le_size h)
-
-theorem scSel_le (pr : ℕ → Bool) (r T : ℕ) : scSel pr r T ≤ T := by
-  unfold scSel; split_ifs with h
-  · exact (Nat.nth_lt_of_lt_count h).le
-  · exact Nat.zero_le _
 
 theorem reach_scanL (pr : ℕ → Bool) (σ : Fin a → ℕ) (W : ℕ)
     (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
@@ -535,6 +588,38 @@ theorem reach_setL (X B t v pw : Fin a) (hB : pw ≠ B) (ht : pw ≠ t) (hX : pw
     simp only [eadd_eval, esub_eval, emul_eval, emod_eval, ediv_eval, ev_eval, Function.update_self,
       Function.update_of_ne (Ne.symm hX), Function.update_of_ne (Ne.symm hB), Function.update_of_ne (Ne.symm hv)]
     exact (Nat.size_le_size (by omega)).trans hXv
+
+theorem msz_le_size_of_le {σ : Fin a → ℕ} {V : ℕ} (h : ∀ k, σ k ≤ V) : msz σ ≤ Nat.size V :=
+  Finset.sup_le fun k _ => Nat.size_le_size (h k)
+
+/-! ### Runs of the scans and array programs -/
+
+theorem LS.Run.getL (dst X B t pw : Fin a) (hB : pw ≠ B) (ht : pw ≠ t) (hX : pw ≠ X) (hd : dst ≠ pw)
+    {σ : Fin a → ℕ} (h0 : σ pw = 0) {W : ℕ} (hW : msz σ ≤ W) (hW1 : 1 ≤ W) (hP : Nat.size (σ B ^ σ t) ≤ W) :
+    LS.Run (getL dst X B t pw) σ (Function.update σ dst (σ X / σ B ^ σ t % σ B)) (12 * σ t + 18) W :=
+  ⟨exec_getL dst X B t pw hB ht hX hd σ h0, steps_getL dst X B t pw ht σ, reach_getL dst X B t pw hB ht hX σ hW hW1 hP⟩
+
+theorem LS.Run.setL (X B t v pw : Fin a) (hB : pw ≠ B) (ht : pw ≠ t) (hX : pw ≠ X) (hv : pw ≠ v)
+    {σ : Fin a → ℕ} (h0 : σ pw = 0) {W : ℕ} (hW : msz σ ≤ W) (hW1 : 1 ≤ W) (hP : Nat.size (σ B ^ σ t) ≤ W)
+    (hXv : Nat.size (σ X + σ v * σ B ^ σ t) ≤ W) :
+    LS.Run (setL X B t v pw) σ (Function.update σ X (σ X - σ X / σ B ^ σ t % σ B * σ B ^ σ t + σ v * σ B ^ σ t))
+      (12 * σ t + 40) W :=
+  ⟨exec_setL X B t v pw hB ht hX hv σ h0, steps_setL X B t v pw ht σ, reach_setL X B t v pw hB ht hX hv σ hW hW1 hP hXv⟩
+
+theorem LS.Run.scanL (pr : ℕ → Bool) {σ : Fin a → ℕ} {SP W : ℕ}
+    (hci : c ≠ i) (hsi : s ≠ i) (hcs : c ≠ s) (hbi : b ≠ i) (hbc : b ≠ c) (hbs : b ≠ s) (hri : r ≠ i) (hrc : r ≠ c)
+    (hrs : r ≠ s) (hrb : r ≠ b) (hNi : N ≠ i) (hNc : N ≠ c) (hNs : N ≠ s) (hb0 : σ b = 0)
+    (hP : ∀ cv sv t, P.exec (scSt σ i c s cv sv t) = Function.update (scSt σ i c s cv sv t) b (pr t).toNat)
+    (hPR : ∀ cv sv t, cv ≤ t → sv ≤ t → t < σ N →
+      LS.Run P (scSt σ i c s cv sv t) (Function.update (scSt σ i c s cv sv t) b (pr t).toNat) SP W)
+    (hW : msz σ ≤ W) (hW1 : 1 ≤ W) :
+    LS.Run (scanL P i c r s b N) σ
+      (scSt σ i c s (Nat.count (fun t => pr t = true) (σ N)) (scSel pr (σ r) (σ N)) (σ N)) (12 + σ N * (SP + 80)) W :=
+  ⟨exec_scanL pr σ hci hsi hcs hbi hbc hbs hri hrc hrs hrb hNi hNc hNs hb0 hP,
+    steps_scanL pr σ SP hci hsi hcs hbi hbc hbs hri hrc hrs hrb hNi hNc hNs hb0 hP
+      (fun cv sv t h1 h2 ht => (hPR cv sv t h1 h2 ht).steps),
+    reach_scanL pr σ W hci hsi hcs hbi hbc hbs hri hrc hrs hrb hNi hNc hNs hb0 hP hW hW1
+      (fun cv sv t h1 h2 ht => (hPR cv sv t h1 h2 ht).reach)⟩
 
 end Kit
 
