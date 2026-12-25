@@ -135,8 +135,18 @@ over the round when the exit state's size is random (`RS.loop_cost_le_xi`, which
 Done since: `Bernoulli(q^i)` (`RSPow`), geometric draws (`RSGeom`), Euclid's algorithm (`RSGcd`), Huber's walk step
 (`RSHuberWalk`, `RSWalkCost`) and walk loop (`RSHuberLoop`: `walkRS_impl`, from any position).
 
-Next: Huber's phase (walk, coin `R` by `powRS`, updates `C(1 + ε/2)`, `ε/2`, `2k` normalized with `gcdRS`) and
-the phase loop, then `sarbfStep`, then the deterministic library (node data, counts) and the real coins.
+Done since: Huber's phase (`RSHuberPhase`, `RSHuberPhaseCost`: `phaseStep_impl`), the phase loop and the first
+phase (`RSHuber`: `huberLoop_impl` from any state with `C ≥ 2, ε > 0, k > 0`; `huber_impl` for reduced inputs with
+`2 ≤ C`, `0 < ε ≤ 0.644`, so `ε₀ = ε`; the sampler's slack is `1/(2m²) ≤ 1/2`).
+
+**Real coins (design).** `realCoin x c` now declares `work c c` before its comparison loop (`realCoin0`): a machine
+must approximate `x` once even to find `x ≤ 0` or `x ≥ 1` (law and `realCoin_cost` unchanged; `realCoin_cost_ge`).
+The machine flips the twin `approxCoin A c` (`Prob/ApproxCoin`): a lazy comparison of a uniform real with integers
+`A k` within `1` of `2^k x` (at most two prefixes per level stay undecided). `approxCoin_dist_eq`: same law as
+`realCoin x c`; `approxCoin_cost_le_realCoin`: cost within `8 Σ_j 2^{−j}(j + 1)^e` of it, whatever the
+approximations. So every real coin reduces to a deterministic program computing `A k` in `poly(c + k)`.
+
+Next: `sarbfStep`; the deterministic library (node data, counts); the numerics producing `A k` for the coins.
 
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
