@@ -40,14 +40,19 @@ noncomputable def uniform {α : Type} (s : Finset α) : Rand α :=
   loop (.bind (.work 1 (Nat.log2 s.card + 1)) fun _ => .bind (bits (Nat.log2 s.card + 1)) fun u =>
     .pure (if h : u < s.card then some (s.equivFin.symm ⟨u, h⟩).1 else none))
 
-/-- Bernoulli(x) for a real `0 ≤ x ≤ 1`: compare a uniform real, one fair bit at a time, with the binary expansion of
-`x`. At bit `k` it declares `work c (c + k)`, the cost of approximating `x` to `k` bits when `c` measures the size of
-the computation that defines `x`. -/
-noncomputable def realCoin (x : ℝ) (c : ℕ) : Rand Bool :=
+/-- The comparison loop of `realCoin`. -/
+noncomputable def realCoin0 (x : ℝ) (c : ℕ) : Rand Bool :=
   if x ≤ 0 then .pure false else if 1 ≤ x then .pure true else
   .iter (0 : ℕ) fun k => .bind (.work c (c + k)) fun _ => .bind .coin fun b =>
     let xb : Bool := decide (⌊x * 2 ^ (k + 1)⌋ % 2 = 1)
     .pure (if b = xb then .inl (k + 1) else .inr (!b && xb))
+
+/-- Bernoulli(x) for a real `0 ≤ x ≤ 1`: compare a uniform real, one fair bit at a time, with the binary expansion of
+`x`. At bit `k` it declares `work c (c + k)`, the cost of approximating `x` to `k` bits when `c` measures the size of
+the computation that defines `x`. It first declares `work c c` for a first approximation, which a machine needs even
+to find that `x ≤ 0` or `x ≥ 1`. -/
+noncomputable def realCoin (x : ℝ) (c : ℕ) : Rand Bool :=
+  .bind (.work c c) fun _ => realCoin0 x c
 
 /-- The conditional-Bernoulli law: a `k`-subset `S` of the list `l` (without repetitions) with probability
 `Π_{j ∈ S} x j / e_k(x|l)`, for positive weights `x`. Elements are decided in order: the head is included with
@@ -507,7 +512,8 @@ theorem bernoulliPow_cost_geom (e : ℕ) (q : ℚ) (h0 : 0 ≤ q) (h1 : q < 1) (
 theorem realCoin_dist (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (c : ℕ) :
     (realCoin x c).dist true = ENNReal.ofReal x ∧ (realCoin x c).dist false = ENNReal.ofReal (1 - x) := by
   classical
-  unfold realCoin
+  rw [realCoin, dist_bind_work, dist_bind_work]
+  unfold realCoin0
   split_ifs with hx0 hx1
   · have : x = 0 := le_antisymm hx0 h0
     subst this; simp [dist_pure]
@@ -560,11 +566,11 @@ theorem realCoin_dist (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (c : ℕ) :
     · rw [dist_iter]; exact (key true).trans (by simp [V, hfr])
     · rw [dist_iter]; exact (key false).trans (by simp [V, hfr])
 
-theorem realCoin_cost (e : ℕ) : ∃ K : ℕ, ∀ (x : ℝ) (c : ℕ), (realCoin x c).cost e ≤ (K * (c + 1) ^ (e + 1) : ℕ) := by
+theorem realCoin0_cost (e : ℕ) : ∃ K : ℕ, ∀ (x : ℝ) (c : ℕ), (realCoin0 x c).cost e ≤ (K * (c + 1) ^ (e + 1) : ℕ) := by
   classical
   obtain ⟨K, hK⟩ := ENNReal.exists_nat_gt (tsum_half_pow_ne_top e)
   refine ⟨K, fun x c => ?_⟩
-  unfold realCoin
+  unfold realCoin0
   split_ifs with hx0 hx1
   · rw [cost_pure]; exact zero_le
   · rw [cost_pure]; exact zero_le
@@ -610,6 +616,20 @@ theorem realCoin_cost (e : ℕ) : ∃ K : ℕ, ∀ (x : ℝ) (c : ℕ), (realCoi
     simp only [Φ, zero_add]
     calc A * ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j * (((j + 1 : ℕ) : ℝ≥0∞) ^ e) ≤ A * K := by gcongr
       _ = ((K * (c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) := by rw [hA]; push_cast; ring
+
+theorem realCoin_cost (e : ℕ) : ∃ K : ℕ, ∀ (x : ℝ) (c : ℕ), (realCoin x c).cost e ≤ (K * (c + 1) ^ (e + 1) : ℕ) := by
+  obtain ⟨K, hK⟩ := realCoin0_cost e
+  refine ⟨K + 1, fun x c => ?_⟩
+  rw [realCoin, cost_bind_work]
+  have h1 : c * (c + 1) ^ e ≤ (c + 1) ^ (e + 1) := by rw [pow_succ]; nlinarith [Nat.zero_le ((c + 1) ^ e)]
+  calc ((c * (c + 1) ^ e : ℕ) : ℝ≥0∞) + (realCoin0 x c).cost e
+      ≤ (((c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) + ((K * (c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) :=
+        add_le_add (by exact_mod_cast h1) (hK x c)
+    _ = (((K + 1) * (c + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) := by push_cast; ring
+
+/-- The up-front work: `realCoin` costs at least `c (c + 1)^e`. -/
+theorem realCoin_cost_ge (e : ℕ) (x : ℝ) (c : ℕ) : ((c * (c + 1) ^ e : ℕ) : ℝ≥0∞) ≤ (realCoin x c).cost e := by
+  rw [realCoin, cost_bind_work]; exact le_self_add
 
 /-! ### The conditional-Bernoulli sampler -/
 
@@ -673,13 +693,16 @@ theorem incl_mem (hx : ∀ a, 0 < x a) (a : α) (rest : List α) (k : ℕ) (hk :
 
 theorem realCoin_mass (z : ℝ) : (realCoin z c).dist true + (realCoin z c).dist false = 1 := by
   classical
-  unfold realCoin
+  have h := realCoin_dist z
+  rw [realCoin, dist_bind_work, dist_bind_work]
+  unfold realCoin0
   split_ifs with h0 h1
   · simp [dist_pure]
   · simp [dist_pure]
   · push Not at h0 h1
-    have h := realCoin_dist z h0.le h1.le c
-    unfold realCoin at h
+    have h := h h0.le h1.le c
+    rw [realCoin, dist_bind_work, dist_bind_work] at h
+    unfold realCoin0 at h
     rw [if_neg (by linarith), if_neg (by linarith)] at h
     rw [h.1, h.2, ← ENNReal.ofReal_add h0.le (by linarith)]; simp
 
