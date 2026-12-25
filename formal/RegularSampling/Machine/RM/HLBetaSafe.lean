@@ -459,6 +459,283 @@ theorem bisP_steps (L : ℕ) (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m
   nlinarith
 
 
+/-! ### A round -/
+
+theorem solT_lt (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m) : solT P y u j + 1 ≤ 2 ^ P.W := by
+  have := ibis_le (cmpT P y u j) P.W 0; unfold solT; omega
+
+theorem roundBody_safe {O L n : ℕ} (P : BP) {m : ℕ} (y u : Fin m → ℕ) (B : BetaOK P m n O L)
+    (hu : ∀ i, u i ≤ 2 ^ P.W) (hy : ∀ i, y i ≤ n) (k : ℕ) (hk : k < m) (τ : St 24 3) (hg : Good O L τ)
+    (h : RdInv P y u k τ) : roundBody.Safe O L τ ∧ |(roundBody.exec τ).s 9 + 1| < O := by
+  have hO1 := B.O1
+  have hO2 := B.O2
+  have hW := B.pW1_lt
+  have hpW : 2 ^ (P.W + 1) = 2 * 2 ^ P.W := by rw [pow_succ]; ring
+  have hmL := B.hmL
+  have hmn := B.hmn
+  have hQn := B.Qn_lt
+  have hnQ : n + 1 ≤ 2 ^ P.Q * (n + 1) := Nat.le_mul_of_pos_left _ (by positivity)
+  obtain ⟨hin, h9, hu', hun⟩ := h
+  set j : Fin m := ⟨k, hk⟩
+  refine ⟨?_, ?_⟩
+  swap
+  · rw [exec_s_frame 9 roundBody τ (by decide), h9]
+    rw [show ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt (by omega)
+  unfold roundBody
+  refine safe_seqG hO1 hg (safe_getG hg 17 0 trivial (by simp [h9]) (by simp [h9]; omega)) fun hg1 => ?_
+  refine safe_seqG hO1 hg1 (safe_opG hg1 16 .mul trivial trivial ?_ (fun h => absurd h not_divmod_mul))
+    fun hg2 => ?_
+  · simp only [Arg.eval_v, Op.f]
+    rw [show ((HS.get 17 0 (.v 9) : HS 24 3).exec τ).s 1 = ((2 ^ P.Q : ℕ) : ℤ) by
+        simp [setS, Function.update_apply, hin.hQ],
+      show ((HS.get 17 0 (.v 9) : HS 24 3).exec τ).s 17 = ((y j : ℕ) : ℤ) by simp [setS, h9, hin.hy k hk, j]]
+    rw [← Nat.cast_mul]
+    have : 2 ^ P.Q * y j ≤ 2 ^ P.Q * (n + 1) := Nat.mul_le_mul_left _ (by have := hy j; omega)
+    exact abs_natCast_lt (by omega)
+  set τ1 := (HS.op 16 .mul (.v 1) (.v 17) : HS 24 3).exec ((HS.get 17 0 (.v 9) : HS 24 3).exec τ) with hτ1
+  have t9 : τ1.s 9 = k := by simp [τ1, setS, Function.update_apply, h9]
+  have tA : τ1.A = τ.A := rfl
+  have hb1 : BisIn P y u j τ1 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, t9, ?_, fun i hi => by rw [tA]; exact hu' i hi⟩
+    · simp [τ1, setS, Function.update_apply, hin.hm]
+    · simp [τ1, setS, Function.update_apply, hin.hQ]
+    · simp [τ1, setS, Function.update_apply, hin.hN]
+    · simp [τ1, setS, Function.update_apply, hin.hW]
+    · simp [τ1, setS, Function.update_apply, hin.hH]
+    · simp [τ1, setS, Function.update_apply, hin.hC]
+    · simp [τ1, setS, Function.update_apply, h9, hin.hQ, hin.hy k hk, j, Op.f]
+  refine safe_seqG hO1 hg2 (bisP_safe P y u j B hu τ1 hg2 hb1) fun hg3 => ?_
+  obtain ⟨g12, -⟩ := bisP_exec P y u j τ1 hb1
+  set τ2 := bisP.exec τ1 with hτ2
+  have f : ∀ x : Fin 24, bisP.wS x = false → τ2.s x = τ1.s x := fun x hx => exec_s_frame x bisP τ1 hx
+  have fA : τ2.A = τ.A := (funext fun A => exec_A_frame A bisP τ1 (by fin_cases A <;> decide)).trans tA
+  have g9 : τ2.s 9 = k := (f 9 (by decide)).trans t9
+  have hA1 : τ2.A 1 k = u j := by rw [fA]; exact hu' k hk
+  refine safe_seqG hO1 hg3 (safe_getG hg3 17 1 trivial (by simp [g9]) (by simp [g9]; omega)) fun hg4 => ?_
+  set τ3 := (HS.get 17 1 (.v 9) : HS 24 3).exec τ2 with hτ3
+  have s17 : τ3.s 17 = ((u j : ℕ) : ℤ) := by simp [τ3, setS, g9, hA1]
+  have s12 : τ3.s 12 = ((solT P y u j : ℕ) : ℤ) := by simp [τ3, setS, Function.update_apply, g12]
+  have s9 : τ3.s 9 = k := by simp [τ3, setS, Function.update_apply, g9]
+  have hsol := solT_lt P y u j
+  have huj := hu j
+  refine safe_seqG hO1 hg4 (safe_opG hg4 17 .add trivial trivial ?_ (fun h => absurd h not_divmod_add))
+    fun hg5 => ?_
+  · simp only [Arg.eval_v, Op.f, s17, s12]
+    rw [← Nat.cast_add]
+    exact abs_natCast_lt (by omega)
+  set τ4 := (HS.op 17 .add (.v 17) (.v 12) : HS 24 3).exec τ3 with hτ4
+  have v17 : τ4.s 17 = ((u j + solT P y u j : ℕ) : ℤ) := by simp [τ4, setS, Op.f, s17, s12]
+  have v9 : τ4.s 9 = k := by simp [τ4, setS, Function.update_apply, s9]
+  refine safe_seqG hO1 hg5 (safe_opG hg5 17 .div trivial (Arg.ok_c (by simp; omega)) ?_ (fun _ => by simp))
+    fun hg6 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, v17]
+    rw [show (((u j + solT P y u j : ℕ) : ℤ) / 2) = (((u j + solT P y u j) / 2 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt (by omega)
+  set τ5 := (HS.op 17 .div (.v 17) (.c 2) : HS 24 3).exec τ4 with hτ5
+  have w9 : τ5.s 9 = k := by simp [τ5, setS, Function.update_apply, v9]
+  exact safe_putG hg6 2 trivial trivial (by simp [w9]) (by simp [w9]; omega)
+
+theorem roundBody_steps (L : ℕ) (P : BP) {m : ℕ} (y u : Fin m → ℕ) (k : ℕ) (hk : k < m) (τ : St 24 3)
+    (h : RdInv P y u k τ) :
+    roundBody.steps L τ ≤ 600 + 36 * L + (180 + P.W * (412 + (100 + m * (812 + 12 * L + 412 * P.N)))) := by
+  obtain ⟨hin, h9, hu', -⟩ := h
+  set j : Fin m := ⟨k, hk⟩
+  set τ1 := (HS.op 16 .mul (.v 1) (.v 17) : HS 24 3).exec ((HS.get 17 0 (.v 9) : HS 24 3).exec τ) with hτ1
+  have t9 : τ1.s 9 = k := by simp [τ1, setS, Function.update_apply, h9]
+  have hb1 : BisIn P y u j τ1 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, t9, ?_, fun i hi => hu' i hi⟩
+    · simp [τ1, setS, Function.update_apply, hin.hm]
+    · simp [τ1, setS, Function.update_apply, hin.hQ]
+    · simp [τ1, setS, Function.update_apply, hin.hN]
+    · simp [τ1, setS, Function.update_apply, hin.hW]
+    · simp [τ1, setS, Function.update_apply, hin.hH]
+    · simp [τ1, setS, Function.update_apply, hin.hC]
+    · simp [τ1, setS, Function.update_apply, h9, hin.hQ, hin.hy k hk, j, Op.f]
+  have hb := bisP_steps L P y u j τ1 hb1
+  show (100 + 12 * L) + (80 + (bisP.steps L τ1 + ((100 + 12 * L) + (80 + (80 + (160 + 12 * L)))))) ≤ _
+  omega
+
+theorem copyBody_safe {O L : ℕ} {m : ℕ} (hmL : m ≤ L) (hO1 : 1 ≤ O) (k : ℕ) (hk : k < m) (τ : St 24 3)
+    (hg : Good O L τ) (h9 : τ.s 9 = k) : copyBody.Safe O L τ := by
+  refine safe_seqG hO1 hg (safe_getG hg 17 2 trivial (by simp [h9]) (by simp [h9]; omega)) fun hg1 => ?_
+  exact safe_putG hg1 1 trivial trivial (by simp [setS, Function.update_apply, h9])
+    (by simp [setS, Function.update_apply, h9]; omega)
+
+theorem roundP_safe {O L n : ℕ} (P : BP) {m : ℕ} (y u : Fin m → ℕ) (B : BetaOK P m n O L)
+    (hu : ∀ i, u i ≤ 2 ^ P.W) (hy : ∀ i, y i ≤ n) (σ : St 24 3) (hg : Good O L σ) (hin : RdIn P y σ)
+    (huA : ∀ i (hi : i < m), σ.A 1 i = u ⟨i, hi⟩) : roundP.Safe O L σ := by
+  have hO1 := B.O1
+  have hmL := B.hmL
+  have hmn := B.hmn
+  have hQn := B.Qn_lt
+  have hnQ : n + 1 ≤ 2 ^ P.Q * (n + 1) := Nat.le_mul_of_pos_left _ (by positivity)
+  have hN : ((Arg.v 0 : Arg 24).eval (setS σ 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, hin.hm]
+  have h0 : RdInv P y u 0 (setS σ 9 0) :=
+    ⟨hin.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
+      fun i hi => by simp [huA i hi], fun i _ hi0 => absurd hi0 (Nat.not_lt_zero _)⟩
+  have hstep : ∀ k τ, k < ((Arg.v 0 : Arg 24).eval (setS σ 9 0).s).toNat → RdInv P y u k τ →
+      RdInv P y u (k + 1) (HS.body 9 roundBody τ) := fun k τ hk hτ => by
+    rw [hN] at hk; exact roundBody_exec P y u k hk τ hτ
+  have hm0 : |(Arg.v 0 : Arg 24).eval (setS σ 9 0).s| < O := by
+    simp only [Arg.eval_v, setS, Function.update_apply, show (0 : Fin 24) ≠ 9 by decide, if_false, hin.hm]
+    exact abs_natCast_lt (by omega)
+  refine safe_seqG hO1 hg (safe_loopG hO1 9 (.v 0) roundBody σ hg (RdInv P y u) h0 hstep hm0
+    (fun k τ hk hτ hgτ => roundBody_safe P y u B hu hy k (by rw [hN] at hk; exact hk) τ hgτ hτ)) fun hg1 => ?_
+  have h1 := loop_result 9 (.v 0) roundBody σ (RdInv P y u) h0 hstep
+  rw [hN] at h1
+  set σ1 := (HS.loop 9 (.v 0) roundBody).exec σ with hσ1
+  have hm1 : σ1.s 0 = m := h1.1.hm
+  have hN1 : ((Arg.v 0 : Arg 24).eval (setS σ1 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, hm1]
+  refine safe_loopG hO1 9 (.v 0) copyBody σ1 hg1 (fun k τ => τ.s 9 = k ∧ τ.s 0 = m)
+    ⟨by simp, by simp [setS, Function.update_apply, hm1]⟩ (fun k τ _ hτ => ⟨?_, ?_⟩) ?_ (fun k τ hk hτ hgτ => ?_)
+  · simp [HS.body, copyBody, setS, setA, Function.update_apply, hτ.1]
+  · simp [HS.body, copyBody, setS, setA, Function.update_apply, hτ.2]
+  · simp only [Arg.eval_v, setS, Function.update_apply, show (0 : Fin 24) ≠ 9 by decide, if_false, hm1]
+    exact abs_natCast_lt (by omega)
+  · rw [hN1] at hk
+    refine ⟨copyBody_safe hmL hO1 k hk τ hgτ hτ.1, ?_⟩
+    rw [exec_s_frame 9 copyBody τ (by decide), hτ.1]
+    rw [show ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt (by omega)
+
+/-- The operation count of one round. -/
+def roundS (P : BP) (m L : ℕ) : ℕ :=
+  40 + m * (612 + 36 * L + (180 + P.W * (412 + (100 + m * (812 + 12 * L + 412 * P.N))))) + m * (272 + 24 * L)
+
+theorem roundP_steps (L : ℕ) (P : BP) {m : ℕ} (y u : Fin m → ℕ) (σ : St 24 3) (hin : RdIn P y σ)
+    (huA : ∀ i (hi : i < m), σ.A 1 i = u ⟨i, hi⟩) : roundP.steps L σ ≤ roundS P m L := by
+  have hN : ((Arg.v 0 : Arg 24).eval (setS σ 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, hin.hm]
+  have h0 : RdInv P y u 0 (setS σ 9 0) :=
+    ⟨hin.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp,
+      fun i hi => by simp [huA i hi], fun i _ hi0 => absurd hi0 (Nat.not_lt_zero _)⟩
+  have hstep : ∀ k τ, k < ((Arg.v 0 : Arg 24).eval (setS σ 9 0).s).toNat → RdInv P y u k τ →
+      RdInv P y u (k + 1) (HS.body 9 roundBody τ) := fun k τ hk hτ => by
+    rw [hN] at hk; exact roundBody_exec P y u k hk τ hτ
+  have s1 := steps_loop_le L 9 (.v 0) roundBody σ (RdInv P y u) h0 hstep _
+    (fun k τ hk hτ => roundBody_steps L P y u k (by rw [hN] at hk; exact hk) τ hτ)
+  rw [hN] at s1
+  have h1 := loop_result 9 (.v 0) roundBody σ (RdInv P y u) h0 hstep
+  rw [hN] at h1
+  set σ1 := (HS.loop 9 (.v 0) roundBody).exec σ with hσ1
+  have hN1 : ((Arg.v 0 : Arg 24).eval (setS σ1 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, h1.1.hm]
+  have s2 := steps_loop_le L 9 (.v 0) copyBody σ1 (fun _ _ => True) trivial (fun _ _ _ _ => trivial)
+    (260 + 24 * L) (fun k τ _ _ => by simp [copyBody, HS.steps]; omega)
+  rw [hN1] at s2
+  show HS.steps L (HS.loop 9 (.v 0) roundBody) σ + HS.steps L (HS.loop 9 (.v 0) copyBody) σ1 ≤ _
+  unfold roundS
+  nlinarith
+
+/-! ### Initialization and the iteration -/
+
+theorem initB_safe {O L n : ℕ} (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (B : BetaOK P m n O L) (σ : St 24 3)
+    (hg : Good O L σ) (h : BetaIn P y T σ) : initB.Safe O L σ := by
+  have hO1 := B.O1
+  have hW := B.pW1_lt
+  have hpW : 2 ^ (P.W + 1) = 2 * 2 ^ P.W := by rw [pow_succ]; ring
+  have hLq := B.hLq
+  have hmL := B.hmL
+  have hmn := B.hmn
+  have hQn := B.Qn_lt
+  have hnQ : n + 1 ≤ 2 ^ P.Q * (n + 1) := Nat.le_mul_of_pos_left _ (by positivity)
+  refine safe_seqG hO1 hg (safe_opG hg 19 .add trivial trivial ?_ (fun h => absurd h not_divmod_add))
+    fun hg1 => ?_
+  · simp only [Arg.eval_v, Op.f, h.hL]
+    rw [← Nat.cast_add]
+    exact abs_natCast_lt (by omega)
+  set σ1 := (HS.op 19 .add (.v 6) (.v 6) : HS 24 3).exec σ with hσ1
+  have s19 : σ1.s 19 = ((2 * P.Lq : ℕ) : ℤ) := by simp [σ1, setS, Op.f, h.hL]; ring
+  have s1 : σ1.s 1 = 2 ^ P.Q := by simp [σ1, setS, Function.update_apply, h.hQ]
+  have s2 : σ1.s 2 = P.N := by simp [σ1, setS, Function.update_apply, h.hN]
+  have hz : 2 * P.Lq ≤ 2 ^ (P.W + 1) := by omega
+  refine safe_seqG hO1 hg1 (expBlk_safe σ1 s19 s1 s2 (((expB_mono hz).trans B.expB_le).trans_lt B.hO))
+    fun hg2 => ?_
+  have hE := expBlk_exec P.Q (2 * P.Lq) P.N σ1 s19 s1 s2
+  set σ2 := expBlk.exec σ1 with hσ2
+  refine safe_seqG hO1 hg2 (safe_opG hg2 5 .add trivial (Arg.ok_c (by simp; omega)) ?_
+    (fun h => absurd h not_divmod_add)) fun hg3 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f, hE, add_zero]
+    exact abs_natCast_lt (B.expFix_lt hz)
+  set σ3 := (HS.op 5 .add (.v 21) (.c 0) : HS 24 3).exec σ2 with hσ3
+  have hm3 : σ3.s 0 = m := by
+    have : σ2.s 0 = σ1.s 0 := exec_s_frame 0 expBlk σ1 (by decide)
+    simp [σ3, setS, Function.update_apply, this, σ1, h.hm]
+  refine safe_loopG hO1 9 (.v 0) (.put 1 (.v 9) (.v 6)) σ3 hg3 (fun k τ => τ.s 9 = k ∧ τ.s 0 = m)
+    ⟨by simp, by simp [setS, Function.update_apply, hm3]⟩ (fun k τ _ hτ => ⟨?_, ?_⟩) ?_ (fun k τ hk hτ hgτ => ?_)
+  · simp [HS.body, setS, setA, Function.update_apply, hτ.1]
+  · simp [HS.body, setS, setA, Function.update_apply, hτ.2]
+  · simp only [Arg.eval_v, setS, Function.update_apply, show (0 : Fin 24) ≠ 9 by decide, if_false, hm3]
+    exact abs_natCast_lt (by omega)
+  · have hN3 : ((Arg.v 0 : Arg 24).eval (setS σ3 9 0).s).toNat = m := by
+      simp [setS, Function.update_apply, hm3]
+    rw [hN3] at hk
+    refine ⟨safe_putG hgτ 1 trivial trivial (by simp [hτ.1]) (by simp [hτ.1]; omega), ?_⟩
+    simp only [exec_put, setA_s, hτ.1]
+    rw [show ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt (by omega)
+
+theorem initB_steps (L : ℕ) (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) (h : BetaIn P y T σ) :
+    initB.steps L σ ≤ 380 + P.N * 412 + m * (172 + 12 * L) := by
+  set σ1 := (HS.op 19 .add (.v 6) (.v 6) : HS 24 3).exec σ with hσ1
+  have s2 : σ1.s 2 = P.N := by simp [σ1, setS, Function.update_apply, h.hN]
+  have hb := expBlk_steps' L P.N σ1 s2
+  set σ2 := expBlk.exec σ1 with hσ2
+  set σ3 := (HS.op 5 .add (.v 21) (.c 0) : HS 24 3).exec σ2 with hσ3
+  have hm3 : σ3.s 0 = m := by
+    have : σ2.s 0 = σ1.s 0 := exec_s_frame 0 expBlk σ1 (by decide)
+    simp [σ3, setS, Function.update_apply, this, σ1, h.hm]
+  have hN3 : ((Arg.v 0 : Arg 24).eval (setS σ3 9 0).s).toNat = m := by
+    simp [setS, Function.update_apply, hm3]
+  have s3 := steps_loop_le L 9 (.v 0) (.put 1 (.v 9) (.v 6)) σ3 (fun _ _ => True) trivial
+    (fun _ _ _ _ => trivial) (160 + 12 * L) (fun k τ _ _ => by simp [HS.steps])
+  rw [hN3] at s3
+  show 80 + (expBlk.steps L σ1 + (80 + HS.steps L (HS.loop 9 (.v 0) (.put 1 (.v 9) (.v 6))) σ3)) ≤ _
+  nlinarith
+
+theorem betaP_safe {O L n : ℕ} (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (B : BetaOK P m n O L) (hT : T < O)
+    (hy : ∀ i, y i ≤ n) (σ : St 24 3) (hg : Good O L σ) (h : BetaIn P y T σ) : betaP.Safe O L σ := by
+  have hO1 := B.O1
+  refine safe_seqG hO1 hg (initB_safe P y T B σ hg h) fun hg1 => ?_
+  obtain ⟨h0, hN⟩ := betaP_init P y T σ h
+  refine safe_loopG hO1 8 (.v 7) roundP _ hg1 (ItInv P y) h0 (fun t τ _ hτ => itInv_step P y t τ hτ) ?_
+    (fun t τ ht hτ hgτ => ?_)
+  · rw [← Int.toNat_of_nonneg (show (0 : ℤ) ≤ (Arg.v 7 : Arg 24).eval _ by
+      have := (initB_exec P y T σ h).2.2
+      simp [setS, Function.update_apply, this]), hN]
+    exact abs_natCast_lt hT
+  · rw [hN] at ht
+    refine ⟨roundP_safe P y (iterT P y t) B (iterT_le P y B.hLq t) hy τ hgτ hτ.1 hτ.2.2, ?_⟩
+    rw [exec_s_frame 8 roundP τ (by decide), hτ.2.1]
+    rw [show ((t : ℤ) + 1) = ((t + 1 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt (by omega)
+
+/-- The operation count of the β* program. -/
+def betaS (P : BP) (m L T : ℕ) : ℕ := 400 + P.N * 412 + m * (172 + 12 * L) + T * (roundS P m L + 12)
+
+theorem betaP_steps (L : ℕ) (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (σ : St 24 3) (h : BetaIn P y T σ) :
+    betaP.steps L σ ≤ betaS P m L T := by
+  obtain ⟨h0, hN⟩ := betaP_init P y T σ h
+  have s1 := initB_steps L P y T σ h
+  have s2 := steps_loop_le L 8 (.v 7) roundP _ (ItInv P y) h0 (fun t τ _ hτ => itInv_step P y t τ hτ) _
+    (fun t τ _ hτ => roundP_steps L P y (iterT P y t) τ hτ.1 hτ.2.2)
+  rw [hN] at s2
+  show initB.steps L σ + HS.steps L (HS.loop 8 (.v 7) roundP) (initB.exec σ) ≤ _
+  unfold betaS
+  omega
+
+/-- **The β* program as a triple.** -/
+theorem betaP_HT {O L n : ℕ} (P : BP) {m : ℕ} (y : Fin m → ℕ) (T : ℕ) (B : BetaOK P m n O L) (hT : T < O)
+    (hy : ∀ i, y i ≤ n) :
+    HT O L (BetaIn P y T) betaP (fun σ' => RdIn P y σ' ∧ ∀ i (hi : i < m), σ'.A 1 i = iterT P y T ⟨i, hi⟩)
+      (betaS P m L T) :=
+  HT.of (fun σ hg h => betaP_safe P y T B hT hy σ hg h) (fun σ h => betaP_exec P y T σ h)
+    (fun σ h => betaP_steps L P y T σ h)
+
+
 end HL
 
 end RM
