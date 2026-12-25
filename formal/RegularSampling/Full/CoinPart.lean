@@ -651,6 +651,97 @@ theorem cK0N_le (KF Ka k b e M Sty cF ca cc : ℕ) (tyL cl ou : LS (7 + abC X)) 
 
 end Const
 
+/-! ### The coin machine meets `CoinSpec` -/
+
+theorem size_le_one {x : ℕ} (h : x ≤ 1) : Nat.size x ≤ 1 :=
+  (Nat.size_le_size h).trans (by decide)
+
+theorem msz_propB_le {n : ℕ} (d : ℕ) (E A : ℕ) (u : Fin n) (hd : d ≤ n) (hE : Nat.size E ≤ n * n + 1)
+    (hA : Nat.size A ≤ n * n + 1) : msz (propB n d E A u 0) ≤ n * n + 3 := by
+  have h := msz_PinF d E A u hd hE hA
+  unfold Pin at h
+  exact le_trans (by
+    refine RM.msz_le_of _ _ fun i => ?_
+    have := size_le_msz (Fin.append (cr 0 0 0 0 0 0 0) (propB n d E A u 0)) (Fin.natAdd 7 i)
+    rwa [Fin.append_right] at this) h
+
+theorem msz_cdat_le {X n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) (hd : d ≤ n)
+    (r : Fin 7 → ℕ) (z' : Fin (2 + X) → ℕ) (hr : ∀ i, r i ≤ 1) (hz : ∀ i, z' i ≤ 1) :
+    msz (Fin.append r (cdat X n d (encE v.E) (encA v.A) u (encE S) z')) ≤ n * n + 3 := by
+  have hP := msz_propB_le d (encE v.E) (encA v.A) u hd (size_encE_le _) (size_encA_le _)
+  have h1 : msz r ≤ n * n + 3 := RM.msz_le_of _ _ fun i => (size_le_one (hr i)).trans (by omega)
+  have h2 : msz z' ≤ n * n + 3 := RM.msz_le_of _ _ fun i => (size_le_one (hz i)).trans (by omega)
+  have h3 : msz (Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S)) ≤ n * n + 3 :=
+    (RM.msz_update_le _ _ _).trans (max_le hP (size_le_nn' (size_encE_le S)))
+  exact (msz_append_le _ _).trans (max_le h1 ((msz_append_le _ _).trans (max_le h3 h2)))
+
+theorem coinSize_pos (Θ : FullParams) {n : ℕ} (d : ℕ) (c : RegNode n) : 1 ≤ Θ.coinSize d c := by
+  unfold coinSize baseWork formulaWork
+  split
+  all_goals exact Nat.one_le_iff_ne_zero.2 (by positivity)
+
+theorem zOk_zero (X : ℕ) : ZOk X 0 := ⟨rfl, fun _ => rfl, fun _ => by simp⟩
+
+theorem zOk_flag (X : ℕ) : ZOk X (Function.update 0 (Fin.castAdd X 1) 1) := by
+  refine ⟨?_, fun x => ?_, fun i => ?_⟩
+  · rw [Function.update_of_ne (by simp [oZ, Fin.ext_iff])]; rfl
+  · rw [Function.update_of_ne (by simp [zS, Fin.ext_iff]; omega)]; rfl
+  · rw [Function.update_apply]; split_ifs <;> simp
+
+/-- **The coin machine from its three parts.** -/
+theorem coin_part_of_specs (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC X)) (P : Polynomial ℕ)
+    (hty : TySpec Θ X hX tyL P) (fbRS : RS (7 + abC X)) (Ec Cc : ℕ) (hfb : FbSpec Θ X hX fbRS Ec Cc)
+    (apxG apxF : RS (7 + abC X)) (hapx : ApxSpec Θ X hX apxG apxF Ec Cc) :
+    CoinSpec Θ X (cRS X hX tyL fbRS apxG apxF) (max Ec 53) (max Cc 53) := by
+  intro k e' he'
+  obtain ⟨KF, cF, hcF, hF⟩ := hfb k e' (le_trans (le_max_left _ _) he')
+  obtain ⟨KA, ca, hca, hA⟩ := hapx k e' (le_trans (le_max_left _ _) he')
+  have he53 : 53 ≤ e' := le_trans (le_max_right _ _) he'
+  have hpoly : PolyBdN (fun n => cKN (KF.eval n) (KA.eval n) k e' (max (P.eval n) (n * n + 3)) (P.eval n) tyL
+      (clrS X hX) (cOutL X hX)) := by
+    have hk1 : PolyBdN (fun n => KF.eval n) := PolyBdN.poly KF PolyBdN.id
+    have hk2 : PolyBdN (fun n => KA.eval n) := PolyBdN.poly KA PolyBdN.id
+    have hps : PolyBdN (fun n => P.eval n) := PolyBdN.poly P PolyBdN.id
+    unfold cKN cMb
+    repeat (first
+      | with_reducible exact PolyBdN.const _
+      | with_reducible exact hk1 | with_reducible exact hk2 | with_reducible exact hps
+      | with_reducible exact PolyBdN.id
+      | with_reducible apply PolyBdN.add
+      | with_reducible apply PolyBdN.mul
+      | with_reducible apply PolyBdN.pow
+      | with_reducible apply PolyBdN.max)
+  obtain ⟨C, p, hC⟩ := hpoly
+  refine ⟨Polynomial.C C * (Polynomial.X + Polynomial.C 2) ^ p, max (max cF ca) 53, by omega, ?_⟩
+  intro n d h2 hne v hvis hform hU h b S hS
+  have hc : CoinAt Θ n d v h S := ⟨h2, hne, hvis, hform, hU, hS⟩
+  have hd : d ≤ n := by omega
+  have hev : (Polynomial.C C * (Polynomial.X + Polynomial.C 2) ^ p : Polynomial ℕ).eval n = C * (n + 2) ^ p := by
+    simp
+  have key : ∀ z, ZOk X z → Impl ((cRS X hX tyL fbRS apxG apxF).den k b
+      (Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S) z))
+      (Θ.coinFor d v (RegNode.exposed (Θ.rule d) v h) S)
+      (fun B => Fin.append (Pout n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) S)
+        (Function.update z (oZ X) B.toNat))
+      ((((Polynomial.C C * (Polynomial.X + Polynomial.C 2) ^ p : Polynomial ℕ).eval n : ℕ) : ℝ≥0∞) *
+        (((b + 1) ^ max (max cF ca) 53 : ℕ) : ℝ≥0∞)) e' := by
+    intro z hz
+    have hM : ∀ (r : Fin 7 → ℕ) (z' : Fin (2 + X) → ℕ), (∀ i, r i ≤ 1) → (∀ i, z' i ≤ 1) →
+        msz (Fin.append r (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S) z')) ≤
+          max (P.eval n) (n * n + 3) := fun r z' hr hz' =>
+      (msz_cdat_le d v _ S hd r z' hr hz').trans (le_max_right _ _)
+    have hrun := (hty n d v h S hc z hz).mono le_rfl (le_max_left (P.eval n) (n * n + 3))
+    have hA' := hA n d v h S hc z hz b
+    have h0 := cRS_impl Θ hX tyL fbRS apxG apxF v h S z hz k b he53 (max (P.eval n) (n * n + 3)) (P.eval n)
+      (((KF.eval n : ℕ) : ℝ≥0∞) * (((b + 1) ^ cF : ℕ) : ℝ≥0∞))
+      (((KA.eval n : ℕ) : ℝ≥0∞) * (((b + 1) ^ ca : ℕ) : ℝ≥0∞)) hM hrun
+      (fun hf => hF n d v h S hc hf z hz b) hA'.1 hA'.2 (coinSize_pos Θ d _)
+    refine h0.mono ?_
+    rw [← Nat.cast_mul, ← Nat.cast_mul, cK0_eq, hev, ← Nat.cast_mul]
+    exact_mod_cast (cK0N_le _ _ k b e' _ _ cF ca _ tyL (clrS X hX) (cOutL X hX) (by omega) (by omega)
+      (by omega)).trans (Nat.mul_le_mul_right _ (hC n))
+  exact ⟨key 0 (zOk_zero X), key _ (zOk_flag X)⟩
+
 end
 
 end FullParams
