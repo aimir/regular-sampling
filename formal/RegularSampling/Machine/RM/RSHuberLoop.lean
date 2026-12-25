@@ -320,6 +320,51 @@ theorem walkRS_impl (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab 
       ≤ 3 * q * (T + 1) + 2 * (w + t + 2 * q + 2 * q * (1 + 2 ^ 53 * halfSum 53)) * (T + 1) := add_le_add hinit hloop
     _ = _ := by ring
 
+
+/-- **The law of Huber's walk loop**, from any position (only the base coin's law is needed). -/
+theorem walkRS_law (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin ab → ℕ) (ho : σin o = 0)
+    (base : Rand Bool)
+    (hbase : ∀ b, ∀ H : (Fin ab → ℕ) → ℝ≥0∞, ∑' τ, (baseRS.den k b σin).dist τ * H τ =
+      ∑' B, base.dist B * H (Function.update σin o B.toNat))
+    (Cn Cd kn kd : ℕ) (hkd : 0 < kd) (hCd : 0 < Cd) (hCC : Cd ≤ Cn) (C : ℚ) (hC : (Cn : ℚ) / Cd = C)
+    (hcop : Nat.Coprime Cn Cd) (sz i₀ : ℕ) (G : (Fin (22 + ab) → ℕ) → ℝ≥0∞) :
+    ∑' σ, ((walkRS baseRS o).den k b₀ (Fin.append (walkH Cn Cd kn kd i₀ 1 0) σin)).dist σ * G σ =
+      ∑' r, (huberWalk base C ((kn : ℚ) / kd) sz i₀).dist r * G (Fin.append (walkEnc Cn Cd kn kd (.inr r)) σin) := by
+  classical
+  let c : LE (22 + ab) := .var (hv ab 18)
+  let body := walkBody base C ((kn : ℚ) / kd) sz
+  let E : ℕ → Fin (22 + ab) → ℕ := fun i => Fin.append (walkH Cn Cd kn kd i 1 0) σin
+  let Eout : Option ℕ → Fin (22 + ab) → ℕ := fun r => Fin.append (walkEnc Cn Cd kn kd (.inr r)) σin
+  have hF : Sum.elim E Eout = fun x => Fin.append (walkEnc Cn Cd kn kd x) σin := by
+    funext x; rcases x with i | r <;> rfl
+  let dE : (Fin (22 + ab) → ℕ) → ℕ := fun σ => σ (hv ab 11)
+  let dOut : (Fin (22 + ab) → ℕ) → Option ℕ := fun σ => if σ (hv ab 19) = 0 then none else some (σ (hv ab 11))
+  have hdE : ∀ i, dE (E i) = i := fun i => by simp only [dE, E, append_hv, walkH, hs11]
+  have hdOut : ∀ r, dOut (Eout r) = r := by
+    intro r; rcases r with _ | i
+    · simp only [dOut, Eout, append_hv, walkEnc, walkH, hs19]; simp
+    · simp only [dOut, Eout, append_hv, walkEnc, walkH, hs19, hs11]; simp
+  have hcE : ∀ i, c.eval (E i) ≠ 0 := fun i => by simp only [c, LE.eval, E, append_hv, walkH, hs18]; norm_num
+  have hcOut : ∀ r, c.eval (Eout r) = 0 := by
+    intro r; rcases r with _ | i <;> simp only [c, LE.eval, Eout, append_hv, walkEnc, walkH, hs18]
+  have hlawT : ∀ i, Impl (Rand.bind ((walkStep baseRS o).den k b₀ (E i)) fun σ' =>
+      Rand.bind (Rand.work (condC k b₀ c σ') 0) fun _ => Rand.pure σ') (body i) (Sum.elim E Eout) ⊤ 0 := by
+    intro i
+    rw [hF]
+    refine Impl.top_of_law fun G => ?_
+    rw [tsum_bind]
+    simp_rw [tsum_work, tsum_rpure]
+    exact walkStep_law k b₀ baseRS o σin ho base hbase Cn Cd kn kd hkd hCd hCC C hC hcop sz i G
+  have hcost : ∀ i, 1 ≤ (body i).cost 0 := by
+    intro i
+    simp only [body, walkBody]
+    rw [Rand.cost_bind_work]
+    exact le_trans (by norm_num) le_self_add
+  have hiter := RS.impl_loop (e := 0) k b₀ c (walkStep baseRS o) body E Eout dE hdE dOut hdOut hcE hcOut ⊤ ⊤ ⊤
+    hlawT (fun _ => by simp [ENNReal.top_mul]) (fun _ => le_top) hcost i₀
+  rw [walkRS, RS.den, tsum_work, hiter.1 G]
+  rfl
+
 end Comp
 end
 end RM
