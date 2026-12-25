@@ -92,6 +92,7 @@ import RegularSampling.Analysis.WickPert
 import RegularSampling.Analysis.MomPert
 import RegularSampling.Analysis.MatPert
 import RegularSampling.Analysis.Border
+import RegularSampling.Analysis.WickBits
 import RegularSampling.Analysis.FpInputs
 import RegularSampling.Analysis.FpStageA
 import RegularSampling.Analysis.FpStageB
