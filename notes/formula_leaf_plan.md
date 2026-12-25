@@ -80,3 +80,33 @@ Dyadic approximations with error `≤ 2^{−p}`: `exp` (range reduction + Taylor
 5. Machine: LOOP programs for 1–4 (generators as for BASE).
 6. Probability layer: conditional Bernoulli, uniform subsets, proposal, coins; `sarbfRS_impl` instance.
 7. Cost bound, embedding, `formula_leaf`.
+
+
+## Progress and revised machine strategy (update)
+
+Math (Lean, `formal/RegularSampling/Analysis/`):
+- `BetaIter`, `BetaAlg`, `BetaParams`: the β* algorithm on offset naturals, its convergence theorem, and an explicit
+  polynomial parameter choice `bP c₀ m p`, `bT c₀ m p` with error `≤ 2^{−p}` (`betaParam`; `c₀ ≥ C + 2`).
+- `FixExp`: fixed-point `exp` (`expFix`) and logistic (`lamFix`) with error bounds.
+- `TaylorPoly`: `c_{n+1}(λ) = i^{n+1} bp_n(λ)/(n+1)!` with integer polynomials `bp_n`.
+- `WickSum`, `FpReal`, `FpForm`: moments as pairing sums (`momF`), reality at δ = 0, `F_p` as a positive real product.
+- `WickPert`, `MomPert`, `MatPert`, `FpInputs`: perturbation bounds (pairings, moments, inverse, determinant, inputs).
+- `FpStageA` (covariance from approximate logistic values), `FpStageB` (moments), `FpStageC` (exponent `Σ κ_r/r!`).
+
+Machine: instead of hand-written LOOP programs with bit-level run lemmas (as for BASE/FB), the numerics are written in
+**HL** (`Machine/RM/HL.lean`): a structured language over signed integers with arrays (three-address operations
+`+ − × ÷ mod < =`, array reads/writes, conditionals, counted loops), compiled to LOOP with a verified compiler:
+offset code `x + O` for variables, zigzag codes packed in base `4O` for arrays. `compile_run` gives result, operation
+count (`HS.steps`) and register sizes (`< (4O)^{L+1}`) from a run that is `Safe` (all values below `O`, indices below
+`L`). `HLLib` has loop invariants and safety/step lemmas; `HLExp` is the pilot (`expFix` with semantics, safety and
+`O(N)` steps).
+
+Remaining (in order):
+1. Math: weights `e^{β*_j}` with relative error (BetaParams + FixExp); esymm ratios (condBernoulli biases, `q(S)`).
+2. HL programs: node parsing (from `n, d, encE, encA`), β* iteration, weights, esymm DP; their safety/step bounds.
+3. I/O wrapper: HL program inside an approximation program `apx : RS (7 + ab)` (input `j`, output `A j`).
+4. condBernoulli machine from approximation programs; uniform `y_u`-subsets; the proposal machine.
+5. `F_p` pipeline: `λ̃`, `Q̂`, exact det/adjugate (bordering), `Ŝ`, coefficients, moments, cumulants, `exp`, `π`
+   (nested square roots, Mathlib's `Real.pi_gt_sqrtTwoAddSeries`/`pi_lt_sqrtTwoAddSeries`), square roots; error
+   assembly (log-error calculus); coin biases for every child type (BASE count, `1/c_FB′`, FB-fallback, formula).
+6. Coin machine, `sarbfRS_impl` instance, setup/output/embedding, cost bound, `formula_leaf`.
