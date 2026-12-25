@@ -173,6 +173,134 @@ theorem gtP_exec (P : BP) {m : ℕ} (u : Fin m → ℕ) (j : Fin m) (v : ℕ) (�
   push_cast
   rfl
 
+
+/-! ### Bisection -/
+
+/-- One step of the iterative bisection on `(lo, h)`. -/
+def bisStep (cmp : ℕ → Bool) (p : ℕ × ℕ) : ℕ × ℕ :=
+  if cmp (p.1 + p.2 / 2) then (p.1, p.2 / 2) else (p.1 + p.2 / 2, p.2 / 2)
+
+theorem bisStep_iter (cmp : ℕ → Bool) : ∀ r lo, ((bisStep cmp)^[r] (lo, 2 ^ r)).1 = ibis cmp r lo
+  | 0, lo => rfl
+  | r + 1, lo => by
+    rw [Function.iterate_succ_apply]
+    have e : (2 : ℕ) ^ (r + 1) / 2 = 2 ^ r := by rw [pow_succ]; simp
+    have : bisStep cmp (lo, 2 ^ (r + 1)) = if cmp (lo + 2 ^ r) then (lo, 2 ^ r) else (lo + 2 ^ r, 2 ^ r) := by
+      simp only [bisStep, e]
+    rw [this]
+    by_cases hc : cmp (lo + 2 ^ r) = true
+    · rw [if_pos hc, bisStep_iter cmp r lo]; simp [ibis, hc]
+    · rw [if_neg hc, bisStep_iter cmp r (lo + 2 ^ r)]; simp [ibis, hc]
+
+/-- The bisection body: `h := h/2; mid := lo + h; acc := gT(mid); if acc < 2^Q y_j then lo := mid`. -/
+def bisBody : HS 24 3 :=
+  .seq (.op 13 .div (.v 13) (.c 2))
+    (.seq (.op 14 .add (.v 12) (.v 13))
+      (.seq gtP
+        (.seq (.op 18 .lt (.v 15) (.v 16))
+          (.ite (.v 18) (.op 12 .add (.v 14) (.c 0)) .skip))))
+
+/-- `lo := solT P y u j`. -/
+def bisP : HS 24 3 :=
+  .seq (.op 12 .add (.c 0) (.c 0)) (.seq (.op 13 .add (.v 4) (.c 0)) (.loop 10 (.v 3) bisBody))
+
+/-- The inputs of the bisection. -/
+structure BisIn (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m) (τ : St 24 3) : Prop where
+  hm : τ.s 0 = m
+  hQ : τ.s 1 = 2 ^ P.Q
+  hN : τ.s 2 = P.N
+  hW : τ.s 3 = P.W
+  hH : τ.s 4 = 2 ^ P.W
+  hC : τ.s 5 = eC P
+  hj : τ.s 9 = j
+  hy : τ.s 16 = 2 ^ P.Q * y j
+  hu : ∀ i (hi : i < m), τ.A 1 i = u ⟨i, hi⟩
+
+theorem BisIn.gt {P : BP} {m : ℕ} {y u : Fin m → ℕ} {j : Fin m} {τ : St 24 3} (h : BisIn P y u j τ) (v : ℕ)
+    (hv : τ.s 14 = v) : GtIn P u j v τ := ⟨h.hm, h.hQ, h.hN, h.hC, h.hj, hv, h.hu⟩
+
+theorem BisIn.of_frame {P : BP} {m : ℕ} {y u : Fin m → ℕ} {j : Fin m} {τ τ' : St 24 3} (h : BisIn P y u j τ)
+    (fr : ∀ x : Fin 24, x ∈ ({0, 1, 2, 3, 4, 5, 9, 16} : Finset (Fin 24)) → τ'.s x = τ.s x)
+    (hA : τ'.A 1 = τ.A 1) : BisIn P y u j τ' :=
+  ⟨(fr 0 (by decide)).trans h.hm, (fr 1 (by decide)).trans h.hQ, (fr 2 (by decide)).trans h.hN,
+    (fr 3 (by decide)).trans h.hW, (fr 4 (by decide)).trans h.hH, (fr 5 (by decide)).trans h.hC,
+    (fr 9 (by decide)).trans h.hj, (fr 16 (by decide)).trans h.hy, fun i hi => by rw [hA]; exact h.hu i hi⟩
+
+/-- The bisection invariant. -/
+def BisInv (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m) (r : ℕ) (τ : St 24 3) : Prop :=
+  BisIn P y u j τ ∧ τ.s 10 = r ∧ τ.s 12 = ((bisStep (cmpT P y u j))^[r] (0, 2 ^ P.W)).1 ∧
+    τ.s 13 = ((bisStep (cmpT P y u j))^[r] (0, 2 ^ P.W)).2
+
+theorem bisBody_exec (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m) (r : ℕ) (τ : St 24 3)
+    (h : BisInv P y u j r τ) : BisInv P y u j (r + 1) (HS.body 10 bisBody τ) := by
+  obtain ⟨hin, h10, h12, h13⟩ := h
+  set lo := ((bisStep (cmpT P y u j))^[r] (0, 2 ^ P.W)).1
+  set hh := ((bisStep (cmpT P y u j))^[r] (0, 2 ^ P.W)).2
+  set τ1 := setS τ 13 (τ.s 13 / 2) with hτ1
+  set τ2 := setS τ1 14 (τ1.s 12 + τ1.s 13) with hτ2
+  have e13 : τ2.s 13 = (hh / 2 : ℕ) := by simp [τ2, τ1, setS, Function.update_apply, h13]
+  have e12 : τ2.s 12 = lo := by simp [τ2, τ1, setS, Function.update_apply, h12]
+  have e14 : τ2.s 14 = (lo + hh / 2 : ℕ) := by simp [τ2, τ1, setS, Function.update_apply, h12, h13]
+  have hin2 : BisIn P y u j τ2 := hin.of_frame (fun x hx => by
+    fin_cases hx <;> simp [τ2, τ1, setS, Function.update_apply]) rfl
+  obtain ⟨g15, ghin⟩ := gtP_exec P u j (lo + hh / 2) τ2 (hin2.gt _ e14)
+  set τ3 := gtP.exec τ2 with hτ3
+  have f : ∀ x : Fin 24, gtP.wS x = false → τ3.s x = τ2.s x := fun x hx => exec_s_frame x gtP τ2 hx
+  have fA : τ3.A = τ2.A := funext fun A => exec_A_frame A gtP τ2 (by fin_cases A <;> decide)
+  have hin3 : BisIn P y u j τ3 := hin2.of_frame (fun x hx => f x (by fin_cases hx <;> decide)) (by rw [fA])
+  have g12 : τ3.s 12 = lo := (f 12 (by decide)).trans e12
+  have g13 : τ3.s 13 = (hh / 2 : ℕ) := (f 13 (by decide)).trans e13
+  have g14 : τ3.s 14 = (lo + hh / 2 : ℕ) := (f 14 (by decide)).trans e14
+  have g10 : τ3.s 10 = r := (f 10 (by decide)).trans (by simp [τ2, τ1, setS, Function.update_apply, h10])
+  have hstep : (bisStep (cmpT P y u j))^[r + 1] (0, 2 ^ P.W) =
+      if cmpT P y u j (lo + hh / 2) then (lo, hh / 2) else (lo + hh / 2, hh / 2) := by
+    rw [Function.iterate_succ_apply']; rfl
+  have hexec : bisBody.exec τ = (HS.ite (.v 18) (.op 12 .add (.v 14) (.c 0)) .skip).exec
+      (setS τ3 18 (if τ3.s 15 < τ3.s 16 then 1 else 0)) := rfl
+  have hcmp : cmpT P y u j (lo + hh / 2) = true ↔ ¬ (τ3.s 15 < τ3.s 16) := by
+    rw [g15, hin3.hy]
+    unfold cmpT
+    simp only [decide_eq_true_eq, not_lt]
+    norm_cast
+  have hb : HS.body 10 bisBody τ = setS (bisBody.exec τ) 10 ((bisBody.exec τ).s 10 + 1) := rfl
+  rw [hb, hexec]
+  unfold BisInv
+  rw [hstep]
+  by_cases hc : cmpT P y u j (lo + hh / 2) = true
+  · have hlt : ¬ (τ3.s 15 < τ3.s 16) := hcmp.1 hc
+    simp only [hlt, if_false, if_pos hc, exec_ite, Arg.eval_v, setS_s_self, ne_eq, not_true_eq_false, exec_skip]
+    refine ⟨hin3.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, ?_, ?_, ?_⟩
+    · simp [setS, Function.update_apply, g10]
+    · simp [setS, Function.update_apply, g12]
+    · simp [setS, Function.update_apply, g13]
+  · have hlt : τ3.s 15 < τ3.s 16 := by
+      by_contra hn; exact hc (hcmp.2 hn)
+    simp only [hlt, if_true, if_neg hc, exec_ite, Arg.eval_v, setS_s_self, ne_eq, one_ne_zero, not_false_eq_true,
+      exec_op, Arg.eval_c, Op.f, add_zero]
+    refine ⟨hin3.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, ?_, ?_, ?_⟩
+    · simp [setS, Function.update_apply, g10]
+    · simp [setS, Function.update_apply, g14]
+    · simp [setS, Function.update_apply, g13]
+
+theorem bisP_exec (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m) (σ : St 24 3) (h : BisIn P y u j σ) :
+    (bisP.exec σ).s 12 = solT P y u j ∧ BisIn P y u j (bisP.exec σ) := by
+  set σ1 := (HS.seq (.op 12 .add (.c 0) (.c 0)) (.op 13 .add (.v 4) (.c 0)) : HS 24 3).exec σ with hσ1
+  have e : bisP.exec σ = (HS.loop 10 (.v 3) bisBody).exec σ1 := rfl
+  have h1 : BisIn P y u j σ1 := h.of_frame (fun x hx => by
+    fin_cases hx <;> simp [σ1, setS, Function.update_apply]) rfl
+  have hN : ((Arg.v 3 : Arg 24).eval (setS σ1 10 0).s).toNat = P.W := by
+    simp [setS, Function.update_apply, h1.hW]
+  have h0 : BisInv P y u j 0 (setS σ1 10 0) := by
+    refine ⟨h1.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl, by simp, ?_, ?_⟩
+    · simp [σ1, setS, Function.update_apply, Op.f]
+    · simp [σ1, setS, Function.update_apply, Op.f, h.hH]
+  have hres := loop_result 10 (.v 3) bisBody σ1 (BisInv P y u j) h0 (fun r τ _ hτ => bisBody_exec P y u j r τ hτ)
+  rw [hN, ← e] at hres
+  obtain ⟨hin, -, h12, -⟩ := hres
+  refine ⟨?_, hin⟩
+  rw [h12, bisStep_iter]
+  rfl
+
 end HL
 
 end RM
