@@ -22,6 +22,7 @@ import RegularSampling.Full.FormLeaf
 import RegularSampling.Full.FormOut
 import RegularSampling.Full.FormSet
 import RegularSampling.Full.CoinTy
+import RegularSampling.Full.CoinFBCost
 
 namespace RegularSampling
 
@@ -68,8 +69,8 @@ theorem coin_ty (hΘ : Θ.Supported) :
 
 /-- **The coin machine's FB run** at an FB-fallback child. -/
 theorem coin_fb (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
-    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ fbRS : RS (7 + abC X), FbSpec Θ X hX fbRS coinE coinC := by
-  sorry
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ fbRS : RS (7 + abC X), FbSpec Θ X hX fbRS coinE coinC :=
+  Θ.coin_fb_proof hex
 
 /-- **The coin machine's approximation programs** (the numerics of the two coin biases). -/
 theorem coin_apx (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
