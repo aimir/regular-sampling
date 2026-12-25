@@ -177,6 +177,7 @@ import RegularSampling.Machine.RM.HLCBSafe
 import RegularSampling.Machine.RM.HLParse
 import RegularSampling.Machine.RM.HLParseSafe
 import RegularSampling.Machine.RM.HLParams
+import RegularSampling.Machine.RM.HLCoin
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
