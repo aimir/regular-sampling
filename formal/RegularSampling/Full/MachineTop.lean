@@ -14,6 +14,7 @@ import RegularSampling.Full.RSTopMain
 import RegularSampling.Full.NodeLeaves
 import RegularSampling.Machine.RM.NAssemble
 import RegularSampling.Machine.RM.NBridge
+import RegularSampling.Full.OpcPoly
 
 namespace RegularSampling
 
@@ -24,61 +25,30 @@ open RM Polynomial
 
 /-! ### The phase costs as polynomials -/
 
-/-- `skW` as a polynomial. -/
-noncomputable def skWP : Polynomial ℕ := (X + 1) + 4 * (X + 2) ^ 2
-
-theorem skWP_eval (W : ℕ) : skWP.eval W = skW W := by simp [skWP, skW]
-
-/-- `RM.U` as a polynomial. -/
-noncomputable def UP : Polynomial ℕ := 4 * skWP.comp (2 * X + 4)
-
-theorem UP_eval (T : ℕ) : UP.eval T = RM.U T := by simp [UP, RM.U, skWP_eval]
-
 /-- `Kin` as a polynomial. -/
 noncomputable def KinP : Polynomial ℕ :=
-  4 * (X + 1) ^ 2 + (2 * X + 1) * (4 * skWP.comp (2 * X + 2)) + skWP.comp (2 * X) + (5 * X + 1) * UP.comp (6 * X + 2)
+  4 * (Polynomial.X + 1) ^ 2 + (2 * Polynomial.X + 1) * (4 * skWP.comp (2 * Polynomial.X + 2)) + skWP.comp (2 * Polynomial.X) + (5 * Polynomial.X + 1) * UP.comp (6 * Polynomial.X + 2)
 
-theorem KinP_eval (m : ℕ) : KinP.eval m = Kin m := by simp [KinP, Kin, skWP_eval, UP_eval]
+theorem KinP_eval (m : ℕ) : KinP.eval m = RM.Kin m := by simp [KinP, RM.Kin, skWP_eval, UP_eval]
 
 /-- `Kfin` as a polynomial. -/
 noncomputable def KfinP : Polynomial ℕ :=
-  (5 * X + 1) * UP.comp (6 * X + 1) + (2 * (12 * X + 2) + 1) * (4 * skWP.comp (12 * X + 3))
+  (5 * Polynomial.X + 1) * UP.comp (6 * Polynomial.X + 1) + (2 * (12 * Polynomial.X + 2) + 1) * (4 * skWP.comp (12 * Polynomial.X + 3))
 
 theorem KfinP_eval (m : ℕ) : KfinP.eval m = Kfin m := by simp [KfinP, Kfin, skWP_eval, UP_eval]
 
 /-- `Lfin` as a polynomial. -/
-noncomputable def LfinP : Polynomial ℕ := 12 * X + 2
+noncomputable def LfinP : Polynomial ℕ := 12 * Polynomial.X + 2
 
 theorem LfinP_eval (m : ℕ) : LfinP.eval m = Lfin m := by simp [LfinP, Lfin]
 
-/-- `W` as a polynomial. -/
-noncomputable def WP : Polynomial ℕ := 40 * (X + 1) * UP.comp (41 * (X + 1))
-
-theorem WP_eval (V : ℕ) : WP.eval V = W V := by simp [WP, W, UP_eval]
-
 /-- `Kprep k` as a polynomial. -/
-noncomputable def KprepP (k : ℕ) : Polynomial ℕ := C (k + 3) * WP.comp (C (spB (prepL k)) * (X + 3))
+noncomputable def KprepP (k : ℕ) : Polynomial ℕ := C (k + 3) * WP.comp (C (spB (prepL k)) * (Polynomial.X + 3))
 
 theorem KprepP_eval (k m : ℕ) : (KprepP k).eval m = Kprep k m := by simp [KprepP, Kprep, WP_eval]
 
 theorem length_inputCode (n d : ℕ) : (inputCode n d).length = n + d + 1 := by
   simp [inputCode]; ring
-
-/-- `nA (k + 1)` as a polynomial. -/
-noncomputable def nAP (k : ℕ) : Polynomial ℕ := (X + C (30 * (k + 4) + 2)) ^ 12
-
-theorem nAP_eval (k B : ℕ) : (nAP k).eval B = nA (k + 1) B := by
-  simp only [nAP, eval_pow, eval_add, eval_X, eval_C, nA]; ring_nf
-
-/-- `opc k` as a polynomial. -/
-noncomputable def opcP (k : ℕ) : Polynomial ℕ :=
-  nAP k * (C (k + 1) * (X + 1) + 1) ^ 2 * WP.comp (nAP k * (C (k + 1) * (X + 1) + 1))
-
-theorem opcP_eval (k B : ℕ) : (opcP k).eval B = opc k B := by
-  simp only [opcP, opc, nK, eval_mul, eval_pow, eval_add, eval_C, eval_X, eval_one, eval_comp, nAP_eval, WP_eval]
-
-theorem opc_mono {k B B' : ℕ} (h : B ≤ B') : opc k B ≤ opc k B' :=
-  nK_mono (nA_le_of h) (Nat.mul_le_mul_left _ (by omega))
 
 /-- **The node body** (M5.5): for supported parameters satisfying the exactness conditions, a random LOOP program
 over the 14 top registers and `w` scratch registers that implements one attempt step at every node the process visits
@@ -103,20 +73,14 @@ theorem node_leaf : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.ExactA
   obtain ⟨KF, hKF⟩ := hF k
   obtain ⟨KH, hKH⟩ := hH k
   obtain ⟨KS, hKS⟩ := hS k
-  refine ⟨KB + KF + KH + KS + C 24 * (opcP k).comp (X ^ 2 + C 7) + S * (opcP k).comp (X ^ 2 + C 2 + B),
+  refine ⟨KB + KF + KH + KS + C 24 * (opcP k).comp (Polynomial.X ^ 2 + C 7) + S * (opcP k).comp (Polynomial.X ^ 2 + C 2 + B),
     fun n d hd hne c hc v hv hU => ?_⟩
   have h := nodeSpec_of_parts w Θ 60 k cls S B hcls BR FR HR SR KB KF KH KS hKB hKF hKH hKS n d hd hne c hc v hv hU
   refine h.mono (le_of_eq ?_)
   unfold KNode
   simp only [eval_add, eval_mul, eval_C, eval_comp, eval_pow, eval_X, opcP_eval, sq]
 
-/-- Polynomials over `ℕ` are monotone. -/
-theorem natPoly_mono (p : Polynomial ℕ) {a b : ℕ} (h : a ≤ b) : p.eval a ≤ p.eval b := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp only [Polynomial.eval_add]; exact Nat.add_le_add hp hq
-  | monomial m c =>
-    simp only [Polynomial.eval_monomial]
-    exact Nat.mul_le_mul_left c (Nat.pow_le_pow_left h m)
+
 
 /-- **The sampler as a random LOOP program** (M5.5): for supported parameters satisfying the exactness conditions,
 one random LOOP program `p` over `a` variables whose meaning, started with the input number in variable `i₀`,
@@ -133,9 +97,9 @@ theorem rs_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.Exact
   set k := 14 + w + (topProg w NB).depth with hk
   obtain ⟨K, hK⟩ := hNB k
   refine ⟨14 + w, topProg w NB, tR w 4, tR w 4,
-    C 4 * K + C 40 * (opcP k).comp (X ^ 2 + 1) + C 30 * (opcP k).comp (X ^ 2 + 2) +
-      (C 54 * X ^ 2 + C 60) * (opcP k).comp (C 2 * X ^ 2 + C 10) + (X + C 4) * (C 45 * (opcP k).comp (X + C 7)),
-    X ^ 2 + 1, fun n d hne => ?_⟩
+    C 4 * K + C 40 * (opcP k).comp (Polynomial.X ^ 2 + 1) + C 30 * (opcP k).comp (Polynomial.X ^ 2 + 2) +
+      (C 54 * Polynomial.X ^ 2 + C 60) * (opcP k).comp (C 2 * Polynomial.X ^ 2 + C 10) + (Polynomial.X + C 4) * (C 45 * (opcP k).comp (Polynomial.X + C 7)),
+    Polynomial.X ^ 2 + 1, fun n d hne => ?_⟩
   obtain ⟨hsim, hsz⟩ := top_sim w Θ e NB k K hK hex n d hne
   have hn : n ≤ n + d := Nat.le_add_right n d
   refine ⟨hsim.mono (Nat.cast_le.2 ?_), fun σ hσ => (hsz σ hσ).trans ?_⟩
@@ -168,7 +132,7 @@ theorem vm_sampler : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.Exact
   obtain ⟨e, h⟩ := rs_sampler
   refine ⟨e, fun Θ hΘ hex => ?_⟩
   obtain ⟨a, p, i₀, o, K, M, hp⟩ := h Θ hΘ hex
-  refine ⟨a + p.depth, vmProg p i₀ o, C 2 * (opcP (a + p.depth)).comp (X + 1) + (opcP (a + p.depth)).comp M + K,
+  refine ⟨a + p.depth, vmProg p i₀ o, C 2 * (opcP (a + p.depth)).comp (Polynomial.X + 1) + (opcP (a + p.depth)).comp M + K,
     C (a + p.depth + 1) * (M + 1), fun n d hne => ?_⟩
   obtain ⟨hsim, hsz⟩ := hp n d hne
   obtain ⟨hs, hv⟩ := vmProg_sim p i₀ o (fun x => outOf n [Nat.bits x]) _ (Θ.sampler n d) _ e (M.eval (n + d)) hsim hsz
@@ -192,12 +156,12 @@ theorem exists_machine : ∃ e : ℕ, ∀ Θ : FullParams, Θ.Supported → Θ.E
   refine ⟨e, fun Θ hΘ hex => ?_⟩
   obtain ⟨k, B, K, V, hB⟩ := hvm Θ hΘ hex
   obtain ⟨M, T, κ, hT, hM⟩ := vm_machineN B
-  set Q : Polynomial ℕ := X + 2 + KinP.comp (X + 1) + (KprepP k).comp (X + 1) + KfinP.comp V + LfinP.comp V + 1
+  set Q : Polynomial ℕ := Polynomial.X + 2 + KinP.comp (Polynomial.X + 1) + (KprepP k).comp (Polynomial.X + 1) + KfinP.comp V + LfinP.comp V + 1
   refine ⟨M, T, 0, Polynomial.C κ * (Q + K), hT, fun n d hne => ?_⟩
   obtain ⟨hsim, hsize⟩ := hB n d hne
   have h := hM (inputCode n d) n (Θ.sampler n d) _ e (V.eval (n + d)) (fun b => marker_inputCode b n d) hsim hsize
   have hk : ((((Polynomial.C κ * (Q + K)).eval (n + d)) : ℕ) : ℝ≥0∞) =
-      κ * ((((inputCode n d).length + 1 + Kin (inputCode n d).length + Kprep k (inputCode n d).length +
+      κ * ((((inputCode n d).length + 1 + RM.Kin (inputCode n d).length + Kprep k (inputCode n d).length +
         Kfin (V.eval (n + d)) + Lfin (V.eval (n + d)) + 1 : ℕ) : ℝ≥0∞) + ((K.eval (n + d) : ℕ) : ℝ≥0∞)) := by
     simp only [Q, eval_mul, eval_C, eval_add, eval_comp, eval_X, eval_one, eval_ofNat, KinP_eval, KfinP_eval,
       LfinP_eval, KprepP_eval, length_inputCode]

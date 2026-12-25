@@ -164,4 +164,7 @@ import RegularSampling.Full.FBRunBase
 import RegularSampling.Full.FBRun
 import RegularSampling.Full.FBOut
 import RegularSampling.Full.FBPart
+import RegularSampling.Full.OpcPoly
+import RegularSampling.Full.FBCostPoly
+import RegularSampling.Full.FBLeaf
 import RegularSampling.Main

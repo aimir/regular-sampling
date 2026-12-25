@@ -3,7 +3,7 @@
 
   * `cls_leaf` (proved, `Full/ClsCost`): the classification (a deterministic LOOP program writing the type code);
   * `base_leaf`: BASE and BASE-fallback nodes (uniform completion by exact counting, Lemma BASE);
-  * `fb_leaf`: FB-fallback nodes (FB runs until success);
+  * `fb_leaf` (proved, `Full/FBLeaf`): FB-fallback nodes (FB runs until success);
   * `handoff_leaf`: hand-off nodes (one FB′ run);
   * `formula_leaf`: formula nodes (one SAR-BF step: proposal, base coins, Huber's factory, acceptance).
   Each holds for every scratch width from some point on (parts built on fewer registers are widened by renaming), and
@@ -11,6 +11,7 @@
 -/
 import RegularSampling.Full.RSNode
 import RegularSampling.Full.ClsCost
+import RegularSampling.Full.FBLeaf
 
 namespace RegularSampling
 
@@ -32,8 +33,8 @@ theorem base_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 �
 
 theorem fb_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
-      PartSpec w Θ e R (fun t => t = .fbFallback) k K := by
-  sorry
+      PartSpec w Θ e R (fun t => t = .fbFallback) k K :=
+  Θ.fb_leaf_proof e he
 
 theorem handoff_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60 ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
