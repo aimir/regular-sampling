@@ -80,6 +80,7 @@ import RegularSampling.Analysis.IMProof.Misha
 import RegularSampling.Analysis.IMProof.Asymp
 import RegularSampling.Analysis.IMProof.Taylor
 import RegularSampling.Analysis.TaylorPoly
+import RegularSampling.Analysis.WickSum
 import RegularSampling.Analysis.IMProof.GaussTail
 import RegularSampling.Analysis.IMProof.F3Deriv
 import RegularSampling.Analysis.IMProof.DeltaBound
