@@ -85,6 +85,7 @@ import RegularSampling.Analysis.FpReal
 import RegularSampling.Analysis.FpForm
 import RegularSampling.Analysis.WickPert
 import RegularSampling.Analysis.MomPert
+import RegularSampling.Analysis.MatPert
 import RegularSampling.Analysis.IMProof.GaussTail
 import RegularSampling.Analysis.IMProof.F3Deriv
 import RegularSampling.Analysis.IMProof.DeltaBound
