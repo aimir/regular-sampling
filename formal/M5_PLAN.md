@@ -157,6 +157,29 @@ proposal and of the coins as families over the ambient bit bound.
 Next: the node data and the node programs (proposal: `bernRS`, `condBernoulli`, uniform neighbourhoods; coins; BASE
 counting; switching samplers); the numerics producing `A k` for the coins; the attempt and sampler loops.
 
+**Top level (done).** `rs_sampler` is proved (`Full/RSTop*`, `Full/MachineTop`): input parsing, the sampler loop
+around the attempt loop around a node body, and the output complement; it takes the exactness conditions from
+`exists_params` (`ExactAll`), so the machine works at visited nodes with `U > 0` only. The node body classifies the
+node (type code in a scratch register) and dispatches to four parts (`Full/RSNode`, `nodeSpec_of_parts`).
+
+Remaining leaves (`Full/NodeLeaves`), each for every large enough scratch width and every `e ≥ 60`:
+1. ~~`cls_leaf`~~ (proved: `Full/ClsMath`, `Full/ClsProg`, `Full/ClsLeaf`, `Full/ClsCost`).
+2. `fb_leaf`: FB runs until success at FB-fallback nodes. Needs: pairings on the machine, a uniform pairing (twin of
+   `Rand.uniform pairings`), strata, uniform slots (rejection), d-switchings, the exact inverse count `bcount` as a
+   count of inverse tuples at the new pairing (bijection with `Graph/Inverse`'s tuples), the rational coin
+   `b̲/b` (`bernRS`), `graphOf` and `fill`.
+3. `handoff_leaf`: one FB′ run (adds l-switchings).
+4. `base_leaf`: uniform completion by exact counting (Lemma BASE: recursion over degree multisets with a memo table,
+   `8^m poly(m)`), within `baseWork`.
+5. `formula_leaf`: one SAR-BF step (proposal, base coins, Huber's factory, acceptance): the generic `sarbfRS_impl` with
+   machine proposals (`bernRS`, conditional Bernoulli, uniform neighbourhoods) and coins (`apxCoinRS` with certified
+   approximations of `U(c)/(q U(v) B̃)`: `β*`, `exp`, `esymm`, `F_p`, `K_m`, counts at BASE children, `c_FB`).
+
+Cost principle: an `Impl` constant may be any polynomial in `n`, so a part whose machine cost per attempt step is
+polynomial in `n` needs no comparison with the declared work; only BASE (exponential in `m`) and the loops (FB until
+success, Huber's walk) use the declared costs.
+
+Old leaf tree (before the top-level assembly), for reference:
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by
    the `Sim` constant.
