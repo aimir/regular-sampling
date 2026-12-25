@@ -238,9 +238,9 @@ theorem bQ_zero (σ : Fin 64 → ℕ) (h16 : σ 16 = 0) :
   unfold bQ; exact Function.update_eq_self_iff.2 (by simp [Function.update_apply, h16])
 
 /-- The common register bound of the proposal's deterministic blocks. -/
-def WP (n : ℕ) : ℕ := max (4 * (n * n + n + 1) + 6) (WA n)
+def WPr (n : ℕ) : ℕ := max (4 * (n * n + n + 1) + 6) (WA n)
 
-theorem le_WP (n : ℕ) : n * n + n + 5 ≤ WP n := le_max_of_le_left (by nlinarith)
+theorem le_WPr (n : ℕ) : n * n + n + 5 ≤ WPr n := le_max_of_le_left (by nlinarith)
 
 theorem msz_bQ {W : ℕ} {σ : Fin 64 → ℕ} (h : msz (Fin.append (cr 0 0 0 0 0 0 0) σ) ≤ W) (h5 : 5 ≤ W) {x : ℕ}
     (hx : x ≤ 1) : msz (Fin.append (cr 0 0 0 0 0 0 0) (bQ σ x)) ≤ W := by
@@ -283,10 +283,10 @@ theorem cands_card_le {n d : ℕ} (v : RegNode n) (u : Fin n) : (v.cands d u).ca
 
 theorem msz_body {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) {L t k s f : ℕ} (hL : L ≤ n) (ht : t ≤ n)
     (hk : k ≤ n) (hs : s < 2 ^ n) (hf : f ≤ 1) :
-    msz (Fin.append (cr 0 0 0 0 0 0 0) (stP (propB n d (encE v.E) (encA v.A) u L) t k s f)) ≤ WP n :=
+    msz (Fin.append (cr 0 0 0 0 0 0 0) (stP (propB n d (encE v.E) (encA v.A) u L) t k s f)) ≤ WPr n :=
   (msz_node hd (encE_lt v.E) (encA_lt v.A) u.2.le hL (by have := u.2; omega) _
     (cr_le_one (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)) ht hk hs hf).trans
-    ((Nat.le_add_right _ 5).trans (le_WP n))
+    ((Nat.le_add_right _ 5).trans (le_WPr n))
 
 /-- The setup's operation count. -/
 def Sset (n : ℕ) : ℕ := 72 * n + 60 + (SL n + 3)
@@ -294,7 +294,7 @@ def Sset (n : ℕ) : ℕ := 72 * n + 60 + (SL n + 3)
 theorem setup_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) :
     LS.Run setup (Fin.append (cr 0 0 0 0 0 0 0) (stP (propB n d (encE v.E) (encA v.A) u 0) 0 0 0 0))
       (Fin.append (cr 0 0 0 0 0 0 0)
-        (stP (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) 0 (v.resDeg d u) 0 1)) (Sset n) (WP n) := by
+        (stP (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) 0 (v.resDeg d u) 0 1)) (Sset n) (WPr n) := by
   have hk := resDeg_le_n v u hd
   have hL := cands_card_le (d := d) v u
   have r1 := rdLS_run v u hd
@@ -311,13 +311,13 @@ def Spre (n : ℕ) : ℕ := 9 + Sset n
 theorem pre_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) {x : ℕ} (hx : x ≤ 1) :
     LS.Run pre (Fin.append (cr 0 0 0 0 0 0 0) (bQ (propB n d (encE v.E) (encA v.A) u 0) x))
       (cbE (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) ((v.cands d u).sort (· ≤ ·)).length encE
-        ((v.cands d u).sort (· ≤ ·), v.resDeg d u, ∅)) (Spre n) (WP n) := by
+        ((v.cands d u).sort (· ≤ ·), v.resDeg d u, ∅)) (Spre n) (WPr n) := by
   have h0 := msz_body v u hd (L := 0) (Nat.zero_le _) (Nat.zero_le _) (Nat.zero_le _) Nat.one_le_two_pow
     (Nat.zero_le 1) (t := 0) (k := 0) (s := 0) (f := 0)
   rw [stP_propB0] at h0
   have r1 := clr_run (propB n d (encE v.E) (encA v.A) u 0) (propB_high _ _ _ _ _ _ (by decide))
     (propB_high _ _ _ _ _ _ (by decide)) (propB_high _ _ _ _ _ _ (by decide)) h0
-    ((show 5 ≤ n * n + n + 5 by omega).trans (le_WP n)) hx
+    ((show 5 ≤ n * n + n + 5 by omega).trans (le_WPr n)) hx
   have r2 := setup_run v u hd
   rw [stP_propB0] at r2
   refine (r1.seq r2).congr_out ?_
@@ -326,7 +326,7 @@ theorem pre_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) {x : ℕ}
 /-- The cleanup's operation count. -/
 theorem fin_run {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) {k : ℕ} (hk : k ≤ n) (S : Finset (Fin n)) :
     LS.Run fin (cbOut (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) ((v.cands d u).sort (· ≤ ·)).length
-        k encE S) (Pout n d (encE v.E) (encA v.A) u S) 9 (WP n) := by
+        k encE S) (Pout n d (encE v.E) (encA v.A) u S) 9 (WPr n) := by
   have hL := cands_card_le (d := d) v u
   have hl : ((v.cands d u).sort (· ≤ ·)).length ≤ n := by rw [Finset.length_sort]; exact hL
   have hW0 := msz_body v u hd hL hl (Nat.sub_le k S.card |>.trans hk) (encE_lt S) (Nat.zero_le 1)
@@ -385,7 +385,7 @@ def propRS (c₀ : ℕ) : RS (7 + 64) :=
 /-- The constant of `condBernoulli`'s cost bound. -/
 noncomputable def KcbE (e : ℕ) : ℕ := Classical.choose (condBernoulli_cost_aux e)
 
-def Kpre (kk b₀ n : ℕ) : ℕ := detK kk b₀ (Spre n) (WP n) Cpre pre.nnm
+def Kpre (kk b₀ n : ℕ) : ℕ := detK kk b₀ (Spre n) (WPr n) Cpre pre.nnm
 
 def KbrW (kk b₀ c₀ n e : ℕ) : ℝ≥0∞ :=
   KcbLoop (KaC kk b₀ c₀ n : ℝ≥0∞) kk b₀ (WA n) (SA n) CA e addLS + (Kpre kk b₀ n : ℝ≥0∞)
@@ -395,11 +395,11 @@ def KbrU (kk b₀ n e : ℕ) : ℝ≥0∞ :=
     (Kpre kk b₀ n : ℝ≥0∞)
 
 theorem msz_bQ0 {n d : ℕ} (v : RegNode n) (u : Fin n) (hd : d ≤ n) {x : ℕ} (hx : x ≤ 1) :
-    msz (Fin.append (cr 0 0 0 0 0 0 0) (bQ (propB n d (encE v.E) (encA v.A) u 0) x)) ≤ WP n := by
+    msz (Fin.append (cr 0 0 0 0 0 0 0) (bQ (propB n d (encE v.E) (encA v.A) u 0) x)) ≤ WPr n := by
   have h0 := msz_body v u hd (L := 0) (Nat.zero_le _) (Nat.zero_le _) (Nat.zero_le _) Nat.one_le_two_pow
     (Nat.zero_le 1) (t := 0) (k := 0) (s := 0) (f := 0)
   rw [stP_propB0] at h0
-  exact msz_bQ h0 ((show 5 ≤ n * n + n + 5 by omega).trans (le_WP n)) hx
+  exact msz_bQ h0 ((show 5 ≤ n * n + n + 5 by omega).trans (le_WPr n)) hx
 
 theorem brW_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d ≤ n) {Cc : ℝ}
     (ht : IM.Tame Cc (resSeq d v)) (hm : 3 ≤ v.m) {c₀ : ℕ} (hC : Cc + 2 ≤ c₀) {kk b₀ c e : ℕ} (hc : 1 ≤ c)
@@ -438,7 +438,7 @@ theorem brU_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d 
   exact Impl.pt_bind (RS.det_point kk b₀ pre _) (RS.cost_det_run hrun Cpre pre_mc hσ kk b₀) hL2
 
 def Kmix (kk b₀ c₀ n e : ℕ) : ℝ≥0∞ :=
-  KbrW kk b₀ c₀ n e + KbrU kk b₀ n e + (Kcond kk b₀ (RM.LE.var (PR 16)) (WP n) : ℝ≥0∞)
+  KbrW kk b₀ c₀ n e + KbrU kk b₀ n e + (Kcond kk b₀ (RM.LE.var (PR 16)) (WPr n) : ℝ≥0∞)
 
 theorem eval_bQ (σ : Fin 64 → ℕ) (x : ℕ) :
     (RM.LE.var (PR 16)).eval (Fin.append (cr 0 0 0 0 0 0 0) (bQ σ x)) = x := by
@@ -454,26 +454,26 @@ theorem mix_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd : d 
       (cbOut (propB n d (encE v.E) (encA v.A) u (v.cands d u).card) ((v.cands d u).sort (· ≤ ·)).length
         (v.resDeg d u) encE) (Kmix kk b₀ c₀ n e) e := by
   have hw := cond_cost_le kk b₀ (RM.LE.var (PR 16))
-    (σ := Fin.append (cr 0 0 0 0 0 0 0) (bQ (propB n d (encE v.E) (encA v.A) u 0) b.toNat)) (W := WP n)
+    (σ := Fin.append (cr 0 0 0 0 0 0 0) (bQ (propB n d (encE v.E) (encA v.A) u 0) b.toNat)) (W := WPr n)
     (by decide) (msz_bQ0 v u hd (by cases b <;> simp))
   cases b
   · have h1 := brU_impl v u hn hd (kk := kk) (b₀ := b₀) (e := e) (by omega) hne hk
     have h := Impl.ite_neg (c := RM.LE.var (PR 16)) (p := brW c₀) (q := brU)
-      (K' := (Kcond kk b₀ (RM.LE.var (PR 16)) (WP n) : ℝ≥0∞)) (by rw [eval_bQ]; try rfl) h1 (Nat.cast_le.2 hw)
+      (K' := (Kcond kk b₀ (RM.LE.var (PR 16)) (WPr n) : ℝ≥0∞)) (by rw [eval_bQ]; try rfl) h1 (Nat.cast_le.2 hw)
     rw [if_neg Bool.false_ne_true]
     exact h.mono (by unfold Kmix; gcongr; exact le_add_self)
   · have h1 := brW_impl v u hn hd ht hm hC (kk := kk) (b₀ := b₀) (c := c) (e := e) hc he hne
     have h := Impl.ite_pos (c := RM.LE.var (PR 16)) (p := brW c₀) (q := brU)
-      (K' := (Kcond kk b₀ (RM.LE.var (PR 16)) (WP n) : ℝ≥0∞)) (by rw [eval_bQ]; decide) h1 (Nat.cast_le.2 hw)
+      (K' := (Kcond kk b₀ (RM.LE.var (PR 16)) (WPr n) : ℝ≥0∞)) (by rw [eval_bQ]; decide) h1 (Nat.cast_le.2 hw)
     rw [if_pos rfl]
     exact h.mono (by unfold Kmix; gcongr; exact le_self_add)
 
-def Kbern (kk b₀ n e : ℕ) : ℝ≥0∞ := 24 * (KR kk (max b₀ (WP n)) : ℝ≥0∞) * (4 * ((6 : ℕ) : ℝ≥0∞) ^ e + 1)
+def Kbern (kk b₀ n e : ℕ) : ℝ≥0∞ := 24 * (KR kk (max b₀ (WPr n)) : ℝ≥0∞) * (4 * ((6 : ℕ) : ℝ≥0∞) ^ e + 1)
 
 /-- The proposal machine's constant. -/
 def Kprop (kk b₀ c₀ n e : ℕ) : ℝ≥0∞ :=
-  Kbern kk b₀ n e + (Kmix kk b₀ c₀ n e + (detK kk b₀ 9 (WP n) Cpre fin.nnm : ℝ≥0∞)) +
-    (detK kk b₀ 6 (WP n) Cpre bset.nnm : ℝ≥0∞)
+  Kbern kk b₀ n e + (Kmix kk b₀ c₀ n e + (detK kk b₀ 9 (WPr n) Cpre fin.nnm : ℝ≥0∞)) +
+    (detK kk b₀ 6 (WPr n) Cpre bset.nnm : ℝ≥0∞)
 
 theorem bQ_fB (σ : Fin 64 → ℕ) (h : ∀ i : Fin 64, 13 ≤ (i : ℕ) → σ i = 0) :
     Fin.append (cr 0 0 0 0 0 0 0) (bQ σ 0) ∘ fB = bernIn 19 20 := by
@@ -495,15 +495,15 @@ theorem propRS_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd :
       (Pout n d (encE v.E) (encA v.A) u) (Kprop kk b₀ c₀ n e) e := by
   set σ₀ := propB n d (encE v.E) (encA v.A) u 0 with hσ₀
   have hPin : Pin n d (encE v.E) (encA v.A) u = Fin.append (cr 0 0 0 0 0 0 0) σ₀ := rfl
-  have hW0 : msz (Fin.append (cr 0 0 0 0 0 0 0) σ₀) ≤ WP n := by
+  have hW0 : msz (Fin.append (cr 0 0 0 0 0 0 0) σ₀) ≤ WPr n := by
     have h0 := msz_body v u hd (L := 0) (Nat.zero_le _) (Nat.zero_le _) (Nat.zero_le _) Nat.one_le_two_pow
       (Nat.zero_le 1) (t := 0) (k := 0) (s := 0) (f := 0)
     rwa [stP_propB0] at h0
-  have h5 : 5 ≤ WP n := (show 5 ≤ n * n + n + 5 by omega).trans (le_WP n)
+  have h5 : 5 ≤ WPr n := (show 5 ≤ n * n + n + 5 by omega).trans (le_WPr n)
   have hb := bset_run σ₀ (propB_high _ _ _ _ _ _ (by decide)) hW0 h5
   -- the mixing coin
   set τ := Fin.append (cr 0 0 0 0 0 0 0) (bQ σ₀ 0) with hτ
-  have hτW : msz τ ≤ WP n := msz_bQ0 v u hd (Nat.zero_le 1)
+  have hτW : msz τ ≤ WPr n := msz_bQ0 v u hd (Nat.zero_le 1)
   have hτf : τ ∘ fB = bernIn 19 20 := bQ_fB σ₀ fun i hi => propB_high _ _ _ _ _ _ (by omega)
   have hc₁ : Nat.size 20 + 1 ≤ 6 * (bitSize (19 / 20 : ℚ) + 1) := by
     rw [show Nat.size 20 = 5 by decide]; omega
@@ -512,7 +512,7 @@ theorem propRS_impl {n d : ℕ} (v : RegNode n) (u : Fin n) (hn : 1 ≤ n) (hd :
   rw [← hτf] at hbern
   have hR := (Impl.rename fB_inj kk b₀ bernRS τ hbern).mono (K' := Kbern kk b₀ n e) (by
     unfold Kbern
-    have := KR_mono (k := kk) (max_le_max le_rfl ((mszOut_le fB τ).trans hτW) : max b₀ (mszOut fB τ) ≤ max b₀ (WP n))
+    have := KR_mono (k := kk) (max_le_max le_rfl ((mszOut_le fB τ).trans hτW) : max b₀ (mszOut fB τ) ≤ max b₀ (WPr n))
     gcongr)
   have hout : ∀ x : Bool, merge fB τ (bernOut 19 20 x) = Fin.append (cr 0 0 0 0 0 0 0) (bQ σ₀ x.toNat) := by
     intro x
