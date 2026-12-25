@@ -301,6 +301,92 @@ theorem bisP_exec (P : BP) {m : ℕ} (y u : Fin m → ℕ) (j : Fin m) (σ : St 
   rw [h12, bisStep_iter]
   rfl
 
+
+/-! ### A round -/
+
+/-- Coordinate `j`: `u'_j := (u_j + solT P y u j)/2`. -/
+def roundBody : HS 24 3 :=
+  .seq (.get 17 0 (.v 9))
+    (.seq (.op 16 .mul (.v 1) (.v 17))
+      (.seq bisP
+        (.seq (.get 17 1 (.v 9))
+          (.seq (.op 17 .add (.v 17) (.v 12))
+            (.seq (.op 17 .div (.v 17) (.c 2)) (.put 2 (.v 9) (.v 17)))))))
+
+def copyBody : HS 24 3 := .seq (.get 17 2 (.v 9)) (.put 1 (.v 9) (.v 17))
+
+/-- `u := stepT P y u`. -/
+def roundP : HS 24 3 := .seq (.loop 9 (.v 0) roundBody) (.loop 9 (.v 0) copyBody)
+
+/-- The inputs of a round. -/
+structure RdIn (P : BP) {m : ℕ} (y : Fin m → ℕ) (τ : St 24 3) : Prop where
+  hm : τ.s 0 = m
+  hQ : τ.s 1 = 2 ^ P.Q
+  hN : τ.s 2 = P.N
+  hW : τ.s 3 = P.W
+  hH : τ.s 4 = 2 ^ P.W
+  hC : τ.s 5 = eC P
+  hy : ∀ i (hi : i < m), τ.A 0 i = y ⟨i, hi⟩
+
+theorem RdIn.of_frame {P : BP} {m : ℕ} {y : Fin m → ℕ} {τ τ' : St 24 3} (h : RdIn P y τ)
+    (fr : ∀ x : Fin 24, x ∈ ({0, 1, 2, 3, 4, 5} : Finset (Fin 24)) → τ'.s x = τ.s x)
+    (hA : τ'.A 0 = τ.A 0) : RdIn P y τ' :=
+  ⟨(fr 0 (by decide)).trans h.hm, (fr 1 (by decide)).trans h.hQ, (fr 2 (by decide)).trans h.hN,
+    (fr 3 (by decide)).trans h.hW, (fr 4 (by decide)).trans h.hH, (fr 5 (by decide)).trans h.hC,
+    fun i hi => by rw [hA]; exact h.hy i hi⟩
+
+/-- The invariant of the coordinate loop. -/
+def RdInv (P : BP) {m : ℕ} (y u : Fin m → ℕ) (k : ℕ) (τ : St 24 3) : Prop :=
+  RdIn P y τ ∧ τ.s 9 = k ∧ (∀ i (hi : i < m), τ.A 1 i = u ⟨i, hi⟩) ∧
+    ∀ i (hi : i < m), i < k → τ.A 2 i = stepT P y u ⟨i, hi⟩
+
+theorem roundBody_exec (P : BP) {m : ℕ} (y u : Fin m → ℕ) (k : ℕ) (hk : k < m) (τ : St 24 3)
+    (h : RdInv P y u k τ) : RdInv P y u (k + 1) (HS.body 9 roundBody τ) := by
+  obtain ⟨hin, h9, hu, hun⟩ := h
+  set j : Fin m := ⟨k, hk⟩
+  set τ1 := (HS.seq (.get 17 0 (.v 9)) (.op 16 .mul (.v 1) (.v 17)) : HS 24 3).exec τ with hτ1
+  have t9 : τ1.s 9 = k := by simp [τ1, setS, Function.update_apply, h9]
+  have tA : τ1.A = τ.A := rfl
+  have hb1 : BisIn P y u j τ1 := by
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, t9, ?_, fun i hi => by rw [tA]; exact hu i hi⟩
+    · simp [τ1, setS, Function.update_apply, hin.hm]
+    · simp [τ1, setS, Function.update_apply, hin.hQ]
+    · simp [τ1, setS, Function.update_apply, hin.hN]
+    · simp [τ1, setS, Function.update_apply, hin.hW]
+    · simp [τ1, setS, Function.update_apply, hin.hH]
+    · simp [τ1, setS, Function.update_apply, hin.hC]
+    · simp [τ1, setS, Function.update_apply, h9, hin.hQ, hin.hy k hk, j, Op.f]
+  obtain ⟨g12, hb2⟩ := bisP_exec P y u j τ1 hb1
+  set τ2 := bisP.exec τ1 with hτ2
+  have f : ∀ x : Fin 24, bisP.wS x = false → τ2.s x = τ1.s x := fun x hx => exec_s_frame x bisP τ1 hx
+  have fA : τ2.A = τ.A := (funext fun A => exec_A_frame A bisP τ1 (by fin_cases A <;> decide)).trans tA
+  have g9 : τ2.s 9 = k := (f 9 (by decide)).trans t9
+  have hA1 : τ2.A 1 k = u j := by rw [fA]; exact hu k hk
+  have hres : roundBody.exec τ = setA (setS (setS (setS τ2 17 (u j)) 17 (u j + solT P y u j)) 17
+      (((u j : ℤ) + solT P y u j) / 2)) 2 k (((u j : ℤ) + solT P y u j) / 2) := by
+    show (HS.seq (.get 17 1 (.v 9)) (.seq (.op 17 .add (.v 17) (.v 12))
+      (.seq (.op 17 .div (.v 17) (.c 2)) (.put 2 (.v 9) (.v 17)))) : HS 24 3).exec τ2 = _
+    simp only [exec_seq, exec_get, exec_op, exec_put, Arg.eval_v, Arg.eval_c, Op.f, g9, Int.toNat_natCast, hA1]
+    simp [setS, Function.update_apply, g12, g9, Int.toNat_natCast]
+  have hval : (((u j : ℤ) + solT P y u j) / 2) = (stepT P y u j : ℤ) := by
+    unfold stepT; push_cast; rfl
+  unfold RdInv
+  simp only [HS.body, hres]
+  refine ⟨hin.of_frame (fun x hx => ?_) ?_, ?_, ?_, ?_⟩
+  · have e : τ2.s x = τ.s x := by
+      rw [f x (by fin_cases hx <;> decide)]
+      fin_cases hx <;> simp [τ1, setS, Function.update_apply]
+    fin_cases hx <;> simp [setS, setA, Function.update_apply, e] <;> exact e
+  · simp [setS, setA, Function.update_apply, fA]
+  · simp [setS, setA, Function.update_apply, g9]
+  · intro i hi
+    simp [setS, setA, Function.update_apply, fA, hu i hi]
+  · intro i hi hik
+    by_cases hik' : i = k
+    · subst hik'; simp [setS, setA, Function.update_apply, hval, j]
+    · have : i < k := by omega
+      simp [setS, setA, Function.update_apply, hik', fA, hun i hi this]
+
 end HL
 
 end RM
