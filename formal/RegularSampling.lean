@@ -132,6 +132,7 @@ import RegularSampling.Graph.BcountExact
 import RegularSampling.Graph.PairDecode
 import RegularSampling.Graph.PairUnif
 import RegularSampling.Graph.OwnerList
+import RegularSampling.Graph.StratumCount
 import RegularSampling.Full.ClsMath
 import RegularSampling.Full.ClsProg
 import RegularSampling.Full.RSNode
@@ -144,4 +145,5 @@ import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
 import RegularSampling.Full.FBSetupNode
+import RegularSampling.Full.FBStratum
 import RegularSampling.Main
