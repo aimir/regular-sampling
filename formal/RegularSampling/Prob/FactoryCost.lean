@@ -83,19 +83,19 @@ theorem geometric_cost (e : ℕ) (a : ℚ) (h0 : 1 / 2 ≤ a) (h1 : a ≤ 1) :
 
 theorem walkBody_cost_eq (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (C k : ℚ) (sz i : ℕ) :
     (walkBody base C k sz i).cost e =
-      ((sz + Nat.log2 i + 1) ^ e : ℕ) + (inflate (sz + Nat.log2 ⌈k⌉₊) base).cost e +
-        (inflate (sz + Nat.log2 ⌈k⌉₊) (geometric ((C - 1) / C))).cost e := by
+      ((sz + Nat.log2 i + 1) ^ e : ℕ) + (inflate (sz + Nat.log2 (max i ⌈k⌉₊)) base).cost e +
+        (inflate (sz + Nat.log2 (max i ⌈k⌉₊)) (geometric ((C - 1) / C))).cost e := by
   unfold walkBody
   rw [cost_bind_work, cost_bind]
   simp only [cost_bind, cost_pure, mul_zero, tsum_zero, add_zero, one_mul]
-  rw [ENNReal.tsum_mul_right, show ∑' B, (inflate (sz + Nat.log2 ⌈k⌉₊) base).dist B = 1 from
+  rw [ENNReal.tsum_mul_right, show ∑' B, (inflate (sz + Nat.log2 (max i ⌈k⌉₊)) base).dist B = 1 from
     (mass_inflate _ base).trans hmass, one_mul]
   simp only [add_assoc]
 
 /-- The cost of a walk step: its own work, and the base coin and geometric draw inflated by the walk's size. -/
 theorem walkBody_cost (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (C k : ℚ) (sz i : ℕ) :
     (walkBody base C k sz i).cost e ≤
-      ((sz + Nat.log2 i + 1) ^ e : ℕ) + 2 * (((sz + Nat.log2 ⌈k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) *
+      ((sz + Nat.log2 i + 1) ^ e : ℕ) + 2 * (((sz + Nat.log2 (max i ⌈k⌉₊) + 1) ^ e : ℕ) : ℝ≥0∞) *
         (base.cost e + (geometric ((C - 1) / C)).cost e) := by
   rw [walkBody_cost_eq e base hmass, add_assoc, mul_add]
   gcongr
@@ -215,6 +215,7 @@ theorem huberWalk_cost (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (D k
     intro j hj
     simp only [Kw, cw]
     refine (walkBody_cost e base hmass D k sz j).trans ?_
+    rw [max_eq_right hj]
     gcongr
     exact log2_mono hj
   have hsuper : ∀ j, costOp (fun s x => (walkBody base D k sz s).dist x) Kw Φ j ≤ Φ j := by
@@ -589,11 +590,17 @@ noncomputable def phaseBeta (e : ℕ) (base : Rand Bool) (δ : ℝ) (s : HuberSt
     2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (1 - ENNReal.ofReal (((1 / (1 + s.ε / 2) : ℚ) : ℝ)))⁻¹ *
       ((4 * (bitSize (1 / (1 + s.ε / 2)) + 1) ^ (e + 1) : ℕ) + halfSum e * (((Nat.log2 ⌈s.k⌉₊ + 2) ^ e : ℕ) : ℝ≥0∞))
 
+/-- The `i`-coefficient of a phase's cost bound, with the first walk step's base coin and geometric draw (inflated
+by the start position's size). -/
+noncomputable def phaseAlphaB (e : ℕ) (base : Rand Bool) (s : HuberState) : ℝ≥0∞ :=
+  phaseAlpha e s + 2 * (((s.size + Nat.log2 ⌈s.k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) *
+    (base.cost e + (geometric ((s.C - 1) / s.C)).cost e)
+
 /-- **Cost of one phase**: `K(s) ≤ α (log₂ i + 2)^e + β`. -/
 theorem phaseBody_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (s : HuberState) (P δ : ℝ)
     (hp : base.dist true = ENNReal.ofReal P) (hP0 : 0 ≤ P) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) (hD : 2 ≤ s.C)
     (hDP : (s.C : ℝ) * P ≤ 1 - δ) (hε : 0 < s.ε) (hi : 1 ≤ s.i) :
-    (phaseBody base s).cost e ≤ phaseAlpha e s * (((Nat.log2 s.i + 2) ^ e : ℕ) : ℝ≥0∞) + phaseBeta e base δ s := by
+    (phaseBody base s).cost e ≤ phaseAlphaB e base s * (((Nat.log2 s.i + 2) ^ e : ℕ) : ℝ≥0∞) + phaseBeta e base δ s := by
   set q : ℚ := 1 / (1 + s.ε / 2) with hq
   set m := ⌈s.k⌉₊ with hm
   set g : ℕ → ℝ≥0∞ := fun j => (((Nat.log2 j + 2) ^ e : ℕ) : ℝ≥0∞) with hg
@@ -608,6 +615,12 @@ theorem phaseBody_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (
   have hw1 := walkBody_cost e base hmass s.C s.k s.size s.i
   have hKi : ((((s.size + Nat.log2 s.i + 1) ^ e : ℕ)) : ℝ≥0∞) ≤ (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i := by
     simp only [g]; rw [← Nat.cast_mul, ← mul_pow]; gcongr; nlinarith
+  have hKm : ((((s.size + Nat.log2 (max s.i m) + 1) ^ e : ℕ)) : ℝ≥0∞) ≤
+      (((s.size + Nat.log2 m + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i := by
+    simp only [g]; rw [← Nat.cast_mul, ← mul_pow]; gcongr
+    have : Nat.log2 (max s.i m) ≤ Nat.log2 s.i + Nat.log2 m := by
+      rcases max_choice s.i m with h | h <;> rw [h] <;> omega
+    nlinarith
   -- the coins `R`
   have hmono : Monotone g := fun x y hxy => by simp only [g]; gcongr; exact log2_mono hxy
   have hexit := huberWalk_exit base hmass s.C s.k hD s.size g hmono s.i hi
@@ -648,15 +661,19 @@ theorem phaseBody_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (
   set X : ℝ≥0∞ := (((s.size + Nat.log2 m + 1) ^ e : ℕ) : ℝ≥0∞)
   set b := base.cost e
   calc W.cost e + ∑' j, W.dist (some j) * (inflate s.size (bernoulliPow q j)).cost e
-      ≤ (((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i + 2 * X * (b + cg)) +
+      ≤ (((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i + 2 * (X * g s.i) * (b + cg)) +
           (X + 2 * X * (b + cg)) * ENNReal.ofReal (8 * s.C * (m + 1) / δ ^ 2)) +
           2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (Iq * (c₁ + halfSum e * (g s.i + g m))) := by
         gcongr
         refine hwalk.trans ?_
         gcongr
-        exact hw1.trans (add_le_add hKi le_rfl)
-    _ = phaseAlpha e s * g s.i + phaseBeta e base δ s := by
-        simp only [phaseAlpha, phaseBeta]
+        exact hw1.trans (add_le_add hKi (by gcongr))
+    _ ≤ ((((((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * g s.i + 2 * (X * g s.i) * (b + cg)) +
+          (X + 2 * X * (b + cg)) * ENNReal.ofReal (8 * s.C * (m + 1) / δ ^ 2)) +
+          2 * (((s.size + 1) ^ e : ℕ) : ℝ≥0∞) * (Iq * (c₁ + halfSum e * (g s.i + g m)))) + 2 * X * (b + cg) :=
+        le_self_add
+    _ = phaseAlphaB e base s * g s.i + phaseBeta e base δ s := by
+        simp only [phaseAlphaB, phaseAlpha, phaseBeta]
         ring
 
 /-! ### The phases -/
@@ -689,6 +706,11 @@ theorem phaseAlpha_congr {C ε₀ : ℚ} {n : ℕ} {s : HuberState} (h : PhaseAt
     phaseAlpha e s = phaseAlpha e (phaseState C ε₀ n) := by
   obtain ⟨h1, h2, h3, _⟩ := h
   simp [phaseAlpha, HuberState.size, phaseState, h1, h2, h3]
+
+theorem phaseAlphaB_congr {C ε₀ : ℚ} {n : ℕ} {s : HuberState} (h : PhaseAt C ε₀ n s) (e : ℕ) (base : Rand Bool) :
+    phaseAlphaB e base s = phaseAlphaB e base (phaseState C ε₀ n) := by
+  obtain ⟨h1, h2, h3, _⟩ := h
+  simp [phaseAlphaB, phaseAlpha, HuberState.size, phaseState, h1, h2, h3]
 
 theorem phaseBeta_congr {C ε₀ : ℚ} {n : ℕ} {s : HuberState} (h : PhaseAt C ε₀ n s) (e : ℕ) (base : Rand Bool)
     (δ : ℝ) : phaseBeta e base δ s = phaseBeta e base δ (phaseState C ε₀ n) := by
@@ -769,7 +791,7 @@ noncomputable def phaseLam (e : ℕ) (ε₀ : ℚ) (n : ℕ) : ℝ≥0∞ :=
 
 /-- The per-phase constant `γ_n = β_n + α_{n+1} Λ_n`. -/
 noncomputable def phaseGam (e : ℕ) (base : Rand Bool) (C ε₀ : ℚ) (n : ℕ) : ℝ≥0∞ :=
-  phaseBeta e base ((ε₀ : ℝ) ^ 3) (phaseState C ε₀ n) + phaseAlpha e (phaseState C ε₀ (n + 1)) * phaseLam e ε₀ n
+  phaseBeta e base ((ε₀ : ℝ) ^ 3) (phaseState C ε₀ n) + phaseAlphaB e base (phaseState C ε₀ (n + 1)) * phaseLam e ε₀ n
 
 /-- `W_n = Σ_t (10/33)^t γ_{n+t}`: the expected cost from phase `n` on, apart from its start's size. -/
 noncomputable def phaseW (e : ℕ) (base : Rand Bool) (C ε₀ : ℚ) (n : ℕ) : ℝ≥0∞ :=
@@ -787,7 +809,7 @@ theorem phaseW_succ (e : ℕ) (base : Rand Bool) (C ε₀ : ℚ) (n : ℕ) :
 theorem huber_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (C ε : ℚ) (hC : 2 ≤ C) (hε0 : 0 < ε)
     (hε1 : ε < 1) (P : ℝ) (hp : base.dist true = ENNReal.ofReal P) (hP0 : 0 ≤ P) (hCP : (C : ℝ) * P ≤ 1 - ε) :
     (huber base C ε).cost e ≤ phaseW e base C (min ε (161 / 250)) 0 +
-      phaseAlpha e (phaseState C (min ε (161 / 250)) 0) * 2 ^ e := by
+      phaseAlphaB e base (phaseState C (min ε (161 / 250)) 0) * 2 ^ e := by
   classical
   set ε₀ : ℚ := min ε (161 / 250) with hε₀def
   have hε₀ : 0 < ε₀ := lt_min hε0 (by norm_num)
@@ -803,7 +825,7 @@ theorem huber_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (C ε
   set r : ℝ≥0∞ := ENNReal.ofReal (10 / 33)
   set g : ℕ → ℝ≥0∞ := fun j => (((Nat.log2 j + 2) ^ e : ℕ) : ℝ≥0∞) with hg
   set W := phaseW e base C ε₀
-  set α : ℕ → ℝ≥0∞ := fun n => phaseAlpha e (phaseState C ε₀ n)
+  set α : ℕ → ℝ≥0∞ := fun n => phaseAlphaB e base (phaseState C ε₀ n)
   set Φ : HuberState → ℝ≥0∞ := fun s => ⨅ n, ⨅ (_ : PhaseAt C ε₀ n s), (W n + α n * g s.i)
   have hsuper : ∀ s, costOp (fun s x => (phaseBody base s).dist x) (fun s => (phaseBody base s).cost e) Φ s ≤ Φ s := by
     intro s
@@ -814,7 +836,7 @@ theorem huber_cost_le (e : ℕ) (base : Rand Bool) (hmass : base.mass = 1) (C ε
     have hskε : s.k * s.ε = 23 / 5 := by rw [hn.2.1, hn.2.2.1]; exact phaseK_mul_eps hC hε₀ n
     have hsDP : (s.C : ℝ) * P ≤ 1 - δ := by rw [hn.1]; exact phaseC_drift hC hε₀ hε₀ε hε₀1 hP0 hCP n
     have hK := phaseBody_cost_le e base hmass s P δ hp hP0 hδ0 hδ1 hsC hsDP hsε hn.2.2.2
-    rw [phaseAlpha_congr hn, phaseBeta_congr hn] at hK
+    rw [phaseAlphaB_congr hn, phaseBeta_congr hn] at hK
     have hS : ∑' x, (phaseBody base s).dist x * Sum.elim Φ (fun _ => 0) x ≤ r * W (n + 1) + α (n + 1) * phaseLam e ε₀ n := by
       rw [phaseBody_expect]
       have hterm : ∀ o, (huberWalk base s.C s.k s.size s.i).dist o * phaseVal s (Sum.elim Φ (fun _ => 0)) o ≤
@@ -1148,6 +1170,28 @@ theorem geometric_cost_phase (e t : ℕ) :
     _ ≤ 2 * (4 * (phaseA e C ε t : ℝ≥0∞)) := by gcongr
     _ = 8 * (phaseA e C ε t : ℝ≥0∞) := by ring
 
+theorem geometric_cost_phase_succ (e t : ℕ) :
+    (geometric ((phaseC C (min ε (161 / 250)) (t + 1) - 1) / phaseC C (min ε (161 / 250)) (t + 1))).cost e ≤
+      8 * (phaseA e C ε t : ℝ≥0∞) + halfSum e := by
+  have hε₀ : 0 < min ε (161 / 250) := lt_min hε0 (by norm_num)
+  have hs := (phase_sizes (C := C) (ε := ε) (t + 1)).2.2.1
+  set D := phaseC C (min ε (161 / 250)) (t + 1)
+  have hD : 2 ≤ D := two_le_phaseC hC hε₀ (t + 1)
+  have ha2 : 1 / 2 ≤ (D - 1) / D := by rw [le_div_iff₀ (by linarith)]; linarith
+  have ha1 : (D - 1) / D ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+  refine (geometric_cost e _ ha2 ha1).trans ?_
+  have hn : (bitSize ((D - 1) / D) + 1) ^ (e + 1) ≤ phaseA e C ε t := by
+    unfold phaseA
+    have : 3000 * (t + 1 + 1) ^ 2 * (bitSize C + bitSize ε) = 3000 * (t + 2) ^ 2 * (bitSize C + bitSize ε) := by
+      ring_nf
+    exact Nat.pow_le_pow_left (by omega) _
+  have hn' : (((bitSize ((D - 1) / D) + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) ≤ (phaseA e C ε t : ℝ≥0∞) := by
+    exact_mod_cast hn
+  refine add_le_add ?_ le_rfl
+  calc (2 : ℝ≥0∞) * (4 * ((((bitSize ((D - 1) / D) + 1) ^ (e + 1) : ℕ) : ℝ≥0∞)))
+    _ ≤ 2 * (4 * (phaseA e C ε t : ℝ≥0∞)) := by gcongr
+    _ = 8 * (phaseA e C ε t : ℝ≥0∞) := by ring
+
 /-- **Per-phase constant**: `γ_t ≤ 10⁶ (b + 1) 2^t M_t³` with `M_t = (S_e + 1) A_t (C/ε)^7`. -/
 theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
     phaseGam e base C (min ε (161 / 250)) t ≤
@@ -1226,10 +1270,25 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
     simp only [R, pow_succ]; ring
   have hF := phase_F_le hC hε0 hε1 t
   have hcg := geometric_cost_phase hC hε0 hε1 e t
+  have hcg' := geometric_cost_phase_succ hC hε0 hε1 e t
+  have s4' := (phase_sizes (C := C) (ε := ε) (t + 1)).2.2.2
+  have n6 : (((phaseState C (min ε (161 / 250)) (t + 1)).size +
+      Nat.log2 ⌈(phaseState C (min ε (161 / 250)) (t + 1)).k⌉₊ + 1) ^ e : ℕ) ≤ phaseA e C ε t := by
+    unfold phaseA
+    calc ((phaseState C (min ε (161 / 250)) (t + 1)).size +
+          Nat.log2 ⌈(phaseState C (min ε (161 / 250)) (t + 1)).k⌉₊ + 1) ^ e
+        ≤ ((phaseState C (min ε (161 / 250)) (t + 1)).size +
+          Nat.log2 ⌈(phaseState C (min ε (161 / 250)) (t + 1)).k⌉₊ + 1) ^ (e + 1) :=
+          Nat.pow_le_pow_right (by omega) (by omega)
+      _ ≤ _ := Nat.pow_le_pow_left (by simp only [phaseState] at s1' s4' ⊢; omega) _
   -- assemble
   have hγ : phaseGam e base C (min ε (161 / 250)) t ≤
       2 * A * (b + (8 * A + H)) + (A + 2 * A * (b + (8 * A + H))) * (18432 * R * Q ^ 7) +
-        2 * A * (5 * R * Q) * (4 * A + H * A) + (A + 2 * A * (10 * R * Q) * H) * (2 * H * A) := by
+        2 * A * (5 * R * Q) * (4 * A + H * A) +
+        (A + 2 * A * (10 * R * Q) * H + 2 * A * (b + (8 * A + H))) * (2 * H * A) := by
+    have c6 : ((((phaseState C (min ε (161 / 250)) (t + 1)).size +
+        Nat.log2 ⌈(phaseState C (min ε (161 / 250)) (t + 1)).k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) ≤ A := by
+      show _ ≤ (phaseA e C ε t : ℝ≥0∞); exact_mod_cast n6
     have c1 : ((((phaseState C (min ε (161 / 250)) t).size + Nat.log2 ⌈(phaseState C (min ε (161 / 250)) t).k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) ≤ A := by
       show _ ≤ (phaseA e C ε t : ℝ≥0∞); exact_mod_cast n3
     have c2 : ((4 * (bitSize (1 / (1 + (phaseState C (min ε (161 / 250)) t).ε / 2)) + 1) ^ (e + 1) : ℕ) : ℝ≥0∞) ≤ 4 * A := by
@@ -1242,9 +1301,10 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
       show _ ≤ (phaseA e C ε t : ℝ≥0∞); exact_mod_cast n2
     have c5 : ((((phaseState C (min ε (161 / 250)) t).size + 1) ^ e : ℕ) : ℝ≥0∞) ≤ A := by
       show _ ≤ (phaseA e C ε t : ℝ≥0∞); exact_mod_cast n1
-    unfold phaseGam phaseBeta phaseAlpha phaseLam
+    unfold phaseGam phaseBeta phaseAlphaB phaseAlpha phaseLam
     have e1 : (phaseState C (min ε (161 / 250)) t).C = phaseC C (min ε (161 / 250)) t := rfl
-    rw [e1]
+    have e2 : (phaseState C (min ε (161 / 250)) (t + 1)).C = phaseC C (min ε (161 / 250)) (t + 1) := rfl
+    rw [e1, e2]
     gcongr <;> first | assumption | exact hF | skip
   refine hγ.trans ?_
   -- dominate every term by `R M³`, linearly in `b`
@@ -1295,18 +1355,32 @@ theorem phaseGam_le (e : ℕ) (base : Rand Bool) (t : ℕ) :
     calc 2 * A + 2 * A * (18432 * R * Q ^ 7) ≤ 2 * (R * M ^ 3) + 2 * 18432 * (R * M ^ 3) := add_le_add this u3
       _ = 36866 * (R * M ^ 3) := by ring
       _ ≤ 40000 * (R * M ^ 3) := by gcongr; norm_num
+  have u7 : 2 * A * (2 * H * A) ≤ 4 * (R * M ^ 3) := by
+    calc 2 * A * (2 * H * A) = 4 * (A * (H * A)) := by ring
+      _ ≤ 4 * (M * M) := by gcongr
+      _ = 4 * (M ^ 2 * 1) := by ring
+      _ ≤ 4 * (M ^ 2 * M) := by gcongr
+      _ = 4 * (1 * M ^ 3) := by ring
+      _ ≤ 4 * (R * M ^ 3) := by gcongr
+  have u8 : 2 * A * (8 * A + H) * (2 * H * A) ≤ 36 * (R * M ^ 3) := by
+    calc 2 * A * (8 * A + H) * (2 * H * A) = 4 * (A * (8 * A + H) * (H * A)) := by ring
+      _ ≤ 4 * (M * (8 * M + M) * M) := by gcongr
+      _ = 36 * (1 * M ^ 3) := by ring
+      _ ≤ 36 * (R * M ^ 3) := by gcongr
   calc 2 * A * (b + (8 * A + H)) + (A + 2 * A * (b + (8 * A + H))) * (18432 * R * Q ^ 7) +
-        2 * A * (5 * R * Q) * (4 * A + H * A) + (A + 2 * A * (10 * R * Q) * H) * (2 * H * A)
-      = b * (2 * A + 2 * A * (18432 * R * Q ^ 7)) + (2 * A * (8 * A + H) +
+        2 * A * (5 * R * Q) * (4 * A + H * A) +
+        (A + 2 * A * (10 * R * Q) * H + 2 * A * (b + (8 * A + H))) * (2 * H * A)
+      = b * (2 * A + 2 * A * (18432 * R * Q ^ 7) + 2 * A * (2 * H * A)) + (2 * A * (8 * A + H) +
           (A + 2 * A * (8 * A + H)) * (18432 * R * Q ^ 7) + 2 * A * (5 * R * Q) * (4 * A + H * A) +
-          (A + 2 * A * (10 * R * Q) * H) * (2 * H * A)) := by ring
-    _ ≤ b * (40000 * (R * M ^ 3)) + (18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) + 50 * (R * M ^ 3) +
-          42 * (R * M ^ 3)) := by gcongr
+          (A + 2 * A * (10 * R * Q) * H) * (2 * H * A) + 2 * A * (8 * A + H) * (2 * H * A)) := by ring
+    _ ≤ b * (40000 * (R * M ^ 3) + 4 * (R * M ^ 3)) + (18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) +
+          50 * (R * M ^ 3) + 42 * (R * M ^ 3) + 36 * (R * M ^ 3)) := by gcongr
     _ ≤ (b + 1) * (1000000 * (R * M ^ 3)) := by
-        have h1 : b * (40000 * (R * M ^ 3)) ≤ b * (1000000 * (R * M ^ 3)) := by gcongr; norm_num
-        have h2 : 18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) + 50 * (R * M ^ 3) + 42 * (R * M ^ 3) ≤
-            1 * (1000000 * (R * M ^ 3)) := by
-          rw [one_mul, ← add_mul, ← add_mul, ← add_mul]; gcongr; norm_num
+        have h1 : b * (40000 * (R * M ^ 3) + 4 * (R * M ^ 3)) ≤ b * (1000000 * (R * M ^ 3)) := by
+          rw [← add_mul]; gcongr; norm_num
+        have h2 : 18 * (R * M ^ 3) + 18432 * 19 * (R * M ^ 3) + 50 * (R * M ^ 3) + 42 * (R * M ^ 3) +
+            36 * (R * M ^ 3) ≤ 1 * (1000000 * (R * M ^ 3)) := by
+          rw [one_mul, ← add_mul, ← add_mul, ← add_mul, ← add_mul]; gcongr; norm_num
         calc _ ≤ b * (1000000 * (R * M ^ 3)) + 1 * (1000000 * (R * M ^ 3)) := add_le_add h1 h2
           _ = _ := by ring
     _ = 1000000 * (b + 1) * R * M ^ 3 := by ring
@@ -1359,9 +1433,10 @@ theorem huber_cost (e : ℕ) : ∃ K : ℕ, ∀ (base : Rand Bool) (p : ℝ≥0�
   obtain ⟨NS, hNS⟩ := ENNReal.exists_nat_gt (tsum_phase_poly_ne_top (6 * e + 6))
   set K₁ : ℕ := 1000000 * NH ^ 3 * 6002 ^ (3 * e + 3) * NS
   set K₂ : ℕ := 11 * 2 ^ e * NH ^ 2 * 6002 ^ (2 * e + 2) * 4 ^ (2 * e + 2)
-  refine ⟨K₁ + K₂ + (3 * e + 24), ?_⟩
+  set K₃ : ℕ := 20 * 2 ^ e * NH * 6002 ^ (2 * e + 2) * 4 ^ (2 * e + 2)
+  refine ⟨K₁ + K₂ + K₃ + (3 * e + 24), ?_⟩
   intro base p hp hmass C ε hC hε0 hε1 hCp
-  set K := K₁ + K₂ + (3 * e + 24)
+  set K := K₁ + K₂ + K₃ + (3 * e + 24)
   set Q := ENNReal.ofReal (C / ε)
   set Yn := bitSize C + bitSize ε
   set Y : ℝ≥0∞ := (Yn : ℝ≥0∞)
@@ -1473,16 +1548,88 @@ theorem huber_cost (e : ℕ) : ∃ K : ℕ, ∀ (base : Rand Bool) (p : ℝ≥0�
           calc (K₂ : ℝ≥0∞) * Q ^ 2 * Y ^ (2 * e + 2) = (K₂ : ℝ≥0∞) * Q ^ 2 * Y ^ (2 * e + 2) * 1 := by ring
             _ ≤ _ := mul_le_mul' (mul_le_mul' (mul_le_mul' le_rfl (pow_le_pow_right₀ hQ1 (by norm_num)))
                   (pow_le_pow_right₀ hY1 (by omega))) hB1
+  -- the first phase's first walk step
+  have hα2 : 2 * ((((phaseState C (min ε (161 / 250)) 0).size +
+      Nat.log2 ⌈(phaseState C (min ε (161 / 250)) 0).k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) *
+      (base.cost e + (geometric (((phaseState C (min ε (161 / 250)) 0).C - 1) /
+        (phaseState C (min ε (161 / 250)) 0).C)).cost e) * 2 ^ e ≤
+      (K₃ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B := by
+    obtain ⟨s1, -, -, s4⟩ := phase_sizes (C := C) (ε := ε) 0
+    have hA0 := phaseA_le e C ε 0
+    have hcg := geometric_cost_phase hC hε0 hε1 e 0
+    have hsz : (((phaseState C (min ε (161 / 250)) 0).size +
+        Nat.log2 ⌈(phaseState C (min ε (161 / 250)) 0).k⌉₊ + 1) ^ e : ℕ) ≤
+        6002 ^ (e + 1) * 4 ^ (e + 1) * Yn ^ (e + 1) := by
+      have h4 : (6002 ^ (e + 1) * (0 + 2) ^ (2 * e + 2) * Yn ^ (e + 1) : ℕ) =
+          6002 ^ (e + 1) * 4 ^ (e + 1) * Yn ^ (e + 1) := by
+        rw [show 2 * e + 2 = 2 * (e + 1) by ring, pow_mul]; norm_num
+      rw [← h4]
+      refine le_trans ?_ hA0
+      unfold phaseA
+      calc ((phaseState C (min ε (161 / 250)) 0).size + Nat.log2 ⌈(phaseState C (min ε (161 / 250)) 0).k⌉₊ + 1) ^ e
+          ≤ ((phaseState C (min ε (161 / 250)) 0).size +
+            Nat.log2 ⌈(phaseState C (min ε (161 / 250)) 0).k⌉₊ + 1) ^ (e + 1) :=
+            Nat.pow_le_pow_right (by omega) (by omega)
+        _ ≤ _ := Nat.pow_le_pow_left (by simp only [phaseState] at s1 s4 ⊢; omega) _
+    set X : ℝ≥0∞ := (6002 : ℝ≥0∞) ^ (e + 1) * 4 ^ (e + 1) * Y ^ (e + 1) with hXdef
+    have hsz' : ((((phaseState C (min ε (161 / 250)) 0).size +
+        Nat.log2 ⌈(phaseState C (min ε (161 / 250)) 0).k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) ≤ X := by
+      simp only [X, Y]; exact_mod_cast hsz
+    have hA0' : (phaseA e C ε 0 : ℝ≥0∞) ≤ X := by
+      have h4 : (6002 ^ (e + 1) * (0 + 2) ^ (2 * e + 2) * Yn ^ (e + 1) : ℕ) =
+          6002 ^ (e + 1) * 4 ^ (e + 1) * Yn ^ (e + 1) := by
+        rw [show 2 * e + 2 = 2 * (e + 1) by ring, pow_mul]; norm_num
+      rw [h4] at hA0
+      simp only [X, Y]; exact_mod_cast hA0
+    have hX1 : (1 : ℝ≥0∞) ≤ X :=
+      one_le_mul (one_le_mul (one_le_pow₀ (by norm_num)) (one_le_pow₀ (by norm_num))) (one_le_pow₀ hY1)
+    have hN1 : (1 : ℝ≥0∞) ≤ NH := le_trans le_add_self hNH.le
+    have hH : halfSum e ≤ (NH : ℝ≥0∞) := le_trans le_self_add hNH.le
+    have hb : base.cost e ≤ B := le_self_add
+    have e0 : (phaseState C (min ε (161 / 250)) 0).C = phaseC C (min ε (161 / 250)) 0 := rfl
+    rw [e0]
+    calc 2 * ((((phaseState C (min ε (161 / 250)) 0).size +
+          Nat.log2 ⌈(phaseState C (min ε (161 / 250)) 0).k⌉₊ + 1) ^ e : ℕ) : ℝ≥0∞) *
+          (base.cost e + (geometric ((phaseC C (min ε (161 / 250)) 0 - 1) /
+            phaseC C (min ε (161 / 250)) 0)).cost e) * 2 ^ e
+        ≤ 2 * X * (B + (8 * X + NH)) * 2 ^ e := by
+          gcongr
+          exact hcg.trans (add_le_add (by gcongr) hH)
+      _ ≤ 2 * X * (B * X * NH + (8 * (B * X * NH) + B * X * NH)) * 2 ^ e := by
+          have hBX : 1 ≤ B * X := one_le_mul hB1 hX1
+          have hXN : X ≤ B * X * NH := by
+            calc X = 1 * X * 1 := by ring
+              _ ≤ B * X * NH := by gcongr
+          have hBN : B ≤ B * X * NH := by
+            calc B = B * 1 * 1 := by ring
+              _ ≤ B * X * NH := by gcongr
+          have hNN : (NH : ℝ≥0∞) ≤ B * X * NH := by
+            calc (NH : ℝ≥0∞) = 1 * NH := by ring
+              _ ≤ B * X * NH := by gcongr
+          gcongr
+      _ = 20 * 2 ^ e * NH * (X * X) * B := by ring
+      _ = (K₃ : ℝ≥0∞) * Q ^ 0 * Y ^ (2 * e + 2) * B := by
+          simp only [K₃, X]; push_cast; ring
+      _ ≤ (K₃ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B :=
+          mul_le_mul' (mul_le_mul' (mul_le_mul' le_rfl (pow_le_pow_right₀ hQ1 (by norm_num)))
+            (pow_le_pow_right₀ hY1 (by omega))) le_rfl
   -- combine
+  have hαB : phaseAlphaB e base (phaseState C (min ε (161 / 250)) 0) * 2 ^ e ≤
+      (K₂ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B + (K₃ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B := by
+    unfold phaseAlphaB
+    rw [add_mul]
+    exact add_le_add hα hα2
   calc (huber base C ε).cost e
-      ≤ phaseW e base C (min ε (161 / 250)) 0 + phaseAlpha e (phaseState C (min ε (161 / 250)) 0) * 2 ^ e := hstruct
-    _ ≤ (K₁ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B + (K₂ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B := add_le_add hW hα
-    _ = ((K₁ + K₂ : ℕ) : ℝ≥0∞) * (Q ^ 21 * Y ^ (3 * e + 3)) * B := by push_cast; ring
+      ≤ phaseW e base C (min ε (161 / 250)) 0 + phaseAlphaB e base (phaseState C (min ε (161 / 250)) 0) * 2 ^ e :=
+        hstruct
+    _ ≤ (K₁ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B + ((K₂ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B +
+          (K₃ : ℝ≥0∞) * Q ^ 21 * Y ^ (3 * e + 3) * B) := add_le_add hW hαB
+    _ = ((K₁ + K₂ + K₃ : ℕ) : ℝ≥0∞) * (Q ^ 21 * Y ^ (3 * e + 3)) * B := by push_cast; ring
     _ ≤ (K : ℝ≥0∞) * (Q * Y) ^ K * B := by
-        have hK : K₁ + K₂ ≤ K := Nat.le_add_right (K₁ + K₂) (3 * e + 24)
-        have h21 : 21 ≤ K := by show 21 ≤ K₁ + K₂ + (3 * e + 24); omega
-        have h3 : 3 * e + 3 ≤ K := by show 3 * e + 3 ≤ K₁ + K₂ + (3 * e + 24); omega
-        have hcoef : ((K₁ + K₂ : ℕ) : ℝ≥0∞) ≤ (K : ℝ≥0∞) := by exact_mod_cast hK
+        have hK : K₁ + K₂ + K₃ ≤ K := Nat.le_add_right (K₁ + K₂ + K₃) (3 * e + 24)
+        have h21 : 21 ≤ K := by show 21 ≤ K₁ + K₂ + K₃ + (3 * e + 24); omega
+        have h3 : 3 * e + 3 ≤ K := by show 3 * e + 3 ≤ K₁ + K₂ + K₃ + (3 * e + 24); omega
+        have hcoef : ((K₁ + K₂ + K₃ : ℕ) : ℝ≥0∞) ≤ (K : ℝ≥0∞) := by exact_mod_cast hK
         have hpow : Q ^ 21 * Y ^ (3 * e + 3) ≤ (Q * Y) ^ K := by
           rw [mul_pow]; exact mul_le_mul' (pow_le_pow_right₀ hQ1 h21) (pow_le_pow_right₀ hY1 h3)
         exact mul_le_mul' (mul_le_mul' hcoef hpow) le_rfl

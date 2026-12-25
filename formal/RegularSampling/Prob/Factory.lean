@@ -36,12 +36,12 @@ def walkBranch (k : ℚ) (i : ℕ) (B : Bool) (G : ℕ) : ℕ ⊕ Option ℕ :=
   if i' = 0 then .inr none else if k ≤ i' then .inr (some i') else .inl i'
 
 /-- One step of Huber's walk inside a phase (lines 4–5 of [H, §2.2]): a base coin `B` and `G ~ Geo((C − 1)/C)`.
-Both run next to the walk's state (the phase constants and `i < k`, so `sz + log₂ ⌈k⌉` bits), which they declare by
-inflation (`Rand.inflate`). -/
+Both run next to the walk's state (the phase constants, `k` and the position `i`, so `sz + log₂ max(i, ⌈k⌉)` bits),
+which they declare by inflation (`Rand.inflate`). Inside a walk `i < k`; a phase may start above `k`. -/
 def walkBody (base : Rand Bool) (C k : ℚ) (sz : ℕ) (i : ℕ) : Rand (ℕ ⊕ Option ℕ) :=
   .bind (.work 1 (sz + Nat.log2 i)) fun _ =>
-  .bind (inflate (sz + Nat.log2 ⌈k⌉₊) base) fun B =>
-  .bind (inflate (sz + Nat.log2 ⌈k⌉₊) (geometric ((C - 1) / C))) fun G => .pure (walkBranch k i B G)
+  .bind (inflate (sz + Nat.log2 (max i ⌈k⌉₊)) base) fun B =>
+  .bind (inflate (sz + Nat.log2 (max i ⌈k⌉₊)) (geometric ((C - 1) / C))) fun G => .pure (walkBranch k i B G)
 
 /-- Huber's walk within one phase, from `i`. -/
 def huberWalk (base : Rand Bool) (C k : ℚ) (sz i : ℕ) : Rand (Option ℕ) := .iter i (walkBody base C k sz)

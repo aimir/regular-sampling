@@ -119,13 +119,20 @@ variables grow:
 - *inflation*: where a sub-program's cost is not a fixed polynomial (Huber's base coin), the algorithm declares the
   surrounding size: `Rand.inflate a p` (`Prob/Inflate`) raises every declared size of `p` by `a`, keeps the law, and
   costs at least `(a + 1)^c · cost_{e−c}(p)`. Huber's walk inflates its base coin and geometric draw by
-  `sz + log₂ ⌈k⌉`, and each phase its coin `R` by the phase size (`Factory`); `huber_cost` keeps its statement.
-Loops whose result stays in the state pay the final test in the exiting round (`RS.loop_cost_le_x`).
+  `sz + log₂ max(i, ⌈k⌉)`, and each phase its coin `R` by the phase size (`Factory`); `huber_cost` keeps its
+  statement. The position `i` is in the inflation because a phase can start above `k` (the previous walk's overshoot
+  `i − 1 + G`), and the machine holds `i` while it runs the base coin: that costs poly(size i) × base cost, a
+  product the declared work alone (`work (sz + log₂ i)`) cannot pay. Inside a walk `i < k`, so the amount is the old
+  `sz + log₂ ⌈k⌉`; only a phase's first step changes, which puts its base and geometric cost into the phase's
+  `i`-coefficient (`phaseAlphaB`); the per-phase constant `γ_t ≤ 10⁶ (b+1) 2^t M_t³` absorbs it.
+Loops whose result stays in the state pay the final test in the exiting round (`RS.loop_cost_le_x`), in expectation
+over the round when the exit state's size is random (`RS.loop_cost_le_xi`, which also allows a state invariant).
 
-Done since: `Bernoulli(q^i)` (`RSPow`), geometric draws (`RSGeom`), Euclid's algorithm (`RSGcd`).
+Done since: `Bernoulli(q^i)` (`RSPow`), geometric draws (`RSGeom`), Euclid's algorithm (`RSGcd`), Huber's walk step
+(`RSHuberWalk`, `RSWalkCost`) and walk loop (`RSHuberLoop`: `walkRS_impl`, from any position).
 
-Next: Huber's factory (walk step → walk loop → phase → phase loop, rationals kept normalized with `gcdRS`), then
-`sarbfStep`, then the deterministic library (node data, counts) and the real coins.
+Next: Huber's phase (walk, coin `R` by `powRS`, updates `C(1 + ε/2)`, `ε/2`, `2k` normalized with `gcdRS`) and
+the phase loop, then `sarbfStep`, then the deterministic library (node data, counts) and the real coins.
 
 Remaining leaf tree under `rs_sampler` (all at the level of `Rand` programs over LOOP variables):
 1. Parse `n, d` from the input number; complement handling (`n ≤ 2d`); output in variable 0. Deterministic, paid by

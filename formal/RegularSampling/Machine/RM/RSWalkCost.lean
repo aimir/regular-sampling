@@ -2,7 +2,7 @@
   M5, random LOOP components: the cost of one step of Huber's walk with its loop test.
 
   The step (base coin, read, geometric draw, branch) and the loop test are paid by the inflated declared costs of
-  the base coin and of the geometric draw (`Rand.inflate (walkA sz kn kd)`): the base coin's constant grows with the
+  the base coin and of the geometric draw (`Rand.inflate A`, `A` bounding the walk's sizes): the base coin's constant grows with the
   ambient size as `(b₀+1)^cb·2^cb`, and the deterministic parts, the geometric draw and the test are bounded by
   `KR·poly(msz σin)` times the inflated geometric cost, using `E[(size g + 1)^53] ≤ 1 + 2^53·halfSum 53` for the
   geometric law with bias at least `1/2` (`C ≥ 2`).
@@ -167,18 +167,17 @@ theorem walkStep_cost (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin a
       (Kb * (((b + 1) ^ cb : ℕ) : ℝ≥0∞)) e₁)
     (hb1 : 1 ≤ base.cost e₁)
     (Cn Cd kn kd : ℕ) (hkd : 0 < kd) (hCd : 0 < Cd) (hCC : Cd ≤ Cn) (hC2 : 2 * Cd ≤ Cn) (C : ℚ)
-    (hC : (Cn : ℚ) / Cd = C) (hcop : Nat.Coprime Cn Cd) (sz : ℕ)
-    (hS1 : Nat.size Cn ≤ sz + 1) (hS2 : Nat.size Cd ≤ sz + 1) (hS3 : Nat.size kn ≤ sz + 1) (hS4 : Nat.size kd ≤ sz + 1)
+    (hC : (Cn : ℚ) / Cd = C) (hcop : Nat.Coprime Cn Cd) (sz : ℕ) (A : ℕ)
+    (hA1 : Nat.size Cn ≤ A + 1) (hA2 : Nat.size Cd ≤ A + 1) (hA3 : Nat.size kn ≤ A + 1) (hA4 : Nat.size kd ≤ A + 1)
     (hc1 : Nat.size Cn + 1 ≤ 1 * (bitSize ((C - 1) / C) + 1))
-    (i : ℕ) (hi : (i : ℚ) < (kn : ℚ) / kd) {e : ℕ} (he : cb + e₁ ≤ e) (he' : 160 ≤ e) :
+    (i : ℕ) (hsi : Nat.size i ≤ A + 1) {e : ℕ} (he : cb + e₁ ≤ e) (he' : 160 ≤ e) :
     (Rand.bind ((walkStep baseRS o).den k b₀ (Fin.append (walkH Cn Cd kn kd i 1 0) σin)) fun σ' =>
         Rand.bind (Rand.work (condC k b₀ (.var (hv ab 18)) σ') 0) fun _ => Rand.pure σ').cost 0 ≤
-      2 * Kb * ((((b₀ + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * (inflate (walkA sz kn kd) base).cost e +
+      2 * Kb * ((((b₀ + 1) ^ cb * 2 ^ cb : ℕ)) : ℝ≥0∞) * (inflate A base).cost e +
       (KR k (max b₀ (msz σin)) : ℝ≥0∞) * ((KWG : ℝ≥0∞) + (((2 * msz σin + 5) ^ 53 * 2 ^ 106 : ℕ) : ℝ≥0∞) *
         (6 + 83 * (1 + 2 ^ 53 * halfSum 53))) *
-        (inflate (walkA sz kn kd) (geometric ((C - 1) / C))).cost e := by
+        (inflate A (geometric ((C - 1) / C))).cost e := by
   classical
-  set A := walkA sz kn kd with hA
   set m := msz σin with hm
   set b₁ := max b₀ m with hb₁
   set X := (inflate A base).cost e with hX
@@ -187,10 +186,6 @@ theorem walkStep_cost (k b₀ : ℕ) (baseRS : RS ab) (o : Fin ab) (σin : Fin a
   have hCn : 0 < Cn := lt_of_lt_of_le hCd hCC
   have hq : (((Cn - Cd : ℕ) : ℚ) / Cn) = (C - 1) / C := by
     rw [← hC, Nat.cast_sub hCC]; field_simp
-  have hsi : Nat.size i ≤ A + 1 := (size_i_le hi).trans (by simp only [hA, walkA]; omega)
-  have hSA : Nat.size Cn ≤ A + 1 ∧ Nat.size Cd ≤ A + 1 ∧ Nat.size kn ≤ A + 1 ∧ Nat.size kd ≤ A + 1 := by
-    simp only [hA, walkA]; omega
-  obtain ⟨hA1, hA2, hA3, hA4⟩ := hSA
   -- the geometric draw pays `(A + 1)^53`
   have hg1 : ∀ e', 1 ≤ (geometric ((C - 1) / C)).cost e' := by
     intro e'
