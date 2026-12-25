@@ -186,6 +186,9 @@ import RegularSampling.Machine.RM.HLCoin
 import RegularSampling.Machine.RM.HLCoinBound
 import RegularSampling.Machine.RM.HLApx
 import RegularSampling.Machine.RM.HLExpose
+import RegularSampling.Full.FormSetMath
+import RegularSampling.Machine.RM.HLSet
+import RegularSampling.Machine.RM.HLSetSafe
 import RegularSampling.Machine.RM.HLAdd
 import RegularSampling.Machine.RM.HLCoinCost
 import RegularSampling.Machine.RM.HLUni

@@ -522,6 +522,289 @@ theorem outB_safe (K : SetK) {n m Z O L : ℕ} (hZ : K.S + n + 4 ≤ Z) (hO : Z 
     with_reducible exact a3 |
     with_reducible exact (Int.abs_ediv_le_abs _ _).trans_lt a1 | (norm_cast; omega) | zbc hZ2, hO
 
+theorem uB_safe (K : SetK) {n d m t Z O L : ℕ} {R Y : ℕ → ℕ} (hZ : K.S + n + 4 ≤ Z) (hO : Z ^ 40 < O)
+    (hm : m ≤ n) (hd : d ≤ n) (hm0 : 0 < m) (hYle : ∀ q < m, Y q ≤ m - 1)
+    (hpos : t = 4 → ∀ q < m, 0 < (scK K n d m (Y q)).2) (hnL : n < L) (τ : St 40 6) (hg : Good O L τ)
+    (h : PCtx n d m R Y τ) (h37 : τ.s 37 = t) : (uB K).Safe O L τ := by
+  have hZ' := hZ
+  unfold SetK.S at hZ'
+  have hZ2 : 2 ≤ Z := by omega
+  have hZO := Z_O hZ2 hO
+  have hO1 : 1 ≤ O := by omega
+  set τ1 := HL.setS τ 21 (if (t : ℤ) = 4 then 1 else 0) with hτ1
+  have e1 : (HS.op 21 .eq (.v 37) (.c 4) : HS 40 6).exec τ = τ1 := by simp [τ1, Op.f, h37]
+  refine safe_seqG hO1 hg (safe_opG hg 21 .eq trivial (Arg.ok_c (z := (4 : ℤ)) (by simp; omega)) ?_
+    (fun h => absurd h not_divmod_eq)) fun g1 => ?_
+  · simp only [Arg.eval_v, Arg.eval_c, Op.f]; exact abs_ite_lt (by omega) _
+  rw [e1] at g1 ⊢
+  have p1 : PCtx n d m R Y τ1 := h.setS 21 (by decide) _
+  refine safe_iteG g1 trivial ?_
+  split_ifs with hc
+  · have ht : t = 4 := by
+      by_contra ht
+      have : ¬ (t : ℤ) = 4 := by exact_mod_cast ht
+      simp [Arg.eval_v, hτ1, this] at hc
+    exact amB_safe K hZ hO hm hd hm0 hYle (hpos ht) hnL τ1 g1 p1
+  · exact safe_getG g1 25 5 (Arg.ok_c (z := (0 : ℤ)) (by simp; omega)) (by simp) (by simp; omega)
+
+theorem resR_lt {E n q : ℕ} (hq : q < (resL E n).length) : resR E n q < n := by
+  rw [resR_eq hq]
+  have := List.getElem_mem hq
+  unfold resL at this
+  simp only [List.mem_filter, List.mem_range] at this
+  exact this.1
+
+/-- **Safety of the setup program.** -/
+theorem setP_safe (K : SetK) {n d E A t Z O L : ℕ} (B : ParseOK n d E A 0 O L) (hZ : K.S + n + 4 ≤ Z)
+    (hO : Z ^ 40 < O) (hT : (K.bn + 1) * 3 ^ kK K n d (mS n E) < O) (hbd : 0 < K.bd) (hm2 : 2 ≤ mS n E)
+    (hQ : 0 < n - 1) (hd : d ≤ n - 1) (hced : 0 < K.ced) (hYle : ∀ q < mS n E, yS n d E A q ≤ mS n E - 1)
+    (hpos : t = 4 → ∀ q < mS n E, 0 < (scK K n d (mS n E) (yS n d E A q)).2) (τ : St 40 6) (hg : Good O L τ)
+    (h : SIn n d E A t τ) : (setP K).Safe O L τ := by
+  have hZ' := hZ
+  unfold SetK.S at hZ'
+  have hZ2 : 2 ≤ Z := by omega
+  have hZO := Z_O hZ2 hO
+  have hO1 : 1 ≤ O := by omega
+  have hO2 : 2 ≤ O := by omega
+  set m := mS n E with hmdef
+  have hmn : m ≤ n := resL_len_le E n
+  have hnL := B.hnL
+  have hRn : ∀ q < m, resR E n q < n := fun q hq => resR_lt hq
+  -- parse
+  obtain ⟨h1, h10, h15⟩ := resB_exec τ h.pin
+  refine safe_seqG hO1 hg (resB_safe B τ hg h.pin) fun g1 => ?_
+  obtain ⟨h2, h20, h25, h2y⟩ := degB_exec _ h1 h10 h15
+  refine safe_seqG hO1 g1 (degB_safe B _ g1 h1 h10 h15) fun g2 => ?_
+  set τ2 := degB.exec (resB.exec τ) with hτ2
+  have q37 : τ2.s 37 = t := by
+    rw [hτ2, exec_s_frame 37 degB _ (by decide), exec_s_frame 37 resB _ (by decide), h.h37]
+  -- arithmetic
+  refine safe_seqG hO1 g2 (aB_safe K (by omega) hO hmn (by omega) τ2 h20 h2.hn h2.hd) fun g3 => ?_
+  obtain ⟨c3, fr3, ar3⟩ := aB_exec (n := n) (d := d) (m := m) (by omega) (by omega) hd τ2 h20 h2.hn h2.hd
+  set τ3 := aB.exec τ2 with hτ3
+  have p3 : PCtx n d m (resR E n) (yS n d E A) τ3 :=
+    ⟨c3, fun q hq => by rw [ar3]; exact h2y q hq, fun q hq => by rw [ar3, h25 q hq, resR_eq hq]⟩
+  have q37' : τ3.s 37 = t := by rw [fr3 37 (by decide), q37]
+  have hYle' : ∀ q < m, yS n d E A q ≤ m - 1 := hYle
+  -- the exposed vertex
+  refine safe_seqG hO1 g3 (uB_safe K hZ hO hmn (by omega) (by omega) hYle' hpos hnL τ3 g3 p3 q37') fun g4 => ?_
+  obtain ⟨u4, p4⟩ := uB_exec K (by omega) hYle' hpos τ3 p3 q37'
+  set τ4 := (uB K).exec τ3 with hτ4
+  have hu : uS K n d E A t < n := by
+    unfold uS; split_ifs
+    · exact hRn _ (by
+        rcases Nat.eq_zero_or_pos m with h0 | h0
+        · omega
+        · exact bestP_lt K n d m _ m h0)
+    · exact hRn 0 (by omega)
+  -- counts
+  refine safe_seqG hO1 g4 (cntB_safe K hZ hO hmn (by omega) hnL hYle' hRn hu τ4 g4 p4 u4) fun g5 => ?_
+  have I5 := cntB_exec K hYle' τ4 p4 u4
+  set τ5 := (cntB K).exec τ4 with hτ5
+  have c22 : nsS K n d E A t ≤ n := (Finset.card_filter_le _ _).trans (by simp; omega)
+  have c23 : dvS K n d E A ≤ n := (Finset.card_filter_le _ _).trans (by simp; omega)
+  -- mayFB
+  refine safe_seqG hO1 g5 (mfB_safe K hZ hO hmn (by omega) hQ hced c22 c23 τ5 I5.pc.ctx I5.h22 I5.h23)
+    fun g6 => ?_
+  obtain ⟨m39, m31, fr6, ar6⟩ := mfB_exec K (n := n) (d := d) (m := m) hm2 hQ hced τ5 I5.pc.ctx I5.h22 I5.h23
+  set τ6 := (mfB K).exec τ5 with hτ6
+  have h3k : 3 ^ kK K n d m < O := by
+    have : 3 ^ kK K n d m ≤ (K.bn + 1) * 3 ^ kK K n d m := Nat.le_mul_of_pos_left _ (by omega)
+    omega
+  refine safe_seqG hO1 g6 (tB_safe hO2 τ6 g6 m39 m31 h3k) fun g7 => ?_
+  obtain ⟨t38, fr7, ar7⟩ := tB_exec τ6 m39 m31
+  set τ7 := tB.exec τ6 with hτ7
+  set T := (if mayK K n d m (nsS K n d E A t) (dvS K n d E A) then 3 ^ kK K n d m else 1) with hTdef
+  have hT1 : T ≤ 3 ^ kK K n d m := by
+    rw [hTdef]; split_ifs
+    · exact le_rfl
+    · exact Nat.one_le_pow _ _ (by norm_num)
+  have hbT : K.bn * T < O := by
+    have : K.bn * T ≤ (K.bn + 1) * 3 ^ kK K n d m := Nat.mul_le_mul (by omega) hT1
+    omega
+  refine safe_seqG hO1 g7 (gcdB_safe K hO2 τ7 g7 t38 hbT (by omega) (by omega)) fun g8 => ?_
+  have t38' : τ7.s 38 = (T : ℤ) := by rw [t38]; rfl
+  obtain ⟨g9, fr8, ar8⟩ := gcdB_exec K τ7 t38'
+  set τ8 := (gcdB K).exec τ7 with hτ8
+  have q0 : τ8.s 0 = m := by
+    rw [fr8 0 (by decide), fr7 0 (by decide) (by decide), fr6 0 (by decide), I5.pc.ctx.h0]
+  have q38 : τ8.s 38 = (T : ℤ) := by rw [fr8 38 (by decide), t38]; rfl
+  have hgpos : 0 < Nat.gcd (K.bn * T) K.bd := Nat.gcd_pos_of_pos_right _ hbd
+  have hgle : Nat.gcd (K.bn * T) K.bd ≤ K.bd := Nat.le_of_dvd hbd (Nat.gcd_dvd_right _ _)
+  exact outB_safe K hZ hO hmn τ8 q38 g9 q0 hgpos hbT (lt_of_le_of_lt hT1 h3k) (by omega)
+
+/-! ### Operation counts -/
+
+/-- Loop-free programs. -/
+def HS.lf {a b : ℕ} : HS a b → Bool
+  | .loop _ _ _ => false
+  | .seq s t => s.lf && t.lf
+  | .ite _ s t => s.lf && t.lf
+  | _ => true
+
+/-- The static operation count of a loop-free program. -/
+def HS.sb {a b : ℕ} (L : ℕ) : HS a b → ℕ
+  | .skip => 1
+  | .op _ _ _ _ => 80
+  | .get _ _ _ => 100 + 12 * L
+  | .put _ _ _ => 160 + 12 * L
+  | .seq s t => s.sb L + t.sb L
+  | .ite _ s t => 30 + max (s.sb L) (t.sb L)
+  | .loop _ _ _ => 0
+
+theorem steps_le_sb {a b : ℕ} (L : ℕ) : ∀ (s : HS a b), s.lf = true → ∀ σ, s.steps L σ ≤ s.sb L
+  | .skip, _, _ => le_rfl
+  | .op _ _ _ _, _, _ => le_rfl
+  | .get _ _ _, _, _ => le_rfl
+  | .put _ _ _, _, _ => le_rfl
+  | .seq s t, h, σ => by
+    simp only [HS.lf, Bool.and_eq_true] at h
+    rw [steps_seq]
+    exact Nat.add_le_add (steps_le_sb L s h.1 σ) (steps_le_sb L t h.2 _)
+  | .ite c s t, h, σ => by
+    simp only [HS.lf, Bool.and_eq_true] at h
+    show 30 + (if c.eval σ.s ≠ 0 then s.steps L σ else t.steps L σ) ≤ 30 + max (s.sb L) (t.sb L)
+    split_ifs
+    · exact Nat.add_le_add_left ((steps_le_sb L s h.1 σ).trans (le_max_left _ _)) _
+    · exact Nat.add_le_add_left ((steps_le_sb L t h.2 σ).trans (le_max_right _ _)) _
+
+theorem amB_steps (K : SetK) (L : ℕ) {m : ℕ} (τ : St 40 6) (h0 : τ.s 0 = m) :
+    (amB K).steps L τ ≤ 4000 + 24 * L + m * (2300 + 24 * L) := by
+  have s1 := steps_le_sb L (amInit K) rfl τ
+  have b1 : (amInit K).sb L ≤ 2000 + 24 * L := by
+    simp only [amInit, scB, scPre, scMax1, scMax2, HS.sb]; omega
+  have hN : ((Arg.v 0 : Arg 40).eval (setS ((amInit K).exec τ) 26 0).s).toNat = m := by
+    rw [Arg.eval_v, setS_s_ne _ (by decide), exec_s_frame 0 (amInit K) τ rfl, h0]; simp
+  have s2 := steps_loop_le L 26 (.v 0) (amBody K) ((amInit K).exec τ) (fun _ _ => True) trivial
+    (fun _ _ _ _ => trivial) ((amBody K).sb L) (fun j σ _ _ => steps_le_sb L (amBody K) rfl σ)
+  have b2 : (amBody K).sb L ≤ 2280 + 24 * L := by
+    simp only [amBody, scB, scPre, scMax1, scMax2, HS.sb]; omega
+  rw [hN] at s2
+  have : m * ((amBody K).sb L + 12) ≤ m * (2300 + 24 * L) := Nat.mul_le_mul_left _ (by omega)
+  show (amInit K).steps L τ + (HS.loop 26 (.v 0) (amBody K)).steps L ((amInit K).exec τ) ≤ _
+  omega
+
+theorem uB_steps (K : SetK) (L : ℕ) {m : ℕ} (τ : St 40 6) (h0 : τ.s 0 = m) :
+    (uB K).steps L τ ≤ 4200 + 36 * L + m * (2300 + 24 * L) := by
+  set τ1 := (HS.op 21 .eq (.v 37) (.c 4) : HS 40 6).exec τ with hτ1
+  have q0 : τ1.s 0 = m := by rw [hτ1, exec_op, setS_s_ne _ (by decide), h0]
+  have := amB_steps K L τ1 q0
+  show 80 + (30 + if (Arg.v 21 : Arg 40).eval τ1.s ≠ 0 then (amB K).steps L τ1 else 100 + 12 * L) ≤ _
+  split_ifs <;> omega
+
+set_option maxRecDepth 10000 in
+theorem cntB_steps (K : SetK) (L : ℕ) {m : ℕ} (τ : St 40 6) (h0 : τ.s 0 = m) :
+    (cntB K).steps L τ ≤ 1000 + m * (2200 + 24 * L) := by
+  have s1 := steps_le_sb L (cntPre K) rfl τ
+  have b1 : (cntPre K).sb L ≤ 960 := by simp only [cntPre, HS.sb]; omega
+  have hN : ((Arg.v 0 : Arg 40).eval (setS ((cntPre K).exec τ) 26 0).s).toNat = m := by
+    rw [Arg.eval_v, setS_s_ne _ (by decide), exec_s_frame 0 (cntPre K) τ rfl, h0]; simp
+  have s2 := steps_loop_le L 26 (.v 0) (cntBody K) ((cntPre K).exec τ) (fun _ _ => True) trivial
+    (fun _ _ _ _ => trivial) ((cntBody K).sb L) (fun j σ _ _ => steps_le_sb L (cntBody K) rfl σ)
+  have b2 : (cntBody K).sb L ≤ 2180 + 24 * L := by
+    simp only [cntBody, cnt1, cnt2, HS.sb]; omega
+  rw [hN] at s2
+  have : m * ((cntBody K).sb L + 12) ≤ m * (2200 + 24 * L) := Nat.mul_le_mul_left _ (by omega)
+  show (cntPre K).steps L τ + (HS.loop 26 (.v 0) (cntBody K)).steps L ((cntPre K).exec τ) ≤ _
+  omega
+
+theorem tB_steps (L : ℕ) {k : ℕ} (τ : St 40 6) (h31 : τ.s 31 = k) : tB.steps L τ ≤ 200 + 92 * k := by
+  set τ1 := (HS.op 38 .add (.c 1) (.c 0) : HS 40 6).exec τ with hτ1
+  have q31 : τ1.s 31 = k := by rw [hτ1, exec_op, setS_s_ne _ (by decide), h31]
+  have hN : ((Arg.v 31 : Arg 40).eval (setS τ1 26 0).s).toNat = k := by
+    rw [Arg.eval_v, setS_s_ne _ (by decide), q31]; simp
+  have s2 := steps_loop_le L 26 (.v 31) (.op 38 .mul (.v 38) (.c 3)) τ1 (fun _ _ => True) trivial
+    (fun _ _ _ _ => trivial) 80 (fun j σ _ _ => le_rfl)
+  rw [hN] at s2
+  show 80 + (30 + if (Arg.v 39 : Arg 40).eval τ1.s ≠ 0 then
+    (HS.loop 26 (.v 31) (.op 38 .mul (.v 38) (.c 3))).steps L τ1 else 1) ≤ _
+  split_ifs <;> omega
+
+theorem gcdB_steps (K : SetK) (L : ℕ) (τ : St 40 6) : (gcdB K).steps L τ ≤ 800 + 300 * K.bd := by
+  set τ1 := (HS.op 10 .add (.c K.bd) (.c 0) : HS 40 6).exec ((HS.op 9 .mul (.c K.bn) (.v 38) : HS 40 6).exec τ)
+  have hN : ((Arg.c (K.bd + 2 : ℤ) : Arg 40).eval (setS τ1 26 0).s).toNat = K.bd + 2 := by
+    have : ((K.bd : ℤ) + 2) = ((K.bd + 2 : ℕ) : ℤ) := by push_cast; rfl
+    simp only [Arg.eval_c]; rw [this, Int.toNat_natCast]
+  have s2 := steps_loop_le L 26 (.c (K.bd + 2 : ℤ)) eucBody τ1 (fun _ _ => True) trivial
+    (fun _ _ _ _ => trivial) (eucBody.sb L) (fun j σ _ _ => steps_le_sb L eucBody rfl σ)
+  have b2 : eucBody.sb L ≤ 270 := by simp only [eucBody, HS.sb]; omega
+  rw [hN] at s2
+  have : (K.bd + 2) * (eucBody.sb L + 12) ≤ (K.bd + 2) * 282 := Nat.mul_le_mul_left _ (by omega)
+  show 80 + (80 + (HS.loop 26 (.c (K.bd + 2 : ℤ)) eucBody).steps L τ1) ≤ _
+  omega
+
+/-- The setup program's operation count. -/
+def setSB (L n k bd : ℕ) : ℕ := 20000 + 40 * L + n * (8000 + 100 * L + 600 * n) + 92 * k + 300 * bd
+
+theorem setP_steps (K : SetK) (L : ℕ) {n d E A t : ℕ} (hm2 : 2 ≤ mS n E) (hQ : 0 < n - 1) (hd : d ≤ n - 1)
+    (hced : 0 < K.ced) (hYle : ∀ q < mS n E, yS n d E A q ≤ mS n E - 1) (τ : St 40 6) (h : SIn n d E A t τ) :
+    (setP K).steps L τ ≤ setSB L n (kK K n d (mS n E)) K.bd := by
+  set m := mS n E with hmdef
+  have hmn : m ≤ n := resL_len_le E n
+  have s1 := resB_steps L n τ h.pin
+  obtain ⟨h1, h10, h15⟩ := resB_exec τ h.pin
+  have s2 := degB_steps L _ h1 h10 h15
+  obtain ⟨h2, h20, h25, h2y⟩ := degB_exec _ h1 h10 h15
+  set τ2 := degB.exec (resB.exec τ) with hτ2
+  have s3 := steps_le_sb L aB rfl τ2
+  have b3 : aB.sb L ≤ 400 := by simp only [aB, HS.sb]; omega
+  obtain ⟨c3, fr3, ar3⟩ := aB_exec (n := n) (d := d) (m := m) (by omega) (by omega) hd τ2 h20 h2.hn h2.hd
+  set τ3 := aB.exec τ2 with hτ3
+  have s4 := uB_steps K L τ3 c3.h0
+  set τ4 := (uB K).exec τ3 with hτ4
+  have q0 : τ4.s 0 = m := by rw [hτ4, exec_s_frame 0 (uB K) τ3 rfl, c3.h0]
+  have s5 := cntB_steps K L τ4 q0
+  set τ5 := (cntB K).exec τ4 with hτ5
+  have q0' : τ5.s 0 = m := by rw [hτ5, exec_s_frame 0 (cntB K) τ4 rfl, q0]
+  have s6 := steps_le_sb L (mfB K) rfl τ5
+  have b6 : (mfB K).sb L ≤ 1700 := by simp only [mfB, HS.sb]; omega
+  have q2 : τ5.s 2 = ((m - 1 : ℕ) : ℤ) := by
+    rw [hτ5, exec_s_frame 2 (cntB K) τ4 rfl, hτ4, exec_s_frame 2 (uB K) τ3 rfl]; exact c3.h2
+  have q1 : τ5.s 1 = ((n - 1 : ℕ) : ℤ) := by
+    rw [hτ5, exec_s_frame 1 (cntB K) τ4 rfl, hτ4, exec_s_frame 1 (uB K) τ3 rfl]; exact c3.h1
+  have q3 : τ5.s 3 = ((d * (m - 1) : ℕ) : ℤ) := by
+    rw [hτ5, exec_s_frame 3 (cntB K) τ4 rfl, hτ4, exec_s_frame 3 (uB K) τ3 rfl]; exact c3.h3
+  have q32 : τ5.s 32 = n := by
+    rw [hτ5, exec_s_frame 32 (cntB K) τ4 rfl, hτ4, exec_s_frame 32 (uB K) τ3 rfl]; exact c3.h32
+  have q33 : τ5.s 33 = d := by
+    rw [hτ5, exec_s_frame 33 (cntB K) τ4 rfl, hτ4, exec_s_frame 33 (uB K) τ3 rfl]; exact c3.h33
+  have c5 : SCtx n d m τ5 := ⟨q0', q32, q33, q1, q2, q3, by
+    rw [hτ5, exec_s_frame 4 (cntB K) τ4 rfl, hτ4, exec_s_frame 4 (uB K) τ3 rfl]; exact c3.h4⟩
+  obtain ⟨m39, m31, fr6, ar6⟩ := mfB_exec K (n := n) (d := d) (m := m) (ns := 0) (dv := 0) hm2 hQ hced
+    (HL.setS (HL.setS τ5 22 0) 23 0) (c5.setS 22 (by decide) 0 |>.setS 23 (by decide) 0)
+    (by rw [setS_s_ne _ (by decide), setS_s_self]; rfl) (by rw [setS_s_self]; rfl)
+  set τ6 := (mfB K).exec τ5 with hτ6
+  have k31 : τ6.s 31 = kK K n d m := by
+    have e : ((mfB K).exec τ5).s 31 = ((mfB K).exec (HL.setS (HL.setS τ5 22 0) 23 0)).s 31 := by
+      simp (disch := decide) only [mfB, exec_seq, exec_op, Arg.eval_v, Arg.eval_c, Op.f, setS_s_self, setS_s_ne]
+    rw [hτ6, e, m31]
+  have s7 := tB_steps L τ6 k31
+  set τ7 := tB.exec τ6 with hτ7
+  have s8 := gcdB_steps K L τ7
+  set τ8 := (gcdB K).exec τ7 with hτ8
+  have s9 := steps_le_sb L (outB K) rfl τ8
+  have b9 : (outB K).sb L ≤ 480 := by simp only [outB, HS.sb]; omega
+  have m1 : m * (2300 + 24 * L) ≤ n * (2300 + 24 * L) := Nat.mul_le_mul_right _ hmn
+  have m2 : m * (2200 + 24 * L) ≤ n * (2200 + 24 * L) := Nat.mul_le_mul_right _ hmn
+  show resB.steps L τ + (degB.steps L (resB.exec τ) + (aB.steps L τ2 + ((uB K).steps L τ3 +
+    ((cntB K).steps L τ4 + ((mfB K).steps L τ5 + (tB.steps L τ6 + ((gcdB K).steps L τ7 +
+      (outB K).steps L τ8))))))) ≤ _
+  unfold setSB
+  linarith
+
+/-- **The setup program as a triple.** -/
+theorem setP_HT (K : SetK) {n d E A t Z O L : ℕ} (B : ParseOK n d E A 0 O L) (hZ : K.S + n + 4 ≤ Z)
+    (hO : Z ^ 40 < O) (hT : (K.bn + 1) * 3 ^ kK K n d (mS n E) < O) (hbd : 0 < K.bd) (hm2 : 2 ≤ mS n E)
+    (hQ : 0 < n - 1) (hd : d ≤ n - 1) (hced : 0 < K.ced) (hYle : ∀ q < mS n E, yS n d E A q ≤ mS n E - 1)
+    (hpos : t = 4 → ∀ q < mS n E, 0 < (scK K n d (mS n E) (yS n d E A q)).2) :
+    HT O L (SIn n d E A t) (setP K) (fun τ' => τ'.s 25 = uS K n d E A t ∧
+      τ'.s 12 = ((K.bn * tS K n d E A t / gS K n d E A t : ℕ) : ℤ) ∧
+      τ'.s 13 = ((K.bd / gS K n d E A t : ℕ) : ℤ) ∧ τ'.s 14 = ((2 * mS n E * mS n E : ℕ) : ℤ))
+      (setSB L n (kK K n d (mS n E)) K.bd) :=
+  HT.of (fun τ hg h => setP_safe K B hZ hO hT hbd hm2 hQ hd hced hYle hpos τ hg h)
+    (fun τ h => setP_exec K hm2 hQ hd hced hYle hpos τ h)
+    (fun τ h => setP_steps K L hm2 hQ hd hced hYle τ h)
+
 end HL
 
 end RM
