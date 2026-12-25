@@ -273,6 +273,91 @@ theorem outerBody_exec {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) 
     rw [Multiset.map_coe] at this
     exact_mod_cast this
 
+
+theorem dpOuter_exec {Q N J m : ℕ} (uu : Fin m → ℕ) (cl : List (Fin m)) (t k : ℕ) (ht : t < cl.length)
+    (τ : St 40 6) (hin : CbIn Q N J uu cl t k τ) (h4 : ∀ r ≤ k, τ.A 4 r = if r = 0 then 1 else 0) :
+    CbIn Q N J uu cl t k (dpOuter.exec τ) ∧
+      ∀ r ≤ k, (dpOuter.exec τ).A 4 r = (((cl.drop (t + 1) : List (Fin m)) : Multiset (Fin m)).map (wX Q N uu)).esymm r := by
+  set τ1 := (HS.seq (.op 32 .sub (.v 24) (.v 25)) (.op 32 .sub (.v 32) (.c 1)) : HS 40 6).exec τ
+  have e : dpOuter.exec τ = (HS.loop 28 (.v 32) outerBody).exec τ1 := rfl
+  have h1 : CbIn Q N J uu cl t k τ1 := hin.of_frame (fun x hx => by
+    fin_cases hx <;> simp [τ1, setS, Function.update_apply]) rfl rfl
+  have hN : ((Arg.v 32 : Arg 40).eval (setS τ1 28 0).s).toNat = cl.length - (t + 1) := by
+    simp [τ1, setS, Function.update_apply, hin.hc, hin.ht, Op.f]; omega
+  have h0 : OutInv Q N J uu cl t k 0 (setS τ1 28 0) := by
+    refine ⟨h1.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]) rfl rfl, by simp,
+      fun r hr => ?_⟩
+    simp only [setS_A, List.take_zero, Multiset.coe_nil, Multiset.map_zero]
+    rw [show τ1.A 4 r = τ.A 4 r from rfl, h4 r hr]
+    rcases r with _ | r
+    · simp [Multiset.esymm, Multiset.powersetCard_zero_left]
+    · simp [Multiset.esymm, Multiset.powersetCard_zero_right]
+  have hres := loop_result 28 (.v 32) outerBody τ1 (OutInv Q N J uu cl t k) h0 (fun q σ hq hσ => by
+    rw [hN] at hq; exact outerBody_exec uu cl t k q hq σ hσ)
+  rw [hN, ← e] at hres
+  obtain ⟨hin', -, hA⟩ := hres
+  refine ⟨hin', fun r hr => ?_⟩
+  rw [hA r hr, List.take_of_length_le (by rw [List.length_drop])]
+
+/-- The final block: `a := cl[t]`, `N := w_a e_{k−1}`, `D := e_k + N`, `A := (2^{j+1} N + D)/(2D)`. -/
+def finalB : HS 40 6 :=
+  .seq (.get 36 3 (.v 25)) (.seq (.get 17 1 (.v 36)) (.seq (.op 19 .add (.v 17) (.c 0)) (.seq expC
+    (.seq (.op 31 .add (.v 21) (.c 0)) (.seq (.op 38 .sub (.v 26) (.c 1)) (.seq (.get 39 4 (.v 38))
+      (.seq (.op 34 .mul (.v 31) (.v 39)) (.seq (.get 33 4 (.v 26)) (.seq (.op 35 .add (.v 33) (.v 34))
+        (.seq (.op 37 .mul (.v 27) (.v 34)) (.seq (.op 37 .add (.v 37) (.v 35)) (.seq (.op 38 .mul (.c 2) (.v 35))
+          (.op 37 .div (.v 37) (.v 38))))))))))))))
+
+/-- **The coin value of a conditional-Bernoulli step.** -/
+def cbVal : HS 40 6 := .seq initE (.seq dpOuter finalB)
+
+theorem cbVal_exec {Q N m : ℕ} (j : ℕ) (uu : Fin m → ℕ) (cl : List (Fin m)) (t k : ℕ) (ht : t < cl.length)
+    (hk : 1 ≤ k) (τ : St 40 6) (hin : CbIn Q N (2 ^ (j + 1)) uu cl t k τ) :
+    (cbVal.exec τ).s 37 = cbA (wX Q N uu) cl[t] (cl.drop (t + 1)) k j := by
+  obtain ⟨hin1, hA1⟩ := initE_exec τ hin
+  obtain ⟨hin2, hA2⟩ := dpOuter_exec uu cl t k ht _ hin1 hA1
+  set τ2 := dpOuter.exec (initE.exec τ)
+  have e : cbVal.exec τ = finalB.exec τ2 := rfl
+  rw [e]
+  set a : Fin m := cl[t]
+  set rest := cl.drop (t + 1)
+  set x := wX Q N uu
+  -- the weight of `a`
+  set σ1 := setS (setS (setS τ2 36 (τ2.A 3 (τ2.s 25).toNat)) 17
+    ((setS τ2 36 (τ2.A 3 (τ2.s 25).toNat)).A 1 ((setS τ2 36 (τ2.A 3 (τ2.s 25).toNat)).s 36).toNat)) 19
+    ((setS (setS τ2 36 (τ2.A 3 (τ2.s 25).toNat)) 17
+      ((setS τ2 36 (τ2.A 3 (τ2.s 25).toNat)).A 1 ((setS τ2 36 (τ2.A 3 (τ2.s 25).toNat)).s 36).toNat)).s 17 + 0)
+  have s19 : σ1.s 19 = uu a := by
+    simp [σ1, setS, hin2.ht, hin2.hcl t ht, hin2.hu a a.isLt, a]
+  have hE := expC_exec Q (uu a) N σ1 s19 (by simp [σ1, setS, Function.update_apply, hin2.hQ])
+    (by simp [σ1, setS, Function.update_apply, hin2.hN])
+  set σ2 := expC.exec σ1
+  have f2 : ∀ x : Fin 40, expC.wS x = false → σ2.s x = σ1.s x := fun x hx => exec_s_frame x expC σ1 hx
+  have f2A : σ2.A = σ1.A := funext fun A => exec_A_frame A expC σ1 (by fin_cases A <;> decide)
+  have g26 : σ2.s 26 = k := by rw [f2 26 (by decide)]; simp [σ1, setS, Function.update_apply, hin2.hk]
+  have g27 : σ2.s 27 = 2 ^ (j + 1) := by rw [f2 27 (by decide)]; simp [σ1, setS, Function.update_apply, hin2.hJ]
+  have g4 : σ2.A 4 = τ2.A 4 := by rw [f2A]; simp [σ1, setS]
+  have ek1 : σ2.A 4 (k - 1) = ((rest : Multiset (Fin m)).map x).esymm (k - 1) := by
+    rw [g4, hA2 (k - 1) (by omega)]
+  have ek : σ2.A 4 k = ((rest : Multiset (Fin m)).map x).esymm k := by rw [g4, hA2 k le_rfl]
+  have e2 : finalB.exec τ2 = (HS.seq (.op 31 .add (.v 21) (.c 0)) (.seq (.op 38 .sub (.v 26) (.c 1))
+      (.seq (.get 39 4 (.v 38)) (.seq (.op 34 .mul (.v 31) (.v 39)) (.seq (.get 33 4 (.v 26))
+        (.seq (.op 35 .add (.v 33) (.v 34)) (.seq (.op 37 .mul (.v 27) (.v 34)) (.seq (.op 37 .add (.v 37) (.v 35))
+          (.seq (.op 38 .mul (.c 2) (.v 35)) (.op 37 .div (.v 37) (.v 38)))))))))) : HS 40 6).exec σ2 := rfl
+  rw [e2]
+  have hk1 : ((k : ℤ) - 1).toNat = k - 1 := by omega
+  simp only [exec_seq, exec_op, exec_get, Arg.eval_v, Arg.eval_c, Op.f, setS_s_self]
+  simp [setS, Function.update_apply, g26, g27, hE, hk1, ek1, ek]
+  -- the arithmetic of `cbA`
+  have hcons : ((((a :: rest : List (Fin m)) : Multiset (Fin m))).map x).esymm k =
+      ((rest : Multiset (Fin m)).map x).esymm k + x a * ((rest : Multiset (Fin m)).map x).esymm (k - 1) := by
+    obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+    rw [← Multiset.cons_coe, Multiset.map_cons, esymm_cons, Nat.add_sub_cancel]
+  unfold cbA
+  rw [hcons]
+  push_cast
+  rw [Multiset.map_coe]
+  rfl
+
 end HL
 
 end RM
