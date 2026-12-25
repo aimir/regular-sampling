@@ -20,7 +20,7 @@ structure ParseOK (n d E A u O L : ℕ) : Prop where
   hA : A < O
   hpn : 2 ^ n < O
   hd : d < O
-  hn : n + 2 ≤ O
+  hn : n + 3 ≤ O
   hu : u < O
   hnL : n < L
 
@@ -336,6 +336,232 @@ theorem degBody_safe {n d E A u O L : ℕ} (B : ParseOK n d E A u O L) (p : ℕ)
         = p := by rw [exec_s_frame 28 _ τ8 (by decide), i28]
     exact safe_putG g9 0 trivial trivial (by simp only [Arg.eval_v, j28]; positivity)
       (by simp only [Arg.eval_v, j28]; exact_mod_cast (by omega : p < L))
+
+
+theorem degBody_steps (L : ℕ) {n d E A u : ℕ} (p : ℕ) (hp : p < (resL E n).length) (τ : St 40 6)
+    (h : DegInv n d E A u p τ) : degBody.steps L τ ≤ 1000 + 24 * L + n * 600 := by
+  obtain ⟨hin, h28, h0, h38, h5, hy⟩ := h
+  set vv := (resL E n)[p] with hvv
+  have hvn : vv < n := resL_lt vv (List.getElem_mem _)
+  set τ1 := (HS.get 30 5 (.v 28) : HS 40 6).exec τ with hτ1
+  have a30 : τ1.s 30 = vv := by
+    simp only [τ1, exec_get, setS_s_self, Arg.eval_v, h28, Int.toNat_natCast]; exact h5 p hp
+  set τ2 := (HS.op 39 .add (.c 1) (.c 0) : HS 40 6).exec τ1 with hτ2
+  have b30 : τ2.s 30 = vv := by simp [τ2, setS, Function.update_apply, a30]
+  have s1 := dbl_loop_steps L 29 30 39 (by decide) τ2 vv b30
+  set τ3 := (HS.loop 29 (.v 30) (.op 39 .mul (.v 39) (.c 2)) : HS 40 6).exec τ2 with hτ3
+  have f3 : ∀ x : Fin 40, x ≠ 29 → x ≠ 39 → τ3.s x = τ2.s x := fun x h1 h2 => exec_s_frame x _ τ2 (by
+    simp [HS.wS, h1.symm, h2.symm])
+  have g32 : τ3.s 32 = n := by rw [f3 32 (by decide) (by decide)]; simp [τ2, τ1, setS, Function.update_apply, hin.hn]
+  set τ4 := (HS.op 21 .div (.v 35) (.v 39) : HS 40 6).exec τ3 with hτ4
+  set τ5 := (HS.op 22 .add (.v 34) (.c 0) : HS 40 6).exec τ4 with hτ5
+  set τ6 := (HS.op 31 .add (.c 0) (.c 0) : HS 40 6).exec τ5 with hτ6
+  have hN6 : ((Arg.v 32 : Arg 40).eval (setS τ6 29 0).s).toNat = n := by
+    simp [setS, Function.update_apply, τ6, τ5, τ4, g32]
+  have s2 := steps_loop_le L 29 (.v 32) degInner τ6 (fun _ _ => True) trivial (fun _ _ _ _ => trivial) 480
+    (fun _ _ _ _ => by simp [degInner, HS.steps])
+  rw [hN6] at s2
+  set τ7 := (HS.loop 29 (.v 32) degInner : HS 40 6).exec τ6 with hτ7
+  set τ8 := (HS.op 20 .lt (.v 33) (.v 31) : HS 40 6).exec τ7 with hτ8
+  set τ9 := (HS.ite (.v 20) (.op 31 .add (.c 0) (.c 0)) (.op 31 .sub (.v 33) (.v 31)) : HS 40 6).exec τ8
+  have s3 : (HS.ite (.v 20) (.op 31 .add (.c 0) (.c 0)) (.op 31 .sub (.v 33) (.v 31)) : HS 40 6).steps L τ8 = 110 := by
+    show 30 + (if _ then _ else _) = 110
+    split_ifs <;> rfl
+  have hvn' : vv * 92 ≤ n * 92 := Nat.mul_le_mul_right _ hvn.le
+  show (100 + 12 * L) + (80 + (HS.steps L (HS.loop 29 (.v 30) (.op 39 .mul (.v 39) (.c 2))) τ2 + (80 + (80 + (80 +
+    (HS.steps L (HS.loop 29 (.v 32) degInner) τ6 + (80 + (HS.steps L (HS.ite (.v 20) (.op 31 .add (.c 0) (.c 0))
+      (.op 31 .sub (.v 33) (.v 31))) τ8 + (160 + 12 * L))))))))) ≤ _
+  omega
+
+theorem degB_safe {n d E A u O L : ℕ} (B : ParseOK n d E A u O L) (τ : St 40 6) (hg : Good O L τ)
+    (h : PIn n d E A u τ) (h0 : τ.s 0 = (resL E n).length)
+    (h5 : ∀ q (hq : q < (resL E n).length), τ.A 5 q = (resL E n)[q]) : degB.Safe O L τ := by
+  have hO1 := B.O1
+  have hO2 := B.O2
+  have hn := B.hn
+  have hpn := B.hpn
+  have hlen := resL_len_le E n
+  refine safe_seqG hO1 hg (safe_opG hg 38 .add (Arg.ok_c (by simp; omega)) (Arg.ok_c (by simp; omega))
+    (by simp [Op.f]; omega) (fun h => absurd h not_divmod_add)) fun g1 => ?_
+  set τ1 := (HS.op 38 .add (.c 1) (.c 0) : HS 40 6).exec τ with hτ1
+  have a32 : τ1.s 32 = n := by simp [τ1, setS, Function.update_apply, h.hn]
+  have a38 : τ1.s 38 = 1 := by simp [τ1, setS, Op.f]
+  refine safe_seqG hO1 g1 (dbl_loop_safe hO1 (by omega) (by decide) (by decide) (by decide) τ1 g1 n a32 a38 hpn)
+    fun g2 => ?_
+  obtain ⟨b38, bA⟩ := dbl_loop (x := 29) (y := 32) (z := 38) (by decide) (by decide) (by decide) τ1 n a32
+  set τ2 := (HS.loop 29 (.v 32) (.op 38 .mul (.v 38) (.c 2)) : HS 40 6).exec τ1 with hτ2
+  have f2 : ∀ x : Fin 40, x ≠ 29 → x ≠ 38 → τ2.s x = τ1.s x := fun x h1 h2 => exec_s_frame x _ τ1 (by
+    simp [HS.wS, h1.symm, h2.symm])
+  have hin2 : PIn n d E A u τ2 := h.of_frame (fun x hx => by
+    rw [f2 x (by fin_cases hx <;> decide) (by fin_cases hx <;> decide)]
+    fin_cases hx <;> simp [τ1, setS, Function.update_apply])
+  have c0 : τ2.s 0 = (resL E n).length := by
+    rw [f2 0 (by decide) (by decide)]; simp [τ1, setS, Function.update_apply, h0]
+  have c38 : τ2.s 38 = ((2 ^ n : ℕ) : ℤ) := by rw [b38, a38]; push_cast; ring
+  have cA : τ2.A = τ.A := bA
+  have hN : ((Arg.v 0 : Arg 40).eval (setS τ2 28 0).s).toNat = (resL E n).length := by
+    simp [setS, Function.update_apply, c0]
+  have hI0 : DegInv n d E A u 0 (setS τ2 28 0) :=
+    ⟨hin2.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]), by simp,
+      by simp [setS, Function.update_apply, c0], by simp [setS, Function.update_apply, c38],
+      fun q hq => by simp [setS, cA, h5 q hq], fun q hq => absurd hq (Nat.not_lt_zero _)⟩
+  refine safe_loopG hO1 28 (.v 0) degBody τ2 g2 (DegInv n d E A u) hI0
+    (fun p σ hp hσ => degBody_exec (by rw [hN] at hp; exact hp) σ hσ) ?_
+    (fun p σ hp hσ hgσ => degBody_safe B p (by rw [hN] at hp; exact hp) σ hgσ hσ)
+  rw [show ((Arg.v 0 : Arg 40).eval (setS τ2 28 0).s) = ((resL E n).length : ℤ) by
+    simp [setS, Function.update_apply, c0]]
+  exact abs_natCast_lt (by omega)
+
+theorem degB_steps (L : ℕ) {n d E A u : ℕ} (τ : St 40 6) (h : PIn n d E A u τ) (h0 : τ.s 0 = (resL E n).length)
+    (h5 : ∀ q (hq : q < (resL E n).length), τ.A 5 q = (resL E n)[q]) :
+    degB.steps L τ ≤ 120 + n * 92 + n * (1012 + 24 * L + n * 600) := by
+  set τ1 := (HS.op 38 .add (.c 1) (.c 0) : HS 40 6).exec τ with hτ1
+  have a32 : τ1.s 32 = n := by simp [τ1, setS, Function.update_apply, h.hn]
+  have s1 := dbl_loop_steps L 29 32 38 (by decide) τ1 n a32
+  obtain ⟨b38, bA⟩ := dbl_loop (x := 29) (y := 32) (z := 38) (by decide) (by decide) (by decide) τ1 n a32
+  set τ2 := (HS.loop 29 (.v 32) (.op 38 .mul (.v 38) (.c 2)) : HS 40 6).exec τ1 with hτ2
+  have f2 : ∀ x : Fin 40, x ≠ 29 → x ≠ 38 → τ2.s x = τ1.s x := fun x h1 h2 => exec_s_frame x _ τ1 (by
+    simp [HS.wS, h1.symm, h2.symm])
+  have hin2 : PIn n d E A u τ2 := h.of_frame (fun x hx => by
+    rw [f2 x (by fin_cases hx <;> decide) (by fin_cases hx <;> decide)]
+    fin_cases hx <;> simp [τ1, setS, Function.update_apply])
+  have c0 : τ2.s 0 = (resL E n).length := by
+    rw [f2 0 (by decide) (by decide)]; simp [τ1, setS, Function.update_apply, h0]
+  have c38 : τ2.s 38 = ((2 ^ n : ℕ) : ℤ) := by rw [b38]; simp [τ1, setS, Op.f]
+  have cA : τ2.A = τ.A := bA
+  have hN : ((Arg.v 0 : Arg 40).eval (setS τ2 28 0).s).toNat = (resL E n).length := by
+    simp [setS, Function.update_apply, c0]
+  have hI0 : DegInv n d E A u 0 (setS τ2 28 0) :=
+    ⟨hin2.of_frame (fun x hx => by fin_cases hx <;> simp [setS, Function.update_apply]), by simp,
+      by simp [setS, Function.update_apply, c0], by simp [setS, Function.update_apply, c38],
+      fun q hq => by simp [setS, cA, h5 q hq], fun q hq => absurd hq (Nat.not_lt_zero _)⟩
+  have s2 := steps_loop_le L 28 (.v 0) degBody τ2 (DegInv n d E A u) hI0
+    (fun p σ hp hσ => degBody_exec (by rw [hN] at hp; exact hp) σ hσ) _
+    (fun p σ hp hσ => degBody_steps L p (by rw [hN] at hp; exact hp) σ hσ)
+  rw [hN] at s2
+  have hlen := resL_len_le E n
+  have : (resL E n).length * (1000 + 24 * L + n * 600 + 12) ≤ n * (1012 + 24 * L + n * 600) :=
+    Nat.mul_le_mul hlen (by omega)
+  show 80 + (HS.steps L (HS.loop 29 (.v 32) (.op 38 .mul (.v 38) (.c 2))) τ1 +
+    HS.steps L (HS.loop 28 (.v 0) degBody) τ2) ≤ _
+  omega
+
+/-! ### The candidate positions -/
+
+theorem clBody_safe {n d E A u O L : ℕ} (B : ParseOK n d E A u O L) (p : ℕ) (hp : p < (resL E n).length)
+    (τ : St 40 6) (hg : Good O L τ) (h : ClInv n d E A u p τ) : clBody.Safe O L τ ∧ |(clBody.exec τ).s 28 + 1| < O := by
+  have hO1 := B.O1
+  have hO2 := B.O2
+  have hn := B.hn
+  have hnL := B.hnL
+  have hlen := resL_len_le E n
+  obtain ⟨hin, h28, h0, h5, hy, h24, h3⟩ := h
+  have hcl : (clPre n d E A u p).length ≤ p := (List.length_filter_le _ _).trans (by simp)
+  refine ⟨?_, ?_⟩
+  swap
+  · rw [exec_s_frame 28 clBody τ (by decide), h28]
+    rw [show ((p : ℤ) + 1) = ((p + 1 : ℕ) : ℤ) by push_cast; rfl]
+    exact abs_natCast_lt (by omega)
+  unfold clBody
+  refine safe_seqG hO1 hg (safe_getG hg 30 5 trivial (by simp [h28]) (by simp [h28]; omega)) fun g1 => ?_
+  set τ1 := (HS.get 30 5 (.v 28) : HS 40 6).exec τ with hτ1
+  have a28 : τ1.s 28 = p := by simp [τ1, setS, Function.update_apply, h28]
+  refine safe_seqG hO1 g1 (safe_getG g1 31 0 trivial (by simp [a28]) (by simp [a28]; omega)) fun g2 => ?_
+  refine safe_seqG hO1 g2 (safe_opG g2 20 .eq trivial trivial (abs_ite_lt hO2 _)
+    (fun h => absurd h not_divmod_eq)) fun g3 => ?_
+  refine safe_seqG hO1 g3 (safe_opG g3 21 .lt (Arg.ok_c (by simp; omega)) trivial (abs_ite_lt hO2 _)
+    (fun h => absurd h not_divmod_lt)) fun g4 => ?_
+  set τ4 := (HS.op 21 .lt (.c 0) (.v 31) : HS 40 6).exec ((HS.op 20 .eq (.v 30) (.v 36) : HS 40 6).exec
+    ((HS.get 31 0 (.v 28) : HS 40 6).exec τ1)) with hτ4
+  have d24 : τ4.s 24 = (clPre n d E A u p).length := by
+    simp [τ4, τ1, setS, Function.update_apply, h24]
+  have d28 : τ4.s 28 = p := by simp [τ4, setS, Function.update_apply, a28]
+  refine safe_iteG g4 trivial ?_
+  split_ifs
+  · trivial
+  · refine safe_iteG g4 trivial ?_
+    split_ifs
+    · refine safe_seqG hO1 g4 (safe_putG g4 3 trivial trivial (by simp [d24]) (by simp [d24]; omega))
+        fun g5 => ?_
+      refine safe_opG g5 24 .add trivial (Arg.ok_c (by simp; omega)) ?_ (fun h => absurd h not_divmod_add)
+      simp only [exec_put, setA_s, Arg.eval_v, Arg.eval_c, Op.f, d24]
+      rw [show (((clPre n d E A u p).length : ℤ) + 1) = (((clPre n d E A u p).length + 1 : ℕ) : ℤ) by
+        push_cast; rfl]
+      exact abs_natCast_lt (by omega)
+    · trivial
+
+theorem clB_safe {n d E A u O L : ℕ} (B : ParseOK n d E A u O L) (τ : St 40 6) (hg : Good O L τ)
+    (h : PIn n d E A u τ) (h0 : τ.s 0 = (resL E n).length)
+    (h5 : ∀ q (hq : q < (resL E n).length), τ.A 5 q = (resL E n)[q])
+    (hy : ∀ q < (resL E n).length, τ.A 0 q = rdY n d E A (resR E n q)) : clB.Safe O L τ := by
+  have hO1 := B.O1
+  have hn := B.hn
+  have hlen := resL_len_le E n
+  refine safe_seqG hO1 hg (safe_opG hg 24 .add (Arg.ok_c (by simp; omega)) (Arg.ok_c (by simp; omega))
+    (by simp [Op.f]; omega) (fun h => absurd h not_divmod_add)) fun g1 => ?_
+  set τ1 := (HS.op 24 .add (.c 0) (.c 0) : HS 40 6).exec τ with hτ1
+  have c0 : τ1.s 0 = (resL E n).length := by simp [τ1, setS, Function.update_apply, h0]
+  have hN : ((Arg.v 0 : Arg 40).eval (setS τ1 28 0).s).toNat = (resL E n).length := by
+    simp [setS, Function.update_apply, c0]
+  have hI0 : ClInv n d E A u 0 (setS τ1 28 0) :=
+    ⟨h.of_frame (fun x hx => by fin_cases hx <;> simp [τ1, setS, Function.update_apply]), by simp,
+      by simp [setS, Function.update_apply, c0], fun q hq => by simp [τ1, setS, h5 q hq],
+      fun q hq => by simp [τ1, setS, hy q hq], by simp [τ1, setS, Function.update_apply, Op.f, clPre],
+      fun i hi => by simp [clPre] at hi⟩
+  refine safe_loopG hO1 28 (.v 0) clBody τ1 g1 (ClInv n d E A u) hI0
+    (fun p σ hp hσ => clBody_exec (by rw [hN] at hp; exact hp) σ hσ) ?_
+    (fun p σ hp hσ hgσ => clBody_safe B p (by rw [hN] at hp; exact hp) σ hgσ hσ)
+  rw [show ((Arg.v 0 : Arg 40).eval (setS τ1 28 0).s) = ((resL E n).length : ℤ) by
+    simp [setS, Function.update_apply, c0]]
+  exact abs_natCast_lt (by omega)
+
+theorem clB_steps (L : ℕ) {n d E A u : ℕ} (τ : St 40 6) (h0 : τ.s 0 = (resL E n).length) :
+    clB.steps L τ ≤ 100 + n * (672 + 36 * L) := by
+  set τ1 := (HS.op 24 .add (.c 0) (.c 0) : HS 40 6).exec τ with hτ1
+  have c0 : τ1.s 0 = (resL E n).length := by simp [τ1, setS, Function.update_apply, h0]
+  have hN : ((Arg.v 0 : Arg 40).eval (setS τ1 28 0).s).toNat = (resL E n).length := by
+    simp [setS, Function.update_apply, c0]
+  have s := steps_loop_le L 28 (.v 0) clBody τ1 (fun _ _ => True) trivial (fun _ _ _ _ => trivial) (660 + 36 * L)
+    (fun _ _ _ _ => by simp only [clBody, HS.steps]; split_ifs <;> omega)
+  rw [hN] at s
+  have hlen := resL_len_le E n
+  have : (resL E n).length * (660 + 36 * L + 12) ≤ n * (672 + 36 * L) := Nat.mul_le_mul hlen (by omega)
+  show 80 + HS.steps L (HS.loop 28 (.v 0) clBody) τ1 ≤ _
+  omega
+
+/-! ### The node reader as a triple -/
+
+/-- The operation count of the node reader. -/
+def parseS (L n : ℕ) : ℕ := 180 + n * (612 + 12 * L) + (120 + n * 92 + n * (1012 + 24 * L + n * 600)) +
+  (100 + n * (672 + 36 * L))
+
+theorem parseP_safe {n d E A u O L : ℕ} (B : ParseOK n d E A u O L) (τ : St 40 6) (hg : Good O L τ)
+    (h : PIn n d E A u τ) : parseP.Safe O L τ := by
+  have hO1 := B.O1
+  refine safe_seqG hO1 hg (resB_safe B τ hg h) fun g1 => ?_
+  obtain ⟨h1, h10, h15⟩ := resB_exec τ h
+  refine safe_seqG hO1 g1 (degB_safe B _ g1 h1 h10 h15) fun g2 => ?_
+  obtain ⟨h2, h20, h25, h2y⟩ := degB_exec _ h1 h10 h15
+  exact clB_safe B _ g2 h2 h20 h25 h2y
+
+theorem parseP_steps (L : ℕ) {n d E A u : ℕ} (τ : St 40 6) (h : PIn n d E A u τ) :
+    parseP.steps L τ ≤ parseS L n := by
+  have s1 := resB_steps L n τ h
+  obtain ⟨h1, h10, h15⟩ := resB_exec τ h
+  have s2 := degB_steps L _ h1 h10 h15
+  obtain ⟨h2, h20, -, -⟩ := degB_exec _ h1 h10 h15
+  have s3 := clB_steps L (n := n) (d := d) (A := A) (u := u) _ h20
+  show resB.steps L τ + (degB.steps L (resB.exec τ) + clB.steps L (degB.exec (resB.exec τ))) ≤ _
+  unfold parseS
+  omega
+
+/-- **The node reader as a triple.** -/
+theorem parseP_HT {n d E A u O L : ℕ} (B : ParseOK n d E A u O L) :
+    HT O L (PIn n d E A u) parseP (fun τ' => PIn n d E A u τ' ∧ τ'.s 0 = (resL E n).length ∧
+      (∀ q < (resL E n).length, τ'.A 0 q = rdY n d E A (resR E n q)) ∧
+      τ'.s 24 = (clL n d E A u).length ∧
+      ∀ i (hi : i < (clL n d E A u).length), τ'.A 3 i = (clL n d E A u)[i]) (parseS L n) :=
+  HT.of (fun τ hg h => parseP_safe B τ hg h) (fun τ h => parseP_exec τ h) (fun τ h => parseP_steps L τ h)
 
 
 end HL
