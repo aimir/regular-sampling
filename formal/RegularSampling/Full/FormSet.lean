@@ -453,6 +453,318 @@ theorem fset_final (Θ : FullParams) (X : ℕ) {n : ℕ} (d c : ℕ) (v : RegNod
   funext i; fin_cases i <;> rfl
 
 
+/-! ### Bounds -/
+
+theorem kK_le (K : HL.SetK) {n d m : ℕ} (hd : d ≤ n - 1) (hQ : 0 < n - 1) (hced : 0 < K.ced) (hm : m ≤ n) :
+    HL.kK K n d m ≤ K.cen * n + 1 := by
+  unfold HL.kK
+  apply Nat.div_le_of_le_mul
+  have h1 : d * (m - 1) ≤ (n - 1) * n := Nat.mul_le_mul hd (by omega)
+  have h2 : K.cen * (d * (m - 1)) ≤ K.cen * ((n - 1) * n) := Nat.mul_le_mul_left _ h1
+  have h3 : K.cen * ((n - 1) * n) ≤ K.ced * (n - 1) * (K.cen * n) := by
+    have : K.cen * ((n - 1) * n) = 1 * (n - 1) * (K.cen * n) := by ring
+    rw [this]; exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ hced)
+  have h4 : K.ced * (n - 1) * (K.cen * n + 1) = K.ced * (n - 1) * (K.cen * n) + K.ced * (n - 1) := by ring
+  omega
+
+theorem kap_bounds (c n : ℕ) : n * n < kap c n ∧ n < kap c n ∧ (n + c) ^ 40 < 2 ^ kap c n ∧
+    ∀ b k : ℕ, b ≤ n + c → k ≤ (n + c) * (n + c) → (b + 1) * 3 ^ k < 2 ^ kap c n := by
+  have e : kap c n = n * n + 2 * ((n + c) * (n + c)) + 40 * (n + c) + 1 := by unfold kap; ring
+  refine ⟨by rw [e]; omega, by rw [e]; omega, ?_, fun b k hb hk => ?_⟩
+  · have h1 : n + c < 2 ^ (n + c) := Nat.lt_two_pow_self
+    have h2 : (n + c) ^ 40 < (2 ^ (n + c)) ^ 40 := Nat.pow_lt_pow_left h1 (by norm_num)
+    rw [← pow_mul] at h2
+    exact h2.trans_le (Nat.pow_le_pow_right (by norm_num) (by rw [e]; omega))
+  · have h1 : b + 1 < 2 ^ (n + c + 1) := by
+      have : n + c + 1 < 2 ^ (n + c + 1) := Nat.lt_two_pow_self
+      omega
+    have h2 : 3 ^ k ≤ 2 ^ (2 * ((n + c) * (n + c))) := by
+      calc 3 ^ k ≤ 4 ^ k := Nat.pow_le_pow_left (by norm_num) k
+        _ ≤ 4 ^ ((n + c) * (n + c)) := Nat.pow_le_pow_right (by norm_num) hk
+        _ = 2 ^ (2 * ((n + c) * (n + c))) := by rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul]
+    have h3 : (b + 1) * 3 ^ k < 2 ^ (n + c + 1) * 2 ^ (2 * ((n + c) * (n + c))) :=
+      Nat.mul_lt_mul_of_lt_of_le h1 h2 (by positivity)
+    rw [← pow_add] at h3
+    exact h3.trans_le (Nat.pow_le_pow_right (by norm_num) (by rw [e]; omega))
+
+theorem KS_steps (X c : ℕ) : (KS X c).steps = 31 := rfl
+
+/-- The setup's operation count. -/
+def stepsSet (K : HL.SetK) (n : ℕ) : ℕ :=
+  4 * (31 + 12 * kap (K.S + 4) n + HL.setSB (n + 1) n (K.cen * n + 1) K.bd + 9 * (40 + 6 + 5) + 40) + 15
+
+/-! ### Head and scratch registers -/
+
+section Head
+
+variable (X : ℕ)
+
+theorem prF_ne_hdF (i : Fin 64) (j : Fin 15) : prF X i ≠ hdF X j :=
+  ne_of_val (by rw [prF_val, hdF_val]; have := j.isLt; omega)
+
+theorem hrF_ne_hdF (i : Fin (22 + RM.Comp.PR)) (j : Fin 15) : hrF X i ≠ hdF X j :=
+  ne_of_val (by rw [hrF_val, hdF_val]; have := j.isLt; omega)
+
+theorem scF_ne_prF (x : Fin X) (i : Fin 64) : scF X x ≠ prF X i :=
+  ne_of_val (by rw [scF_val, prF_val]; have := i.isLt; omega)
+
+theorem scF_ne_hrF (x : Fin X) (i : Fin (22 + RM.Comp.PR)) : scF X x ≠ hrF X i :=
+  ne_of_val (by rw [scF_val, hrF_val]; have := i.isLt; have hPR : RM.Comp.PR = 22 := rfl; omega)
+
+/-- The inputs read by the setup program and empty scratch registers. -/
+structure HeadOK (n d E A t : ℕ) (τ : Fin (NF X) → ℕ) : Prop where
+  h0 : τ (hdF X 0) = n
+  h1 : τ (hdF X 1) = d
+  h2 : τ (hdF X 2) = E
+  h3 : τ (hdF X 3) = A
+  h14 : τ (hdF X 14) = t
+  hz : ∀ x, τ (scF X x) = 0
+
+theorem HeadOK.update {n d E A t : ℕ} {τ : Fin (NF X) → ℕ} (h : HeadOK X n d E A t τ) (r : Fin (NF X))
+    (hr : ∀ j, r ≠ hdF X j) (hs : ∀ x, scF X x ≠ r) (w : ℕ) : HeadOK X n d E A t (Function.update τ r w) :=
+  ⟨by rw [Function.update_of_ne (hr 0).symm]; exact h.h0, by rw [Function.update_of_ne (hr 1).symm]; exact h.h1,
+    by rw [Function.update_of_ne (hr 2).symm]; exact h.h2, by rw [Function.update_of_ne (hr 3).symm]; exact h.h3,
+    by rw [Function.update_of_ne (hr 14).symm]; exact h.h14, fun x => by rw [Function.update_of_ne (hs x)]; exact h.hz x⟩
+
+/-- The setup program's initial state. -/
+def sigS (n d E A t : ℕ) : HL.St 40 6 :=
+  ⟨fun x => if x = 32 then (n : ℤ) else if x = 33 then (d : ℤ) else if x = 34 then (E : ℤ) else if x = 35 then (A : ℤ)
+    else if x = 37 then (t : ℤ) else 0, fun _ _ => 0⟩
+
+theorem initSt_head {n d E A t : ℕ} {τ : Fin (NF X) → ℕ} (h : HeadOK X n d E A t τ) :
+    HL.initSt (b := 6) (inpS X) τ = sigS n d E A t := by
+  unfold HL.initSt sigS
+  congr 1
+  funext x
+  simp only [HL.srcV, inpS]
+  split_ifs <;> simp [h.h0, h.h1, h.h2, h.h3, h.h14]
+
+end Head
+
+
+/-! ### The setup's run -/
+
+theorem msz_upd_lt {N : ℕ} {τ : Fin N → ℕ} {W κ w : ℕ} (hτ : msz τ ≤ W) (hκ : κ ≤ W) (hw : w < 2 ^ κ)
+    (r : Fin N) : msz (Function.update τ r w) ≤ W :=
+  (RM.msz_update_le τ r w).trans (max_le hτ ((Nat.size_le.2 hw).trans hκ))
+
+theorem setSB_mono {L n k k' bd : ℕ} (h : k ≤ k') : HL.setSB L n k bd ≤ HL.setSB L n k' bd := by
+  unfold HL.setSB; omega
+
+theorem kap_arith (c n k cen : ℕ) (hk : k ≤ cen * n + 1) (hcen : cen ≤ c) (hc : 1 ≤ c) :
+    k ≤ (n + c) * (n + c) ∧ n + 3 ≤ kap c n ∧ 2 * n * n < kap c n ∧ kap c n ≤ (kap c n + 2) * (n + 1 + 1) + 1 ∧
+      n * n + 3 ≤ (kap c n + 2) * (n + 1 + 1) + 1 := by
+  have e : kap c n = n * n + 2 * ((n + c) * (n + c)) + 40 * (n + c) + 1 := by unfold kap; ring
+  have h1 : cen * n ≤ c * n := Nat.mul_le_mul_right _ hcen
+  have h2 : c * n + 1 ≤ (n + c) * (n + c) := by nlinarith
+  refine ⟨by omega, by rw [e]; nlinarith, by rw [e]; nlinarith, by nlinarith, ?_⟩
+  have : n * n + 3 ≤ kap c n + 3 := by rw [e]; omega
+  nlinarith
+
+theorem sigS_good {n d E A t O : ℕ} (L : ℕ) (hn : n < O) (hd : d < O) (hE : E < O) (hA : A < O) (ht : t < O) :
+    HL.Good O L (sigS n d E A t) := by
+  refine ⟨fun x => ?_, fun _ _ => ?_, fun _ _ _ => rfl⟩
+  · simp only [sigS]
+    split_ifs
+    all_goals first | exact HL.abs_natCast_lt (by assumption) | (simp; omega)
+  · show |(0 : ℤ)| < O
+    simp; omega
+
+theorem msz_fH0 (Θ : FullParams) (X : ℕ) {n : ℕ} (d c : ℕ) (v : RegNode n) (hd : d ≤ n) (hc : c ≤ 1) :
+    msz (Fin.append (fH Θ n d c v) (0 : Fin (NY X) → ℕ)) ≤ n * n + 3 := by
+  have h1 := msz_append_le (fH Θ n d c v) (0 : Fin (NY X) → ℕ)
+  rw [msz_zero_fn] at h1
+  have h2 := msz_fH Θ d c v hd hc
+  omega
+
+/-- **The setup's run** at a formula node. -/
+theorem fset_run (Θ : FullParams) (hΘ : Θ.Supported) (X : ℕ) (hX : 64 ≤ X) {n d : ℕ} (h2 : 2 * d ≤ n - 1)
+    (hne : (regAdj n d).Nonempty) {c : ℕ} (hc : c ≤ 1) {v : RegNode n}
+    (hvis : Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) v)
+    (hform : (Θ.nodeType d v).isFormula = true) (h : v.residual.Nonempty) :
+    LS.Run (fSetL X hX Θ.setK) (Fin.append (fH Θ n d c v) 0)
+      (Fin.append (fH Θ n d c v)
+        (hIn (Fin.append (Pin n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h)) 0)
+          (Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h)).num.toNat
+          (Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h)).den (slack v).num.toNat (slack v).den))
+      (stepsSet Θ.setK n) ((kap (Θ.setK.S + 4) n + 2) * (n + 1 + 1) + 1) := by
+  obtain ⟨-, hm4, -⟩ := Θ.formula_node_facts hΘ h2 hne hvis hform
+  have h' := h
+  obtain ⟨j0, hj0⟩ := h'
+  obtain ⟨hQ, hP, hR, -, -⟩ := Θ.formula_pos v hΘ h2 hform hj0
+  have hd : d ≤ n - 1 := by omega
+  have hmS : HL.mS n (encE v.E) = v.m := mS_enc v
+  have hmn : v.m ≤ n := by unfold RegNode.m; exact (Finset.card_le_univ _).trans (by simp)
+  have hYle : ∀ q < HL.mS n (encE v.E), HL.yS n d (encE v.E) (encA v.A) q ≤ HL.mS n (encE v.E) - 1 := by
+    intro q hq
+    rw [hmS] at hq ⊢
+    have e := yS_enc v (d := d) ⟨q, hq⟩
+    simp only at e
+    rw [e]
+    obtain ⟨-, -, -, -, h5⟩ := Θ.formula_pos v hΘ h2 hform (ep_mem v ⟨q, hq⟩)
+    omega
+  have hpos : tyCode (Θ.nodeType d v) = 4 → ∀ q < HL.mS n (encE v.E),
+      0 < (HL.scK Θ.setK n d (HL.mS n (encE v.E)) (HL.yS n d (encE v.E) (encA v.A) q)).2 := by
+    intro _ q hq
+    rw [hmS] at hq ⊢
+    have e := yS_enc v (d := d) ⟨q, hq⟩
+    simp only at e
+    rw [e, scK_eq Θ (by omega)]
+    obtain ⟨-, -, -, h4, h5⟩ := Θ.formula_pos v hΘ h2 hform (ep_mem v ⟨q, hq⟩)
+    exact Θ.scN_pos n d v.m (by linarith [hΘ.1.K_ge]) hQ hP h4 h5
+  -- bounds
+  have hbnS : Θ.setK.bn ≤ Θ.setK.S := by simp only [HL.SetK.S]; omega
+  have hbdS : Θ.setK.bd ≤ Θ.setK.S := by simp only [HL.SetK.S]; omega
+  have hcenS : Θ.setK.cen ≤ Θ.setK.S + 4 := by simp only [HL.SetK.S]; omega
+  have hkK : HL.kK Θ.setK n d (HL.mS n (encE v.E)) ≤ Θ.setK.cen * n + 1 :=
+    kK_le _ hd hQ (qd_pos _) (by rw [hmS]; exact hmn)
+  obtain ⟨a1, a2, a3, a4, a5⟩ := kap_arith (Θ.setK.S + 4) n _ _ hkK hcenS (by omega)
+  obtain ⟨b1, b2, b3, b4⟩ := kap_bounds (Θ.setK.S + 4) n
+  have hT := b4 Θ.setK.bn _ (by omega) a1
+  have hE : encE v.E < 2 ^ n := encE_lt v.E
+  have hA : encA v.A < 2 ^ (n * n) := encA_lt v.A
+  have hpn : 2 ^ n < 2 ^ kap (Θ.setK.S + 4) n := Nat.pow_lt_pow_right (by norm_num) b2
+  have hnn : 2 ^ (n * n) < 2 ^ kap (Θ.setK.S + 4) n := Nat.pow_lt_pow_right (by norm_num) b1
+  have hn2 : n < 2 ^ n := Nat.lt_two_pow_self
+  have hκκ : kap (Θ.setK.S + 4) n < 2 ^ kap (Θ.setK.S + 4) n := Nat.lt_two_pow_self
+  have hZ40 : n + (Θ.setK.S + 4) ≤ (n + (Θ.setK.S + 4)) ^ 40 := Nat.le_self_pow (by norm_num) _
+  have B : HL.ParseOK n d (encE v.E) (encA v.A) 0 (2 ^ kap (Θ.setK.S + 4) n) (n + 1) :=
+    ⟨by omega, by omega, hpn, by omega, by omega, by positivity, by omega⟩
+  have hHT := HL.setP_HT Θ.setK B (Z := n + (Θ.setK.S + 4)) (by omega) b3 hT (qd_pos _) (by rw [hmS]; omega) hQ hd
+    (qd_pos _) hYle hpos
+  have ht5 : tyCode (Θ.nodeType d v) ≤ 5 := by cases Θ.nodeType d v <;> simp [tyCode]
+  have hg : HL.Good (2 ^ kap (Θ.setK.S + 4) n) (n + 1)
+      (sigS n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v))) :=
+    sigS_good _ (by omega) (by omega) (by omega) (by omega) (by omega)
+  have hpre : HL.SIn n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v))
+      (sigS n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v))) := ⟨⟨rfl, rfl, rfl, rfl, rfl⟩, rfl⟩
+  obtain ⟨-, ⟨p25, p12, p13, p14⟩, -⟩ := hHT _ hg hpre
+  have vU := uS_eq Θ v hΘ h2 hform h
+  obtain ⟨vBN, vBD⟩ := btilde_num_den Θ v hΘ h2 hform h _ _ vU
+  obtain ⟨vsn, vsd⟩ := slack_num_den v (by omega)
+  -- the initial state
+  have H0 : HeadOK X n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)) (Fin.append (fH Θ n d c v) 0) :=
+    ⟨by simp only [hdF, Fin.append_left]; rfl, by simp only [hdF, Fin.append_left]; rfl,
+      by simp only [hdF, Fin.append_left]; rfl, by simp only [hdF, Fin.append_left]; rfl,
+      by simp only [hdF, Fin.append_left]; rfl, fun x => by simp [scF]⟩
+  have hW0 : msz (Fin.append (fH Θ n d c v) (0 : Fin (NY X) → ℕ)) ≤ (kap (Θ.setK.S + 4) n + 2) * (n + 1 + 1) + 1 :=
+    (msz_fH0 Θ X d c v (by omega) hc).trans a5
+  -- values
+  have htS3 : HL.tS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)) ≤
+      3 ^ HL.kK Θ.setK n d (HL.mS n (encE v.E)) := by
+    unfold HL.tS; split_ifs
+    · exact le_rfl
+    · exact Nat.one_le_pow _ _ (by norm_num)
+  have wBN : Θ.setK.bn * HL.tS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)) /
+      HL.gS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)) < 2 ^ kap (Θ.setK.S + 4) n := by
+    have := Nat.mul_le_mul (show Θ.setK.bn ≤ Θ.setK.bn + 1 by omega) htS3
+    exact (Nat.div_le_self _ _).trans_lt (this.trans_lt hT)
+  have wBD : Θ.setK.bd / HL.gS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)) <
+      2 ^ kap (Θ.setK.S + 4) n := (Nat.div_le_self _ _).trans_lt (by omega)
+  have wED : 2 * HL.mS n (encE v.E) * HL.mS n (encE v.E) < 2 ^ kap (Θ.setK.S + 4) n := by
+    rw [hmS]
+    have : 2 * v.m * v.m ≤ 2 * n * n := Nat.mul_le_mul (Nat.mul_le_mul_left _ hmn) hmn
+    omega
+  -- the four outputs
+  have run1 := wSet_run X hX Θ.setK 25 (prF X 4) (fun x => scF_ne_prF X x 4) _ H0.h0 H0.hz hHT
+    (by rw [initSt_head X H0]; exact hg) (by rw [initSt_head X H0]; exact hpre)
+    (v := ((RegNode.exposed (Θ.rule d) v h : Fin n) : ℕ)) (by rw [initSt_head X H0, p25, vU])
+  have H1 := H0.update X (prF X 4) (prF_ne_hdF X 4) (fun x => scF_ne_prF X x 4)
+    ((RegNode.exposed (Θ.rule d) v h : Fin n) : ℕ)
+  have hW1 := msz_upd_lt (w := ((RegNode.exposed (Θ.rule d) v h : Fin n) : ℕ)) hW0 a4
+    (by have := (RegNode.exposed (Θ.rule d) v h).2; omega) (prF X 4)
+  have run2 := wSet_run X hX Θ.setK 12 (hrF X (vW 12)) (fun x => scF_ne_hrF X x _) _ H1.h0 H1.hz hHT
+    (by rw [initSt_head X H1]; exact hg) (by rw [initSt_head X H1]; exact hpre) (by rw [initSt_head X H1, p12])
+  have H2 := H1.update X (hrF X (vW 12)) (hrF_ne_hdF X _) (fun x => scF_ne_hrF X x _)
+    (Θ.setK.bn * HL.tS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)) /
+      HL.gS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)))
+  have hW2 := msz_upd_lt hW1 a4 wBN (hrF X (vW 12))
+  have run3 := wSet_run X hX Θ.setK 13 (hrF X (vW 13)) (fun x => scF_ne_hrF X x _) _ H2.h0 H2.hz hHT
+    (by rw [initSt_head X H2]; exact hg) (by rw [initSt_head X H2]; exact hpre) (by rw [initSt_head X H2, p13])
+  have H3 := H2.update X (hrF X (vW 13)) (hrF_ne_hdF X _) (fun x => scF_ne_hrF X x _)
+    (Θ.setK.bd / HL.gS Θ.setK n d (encE v.E) (encA v.A) (tyCode (Θ.nodeType d v)))
+  have hW3 := msz_upd_lt hW2 a4 wBD (hrF X (vW 13))
+  have run4 := wSet_run X hX Θ.setK 14 (hrF X (vP 1)) (fun x => scF_ne_hrF X x _) _ H3.h0 H3.hz hHT
+    (by rw [initSt_head X H3]; exact hg) (by rw [initSt_head X H3]; exact hpre) (by rw [initSt_head X H3, p14])
+  have H4 := H3.update X (hrF X (vP 1)) (hrF_ne_hdF X _) (fun x => scF_ne_hrF X x _)
+    (2 * HL.mS n (encE v.E) * HL.mS n (encE v.E))
+  have hW4 := msz_upd_lt hW3 a4 wED (hrF X (vP 1))
+  -- `en := 1` and the copies
+  have run5 := LS.Run.assign (hrF X (vP 0)) (.const 1) hW4
+  have H5 := H4.update X (hrF X (vP 0)) (hrF_ne_hdF X _) (fun x => scF_ne_hrF X x _) 1
+  have hW5 := msz_upd_lt (w := 1) hW4 a4 (Nat.one_lt_two_pow (by omega)) (hrF X (vP 0))
+  have run6 := LS.Run.assign (prF X 0) (.var (hdF X 0)) hW5
+  simp only [RM.LE.eval] at run6
+  rw [H5.h0] at run6
+  have H6 := H5.update X (prF X 0) (prF_ne_hdF X 0) (fun x => scF_ne_prF X x 0) n
+  have hW6 := msz_upd_lt (w := n) hW5 a4 (hn2.trans hpn) (prF X 0)
+  have run7 := LS.Run.assign (prF X 1) (.var (hdF X 1)) hW6
+  simp only [RM.LE.eval] at run7
+  rw [H6.h1] at run7
+  have H7 := H6.update X (prF X 1) (prF_ne_hdF X 1) (fun x => scF_ne_prF X x 1) d
+  have hW7 := msz_upd_lt hW6 a4 (show d < 2 ^ kap (Θ.setK.S + 4) n by omega) (prF X 1)
+  have run8 := LS.Run.assign (prF X 2) (.var (hdF X 2)) hW7
+  simp only [RM.LE.eval] at run8
+  rw [H7.h2] at run8
+  have H8 := H7.update X (prF X 2) (prF_ne_hdF X 2) (fun x => scF_ne_prF X x 2) (encE v.E)
+  have hW8 := msz_upd_lt hW7 a4 (show encE v.E < 2 ^ kap (Θ.setK.S + 4) n by omega) (prF X 2)
+  have run9 := LS.Run.assign (prF X 3) (.var (hdF X 3)) hW8
+  simp only [RM.LE.eval] at run9
+  rw [H8.h3] at run9
+  have m1 := run1.mono le_rfl (max_le hW0 le_rfl)
+  have m2 := run2.mono le_rfl (max_le hW1 le_rfl)
+  have m3 := run3.mono le_rfl (max_le hW2 le_rfl)
+  have m4 := run4.mono le_rfl (max_le hW3 le_rfl)
+  have all := m1.seq (m2.seq (m3.seq (m4.seq (run5.seq (run6.seq (run7.seq (run8.seq run9)))))))
+  refine (all.mono ?_ le_rfl).congr_out ?_
+  · have hS := setSB_mono (L := n + 1) (n := n) (bd := Θ.setK.bd) hkK
+    simp only [RM.LE.steps, KS_steps]
+    unfold stepsSet
+    omega
+  · rw [vBN, vBD, vsn, vsd, ← hmS]
+    exact fset_final Θ X d c v _ _ _ _
+
+/-! ### The setup's specification -/
+
+theorem fset_bounds (K : HL.SetK) (n : ℕ) :
+    stepsSet K n ≤ 200000 * ((K.S + 5) * (n + 1)) ^ 3 ∧
+      (kap (K.S + 4) n + 2) * (n + 1 + 1) + 1 ≤ 200000 * ((K.S + 5) * (n + 1)) ^ 3 := by
+  have hcen : K.cen ≤ K.S := by simp only [HL.SetK.S]; omega
+  have hbd : K.bd ≤ K.S := by simp only [HL.SetK.S]; omega
+  obtain ⟨P, hP⟩ : ∃ P, P = (K.S + 5) * (n + 1) := ⟨_, rfl⟩
+  rw [← hP]
+  have hP1 : n + (K.S + 4) + 1 ≤ P := by rw [hP]; nlinarith
+  have hcP : K.cen ≤ P := by omega
+  have hbP : K.bd ≤ P := by omega
+  have hnP : n + 1 ≤ P := by omega
+  have hk : kap (K.S + 4) n ≤ 44 * (P * P) := by
+    unfold kap
+    have h1 : n * n ≤ P * P := Nat.mul_le_mul (by omega) (by omega)
+    have h2 : (n + (K.S + 4)) * (n + (K.S + 4)) ≤ P * P := Nat.mul_le_mul (by omega) (by omega)
+    have h3 : n + (K.S + 4) ≤ P * P := le_trans (by omega) (Nat.le_mul_self P)
+    nlinarith
+  have hcn : K.cen * n ≤ P * P := Nat.mul_le_mul hcP (by omega)
+  have hP2 : P ≤ P * P := Nat.le_mul_self P
+  have hP3 : P * P ≤ P ^ 3 := by nlinarith
+  unfold stepsSet HL.setSB
+  constructor
+  · nlinarith
+  · nlinarith
+
+/-- **The formula part's setup meets its specification.** -/
+theorem setup_part_proof (Θ : FullParams) (hΘ : Θ.Supported) :
+    ∃ X₀, ∀ X ≥ X₀, ∃ (fSet : LS (NF X)) (P : Polynomial ℕ), SetupSpec Θ X fSet P := by
+  refine ⟨64, fun X hX => ⟨fSetL X hX Θ.setK,
+    Polynomial.C (200000 * (Θ.setK.S + 5) ^ 3) * (Polynomial.X + 1) ^ 3, ?_⟩⟩
+  intro n d h2 hne c hc v hvis hform hU h
+  have hev : (Polynomial.C (200000 * (Θ.setK.S + 5) ^ 3) * (Polynomial.X + 1) ^ 3 : Polynomial ℕ).eval n =
+      200000 * ((Θ.setK.S + 5) * (n + 1)) ^ 3 := by
+    simp; ring
+  rw [hev]
+  obtain ⟨s1, s2⟩ := fset_bounds Θ.setK n
+  exact (fset_run Θ hΘ X hX h2 hne hc hvis hform h).mono s1 s2
+
+
 end
 
 end FullParams

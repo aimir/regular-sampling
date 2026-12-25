@@ -20,6 +20,7 @@ import RegularSampling.Full.FBpLeaf
 import RegularSampling.Full.BaseLeaf
 import RegularSampling.Full.FormLeaf
 import RegularSampling.Full.FormOut
+import RegularSampling.Full.FormSet
 
 namespace RegularSampling
 
@@ -51,8 +52,8 @@ theorem handoff_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : 60
 
 /-- **The formula part's setup**: exposed vertex, `B̃`, slack and the proposal's input. -/
 theorem setup_part (hΘ : Θ.Supported) :
-    ∃ X₀, ∀ X ≥ X₀, ∃ (fSet : LS (NF X)) (P : Polynomial ℕ), SetupSpec Θ X fSet P := by
-  sorry
+    ∃ X₀, ∀ X ≥ X₀, ∃ (fSet : LS (NF X)) (P : Polynomial ℕ), SetupSpec Θ X fSet P :=
+  Θ.setup_part_proof hΘ
 
 /-- **The formula part's output**: the child's node state, or the rejection. -/
 theorem out_part (hΘ : Θ.Supported) :
