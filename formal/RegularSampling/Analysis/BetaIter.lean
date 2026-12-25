@@ -285,6 +285,212 @@ theorem iter_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (o0 r A
     rw [hstep, ← h1c]
     exact hs2.1 j
 
+/-! ### The logistic function: bounds, monotonicity, Lipschitz -/
+
+theorem logisticDeriv_le_quarter (x : ℝ) : logisticDeriv x ≤ 1 / 4 := by
+  rw [logisticDeriv_eq, div_le_iff₀ (by positivity)]
+  nlinarith [sq_nonneg (1 - Real.exp x)]
+
+theorem exp_neg_abs_le_logisticDeriv (x : ℝ) : Real.exp (-|x|) / 4 ≤ logisticDeriv x := by
+  rw [logisticDeriv_eq, div_le_div_iff₀ (by norm_num) (by positivity)]
+  have he := Real.exp_pos x
+  rcases le_total 0 x with hx | hx
+  · rw [abs_of_nonneg hx]
+    have h1 : 1 ≤ Real.exp x := Real.one_le_exp hx
+    have h2 : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add]; simp
+    have h3 : 0 < Real.exp (-x) := Real.exp_pos _
+    nlinarith [mul_le_mul_of_nonneg_left h1 h3.le]
+  · rw [abs_of_nonpos hx, neg_neg]
+    have h1 : Real.exp x ≤ 1 := Real.exp_le_one_iff.2 hx
+    have h2 : (1 + Real.exp x) ^ 2 ≤ 4 := by nlinarith
+    nlinarith [mul_le_mul_of_nonneg_left h2 he.le]
+
+theorem logistic_mono' {x y : ℝ} (h : x ≤ y) : logistic x ≤ logistic y := by
+  have := sec_mul x (y - x)
+  rw [add_sub_cancel] at this
+  have h2 := sec_pos x (y - x)
+  nlinarith
+
+theorem logistic_lip {x y : ℝ} (h : x ≤ y) : logistic y - logistic x ≤ (y - x) / 4 := by
+  have := sec_mul x (y - x)
+  rw [add_sub_cancel] at this
+  obtain ⟨τ, -, he⟩ := sec_eq x (y - x)
+  have h2 := logisticDeriv_le_quarter (x + τ * (y - x))
+  rw [← he] at h2
+  rw [this]; nlinarith
+
+/-- The `j`-th coordinate sum `Σ_{k ≠ j} λ(b + β_k)`. -/
+noncomputable def gco (β : Fin m → ℝ) (j : Fin m) (b : ℝ) : ℝ := ∑ k ∈ univ.erase j, logistic (b + β k)
+
+theorem gco_mono (β : Fin m → ℝ) (j : Fin m) {b b' : ℝ} (h : b ≤ b') : gco β j b ≤ gco β j b' :=
+  sum_le_sum fun k _ => logistic_mono' (by linarith)
+
+theorem gco_lip (β : Fin m → ℝ) (j : Fin m) {b b' : ℝ} (h : b ≤ b') :
+    gco β j b' - gco β j b ≤ ((m : ℝ) - 1) * ((b' - b) / 4) := by
+  unfold gco
+  rw [← sum_sub_distrib]
+  have hcard : ((univ.erase j).card : ℝ) = (m : ℝ) - 1 := by
+    rw [card_erase_of_mem (mem_univ _), card_univ, Fintype.card_fin]
+    have : 1 ≤ m := j.pos
+    rw [Nat.cast_sub this]; simp
+  rw [← hcard, ← nsmul_eq_mul, ← sum_const]
+  exact sum_le_sum fun k _ => by
+    have := logistic_lip (show b + β k ≤ b' + β k by linarith)
+    linarith
+
+theorem gco_mono_vec {β β' : Fin m → ℝ} (j : Fin m) (b : ℝ) (h : ∀ k, β k ≤ β' k) : gco β j b ≤ gco β' j b :=
+  sum_le_sum fun k _ => logistic_mono' (by linarith [h k])
+
+/-! ### Bisection with an approximate comparator -/
+
+/-- Bisection on `[l, u]`: `q` halvings, keeping the left half when the comparator says yes. -/
+noncomputable def bis (cmp : ℝ → Bool) : ℕ → ℝ → ℝ → ℝ × ℝ
+  | 0, l, u => (l, u)
+  | q + 1, l, u => if cmp ((l + u) / 2) then bis cmp q l ((l + u) / 2) else bis cmp q ((l + u) / 2) u
+
+/-- **Bisection invariant.** With a comparator that is right whenever `g` is more than `ε` away from `y`, the final
+interval has width `(u − l)/2^q` and `g` is within `ε` of `y` from the correct side at its ends. -/
+theorem bis_spec (cmp : ℝ → Bool) (g : ℝ → ℝ) (y ε : ℝ)
+    (hcmp : ∀ x, (cmp x = true → y - ε ≤ g x) ∧ (cmp x = false → g x ≤ y + ε)) :
+    ∀ q l u, l ≤ u → g l ≤ y + ε → y - ε ≤ g u →
+      (bis cmp q l u).1 ≤ (bis cmp q l u).2 ∧ (bis cmp q l u).2 - (bis cmp q l u).1 = (u - l) / 2 ^ q ∧
+      l ≤ (bis cmp q l u).1 ∧ (bis cmp q l u).2 ≤ u ∧
+      g (bis cmp q l u).1 ≤ y + ε ∧ y - ε ≤ g (bis cmp q l u).2
+  | 0, l, u, hlu, hl, hu => by simp only [bis]; exact ⟨hlu, by simp, le_rfl, le_rfl, hl, hu⟩
+  | q + 1, l, u, hlu, hl, hu => by
+    simp only [bis]
+    split_ifs with hc
+    · have h := bis_spec cmp g y ε hcmp q l ((l + u) / 2) (by linarith) hl ((hcmp _).1 hc)
+      refine ⟨h.1, by rw [h.2.1, pow_succ]; field_simp; ring, h.2.2.1, by linarith [h.2.2.2.1], h.2.2.2.2⟩
+    · have hc' : cmp ((l + u) / 2) = false := by simpa using hc
+      have h := bis_spec cmp g y ε hcmp q ((l + u) / 2) u (by linarith) ((hcmp _).2 hc') hu
+      refine ⟨h.1, by rw [h.2.1, pow_succ]; field_simp; ring, by linarith [h.2.2.1], h.2.2.2.1, h.2.2.2.2⟩
+
+/-- **The coordinate solution from bisection**: the left end `b` of the final interval solves the coordinate
+equation up to `ε + (m − 1)(u − l)/(4 · 2^q)`. -/
+theorem bis_resid (β : Fin m → ℝ) (j : Fin m) (cmp : ℝ → Bool) (y ε : ℝ)
+    (hcmp : ∀ x, (cmp x = true → y - ε ≤ gco β j x) ∧ (cmp x = false → gco β j x ≤ y + ε))
+    (q : ℕ) (l u : ℝ) (hlu : l ≤ u) (hl : gco β j l ≤ y + ε) (hu : y - ε ≤ gco β j u) :
+    |gco β j (bis cmp q l u).1 - y| ≤ ε + ((m : ℝ) - 1) * ((u - l) / 2 ^ q / 4) := by
+  obtain ⟨h1, h2, -, -, h5, h6⟩ := bis_spec cmp (gco β j) y ε hcmp q l u hlu hl hu
+  have hlip := gco_lip β j h1
+  rw [h2] at hlip
+  have hm : (1 : ℝ) ≤ m := by exact_mod_cast j.pos
+  have hw : 0 ≤ ((m : ℝ) - 1) * ((u - l) / 2 ^ q / 4) :=
+    mul_nonneg (by linarith) (div_nonneg (div_nonneg (by linarith) (by positivity)) (by norm_num))
+  rw [abs_le]
+  constructor <;> linarith
+
+/-! ### The iteration on a box -/
+
+/-- **Convergence of the boxed iteration.** All iterates and coordinate solutions lie in `[L, U]`; `β*` lies `D`
+inside it; each coordinate solution solves its equation up to `r` whenever the root is bracketed by `[L, U]`. Then
+the deviation after `t + 1` steps is at most `c^t R + ρ/(2(1 − c)) + ρ/2`, with `c = 1 − α/2`. -/
+theorem box_conv (βs : Fin m → ℝ) (βt bt : ℕ → Fin m → ℝ) (L U D R r : ℝ) (hm : 3 ≤ m) (hr0 : 0 ≤ r)
+    (hin : ∀ j, L + D ≤ βs j ∧ βs j ≤ U - D)
+    (hβ : ∀ t j, βt t j ∈ Set.Icc L U) (hb : ∀ t j, bt t j ∈ Set.Icc L U)
+    (h0 : ∀ j, |βt 0 j - βs j| ≤ R)
+    (hstep : ∀ t j, βt (t + 1) j = (βt t j + bt t j) / 2)
+    (hbis : ∀ t j, gco (βt t) j L ≤ gco βs j (βs j) → gco βs j (βs j) ≤ gco (βt t) j U →
+      |gco (βt t) j (bt t j) - gco βs j (βs j)| ≤ r)
+    (hDR : R + r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) /
+        (((m : ℝ) - 2) * ((Real.exp (-(2 * max |L| |U|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) / 2 +
+        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) / 2 ≤ D) :
+    ∀ t, ∀ j, |βt (t + 1) j - βs j| ≤
+      (1 - ((m : ℝ) - 2) * ((Real.exp (-(2 * max |L| |U|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) ^ t * R +
+        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) /
+          (((m : ℝ) - 2) * ((Real.exp (-(2 * max |L| |U|)) / 4) / (((m : ℝ) - 1) * (1 / 4))) / 2) / 2 +
+        r / (((m : ℝ) - 1) * (Real.exp (-(2 * max |L| |U|)) / 4)) / 2 := by
+  set M := 2 * max |L| |U| with hM
+  set wlo := Real.exp (-M) / 4 with hwlo
+  set whi : ℝ := 1 / 4 with hwhi
+  set c := 1 - ((m : ℝ) - 2) * (wlo / (((m : ℝ) - 1) * whi)) / 2 with hc
+  set ρ := r / (((m : ℝ) - 1) * wlo) with hρ
+  have hwlo0 : 0 < wlo := by positivity
+  have hW : ∀ x ∈ Set.Icc (2 * L) (2 * U), wlo ≤ logisticDeriv x ∧ logisticDeriv x ≤ whi := by
+    intro x hx
+    refine ⟨(div_le_div_of_nonneg_right (Real.exp_le_exp.2 ?_) (by norm_num)).trans
+      (exp_neg_abs_le_logisticDeriv x), logisticDeriv_le_quarter x⟩
+    rw [neg_le_neg_iff, hM]
+    have h1 : |x| ≤ max |2 * L| |2 * U| := abs_le_max_abs_abs hx.1 hx.2
+    rw [abs_mul, abs_mul, abs_two, ← mul_max_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 2)] at h1
+    exact h1
+  have hm1 : (2 : ℝ) ≤ (m : ℝ) - 1 := by
+    have : (3 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  have hα : 0 < ((m : ℝ) - 2) * (wlo / (((m : ℝ) - 1) * whi)) / 2 := by
+    have : (1 : ℝ) ≤ (m : ℝ) - 2 := by linarith
+    positivity
+  have h1c : 1 - c = ((m : ℝ) - 2) * (wlo / (((m : ℝ) - 1) * whi)) / 2 := by rw [hc]; ring
+  have hc1 : c ≤ 1 := by linarith
+  have hc0 : 0 ≤ c := by
+    have hwlh : wlo ≤ whi := by
+      rw [hwlo, hwhi]
+      have : Real.exp (-M) ≤ 1 :=
+        Real.exp_le_one_iff.2 (by rw [hM]; have := le_max_left |L| |U|; linarith [abs_nonneg L])
+      linarith
+    have : wlo / (((m : ℝ) - 1) * whi) ≤ 1 / ((m : ℝ) - 1) := by
+      rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
+    have h2 : ((m : ℝ) - 2) * (wlo / (((m : ℝ) - 1) * whi)) ≤ 1 := by
+      calc ((m : ℝ) - 2) * (wlo / (((m : ℝ) - 1) * whi)) ≤ ((m : ℝ) - 2) * (1 / ((m : ℝ) - 1)) :=
+            mul_le_mul_of_nonneg_left this (by linarith)
+        _ ≤ 1 := by rw [mul_one_div, div_le_one (by linarith)]; linarith
+    rw [hc]; linarith
+  have hρ0 : 0 ≤ ρ := by positivity
+  have hρc : 0 ≤ ρ / (1 - c) := by rw [h1c]; positivity
+  rw [← h1c] at hDR ⊢
+  have hR0 : 0 ≤ R := (abs_nonneg _).trans (h0 ⟨0, by omega⟩)
+  have hRD : R ≤ D := by linarith
+  have hD0 : 0 ≤ D := hR0.trans hRD
+  have h1' : ∀ j k, k ≠ j → βs j + βs k ∈ Set.Icc (2 * L) (2 * U) := fun j k _ =>
+    ⟨by linarith [(hin j).1, (hin k).1], by linarith [(hin j).2, (hin k).2]⟩
+  have h2' : ∀ t j k, k ≠ j → bt t j + βt t k ∈ Set.Icc (2 * L) (2 * U) := fun t j k _ =>
+    ⟨by linarith [(hb t j).1, (hβ t k).1], by linarith [(hb t j).2, (hβ t k).2]⟩
+  -- the root is bracketed while the deviation is at most `D`
+  have hbr : ∀ t, (∀ k, |βt t k - βs k| ≤ D) → ∀ j,
+      |∑ k ∈ univ.erase j, logistic (bt t j + βt t k) - ∑ k ∈ univ.erase j, logistic (βs j + βs k)| ≤ r := by
+    intro t hd j
+    have hlo : gco (βt t) j L ≤ gco βs j (βs j) := by
+      refine (gco_mono (βt t) j (show L ≤ βs j - D by linarith [(hin j).1])).trans ?_
+      refine (gco_mono_vec (β' := fun k => βs k + D) j _ fun k => by linarith [(abs_le.1 (hd k)).2]).trans
+        (le_of_eq ?_)
+      unfold gco; exact sum_congr rfl fun k _ => by ring_nf
+    have hhi : gco βs j (βs j) ≤ gco (βt t) j U := by
+      refine le_trans (le_of_eq ?_) ((gco_mono_vec (β := fun k => βs k - D) j (βs j + D)
+        fun k => by linarith [(abs_le.1 (hd k)).1]).trans (gco_mono (βt t) j (by linarith [(hin j).2])))
+      unfold gco; exact sum_congr rfl fun k _ => by ring_nf
+    exact hbis t j hlo hhi
+  have inv : ∀ t, (∀ j j', (βt t j - βs j) - (βt t j' - βs j') ≤ c ^ t * (2 * R) + ρ / (1 - c)) ∧
+      ∀ k, |βt t k - βs k| ≤ D := by
+    intro t
+    induction t with
+    | zero =>
+      refine ⟨fun j j' => ?_, fun k => (h0 k).trans hRD⟩
+      have := h0 j; have := h0 j'
+      rw [abs_le] at *
+      rw [pow_zero, one_mul]; linarith
+    | succ t ih =>
+      have hs := avg_step (βt t) βs (bt t) (c ^ t * (2 * R) + ρ / (1 - c)) r (2 * L) (2 * U) wlo whi hm hwlo0 hW
+        h1' (h2' t) (hbr t ih.2) ih.1
+      rw [← hρ, ← hc] at hs
+      have hct : c ^ t ≤ 1 := pow_le_one₀ hc0 hc1
+      have hne : 1 - c ≠ 0 := by rw [h1c]; exact hα.ne'
+      refine ⟨fun j j' => ?_, fun k => ?_⟩
+      · rw [hstep, hstep]
+        refine (hs.2 j j').trans (le_of_eq ?_)
+        field_simp
+        ring
+      · rw [hstep]
+        refine (hs.1 k).trans ?_
+        nlinarith [mul_le_mul_of_nonneg_right hct (show 0 ≤ 2 * R by linarith)]
+  intro t j
+  have hs := avg_step (βt t) βs (bt t) (c ^ t * (2 * R) + ρ / (1 - c)) r (2 * L) (2 * U) wlo whi hm hwlo0 hW
+    h1' (h2' t) (hbr t (inv t).2) (inv t).1
+  rw [← hρ, ← hc] at hs
+  rw [hstep]
+  refine (hs.1 j).trans (le_of_eq ?_)
+  ring
+
 end BetaIter
 
 end RegularSampling.IM
