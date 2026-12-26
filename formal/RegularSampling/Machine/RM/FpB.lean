@@ -114,15 +114,15 @@ def rowT : HS 96 24 :=
 
 def rowP : HS 96 24 := .loop 54 (.v 53) (.seq rowT (.put 12 (.v 71) (.v 72)))
 
-/-- `Ad'_{k k} := D`, `D := D'`, `75 := m²`. -/
+/-- `Ad'_{k k} := D`, `D := D'`, `75 := k + 1`. -/
 def cornP : HS 96 24 :=
   .seq (.op 71 .mul (.v 53) (.v 0)) (.seq (.op 71 .add (.v 71) (.v 53)) (.seq (.put 12 (.v 71) (.v 43))
-    (.seq (.op 43 .add (.v 67) (.c 0)) (.op 75 .mul (.v 0) (.v 0)))))
+    (.seq (.op 43 .add (.v 67) (.c 0)) (.op 75 .add (.v 53) (.c 1)))))
 
-/-- Copy array `12` to array `9` on `[0, m²)`. -/
-def cpT : HS 96 24 := .seq (.get 72 12 (.v 54)) (.op 71 .add (.v 54) (.c 0))
+/-- Copy the block `i, j ≤ k` of array `12` to array `9`. -/
+def cpT : HS 96 24 := .seq (.op 71 .mul (.v 54) (.v 0)) (.seq (.op 71 .add (.v 71) (.v 55)) (.get 72 12 (.v 71)))
 
-def cpP : HS 96 24 := .loop 54 (.v 75) (.seq cpT (.put 9 (.v 71) (.v 72)))
+def cpP : HS 96 24 := .loop 54 (.v 75) (.loop 55 (.v 75) (.seq cpT (.put 9 (.v 71) (.v 72))))
 
 /-- One bordering step. -/
 def bstepP : HS 96 24 := .seq uP (.seq wP (.seq sP (.seq dP (.seq a2P (.seq colP (.seq rowP (.seq cornP cpP)))))))
@@ -685,6 +685,125 @@ theorem rowP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd
   · rw [abs_of_nonneg (by positivity)]; linarith
   · rw [abs_of_nonneg (by positivity)]; linarith
   · exact ⟨⟨⟨⟨⟨⟨⟨trivial, trivial, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, hC⟩, by ring, by push_cast; ring⟩
+
+theorem bstep_fst (N Ad : ℕ → ℕ → ℤ) (k : ℕ) (D : ℤ) : (Border.bstep N k D Ad).1 = dV N Ad k D := rfl
+
+theorem bstep_snd (N Ad : ℕ → ℕ → ℤ) (k : ℕ) (D : ℤ) (i j : ℕ) : (Border.bstep N k D Ad).2 i j =
+    if i < k ∧ j < k then a2V N Ad k D i j else if i < k ∧ j = k then -uV N Ad k i
+    else if i = k ∧ j < k then -wV N Ad k j else if i = k ∧ j = k then D else 0 := rfl
+
+theorem blk_eq {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D : ℤ} (hk : k < m) {τ : St 96 24} (hA2 : A2In m k N Ad D τ)
+    (hC : ColIn m k N Ad τ) (hR : RowIn m k N Ad τ) {i j : ℕ} (hi : i < k + 1) (hj : j < k + 1) :
+    (setA τ 12 (k * m + k) D).A 12 (i * m + j) = (Border.bstep N k D Ad).2 i j := by
+  rw [setA_A, bstep_snd]
+  by_cases hik : i = k
+  · subst hik
+    by_cases hjk : j = i
+    · subst hjk; simp
+    · rw [if_neg (fun e => hjk (idx_inj (by omega) hk e.2).2), if_neg (by omega), if_neg (by omega),
+        if_pos ⟨rfl, by omega⟩]
+      exact hR j (by omega)
+  · rw [if_neg (fun e => hik (idx_inj (by omega) hk e.2).1)]
+    by_cases hjk : j = k
+    · subst hjk; rw [if_neg (by omega), if_pos ⟨by omega, rfl⟩]; exact hC i (by omega)
+    · rw [if_pos ⟨by omega, by omega⟩]; exact hA2 i (by omega) j (by omega)
+
+/-- The state after a step's new adjugate block. -/
+def NewIn (m k : ℕ) (N : ℕ → ℕ → ℤ) (D : ℤ) (Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop :=
+  τ.s 0 = m ∧ τ.s 53 = k ∧ τ.s 43 = (Border.bstep N k D Ad).1 ∧ (∀ j < m, ∀ l < m, τ.A 8 (j * m + l) = N j l) ∧
+    τ.s 75 = k + 1 ∧ ∀ i < k + 1, ∀ j < k + 1, τ.A 12 (i * m + j) = (Border.bstep N k D Ad).2 i j
+
+theorem cornP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
+    HT O L (fun τ => (Step5 m k N Ad D τ ∧ ColIn m k N Ad τ) ∧ RowIn m k N Ad τ) cornP (NewIn m k N D Ad)
+      (480 + 12 * L) := by
+  refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, hC⟩, hR⟩ =>
+    ⟨?_, by simp [cornP]; omega⟩
+  have hk := C.hk
+  have hblk := fun i j (hi : i < k + 1) (hj : j < k + 1) => blk_eq (D := D) hk hA2 hC hR hi hj
+  unfold cornP NewIn
+  hl_wp
+  rw [h0, h53, h43, h67]
+  obtain ⟨-, i1, i2⟩ := C.idx_lt (i := k) (j := k) hk hk
+  have ij : (k : ℤ) * m ≤ k * m + k := by linarith [(Nat.cast_nonneg k : (0 : ℤ) ≤ k)]
+  have hd := C.d_le
+  have hb := C.big_lt
+  have hB3 : 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd) ≤ 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) := by
+    have := C.big; have e : (m : ℤ) * B * (m * (B * Bd)) = (m : ℤ) ^ 2 * B ^ 2 * Bd := by ring
+    linarith
+  have hV := C.hV
+  have hkO := C.kO.1
+  simp only [toNat_lin]
+  have hO4 : (4 : ℤ) < O := by
+    have : (0 : ℤ) ≤ 4 * (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by have := C.hB; have := C.hBd; positivity
+    linarith
+  have hk1 : |(k : ℤ) + 1| < O := by
+    have h1 := C.mm_le
+    have h2 : (m : ℤ) ≤ m * m := by
+      have : (1 : ℤ) ≤ m := by exact_mod_cast (show 1 ≤ m by omega)
+      nlinarith
+    have h3 : (k : ℤ) + 1 ≤ m := by exact_mod_cast hk
+    rw [abs_of_nonneg (by positivity)]; linarith
+  refine ⟨?_, ?_, by positivity, by exact_mod_cast i2, by linarith, by linarith, by linarith, hk1, trivial, trivial,
+    rfl, fun j hj l hl => by simp only [false_and, if_false]; exact h8 j hj l hl, trivial, fun i hi j hj => ?_⟩
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · have := hblk i j hi hj
+    simpa [setA_A] using this
+
+theorem bstep_snd_lt {m k O L : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) (i j : ℕ) :
+    |(Border.bstep N k D Ad).2 i j| < O := by
+  have hV := C.hV
+  have h0 : (0 : ℤ) ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by have := C.hB; have := C.hBd; positivity
+  rw [bstep_snd]
+  split_ifs with h1 h2 h3 h4
+  · obtain ⟨p1, p2⟩ := a2V_le C h1.1 h1.2
+    have hsum : |dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j| ≤ 3 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) :=
+      le_trans (abs_add_le _ _) (by linarith)
+    have hq := Int.abs_ediv_le_abs (dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j) D
+    unfold a2V; linarith
+  · rw [abs_neg]; exact (C.u_lt h2.1).1
+  · rw [abs_neg]; exact (C.u_lt h3.2).2
+  · have := C.hD; have := C.bd1; linarith [le_mul_of_one_le_left (by linarith [C.hBd] : (0 : ℤ) ≤ Bd) C.hB]
+  · simp; linarith
+
+theorem cpP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
+    HT O L (NewIn m k N D Ad) cpP
+      (fun τ => NewIn m k N D Ad τ ∧ ∀ i < k + 1, ∀ j < k + 1, τ.A 9 (i * m + j) = (Border.bstep N k D Ad).2 i j)
+      (20 + (k + 1) * (20 + (k + 1) * (360 + 12 * L + 160 + 12 * L + 12) + 12)) := by
+  have hk := C.hk
+  have hmm := C.mm_le
+  have hV := C.hV
+  have h0 : (0 : ℤ) ≤ 4 * (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by have := C.hB; have := C.hBd; positivity
+  have hmmO : m * m < O := by
+    have h : ((m * m : ℕ) : ℤ) < O := by push_cast; linarith
+    exact_mod_cast h
+  have hk1m : (k + 1) * m ≤ m * m := Nat.mul_le_mul_right _ hk
+  have hk1O : k + 1 < O := lt_of_le_of_lt (le_trans hk (Nat.le_mul_self m)) hmmO
+  refine tab2s_HT hO1 54 55 75 75 72 71 9 cpT (k + 1) (k + 1) m _ hk (fun i j => (Border.bstep N k D Ad).2 i j)
+    (NewIn m k N D Ad) (by decide) (by decide) (by decide) (fun τ h => h.2.2.2.2.1) (fun τ h => h.2.2.2.2.1)
+    hk1O hk1O (le_trans hk1m C.hL) (lt_of_le_of_lt hk1m hmmO) (fun i _ j _ => bstep_snd_lt C i j)
+    (by decide) (by decide) (by decide)
+    (fun τ v h => ⟨by rw [setS_s_apply, if_neg (by decide)]; exact h.1, by rw [setS_s_apply, if_neg (by decide)]; exact h.2.1,
+      by rw [setS_s_apply, if_neg (by decide)]; exact h.2.2.1, h.2.2.2.1,
+      by rw [setS_s_apply, if_neg (by decide)]; exact h.2.2.2.2.1, h.2.2.2.2.2⟩)
+    (fun τ v h => ⟨by rw [setS_s_apply, if_neg (by decide)]; exact h.1, by rw [setS_s_apply, if_neg (by decide)]; exact h.2.1,
+      by rw [setS_s_apply, if_neg (by decide)]; exact h.2.2.1, h.2.2.2.1,
+      by rw [setS_s_apply, if_neg (by decide)]; exact h.2.2.2.2.1, h.2.2.2.2.2⟩)
+    (fun τ t v _ h => ⟨h.1, h.2.1, h.2.2.1, fun j hj l hl => by
+      rw [setA_A, if_neg (fun e => absurd e.1 (by decide))]; exact h.2.2.2.1 j hj l hl,
+      h.2.2.2.2.1, fun i hi j hj => by rw [setA_A, if_neg (fun e => absurd e.1 (by decide))]; exact h.2.2.2.2.2 i hi j hj⟩)
+    (fun i hi j hj => ?_)
+  refine HT.of_wp hO1 fun σ hg ⟨⟨h0', h53, h43, h8, h75, h12⟩, h54, h55⟩ => ⟨?_, by simp [cpT]; omega⟩
+  unfold cpT NewIn
+  hl_wp
+  rw [h54, h55, h0']
+  obtain ⟨-, i1, i2⟩ := C.idx_lt (i := i) (j := j) (by omega) (by omega)
+  have ij : (i : ℤ) * m ≤ i * m + j := by linarith [(Nat.cast_nonneg j : (0 : ℤ) ≤ j)]
+  simp only [toNat_lin, h12 i hi j hj]
+  refine ⟨?_, ?_, by positivity, by exact_mod_cast i2, ?_⟩
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · refine ⟨⟨?_, ?_, ?_, h8, ?_, h12⟩, ?_, ?_, ?_⟩ <;> first | trivial | rfl | simp_all | (push_cast; ring)
 
 end HL
 
