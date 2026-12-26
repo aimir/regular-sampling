@@ -1,23 +1,26 @@
-\section{Overview of the algorithm and the proof}\label{sec:overview}
+\section{Overview}\label{sec:overview}
 
-This section describes the algorithm and the structure of the proof at the level of ideas. Precise statements and
-proofs follow in Sections~3--8. By complementation we may assume $d \le (n-1)/2$, and for $d \le n^{1/4}$ the
-algorithm of McKay and Wormald~\cite{MW} already samples exactly in expected polynomial time. So we assume
-$n^{1/4} < d \le (n-1)/2$ and write $\lambda := d/(n-1) \le 1/2$.
+We choose the neighbors of one vertex at a time, each time with probability proportional to an estimate of the
+number of ways to complete the graph, and correct the errors of the estimates by rejection. This section explains
+how this can be made exact and fast, and what the main obstacles are. By complementation, we may assume that
+$d\le(n-1)/2$, and for $d\le n^{1/4}$ the algorithm of McKay and Wormald~\cite{MW} already samples exactly in
+expected polynomial time. So we assume that $n^{1/4}<d\le(n-1)/2$, and write $\lambda=d/(n-1)$.
 
-\subsection{The exposure tree}
+\subsection{Sampling down a tree}
 
-A \emph{node} is a partial graph on $[n]$ in which some vertices have been \emph{exposed}: their neighbourhoods are
-fixed. The other vertices form the \emph{residual set} $R$, with $m := |R|$, and the \emph{residual degree} $y_j$ of
-$j \in R$ is the number of edges that $j$ still needs inside $R$. The completions of a node are the graphs on $R$ with
-degree sequence $y$; we write $N(v) = N(y)$ for their number. To branch at a node $v$ we choose a residual vertex $u$
-by a deterministic rule (the \emph{exposure order}, described below) and let its children be the nodes $c_S$, for
-$S \subseteq R \setminus \{u\}$ with $|S| = y_u$, in which $u$ is joined to exactly the vertices of $S$. Then
+\paragraph{Exposing one vertex at a time.}
+We build the graph by fixing the full neighborhood of one vertex at a time, and say that such a vertex is
+\emph{exposed}. Once some vertices are exposed, let $R$ be the set of the other vertices, $m=|R|$, and let $y_j$ be
+the number of edges that $j\in R$ still needs inside $R$. The graphs that complete the partial graph are precisely
+the graphs on $R$ with degree sequence $y$, and we write $N(y)$ for their number. To expose a vertex $u\in R$, we
+choose the set $S$ of its remaining neighbors among the subsets of $R\setminus\{u\}$ of size $y_u$. This gives a
+tree: its root is the empty graph, the children of a partial graph $v$ are the partial graphs $c_S$ obtained by
+exposing one more vertex, chosen by a rule that depends only on $v$ and is described below, and its leaves are the
+$d$-regular graphs on $[n]$ (Figure~\ref{fig:tree}). We write $N(v)$ for the number of completions of $v$, so that
 \[
-  N(v) = \sum_S N(c_S).
+ N(v)=\sum_SN(c_S),
 \]
-The root is the empty graph with degree sequence $(d, \dots, d)$, the leaves are the nodes with $m = 0$, and every
-$d$-regular graph on $[n]$ corresponds to exactly one root-to-leaf path. Figure~\ref{fig:tree} shows the first levels.
+and $N(\mathrm{root})$ is the number of $d$-regular graphs on $[n]$.
 
 \begin{figure}[t]
 \centering
@@ -40,144 +43,137 @@ $d$-regular graph on $[n]$ corresponds to exactly one root-to-leaf path. Figure~
     child {node[fill=gray!20] {}}
     child {node[fill=gray!20] {}}};
 \end{tikzpicture}
-\caption{Two levels of the exposure tree below a node $v$. Each child $c_S$ fixes the neighbourhood $S$ of the exposed
-vertex inside the residual set; the number of completions satisfies $N(v) = \sum_S N(c_S)$.}
+\caption{Two levels of the tree below a partial graph $v$. The child $c_S$ joins the exposed vertex to the
+vertices of $S$.}
 \label{fig:tree}
 \end{figure}
 
-\subsection{Sampling down the tree}
+\paragraph{From counting to sampling.}
+If the numbers $N$ were known, we could walk down the tree from the root, moving from $v$ to $c_S$ with probability
+$N(c_S)/N(v)$, and reach each $d$-regular graph with the same probability. This is the classical reduction of
+sampling to counting~\cite{JVV}. The numbers $N$ are not known, so we use a function $U$ that bounds them in the
+following sense: $U=1$ at the leaves, $U(v)>0$ whenever $N(v)>0$, and $U$ is \emph{superadditive}, that is,
+\[
+ \sum_SU(c_S)\le U(v)
+\]
+for every $v$. The walk moves from $v$ to $c_S$ with probability $U(c_S)/U(v)$, and with the remaining probability
+it rejects and starts again from the root. The probability of reaching a given leaf is a telescoping product equal
+to $1/U(\mathrm{root})$, so every graph is equally likely, and an attempt succeeds with probability
+$N(\mathrm{root})/U(\mathrm{root})$. The same product shows that an attempt visits $v$ with probability
+$U(v)/U(\mathrm{root})$.
 
-If the counts $N$ were available, walking down the tree and moving from $v$ to $c_S$ with probability
-$N(c_S)/N(v)$ would produce a uniform graph; this is the classical reduction from sampling to counting~\cite{JVV}.
-Exact counts are not available. Instead we use a function $U$ on nodes with
-\begin{enumerate}
-\item[(U1)] $U(\text{leaf}) = 1$, and $U(v) > 0$ whenever $N(v) > 0$;
-\item[(U2)] $\sum_S U(c_S) \le U(v)$ at every node (superadditivity).
-\end{enumerate}
-The walk moves from $v$ to $c_S$ with probability $U(c_S)/U(v)$, and with the remaining probability it rejects and
-starts again from the root. The probability of following the path of a given graph telescopes to $1/U(\text{root})$,
-so every graph is output with the same probability, and the expected number of attempts is
-$U(\text{root})/N(\text{root})$. The same telescoping shows that the walk visits a node $v$ with probability
-$U(v)/U(\text{root})$.
-
-This leaves three tasks:
-\begin{enumerate}
-\item[(T1)] find a superadditive $U$ with $U(\text{root}) = O(N(\text{root}))$;
-\item[(T2)] carry out each step exactly, although the probability of not rejecting at $v$, namely
-  \[ \rho(v) := \textstyle\sum_S U(c_S)/U(v), \]
-  is a sum over exponentially many children;
-\item[(T3)] show that the expected running time is polynomial.
-\end{enumerate}
-Tasks (T1) and (T2) concern exactness, and they rest on deterministic inequalities only. Task (T3) is where
-probability estimates enter.
+Therefore, we need a superadditive $U$ with $U(\mathrm{root})=\mathcal{O}(N(\mathrm{root}))$, a way to carry out each
+step exactly, and a bound on the expected cost of an attempt. The probability of not rejecting at $v$ is a sum
+over exponentially many children, so the second task is not trivial. The first two tasks only concern exactness,
+and rely on deterministic inequalities. Probability estimates only enter the third.
 
 \subsection{Superadditive bounds from asymptotic enumeration}
 
-Isaev and McKay~\cite{IM} give an asymptotic formula $N(y) = F(y)(1 + \theta)$ with $|\theta| \le c\,m^{-p}$, for
-any fixed $p$, valid when $y$ is \emph{tame} (the solution $\beta^*(y)$ of the $\beta$-model has bounded spread) and
-not too sparse. Here $F$ is an explicit expression in $\beta^*(y)$, computable in polynomial time (Section~4). An
-approximation is not superadditive, however good it is. We make it superadditive by a slowly growing factor: put
+In the $\beta$-model, a graph on $R$ has each edge $jk$ independently with probability
+$e^{\beta_j+\beta_k}/(1+e^{\beta_j+\beta_k})$, where $\beta\in\mathbb R^R$ is chosen so that the expected degree of
+each $j$ is $y_j$. For each fixed $p$, Isaev and McKay~\cite{IM} give an asymptotic formula $F(y)$ for $N(y)$, which is
+explicit in terms of $\beta$, with
 \[
-  U(v) := F(y)\, K_m, \qquad
-  K_m := \prod_{k \le m} \bigl(1 + k^{-2}\bigr)\frac{1 + c\,k^{-p}}{1 - c\,(k-1)^{-p}} .
+ \bigl|N(y)/F(y)-1\bigr|\le\varepsilon_m:=c\,m^{-p}
 \]
-If $v$ and all its children are tame, then
+when the entries of $\beta$ are within a bounded distance of each other, and the average
+residual degree $D=\lambda(m-1)$ is at least a small power of $m$. Both $\beta$ and $F(y)$ can be computed to any
+precision in polynomial time.
+
+An approximation is not superadditive, however good it is: if $F$ underestimates $N$ at $v$ and overestimates it
+at the children, then $\sum_SF(c_S)$ can exceed $F(v)$. We correct this with a factor that grows slowly with $m$.
+If the formula holds at $v$ and at all its children, then
 \[
-\begin{aligned}
-  \sum_S U(c_S)
-  &\le \frac{K_{m-1}}{1 - c\,(m-1)^{-p}} \sum_S N(c_S)
-   = \frac{K_{m-1}}{1 - c\,(m-1)^{-p}}\, N(y) \\
-  &\le \frac{K_{m-1}(1 + c\,m^{-p})}{1 - c\,(m-1)^{-p}}\, F(y)
-   = \frac{U(v)}{1 + m^{-2}} .
-\end{aligned}
+ \sum_SF(c_S)\le\frac{N(v)}{1-\varepsilon_{m-1}}\le\frac{1+\varepsilon_m}{1-\varepsilon_{m-1}}F(v),
 \]
-So (U2) holds with slack $m^{-2}$. Since the product $K_m$ converges, $U(\text{root}) = O(N(\text{root}))$ and an
-attempt succeeds with probability bounded below. Only the summability of the relative errors matters here; any
-$p > 1$ would do.
+so $U(v)=F(y)K_m$ is superadditive if $K_m/K_{m-1}\ge(1+\varepsilon_m)/(1-\varepsilon_{m-1})$. For $p>1$, the
+errors $\varepsilon_m$ are summable, so we can take $K_m$ to be a convergent product, and then
+$U(\mathrm{root})=\mathcal{O}(N(\mathrm{root}))$.
 
 \subsection{Carrying out a step exactly}
 
-The acceptance probability $\rho(v) \le 1 - m^{-2}/2$ cannot be computed, but a coin with probability $\rho(v)/B$ is
-easy to flip. Draw $S$ from a proposal distribution $q$ on the children, and report heads with probability
-$w(S)/B$, where $w(S) := U(c_S)/(q(S)U(v))$; this requires the \emph{envelope condition} $w(S) \le B$ for every $S$.
-Huber's linear Bernoulli factory~\cite{H} turns such coins into a coin with probability exactly $B \cdot \rho/B = \rho$,
-using $O(B/\delta)$ of them when $\rho \le 1 - \delta$. On heads, the child is chosen by rejection with the same
-proposal and acceptance probability $w(S)/B$. The step then moves to $c_S$ with probability exactly
-$U(c_S)/U(v)$, at an expected cost of $O(B m^2)$ proposals.
+\paragraph{A coin for the probability of moving on.}
+At a node $v$ where $U=FK_m$, let $\rho(v)=\sum_SU(c_S)/U(v)$ be the probability of not rejecting. It cannot be
+computed, but for a suitable number $B$, a coin with probability $\rho(v)/B$ is easy to flip: draw $S$ from a proposal
+distribution $q$ on the children, and report heads with probability $w(S)/B$, where $w(S)=U(c_S)/(q(S)U(v))$. This
+needs $w(S)\le B$ for every $S$. Huber's linear Bernoulli factory~\cite{H} turns a coin with probability $x$ into a
+coin with probability exactly $Bx$, as long as $Bx\le1-\delta$, using $\mathcal{O}(B/\delta)$ flips in expectation.
+So it needs some slack in the superadditivity, and we include a factor $1+k^{-2}$ in $K_m$ for each $k\le m$,
+which gives $\rho(v)\le1-m^{-2}/2$. If the factory reports heads, we choose the child by rejection: draw $S$ from
+$q$ and accept it with probability $w(S)/B$, until a proposal is accepted. Altogether, the walk moves from $v$ to
+$c_S$ with probability exactly $U(c_S)/U(v)$, at an expected cost of $\mathcal{O}(Bm^2)$ proposals.
 
-The envelope condition asks that $q$ be within a constant factor of the true law of the exposed vertex's
-neighbourhood, $S \mapsto N(c_S)/N(v)$. The $\beta$-model suggests one: join $u$ to each $j$ independently with
-probability $\lambda(\beta_u + \beta_j)$, where $\lambda(x) := e^x/(1+e^x)$, and condition on $|S| = y_u$. This is
-the conditional Bernoulli law with weights $e^{\beta_j}$, which can be sampled exactly. We show that its likelihood
-ratio against the true law is bounded by a constant (Lemma~TILT in Section~4). Replacing $a \in S$ by $b \notin S$
-multiplies $N(c_S)$ by $e^{\beta_b - \beta_a}(1 + O(1/(\lambda m)))$, by an exact switching identity combined with the
-edge probabilities of~\cite{IM}. Any two neighbourhoods are joined by at most $y_u = O(\lambda m)$ such swaps.
+\paragraph{A proposal close to the true distribution.}
+The condition $w(S)\le B$ asks for a proposal $q$ within a constant factor of the distribution of the neighbors of
+the exposed vertex $u$ in a uniform completion, $S\mapsto N(c_S)/N(v)$. The $\beta$-model suggests one: join $u$ to
+each $j$ independently with the probability above, and condition on $|S|=y_u$. This gives
+$q(S)\propto\prod_{j\in S}e^{\beta_j}$, which can be sampled exactly. Replacing a vertex $a\in S$ by a vertex
+$b\notin S$ multiplies $q(S)$ by $e^{\beta_b-\beta_a}$. It multiplies $N(c_S)$ by the same factor, up to a factor
+of $1+\mathcal{O}(1/D)$, by a switching argument together with the edge probabilities of~\cite{IM}. Any two sets $S$
+are related by at most $y_u=\mathcal{O}(D)$ such replacements, so the ratio of $q$ to the true distribution is
+bounded by a constant.
 
-The quantities $w(S)$ are real numbers. A coin whose bias is a computable real number can be flipped exactly by
-comparing it with a lazily generated uniform random number, using $O(1)$ expected refinements (Section~6).
+\paragraph{Coins with real probabilities.}
+The weights $w(S)$ involve $\beta$ and exponentials, so they are real numbers that we can only approximate. A coin
+with such a probability can still be flipped exactly: generate a uniform random number in $[0,1]$ one binary digit
+at a time, and compare it with better and better approximations of the probability, until the comparison is
+decided. This needs only a constant number of digits in expectation.
 
-\subsection{Where the asymptotics fail}
+\subsection{Nodes where the formula does not apply}
 
-The formula of~\cite{IM} needs a tame residual sequence and a residual density that is not too small. Along the walk
-this can fail in four ways: (a) a vertex whose residual degree is far from the average $D := \lambda(m-1)$, relative
-to $D$ (a \emph{severe} vertex); (b) many vertices whose degrees deviate moderately from $D$; (c) a small average
-degree, $D < m^{1/8}$; (d) a small residual set. We treat these nodes as follows (Table~\ref{tab:types}).
-\begin{itemize}
-\item \emph{Small $m$.} For $m \le m_0 = O(\log n)$, $N(y)$ is computed exactly by dynamic programming in time
-  $8^m\,\mathrm{poly}(m) = \mathrm{poly}(n)$, and $U := N$.
-\item \emph{Low density.} At the first level where $D < m^{1/8}$, the node is handed off to a switching sampler of
-  McKay--Wormald type~\cite{MW}, run once. It outputs each completion with the same, exactly computable,
-  probability $c$, and succeeds with probability at least $1/3$. Setting $U := 1/c \in [N, 3N]$ keeps the walk exact.
-\item \emph{Severe or many deviating vertices} (\emph{fallback} nodes). Here $U := N$ exactly, so the parent's
-  superadditivity needs no information about the node. If $D \ge C\sqrt m$, $N$ is computed by exact counting, at
-  cost $8^m\,\mathrm{poly}(m)$. If $D < C\sqrt m$, $N$ is never computed. On arrival, a switching sampler is run
-  until it succeeds, after $e^{O(D)}$ runs in expectation. At the parent, the coin for this child is one run of the
-  sampler together with an independent coin of computable probability; the two together have probability exactly
-  proportional to $N$. This costs a factor $e^{O(D)}$ in the envelope $B$ at the parent.
-\end{itemize}
-The exposure order removes deviating vertices before they become severe. At a node where every vertex is in a fixed
-band around $D$, we expose the residual vertex of lowest index; otherwise we expose the vertex that is furthest out
-of the band. Because the formula nodes include the hand-off children, whose $U$ exceeds $N$ by a factor up to $3$,
-the bound at formula nodes is $U := 3F(y)K_m$.
+At most nodes, the formula of Isaev and McKay applies and we use $U=FK_m$. There are three exceptions, checked in
+this order.
+\begin{enumerate}
+\item \emph{Few residual vertices.} If $m=\mathcal{O}(\log n)$, we compute $N(y)$ exactly by dynamic programming,
+ in time $8^m\operatorname{poly}(m)$, which is polynomial in $n$. We use $U=N$ and finish by sampling exactly from
+ these counts.
+\item \emph{Spread-out degrees.} Suppose that some residual degree is not within a constant factor of $D$, or that
+ a constant fraction of the residual degrees differ from $D$ by more than a constant fraction of $D$. We use
+ $U=N$, so that superadditivity at the parent needs no estimate for this node. If $D\ge C\sqrt m$, we compute
+ $N(y)$ by the same dynamic programming. If $D<C\sqrt m$, this would be too slow, and we never compute $N(y)$. On
+ arrival, we instead run a switching sampler of McKay--Wormald type~\cite{MW} until it succeeds, which takes
+ $e^{\mathcal{O}(D)}$ runs in expectation. At the parent, the coin for this child consists of one run of the
+ sampler together with an independent coin of computable probability, so that the two together have probability
+ exactly proportional to $N(y)$. This increases the constant $B$ at the parent by a factor of $e^{\mathcal{O}(D)}$.
+\item \emph{Few remaining edges.} At the first level where $D<C m^{1/8}$, we run a switching sampler once. It
+ outputs each completion with the same probability $c$, which we can compute exactly, and it succeeds with
+ probability at least $1/3$. We use $U=1/c$, which lies between $N(y)$ and $3N(y)$.
+\end{enumerate}
+A node of the third kind can be the child of a node that uses the formula, and its $U$ can exceed $N$ by a factor
+of up to $3$. This is why the nodes that use the formula take $U=3FK_m$ instead of $FK_m$.
 
-\begin{table}[t]
-\centering
-\small
-\begin{tabular}{@{}p{0.17\textwidth}p{0.29\textwidth}p{0.14\textwidth}p{0.3\textwidth}@{}}
-\toprule
-node type & condition & $U$ & action \\
-\midrule
-base & $m \le m_0$ & $N$ (computed) & sample exactly from the counts \\
-fallback, dense & severe or many deviating, $D \ge C\sqrt m$ & $N$ (computed) & sample exactly from the counts \\
-fallback, sparse & severe or many deviating, $D < C\sqrt m$ & $N$ (not computed) & switching sampler until success \\
-hand-off & first level with $D < m^{1/8}$ & $1/c$ & switching sampler, once \\
-out-of-band & some vertex outside the band & $3F(y)K_m$ & Bernoulli-factory step, most extreme vertex \\
-tame & otherwise & $3F(y)K_m$ & Bernoulli-factory step, lowest-index vertex \\
-\bottomrule
-\end{tabular}
-\caption{Node types, in order of precedence.}
-\label{tab:types}
-\end{table}
+\paragraph{The order of exposure.}
+The rule that chooses the next vertex to expose keeps the degrees from spreading out. If every residual degree lies
+in a fixed range around $D$, narrower than the one in the second exception, we expose the residual vertex of lowest
+index. Otherwise, we expose the vertex furthest outside this range. Exposing a vertex removes it from $R$, so a
+vertex whose degree drifts away from $D$ is usually removed before its degree is far enough from $D$ to cause the
+second exception.
 
-\subsection{Why the expensive nodes are rarely visited}
+\subsection{Why the expensive nodes are rare}
 
-Every bound satisfies $U \le C' N$, so the walk visits a node $v$ with probability
-$U(v)/U(\text{root}) \le C' N(v)/N(\text{root})$. This is $C'$ times the probability that the exposure path of a
-\emph{uniform random} $d$-regular graph $G$ passes through $v$. The expected running time is therefore bounded by a
-sum over stages of cost times probability, computed for $G$. The neighbourhood of a fixed vertex of $G$ is a uniform
-$d$-set, so a residual degree is hypergeometric, and a fixed vertex is severe at stage $m$ with probability
-$e^{-\Omega(D)}$. Under the exposure order, a fallback node at stage $m$ needs much more than one severe vertex. A
-vertex that drifts out of the band is exposed before it can become severe unless $\Omega(D)$ other vertices are
-competing for exposure at the same time, so reaching a fallback node requires $\Omega(D)$ extreme vertices, or a
-linear number of deviating ones. To bound such joint events we compare the exposure of rows, given a typical
-history, with independent Bernoulli trials, again using Lemma~TILT. The result is a probability $e^{-\Omega(D^2)}$.
-This beats the cost $e^{O(D)}$ of the sparse fallback for large $D$, and for $D \ge C\sqrt m$ it beats the cost
-$8^m$ of exact counting.
+The expensive nodes are those of the second exception, which cost $e^{\mathcal{O}(D)}$ or $8^m\operatorname{poly}(m)$,
+and their parents, where $B$ is larger by a factor of $e^{\mathcal{O}(D)}$. Fortunately, the walk rarely visits them.
+Since $U\le C'N$ at every node, the walk visits $v$ with probability at most $C'N(v)/N(\mathrm{root})$. This is $C'$
+times the probability that $v$ lies on the path of a uniformly random $d$-regular graph $G$. Therefore, it is
+enough to bound the probability that the path of $G$ reaches an expensive node at a given level.
 
-\subsection{Organisation}
+The neighborhood of a fixed vertex of $G$ is a uniformly random set of $d$ vertices, so its residual degree has a
+hypergeometric distribution, and it is far from $D$ with probability $e^{-\Omega(D)}$. This does not beat the cost
+$e^{\mathcal{O}(D)}$, since the constants in the exponents do not match. However, a residual degree changes by at
+most one with each exposure, so it takes $\Omega(D)$ exposures to move from the edge of the range to a constant
+factor away from $D$. By the order of exposure, a vertex that leaves the range is exposed during this time, unless
+$\Omega(D)$ other vertices are further outside the range. So the path reaches the second exception only if
+$\Omega(D)$ vertices have extreme degrees at the same time, or a constant fraction of the vertices have deviating
+degrees. We bound the probability of these joint events by comparing the neighborhoods exposed along the path with
+independent Bernoulli trials, using the same comparison as for the proposal. This gives a probability of
+$e^{-\Omega(D^2)}$, which beats the cost $e^{\mathcal{O}(D)}$ when $D<C\sqrt m$, and the cost $8^m$ when
+$D\ge C\sqrt m$, for a large enough constant $C$.
 
-Exactness depends on four inequalities: superadditivity at formula nodes, the envelope condition, the factor $3$ at
-hand-off nodes, and the envelope at parents of sparse fallback nodes. Everything else affects only the running
-time. Section~3 gives the general framework: the walk, hand-offs, the Bernoulli-factory step and exact counting.
-Section~4 collects the $\beta$-model estimates, including Lemma~TILT. Section~5 describes the switching samplers.
-Section~6 specifies the algorithm, Section~7 proves that it is exact, and Section~8 bounds its running time.
+\subsection{Organization}
+
+The algorithm is exact as long as $U$ is superadditive and every coin it flips has a probability of at most $1$.
+The probability estimates only affect the running time. Section~3 describes the walk down a tree with a
+superadditive $U$, the step with the Bernoulli factory, and the exact counting by dynamic programming. Section~4
+collects the estimates for the $\beta$-model that we need, including the comparison of the proposal with the true
+distribution. Section~5 describes the switching samplers. Section~6 specifies the algorithm, Section~7 proves that
+it is exact, and Section~8 bounds its expected running time.

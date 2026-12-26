@@ -1,60 +1,55 @@
-\documentclass[11pt]{amsart}
-\usepackage[margin=1.1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{booktabs}
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{booktabs,enumitem}
 \usepackage{tikz}
-\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-
+\usepackage[hidelinks]{hyperref}
+\numberwithin{equation}{section}
 \newtheorem{theorem}{Theorem}[section]
-\newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
-
-\newcommand{\NN}{\mathbb{N}}
-\newcommand{\RR}{\mathbb{R}}
-\newcommand{\Prob}{\mathbb{P}}
-\newcommand{\E}{\mathbb{E}}
-\newcommand{\Ncnt}{N}
-\newcommand{\Ub}{U}
 \newcommand{\eps}{\varepsilon}
+\emergencystretch=1em
 
-\title[Exact sampling of regular graphs]{Exact uniform sampling of regular graphs of every degree in expected polynomial time}
+\title{Exact uniform sampling of regular graphs of every degree in expected polynomial time}
 \author{}
-\date{\today}
+\date{}
 
 \begin{document}
-
+\maketitle
 \begin{abstract}
 Draft. Only Section~\ref{sec:overview} is written.
 \end{abstract}
 
-\maketitle
-
 \input{sections/overview}
 
-\begin{thebibliography}{99}
+\begin{thebibliography}{JVV86}
 
-\bibitem{AGW} A.~Arman, P.~Gao and N.~Wormald, \emph{Fast uniform generation of random graphs with given degree
+\bibitem[AGW19]{AGW} A.~Arman, P.~Gao and N.~Wormald, \emph{Fast uniform generation of random graphs with given degree
 sequences}, \href{https://arxiv.org/abs/1905.03446}{arXiv:1905.03446}.
 
-\bibitem{GW} P.~Gao and N.~Wormald, \emph{Uniform generation of random regular graphs},
+\bibitem[GW15]{GW} P.~Gao and N.~Wormald, \emph{Uniform generation of random regular graphs},
 \href{https://arxiv.org/abs/1511.01175}{arXiv:1511.01175}.
 
-\bibitem{H} M.~Huber, \emph{Nearly optimal Bernoulli factories for linear functions}, Combin.\ Probab.\ Comput.\
+\bibitem[Hub16]{H} M.~Huber, \emph{Nearly optimal Bernoulli factories for linear functions}, Combin.\ Probab.\ Comput.\
 \textbf{25} (2016), 577--591, \href{https://arxiv.org/abs/1308.1562}{arXiv:1308.1562}.
 
-\bibitem{IM} M.~Isaev and B.~D.~McKay, \emph{Asymptotic enumeration of graph factors by cumulant expansion},
+\bibitem[IM25]{IM} M.~Isaev and B.~D.~McKay, \emph{Asymptotic enumeration of graph factors by cumulant expansion},
 \href{https://arxiv.org/abs/2508.18731}{arXiv:2508.18731}.
 
-\bibitem{JVV} M.~R.~Jerrum, L.~G.~Valiant and V.~V.~Vazirani, \emph{Random generation of combinatorial structures from
+\bibitem[JVV86]{JVV} M.~R.~Jerrum, L.~G.~Valiant and V.~V.~Vazirani, \emph{Random generation of combinatorial structures from
 a uniform distribution}, Theoret.\ Comput.\ Sci.\ \textbf{43} (1986), 169--188.
 
-\bibitem{LS} L.~Lu and L.~A.~Sz\'ekely, \emph{A new asymptotic enumeration technique: the Lov\'asz Local Lemma},
+\bibitem[LS09]{LS} L.~Lu and L.~A.~Sz\'ekely, \emph{A new asymptotic enumeration technique: the Lov\'asz Local Lemma},
 \href{https://arxiv.org/abs/0905.3983}{arXiv:0905.3983}.
 
-\bibitem{MW} B.~D.~McKay and N.~C.~Wormald, \emph{Uniform generation of random regular graphs of moderate degree},
+\bibitem[MW90]{MW} B.~D.~McKay and N.~C.~Wormald, \emph{Uniform generation of random regular graphs of moderate degree},
 J.\ Algorithms \textbf{11} (1990), 52--67.
 
 \end{thebibliography}

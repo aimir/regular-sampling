@@ -144,3 +144,10 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
 5. **Note to Isaev and McKay.** Nothing found contradicts their theorems as stated: Correction 1 concerned only our
    explicit constant, and Corrections 8 and 10 are gaps in proofs, closed by small margins. A note is a courtesy,
    independent of the paper.
+
+## Style
+
+The paper follows the style of the Erdős 1162 paper (aimir/symmetric-subgroup-asymptotics, `paper/rewrite/`) and
+its style guide. The parts of the guide recovered so far are in `notes/style_guide_excerpt.md`; the full guide is
+`publication/WRITING_STYLE.md` on the author's laptop. The LaTeX layout copies that paper's preamble (article
+class, 11pt, Latin Modern, author-year citation labels).
