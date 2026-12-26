@@ -288,7 +288,7 @@ end FpIn
 theorem fpProg_HT {I : FpIn} {O L K : ℕ} {μ : FpMu} {Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O)
     (H : FpOK I O L K μ Zw Ew Bd Bn) :
     HT O L (fun τ => PIn I.n I.d I.E I.A I.u (pull fL gL τ) ∧ τ.s 37 = I.p) (fpProg I.c₀ I.c₁ I.p₀ I.ℓ₀ I.r₀)
-      (fun τ => τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ)) (fpS I K L) := by
+      (fun τ => (I.C0 τ ∧ I.CW τ) ∧ τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ)) (fpS I K L) := by
   obtain ⟨pg, pl, pd, pn, bg, bl, bd, bn⟩ := p0_chk I.c₁ I.p₀
   -- the first stage
   have t0 : HT O L (fun τ => PIn I.n I.d I.E I.A I.u (pull fL gL τ) ∧ τ.s 37 = I.p)
@@ -382,7 +382,8 @@ theorem fpProg_HT {I : FpIn} {O L K : ℕ} {μ : FpMu} {Zw Ew Bd : ℕ} {Bn : �
     refine ⟨h64, h65, h67, h68, ?_, h73, h58, h75⟩
     rw [h72]; exact (Int.toNat_of_nonneg H.hVn).symm)
   -- the chain
-  have c13 := t13.post (Q' := fun τ => τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ)) fun σ h => ⟨h.2.1, h.2.2⟩
+  have c13 := t13.post (Q' := fun τ => (I.C0 τ ∧ I.CW τ) ∧ τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ))
+    fun σ h => by obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hc0, hcw⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, h69, h66⟩ := h; exact ⟨⟨hc0, hcw⟩, h69, h66⟩
   have c12 := HT.seq hO1 t12 (c13.pre fun σ h => h)
   have c11 := HT.seq hO1 t11 (c12.pre fun σ h => h)
   have c10 := HT.seq hO1 t10 (c11.pre fun σ h => h)

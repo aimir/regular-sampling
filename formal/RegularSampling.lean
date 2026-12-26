@@ -209,6 +209,7 @@ import RegularSampling.Machine.RM.FpFB
 import RegularSampling.Full.FBGlue
 import RegularSampling.Machine.RM.FpK
 import RegularSampling.Full.KGlue
+import RegularSampling.Machine.RM.FpPar
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
