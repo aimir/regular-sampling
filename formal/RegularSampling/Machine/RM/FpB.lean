@@ -373,6 +373,128 @@ theorem sT_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
   refine ⟨?_, ?_, by positivity, by exact_mod_cast i2, by positivity, hiL, by linarith, trivial⟩
   all_goals rw [abs_of_nonneg (by positivity)]; linarith
 
+/-- The `w` values in array `11`. -/
+def WIn (k : ℕ) (N Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop := ∀ j < k, τ.A 11 j = wV N Ad k j
+
+namespace BdOK
+
+variable {m k O L : ℕ} {N : ℕ → ℕ → ℤ} {D : ℤ} {Ad : ℕ → ℕ → ℤ} {B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd)
+include C
+
+theorem u_le (i : ℕ) (hi : i < k) : |uV N Ad k i| ≤ m * (B * Bd) := by
+  have h := abs_sum_le_card k fun j hj => (C.prod_le hi hj (l := k)).1
+  have : (k : ℤ) * (B * Bd) ≤ m * (B * Bd) := mul_le_mul_of_nonneg_right (by exact_mod_cast C.hk.le)
+    (by have := C.hB; have := C.hBd; positivity)
+  unfold uV; linarith
+
+theorem w_le (j : ℕ) (hj : j < k) : |wV N Ad k j| ≤ m * (B * Bd) := by
+  have h := abs_sum_le_card k fun i hi => (C.prod_le hi hj (l := k)).2
+  have : (k : ℤ) * (B * Bd) ≤ m * (B * Bd) := mul_le_mul_of_nonneg_right (by exact_mod_cast C.hk.le)
+    (by have := C.hB; have := C.hBd; positivity)
+  unfold wV; linarith
+
+theorem bd0 : (0 : ℤ) ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd := by have := C.hB; have := C.hBd; positivity
+
+theorem big : (m : ℤ) * B * (m * (B * Bd)) ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 :=
+  calc (m : ℤ) * B * (m * (B * Bd)) = ((m : ℤ) ^ 2 * B ^ 2 * Bd) * 1 := by ring
+    _ ≤ ((m : ℤ) ^ 2 * B ^ 2 * Bd) * Bd := mul_le_mul_of_nonneg_left C.hBd C.bd0
+    _ = (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by ring
+
+theorem big_lt : (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 < O := by
+  have h1 := C.hV
+  have h2 : (0 : ℤ) ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by have := C.hB; have := C.hBd; positivity
+  linarith
+
+theorem bd1 : B * Bd ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by
+  have hm : (1 : ℤ) ≤ m := by exact_mod_cast (show 1 ≤ m by have := C.hk; omega)
+  have h1 : (1 : ℤ) ≤ (m : ℤ) ^ 2 * B * Bd := one_le_mul_of_one_le_of_one_le
+    (one_le_mul_of_one_le_of_one_le (one_le_pow₀ hm) C.hB) C.hBd
+  have h0 : (0 : ℤ) ≤ B * Bd := by have := C.hB; have := C.hBd; positivity
+  calc B * Bd = (B * Bd) * 1 := by ring
+    _ ≤ (B * Bd) * ((m : ℤ) ^ 2 * B * Bd) := mul_le_mul_of_nonneg_left h1 h0
+    _ = (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by ring
+
+theorem s_le : |sV N Ad k| ≤ (m : ℤ) * B * (m * (B * Bd)) := by
+  have h := abs_sum_le_card (f := fun i => N k i * uV N Ad k i) (c := B * (m * (B * Bd))) k fun i hi => by
+    rw [abs_mul]; exact mul_le_mul (C.hN k i) (C.u_le i hi) (abs_nonneg _) (by have := C.hB; positivity)
+  have : (k : ℤ) * (B * (m * (B * Bd))) ≤ m * B * (m * (B * Bd)) := by
+    rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by exact_mod_cast C.hk.le)
+      (by have := C.hB; positivity)) (by have := C.hB; have := C.hBd; positivity)
+  exact le_trans h this
+
+theorem d_le : |dV N Ad k D| ≤ 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd) := by
+  have h1 : |N k k * D| ≤ B * Bd := by
+    rw [abs_mul]; exact mul_le_mul (C.hN k k) C.hD (abs_nonneg _) (by have := C.hB; positivity)
+  have h2 := C.s_le
+  have e : (m : ℤ) * B * (m * (B * Bd)) = (m : ℤ) ^ 2 * B ^ 2 * Bd := by ring
+  rw [e] at h2
+  have h3 : B * Bd ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd := by
+    have hm : (1 : ℤ) ≤ m := by exact_mod_cast (show 1 ≤ m by have := C.hk; omega)
+    have h1 : (1 : ℤ) ≤ (m : ℤ) ^ 2 * B := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hm) C.hB
+    have h0 : (0 : ℤ) ≤ B * Bd := by have := C.hB; have := C.hBd; positivity
+    calc B * Bd = 1 * (B * Bd) := by ring
+      _ ≤ ((m : ℤ) ^ 2 * B) * (B * Bd) := mul_le_mul_of_nonneg_right h1 h0
+      _ = (m : ℤ) ^ 2 * B ^ 2 * Bd := by ring
+  unfold dV
+  calc |N k k * D - sV N Ad k| ≤ |N k k * D| + |sV N Ad k| := abs_sub _ _
+    _ ≤ 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd) := by linarith
+
+end BdOK
+
+/-- The step state with `u`, `w`. -/
+def StepUW (m k : ℕ) (N : ℕ → ℕ → ℤ) (D : ℤ) (Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop :=
+  (StepIn m k N D Ad τ ∧ UIn k N Ad τ) ∧ WIn k N Ad τ
+
+theorem sP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
+    HT O L (StepUW m k N D Ad) sP (fun τ => StepUW m k N D Ad τ ∧ τ.s 68 = sV N Ad k) (100 + k * (540 + 24 * L + 92)) := by
+  obtain ⟨hkO, hkL⟩ := C.kO
+  have hb := C.big
+  have hbl := C.big_lt
+  refine foldL_HT hO1 .add (by decide) 0 68 55 53 70 sT k (540 + 24 * L) (fun i => N k i * uV N Ad k i)
+    (fun i => ∑ i' ∈ range i, N k i' * uV N Ad k i') (StepUW m k N D Ad)
+    (by decide) (by decide) (by decide) (by decide) (fun τ h => h.1.1.2.1) hkO (by simp; omega) (by simp)
+    (fun i _ => by simp [Op.f, Finset.sum_range_succ]) (fun i hi => ?_) (by decide) (by decide)
+    (fun τ v h => ⟨⟨h.1.1.setS 55 v (by decide), h.1.2⟩, h.2⟩)
+    (fun τ v h => ⟨⟨h.1.1.setS 68 v (by decide), h.1.2⟩, h.2⟩) (fun i hi => ?_)
+  · have h := abs_sum_le_card (f := fun i => N k i * uV N Ad k i) (c := B * (m * (B * Bd))) i fun i' hi' => by
+      rw [abs_mul]; exact mul_le_mul (C.hN k i') (C.u_le i' (by omega)) (abs_nonneg _) (by have := C.hB; positivity)
+    have : (i : ℤ) * (B * (m * (B * Bd))) ≤ m * B * (m * (B * Bd)) := by
+      rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (by exact_mod_cast
+        (show i ≤ m by have := C.hk; omega)) (by have := C.hB; positivity)) (by have := C.hB; have := C.hBd; positivity)
+    exact lt_of_le_of_lt (le_trans h this) (lt_of_le_of_lt hb hbl)
+  · refine ((sT_HT hO1 C hi (C.u_le i hi) (lt_of_le_of_lt hb hbl)).frame (R := StepUW m k N D Ad) (fun σ hσ =>
+      ⟨⟨hσ.1.1.frame sT (by decide) (by decide) (by decide) (by decide) (by decide), fun i' hi' => by
+        rw [exec_A_frame 10 sT σ (by decide)]; exact hσ.1.2 i' hi'⟩, fun j' hj' => by
+        rw [exec_A_frame 11 sT σ (by decide)]; exact hσ.2 j' hj'⟩)).conseq (fun τ h => ⟨⟨h.1.1, h.2⟩, h.1⟩)
+      (fun τ h => ⟨h.2, h.1⟩) le_rfl
+
+theorem dP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
+    HT O L (fun τ => StepUW m k N D Ad τ ∧ τ.s 68 = sV N Ad k) dP
+      (fun τ => StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) (420 + 12 * L) := by
+  refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h68⟩ => ⟨?_, by simp [dP]; omega⟩
+  unfold dP StepUW StepIn UIn WIn
+  hl_wp
+  rw [h0, h53, h43, h68]
+  have hk := C.hk
+  obtain ⟨-, i1, i2⟩ := C.idx_lt (i := k) (j := k) hk hk
+  have ij : (k : ℤ) * m ≤ k * m + k := by linarith [(Nat.cast_nonneg k : (0 : ℤ) ≤ k)]
+  simp only [toNat_lin, h8 k hk k hk]
+  have h1 : |N k k * D| ≤ B * Bd := by
+    rw [abs_mul]; exact mul_le_mul (C.hN k k) C.hD (abs_nonneg _) (by have := C.hB; positivity)
+  have hd := C.d_le
+  have hb := C.big_lt
+  have hB2 := C.bd1
+  have hB3 : 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd) ≤ 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) := by
+    have := C.big; have e : (m : ℤ) * B * (m * (B * Bd)) = (m : ℤ) ^ 2 * B ^ 2 * Bd := by ring
+    linarith
+  have hV := C.hV
+  refine ⟨?_, ?_, by positivity, by exact_mod_cast i2, by linarith, ?_, ⟨⟨⟨⟨trivial, trivial, trivial, h8, h9⟩, hU⟩, hW⟩,
+    rfl⟩⟩
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · have e : N k k * D - sV N Ad k = dV N Ad k D := rfl
+    rw [e]; linarith
+
 end HL
 
 end RM
