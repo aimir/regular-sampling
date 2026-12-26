@@ -213,6 +213,7 @@ import RegularSampling.Machine.RM.FpPar
 import RegularSampling.Machine.RM.FpVld
 import RegularSampling.Machine.RM.FpFBBound
 import RegularSampling.Machine.RM.FpKBound
+import RegularSampling.Machine.RM.FpCombBound
 import RegularSampling.Machine.RM.HLExDeg
 import RegularSampling.Machine.RM.FpPoly
 import RegularSampling.Machine.RM.FpCoin
