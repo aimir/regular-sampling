@@ -600,6 +600,51 @@ theorem comp_ok (hO : 1 ≤ O) (g K : ℕ) : ∀ (e : Ex a b) (f : ℕ) (E : Lis
 
 theorem rg_fin (x : Fin a) : (rg x.val : Fin a) = x := Fin.ext (rg_val x.2)
 
+theorem comp_wA (A : Fin b) : ∀ (e : Ex a b) (f : ℕ) (E : List ℕ), (comp e f E).wA A = false := by
+  intro e
+  induction e with
+  | c _ | v _ | l _ => intro f E; rfl
+  | get _ i ih => intro f E; simp only [comp, HS.wA, ih, Bool.false_or]
+  | op _ e₁ e₂ ih₁ ih₂ => intro f E; simp only [comp, HS.wA, ih₁, ih₂, Bool.or_false]
+  | ite d e₁ e₂ ihd ih₁ ih₂ => intro f E; simp only [comp, HS.wA, ihd, ih₁, ih₂, Bool.or_false]
+  | fold _ _ n e ihn ihe => intro f E; simp only [comp, HS.wA, ihn, ihe, Bool.or_false]
+  | iter c₀ n e ihc ihn ihe => intro f E; simp only [comp, HS.wA, ihc, ihn, ihe, Bool.or_false]
+  | lett e₁ e₂ ih₁ ih₂ => intro f E; simp only [comp, HS.wA, ih₁, ih₂, Bool.or_false]
+
+theorem rg_ne_ge {n : ℕ} (h : n < a) {y : Fin a} (hy : y.val < n) : decide ((rg n : Fin a) = y) = false :=
+  decide_eq_false (rg_ne h hy).symm
+
+/-- The compiled code writes only variables from `f` on. -/
+theorem comp_wS : ∀ (e : Ex a b) (f : ℕ) (E : List ℕ), f + e.dep ≤ a → ∀ y : Fin a, y.val < f →
+    (comp e f E).wS y = false := by
+  intro e
+  induction e with
+  | c _ | v _ | l _ =>
+    intro f E hd y hy; simp only [Ex.dep] at hd; exact rg_ne_ge (by omega) hy
+  | get _ i ih =>
+    intro f E hd y hy; simp only [Ex.dep] at hd
+    simp only [comp, HS.wS, ih f E hd y hy, rg_ne_ge (by have := i.dep_pos; omega) hy, Bool.or_false]
+  | op _ e₁ e₂ ih₁ ih₂ =>
+    intro f E hd y hy; simp only [Ex.dep] at hd; have := e₂.dep_pos
+    simp only [comp, HS.wS, ih₁ f E (by omega) y hy, ih₂ (f + 1) E (by omega) y (by omega),
+      rg_ne_ge (by omega) hy, Bool.or_false]
+  | ite d e₁ e₂ ihd ih₁ ih₂ =>
+    intro f E hd y hy; simp only [Ex.dep] at hd
+    simp only [comp, HS.wS, ihd f E (by omega) y hy, ih₁ f E (by omega) y hy, ih₂ f E (by omega) y hy, Bool.or_false]
+  | fold _ _ n e ihn ihe =>
+    intro f E hd y hy; simp only [Ex.dep] at hd; have := e.dep_pos
+    simp only [comp, HS.wS, ihn (f + 1) E (by omega) y (by omega), ihe (f + 3) _ (by omega) y (by omega),
+      rg_ne_ge (by omega) hy, rg_ne_ge (show f + 2 < a by omega) (show y.val < f + 2 by omega), Bool.or_false]
+  | iter c₀ n e ihc ihn ihe =>
+    intro f E hd y hy; simp only [Ex.dep] at hd; have := e.dep_pos
+    simp only [comp, HS.wS, ihc f E (by omega) y hy, ihn (f + 1) E (by omega) y (by omega),
+      ihe (f + 3) _ (by omega) y (by omega), rg_ne_ge (by omega) hy,
+      rg_ne_ge (show f + 2 < a by omega) (show y.val < f + 2 by omega), Bool.or_false]
+  | lett e₁ e₂ ih₁ ih₂ =>
+    intro f E hd y hy; simp only [Ex.dep] at hd; have := e₂.dep_pos
+    simp only [comp, HS.wS, ih₁ f E (by omega) y hy, ih₂ (f + 1) _ (by omega) y (by omega), rg_ne_ge (by omega) hy,
+      Bool.or_false]
+
 /-! ### Statements -/
 
 /-- `x := e` (temporaries from `f` on). -/

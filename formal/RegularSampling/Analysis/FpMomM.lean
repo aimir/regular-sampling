@@ -92,4 +92,92 @@ theorem wkM_eq_wickC (m ℓ₀ s : ℕ) (A : ℕ → ℕ → ℤ) (τ : ℕ) {K 
   rw [List.length_range] at h
   rw [← h, bset_two_pow_sub_one hK, ← toFinset_range, wickC_eq_wickL _ _ List.pairwise_lt_range]
 
+/-! ### Bounds -/
+
+theorem bpc_abs_le : ∀ n t, |bpc n t| ≤ ((2 * (n + t) + 2 : ℕ) : ℤ) ^ n
+  | 0, t => by simp only [bpc, pow_zero]; split_ifs <;> simp
+  | n + 1, 0 => by simp only [bpc, abs_zero]; positivity
+  | n + 1, t + 1 => by
+    rw [bpc]
+    have h1 := bpc_abs_le n (t + 1)
+    have h2 := bpc_abs_le n t
+    have hm1 : ((2 * (n + (t + 1)) + 2 : ℕ) : ℤ) ^ n ≤ ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n :=
+      pow_le_pow_left₀ (by positivity) (by push_cast; linarith) n
+    have hm2 : ((2 * (n + t) + 2 : ℕ) : ℤ) ^ n ≤ ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n :=
+      pow_le_pow_left₀ (by positivity) (by push_cast; linarith) n
+    have hB : (0 : ℤ) ≤ ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n := by positivity
+    calc |((t : ℤ) + 1) * bpc n (t + 1) - t * bpc n t| ≤ ((t : ℤ) + 1) * |bpc n (t + 1)| + t * |bpc n t| := by
+          refine (abs_sub _ _).trans ?_
+          rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : (0 : ℤ) ≤ (t : ℤ) + 1),
+            abs_of_nonneg (by positivity : (0 : ℤ) ≤ (t : ℤ))]
+      _ ≤ ((t : ℤ) + 1) * ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n + t * ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n := by
+          gcongr
+          · exact h1.trans hm1
+          · exact h2.trans hm2
+      _ = (2 * t + 1) * ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n := by ring
+      _ ≤ ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) * ((2 * (n + 1 + (t + 1)) + 2 : ℕ) : ℤ) ^ n := by
+          gcongr; push_cast; linarith
+      _ = _ := by rw [pow_succ]; ring
+
+/-- **Wick sums are bounded** by `(|Z| M)^{|Z|}`. -/
+theorem wickC_abs_le (cv : ℕ → ℕ → ℤ) {M : ℤ} (hM : 1 ≤ M) (hcv : ∀ x y, |cv x y| ≤ M) :
+    ∀ Z : Finset ℕ, |wickC cv Z| ≤ (Z.card * M) ^ Z.card := by
+  intro Z
+  induction h : Z.card using Nat.strong_induction_on generalizing Z with
+  | _ k ih =>
+    by_cases hZ : Z.Nonempty
+    · rw [wickC_nonempty _ hZ]
+      have hk : 1 ≤ k := by rw [← h]; exact hZ.card_pos
+      have hterm : ∀ y ∈ Z.erase (Z.min' hZ), |cv (Z.min' hZ) y * wickC cv ((Z.erase (Z.min' hZ)).erase y)| ≤
+          M * (k * M) ^ (k - 1) := fun y hy => by
+        have hc := card_erase_erase (Z.min'_mem hZ) hy
+        have := ih _ (by omega) ((Z.erase (Z.min' hZ)).erase y) rfl
+        rw [abs_mul]
+        refine mul_le_mul (hcv _ _) (this.trans ?_) (abs_nonneg _) (by linarith)
+        have h0 : (0 : ℤ) ≤ ((((Z.erase (Z.min' hZ)).erase y).card : ℕ) : ℤ) * M := by positivity
+        calc ((((Z.erase (Z.min' hZ)).erase y).card : ℕ) * M) ^ ((Z.erase (Z.min' hZ)).erase y).card
+            ≤ ((k : ℤ) * M) ^ ((Z.erase (Z.min' hZ)).erase y).card :=
+              pow_le_pow_left₀ h0 (mul_le_mul_of_nonneg_right (by exact_mod_cast (by omega)) (by linarith)) _
+          _ ≤ ((k : ℤ) * M) ^ (k - 1) := pow_le_pow_right₀ (by
+              have : (1 : ℤ) ≤ k := by exact_mod_cast hk
+              nlinarith) (by omega)
+      calc |∑ y ∈ Z.erase (Z.min' hZ), cv (Z.min' hZ) y * wickC cv ((Z.erase (Z.min' hZ)).erase y)|
+          ≤ ∑ y ∈ Z.erase (Z.min' hZ), |cv (Z.min' hZ) y * wickC cv ((Z.erase (Z.min' hZ)).erase y)| :=
+            abs_sum_le_sum_abs _ _
+        _ ≤ ∑ _y ∈ Z.erase (Z.min' hZ), M * (k * M) ^ (k - 1) := sum_le_sum hterm
+        _ = ((k - 1 : ℕ) : ℤ) * (M * (k * M) ^ (k - 1)) := by
+            rw [sum_const, card_erase_of_mem (Z.min'_mem hZ), h, nsmul_eq_mul]
+        _ ≤ (k * M) * (k * M) ^ (k - 1) := by
+            have : (0 : ℤ) ≤ M * (k * M) ^ (k - 1) := by positivity
+            rw [← mul_assoc]
+            refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+            push_cast [Nat.cast_sub hk]; nlinarith
+        _ = (k * M) ^ k := by rw [← pow_succ']; congr 1; omega
+    · rw [not_nonempty_iff_eq_empty] at hZ
+      subst hZ
+      rw [wickC_empty]
+      simp at h; subst h; simp
+
+/-- The pair weights are bounded by `4 B`. -/
+theorem cvM_abs_le (m ℓ₀ s : ℕ) (A : ℕ → ℕ → ℤ) {B : ℤ} (hA : ∀ j k, j < m → k < m → |A j k| ≤ B) (hm : 0 < m)
+    (τ x y : ℕ) : |cvM m ℓ₀ s A τ x y| ≤ 4 * B := by
+  unfold cvM
+  simp only
+  set ox := (owL (tLf m ℓ₀ τ) s).getD x 0
+  set oy := (owL (tLf m ℓ₀ τ) s).getD y 0
+  set a1 := A (tJf m ℓ₀ τ ox) (tJf m ℓ₀ τ oy)
+  set a2 := A (tJf m ℓ₀ τ ox) (tKf m ℓ₀ τ oy)
+  set a3 := A (tKf m ℓ₀ τ ox) (tJf m ℓ₀ τ oy)
+  set a4 := A (tKf m ℓ₀ τ ox) (tKf m ℓ₀ τ oy)
+  have hJ : ∀ o, tJf m ℓ₀ τ o < m := fun o => Nat.mod_lt _ hm
+  have hK : ∀ o, tKf m ℓ₀ τ o < m := fun o => Nat.mod_lt _ hm
+  have h1 : |a1| ≤ B := hA _ _ (hJ _) (hJ _)
+  have h2 : |a2| ≤ B := hA _ _ (hJ _) (hK _)
+  have h3 : |a3| ≤ B := hA _ _ (hK _) (hJ _)
+  have h4 : |a4| ≤ B := hA _ _ (hK _) (hK _)
+  have e1 := abs_add_le (a1 + a2 + a3) a4
+  have e2 := abs_add_le (a1 + a2) a3
+  have e3 := abs_add_le a1 a2
+  linarith
+
 end RegularSampling.Num
