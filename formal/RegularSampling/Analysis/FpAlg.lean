@@ -145,4 +145,197 @@ theorem fp_logistic (hm : 3 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y)
 theorem fpA_symm (c₀ L : ℕ) (y : Fin m → ℕ) (p : ℕ) (j k : Fin m) : fpA c₀ L y p j k = fpA c₀ L y p k j := by
   unfold fpA aL; rw [mul_comm (fpAW c₀ L y p j)]
 
+theorem fpA_lt (c₀ L : ℕ) (y : Fin m → ℕ) (p : ℕ) (j k : Fin m) : fpA c₀ L y p j k < 2 ^ (p + L) := by
+  unfold fpA aL
+  have hb := fpBW_pos (m := m) c₀ L p
+  have hx : 0 < fpAW c₀ L y p j * fpAW c₀ L y p k := Nat.mul_pos (fpAW_pos c₀ L y p j) (fpAW_pos c₀ L y p k)
+  rw [Nat.div_lt_iff_lt_mul (by positivity)]
+  have : fpAW c₀ L y p j * fpAW c₀ L y p k < fpBW (m := m) c₀ L p ^ 2 + fpAW c₀ L y p j * fpAW c₀ L y p k := by
+    have := pow_pos hb 2; omega
+  exact Nat.mul_lt_mul_of_pos_left this (by positivity)
+
+theorem fpA_pos (hm : 3 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L p : ℕ)
+    (hε : 2 * (1 / 2) ^ (p + L) < wLo C m) (j k : Fin m) : 0 < fpA c₀ L y p j k := by
+  have h := fp_logistic hm ht hC L p j k
+  have hw := wstar_ge hm ht j k
+  have hl : logisticDeriv (betaStar y j + betaStar y k) ≤ logistic (betaStar y j + betaStar y k) := by
+    unfold logisticDeriv
+    have h0 := logistic_pos' (betaStar y j + betaStar y k)
+    have h1 : 0 ≤ 1 - logistic (betaStar y j + betaStar y k) := by
+      unfold logistic
+      rw [sub_nonneg, div_le_one (by positivity)]; linarith [Real.exp_pos (betaStar y j + betaStar y k)]
+    nlinarith
+  have hpos : (0 : ℝ) < (fpA c₀ L y p j k : ℝ) / 2 ^ (p + L) := by
+    have := (abs_le.1 h).1; linarith
+  have : (0 : ℝ) < fpA c₀ L y p j k := by
+    have h2 : (0 : ℝ) < 2 ^ (p + L) := by positivity
+    rwa [div_pos_iff_of_pos_right h2] at hpos
+  exact_mod_cast this
+
+/-! ### The exponent -/
+
+/-- The exponent's error constant: `Σ_r c_r (Σ_s momErr(1)) M^r`. -/
+noncomputable def KC1 (C : ℝ) (m ℓ₀ r₀ : ℕ) : ℝ :=
+  ∑ r ∈ Icc 1 r₀, cumC r * (∑ s ∈ Icc 1 r₀, momErr m ℓ₀ C 1 0 s) * MB m ℓ₀ r₀ (KcB ℓ₀) (KB C m 0) ^ r
+
+theorem momErr_lin (m ℓ₀ : ℕ) (C ε : ℝ) (s : ℕ) : momErr m ℓ₀ C ε 0 s = ε * momErr m ℓ₀ C 1 0 s := by
+  unfold momErr epsCov KB; ring
+
+theorem fp_expo (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L ℓ₀ r₀ p : ℕ)
+    (hℓ : Even ℓ₀) (hε : 2 * (1 / 2) ^ (p + L) ≤ wLo C m / 2) :
+    |expoR y (betaStar y) ℓ₀ r₀ - (fpNE c₀ L ℓ₀ r₀ y p : ℝ) / (fpDE c₀ L ℓ₀ r₀ y p : ℝ)| ≤
+      2 * (1 / 2) ^ (p + L) * KC1 C m ℓ₀ r₀ := by
+  have hm3 : 3 ≤ m := by omega
+  have hwl := wLo_pos C (show 2 ≤ m by omega)
+  have hε' : 2 * (1 / 2) ^ (p + L) < wLo C m := by linarith
+  have ha : ∀ j k, 0 < fpA c₀ L y p j k ∧ fpA c₀ L y p j k < 2 ^ (p + L) := fun j k =>
+    ⟨fpA_pos hm3 ht hC L p hε' j k, fpA_lt c₀ L y p j k⟩
+  obtain ⟨hD, hinv, -⟩ := cov_exact hm3 ha (fpA_symm c₀ L y p)
+  set lt := ltD (p + L) (fpA c₀ L y p) with hltdef
+  have h01 : ∀ j k, 0 < lt j k ∧ lt j k < 1 := fun j k => by
+    have h2 : (0 : ℝ) < 2 ^ (p + L) := by positivity
+    have h1 : (0 : ℝ) < fpA c₀ L y p j k := by exact_mod_cast (ha j k).1
+    have h3 : (fpA c₀ L y p j k : ℝ) < 2 ^ (p + L) := by exact_mod_cast (ha j k).2
+    refine ⟨div_pos h1 h2, (div_lt_one h2).2 h3⟩
+  have hsym : ∀ j k, lt j k = lt k j := fun j k => by simp only [hltdef, ltD, fpA_symm c₀ L y p j k]
+  have hC' := stageC hm ht ℓ₀ r₀ lt (2 * (1 / 2) ^ (p + L)) hsym h01 (fp_logistic hm3 ht hC L p) hε
+    ((slap fun j k => lt j k * (1 - lt j k))⁻¹) 0 (fun j k => by simp)
+  rw [hinv, expoT_exact _ hD.ne' ha hℓ r₀] at hC'
+  refine hC'.trans (le_of_eq ?_)
+  unfold KC1
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  simp_rw [momErr_lin m ℓ₀ C (2 * (1 / 2) ^ (p + L))]
+  rw [← Finset.mul_sum]
+  ring
+
+/-! ### The determinant, `π` and the square root -/
+
+theorem lerr_sqrt {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : lerr (Real.sqrt a) (Real.sqrt b) = lerr a b / 2 := by
+  unfold lerr
+  rw [Real.log_sqrt ha.le, Real.log_sqrt hb.le, ← sub_div, abs_div, abs_two]
+
+theorem pow_one_add_le_three {x : ℝ} (hx : 0 ≤ x) {m : ℕ} (hxm : x * m ≤ 1) : (1 + x) ^ (m - 1) ≤ 3 := by
+  calc (1 + x) ^ (m - 1) ≤ (Real.exp x) ^ (m - 1) := by
+        gcongr; linarith [Real.add_one_le_exp x]
+    _ = Real.exp (x * (m - 1 : ℕ)) := by rw [← Real.exp_nat_mul]; ring_nf
+    _ ≤ Real.exp 1 := by
+        apply Real.exp_le_exp.2
+        have : ((m - 1 : ℕ) : ℝ) ≤ m := by exact_mod_cast Nat.sub_le m 1
+        nlinarith
+    _ ≤ 3 := by have := Real.exp_one_lt_d9; linarith
+
+theorem piApx_pos (N : ℕ) (hN1 : 1 ≤ N) : (0 : ℝ) < piApx N := by
+  have h := piApx_err N
+  have hp := Real.pi_gt_three
+  have h5 : (40 : ℝ) / 5 ^ (2 * N + 1) ≤ 1 := by
+    rw [div_le_iff₀ (by positivity)]
+    have : (5 : ℝ) ^ 3 ≤ 5 ^ (2 * N + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    linarith
+  have := (abs_le.1 h).2
+  linarith [(abs_le.1 h).1]
+
+theorem fp_pi (N : ℕ) (hN1 : 1 ≤ N) :
+    lerr (2 * piApx N : ℝ) (2 * Real.pi) ≤ 40 / 5 ^ (2 * N + 1) := by
+  have hp := Real.pi_gt_three
+  have hpa := piApx_pos N hN1
+  have hN : (40 : ℝ) / 5 ^ (2 * N + 1) ≤ 1 := by
+    rw [div_le_iff₀ (by positivity)]
+    have : (5 : ℝ) ^ 3 ≤ 5 ^ (2 * N + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    linarith
+  have h := piApx_err N
+  have e : lerr (2 * piApx N : ℝ) (2 * Real.pi) = lerr (piApx N : ℝ) Real.pi := by
+    unfold lerr; rw [Real.log_mul (by norm_num) hpa.ne', Real.log_mul (by norm_num) (by positivity)]; ring_nf
+  rw [e]
+  have h1 : |(piApx N : ℝ) - Real.pi| ≤ (40 / 5 ^ (2 * N + 1) / Real.pi) * Real.pi := by
+    rw [div_mul_cancel₀ _ (by positivity), abs_sub_comm]; exact h
+  refine (lerr_le_of_abs_sub hpa (by positivity) h1 ?_).trans ?_
+  · rw [div_le_iff₀ (by positivity)]; linarith
+  · rw [mul_div_assoc']
+    rw [div_le_iff₀ (by positivity)]
+    have h0 : (0 : ℝ) ≤ 40 / 5 ^ (2 * N + 1) := by positivity
+    nlinarith
+
+theorem sqrtQ_pos (q : ℚ) (hq : 0 < q) (K : ℕ) : (0 : ℝ) < sqrtQ q K := by
+  have hnum : 0 < q.num := Rat.num_pos.2 hq
+  have ha0 : 0 < q.num.toNat := by omega
+  have hn1 : 4 ^ K ≤ q.num.toNat * q.den * 4 ^ K := Nat.le_mul_of_pos_left _ (Nat.mul_pos ha0 q.den_pos)
+  have hs : 2 ^ K ≤ Nat.sqrt (q.num.toNat * q.den * 4 ^ K) :=
+    Nat.le_sqrt.2 (by rw [← pow_two, ← pow_mul, mul_comm]; simpa [pow_mul] using hn1)
+  have hs1 : (0 : ℝ) < Nat.sqrt (q.num.toNat * q.den * 4 ^ K) := by exact_mod_cast (Nat.one_le_two_pow).trans hs
+  unfold sqrtQ; push_cast
+  have : (0 : ℝ) < q.den := by exact_mod_cast q.den_pos
+  positivity
+
+theorem fp_S (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L p : ℕ)
+    (hε : 2 * (1 / 2) ^ (p + L) ≤ wLo C m / 2) (hL1 : 1 ≤ p + L)
+    (hx : rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L))) * m ≤ 1)
+    (hρ : 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L)))) ≤ 1 / 2) :
+    0 < (sqrtQ (fpV c₀ L y p) (p + 10) : ℝ) ∧
+      lerr (sqrtQ (fpV c₀ L y p) (p + 10) : ℝ) (Real.sqrt ((Qw (completeHost m) (betaStar y)).det * (2 * Real.pi) ^ m)) ≤
+        1 / 2 ^ (p + 10) + (2 * (3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L))))) +
+          m * (40 / 5 ^ (2 * (p + L) + 1))) / 2 := by
+  have hm3 : 3 ≤ m := by omega
+  have hwl := wLo_pos C (show 2 ≤ m by omega)
+  have hε' : 2 * (1 / 2) ^ (p + L) < wLo C m := by linarith
+  have ha : ∀ j k, 0 < fpA c₀ L y p j k ∧ fpA c₀ L y p j k < 2 ^ (p + L) := fun j k =>
+    ⟨fpA_pos hm3 ht hC L p hε' j k, fpA_lt c₀ L y p j k⟩
+  obtain ⟨hD, -, hdet⟩ := cov_exact hm3 ha (fpA_symm c₀ L y p)
+  have hQw : 0 < (Qw (completeHost m) (betaStar y)).det :=
+    (MainAux.Qw_posDef _ _ (by omega) (completeHost_nearComplete 2)).det_pos
+  set ε := 2 * (1 / 2 : ℝ) ^ (p + L) with hεdef
+  set x := rS C m * m * (((m : ℝ) - 1) * ε) with hxdef
+  have hx0 : 0 ≤ x := by
+    have := rS_nonneg C (show 2 ≤ m by omega)
+    have hm1 : (0 : ℝ) ≤ (m : ℝ) - 1 := by
+      have h7 : (7 : ℝ) ≤ m := (by exact_mod_cast hm)
+      linarith
+    rw [hxdef]; positivity
+  set lt := ltD (p + L) (fpA c₀ L y p)
+  have h01 : ∀ j k, 0 ≤ lt j k ∧ lt j k ≤ 1 := fun j k => by
+    have h2 : (0 : ℝ) < 2 ^ (p + L) := by positivity
+    have h1 : (0 : ℝ) < fpA c₀ L y p j k := by exact_mod_cast (ha j k).1
+    have h3 : (fpA c₀ L y p j k : ℝ) < 2 ^ (p + L) := by exact_mod_cast (ha j k).2
+    exact ⟨(div_pos h1 h2).le, ((div_lt_one h2).2 h3).le⟩
+  have hsym : ∀ j k, lt j k = lt k j := fun j k => by simp only [lt, ltD, fpA_symm c₀ L y p j k]
+  have hdr := det_ratio (by omega) ht lt ε hsym h01 (fp_logistic hm3 ht hC L p) hε
+  -- the ratio bound
+  have h3 : (1 + x) ^ (m - 1) ≤ 3 := pow_one_add_le_three hx0 hx
+  have hρ' : |(slap (fun j k => lt j k * (1 - lt j k))).det / (Qw (completeHost m) (betaStar y)).det - 1| ≤
+      3 * m * x := by
+    refine hdr.trans ?_
+    have : (m : ℝ) * x * (1 + x) ^ (m - 1) ≤ (m : ℝ) * x * 3 := by gcongr
+    calc _ = (m : ℝ) * x * (1 + x) ^ (m - 1) := by rw [hxdef]; unfold rS; ring
+      _ ≤ _ := by linarith
+  have hdet' : (slap (fun j k => lt j k * (1 - lt j k))).det = (fpD c₀ L y p : ℝ) / 2 ^ (2 * (p + L) * m) := hdet
+  have hDpos : (0 : ℝ) < (fpD c₀ L y p : ℝ) / 2 ^ (2 * (p + L) * m) := by
+    have : (0 : ℝ) < (fpD c₀ L y p : ℝ) := by exact_mod_cast hD
+    positivity
+  have hl1 : lerr ((fpD c₀ L y p : ℝ) / 2 ^ (2 * (p + L) * m)) (Qw (completeHost m) (betaStar y)).det ≤
+      2 * (3 * m * x) := by
+    refine lerr_le_of_abs_sub hDpos hQw ?_ hρ
+    rw [← hdet']
+    have e : (slap (fun j k => lt j k * (1 - lt j k))).det - (Qw (completeHost m) (betaStar y)).det =
+        ((slap (fun j k => lt j k * (1 - lt j k))).det / (Qw (completeHost m) (betaStar y)).det - 1) *
+          (Qw (completeHost m) (betaStar y)).det := by field_simp
+    rw [e, abs_mul, abs_of_pos hQw]
+    exact mul_le_mul_of_nonneg_right hρ' hQw.le
+  have hpa := piApx_pos (p + L) hL1
+  have hl2 := fp_pi (p + L) hL1
+  have hV : ((fpV c₀ L y p : ℚ) : ℝ) = (fpD c₀ L y p : ℝ) / 2 ^ (2 * (p + L) * m) * (2 * piApx (p + L)) ^ m := by
+    unfold fpV; push_cast; ring
+  have hVpos : (0 : ℝ) < (fpV c₀ L y p : ℚ) := by rw [hV]; positivity
+  have hVq : 0 < fpV c₀ L y p := by exact_mod_cast hVpos
+  have hl3 : lerr ((fpV c₀ L y p : ℚ) : ℝ) ((Qw (completeHost m) (betaStar y)).det * (2 * Real.pi) ^ m) ≤
+      2 * (3 * m * x) + m * (40 / 5 ^ (2 * (p + L) + 1)) := by
+    rw [hV]
+    refine (lerr_mul hDpos hQw (by positivity) (by positivity)).trans ?_
+    rw [lerr_pow (by positivity) (by positivity)]
+    gcongr
+  refine ⟨sqrtQ_pos _ hVq _, ?_⟩
+  refine (lerr_trans _ (Real.sqrt ((fpV c₀ L y p : ℚ) : ℝ)) _).trans ?_
+  refine add_le_add (sqrtQ_lerr _ hVq _) ?_
+  rw [lerr_sqrt hVpos (by positivity)]
+  gcongr
+
 end RegularSampling.Num
