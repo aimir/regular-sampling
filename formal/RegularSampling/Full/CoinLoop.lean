@@ -190,6 +190,69 @@ theorem parA_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial
 
 end ParA
 
+
+/-! ### The count of a BASE-type child -/
+
+section Count
+
+open BaseCount BaseNode
+
+/-- The count read from the table. -/
+def lkV (n d E A : ℕ) : ℕ :=
+  arr (2 ^ (setM E n * setM E n + 1)) (tabF (setM E n) (setM E n + 1) 0) (4 ^ setM E n) /
+    (2 ^ (setM E n * setM E n + 1)) ^ code (setM E n) (fun u => hcnt (n + 1) (setY (n + 1) n d E A n) (setM E n) u) %
+      2 ^ (setM E n * setM E n + 1)
+
+/-- The final state of `bPre`. -/
+def bFin (n d E A : ℕ) : Fin NBB → ℕ :=
+  bstate (topR n d E A 0 1 1 0 0 0 0 0 0 0)
+    (gS 0 (setM E n) (n + 1) (setP (n + 1) E n) (setY (n + 1) n d E A n) 0 0 0 (2 ^ (setM E n * setM E n + 1))
+      (4 ^ setM E n) (arr (2 ^ (setM E n * setM E n + 1)) (tabF (setM E n) (setM E n + 1) 0) (4 ^ setM E n))
+      0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)
+    (aX 0 (lkV n d E A) 0 0 0 0 0 0 0 0 0 0) (kS (n + 1) (setM E n) 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)
+
+/-- **`bPre` on any node data**: the count is read from the table. -/
+theorem bPre_run_gen {n d E A : ℕ} (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hd : d ≤ n) :
+    LS.Run bPre (bstate (topR n d E A 0 1 1 0 0 0 0 0 0 0) (gS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0)
+      (aX 0 0 0 0 0 0 0 0 0 0 0 0) (kS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0))
+      (bFin n d E A) (SPre n (setM E n)) (Nat.size (VB n (setM E n))) := by
+  set m := setM E n with hm
+  have hmn : m ≤ n := setM_le E n
+  have hb := dpb_VB (n := n) hmn
+  have hP8 := @poly_le n
+  have hV1 : 1 ≤ VB n m := one_le_VB
+  have hnV : n ≤ VB n m := le_VB (Nat.lt_two_pow_self) (by nlinarith)
+  have hdV : d ≤ VB n m := hd.trans hnV
+  have hEV : E ≤ VB n m := le_VB hE (by nlinarith)
+  have hAV : A ≤ VB n m := le_VB hA (by nlinarith)
+  have hPV : setP (n + 1) E n ≤ VB n m :=
+    (setP_lt (by omega) (by omega)).le.trans (hb.powB (by omega))
+  have hYV : setY (n + 1) n d E A n ≤ VB n m :=
+    (setY_lt (by omega)).le.trans (hb.powB (by omega))
+  have hTV : arr (2 ^ (m * m + 1)) (tabF m (m + 1) 0) (4 ^ m) ≤ VB n m :=
+    (tab_lt rfl (Or.inr rfl) le_rfl).le.trans (hb.powT (by omega))
+  have ht0 : msz (topR n d E A 0 1 1 0 0 0 0 0 0 0) ≤ Nat.size (VB n m) := by
+    apply msz_topR_le'
+    simp only [List.forall_mem_cons, List.mem_nil_iff, false_implies, implies_true, and_true]
+    exact ⟨hnV, hdV, hEV, hAV, Nat.zero_le _, hV1, hV1, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _, Nat.zero_le _,
+      Nat.zero_le _, Nat.zero_le _, Nat.zero_le _⟩
+  have ha0 : msz (aX 0 0 0 0 0 0 0 0 0 0 0 0) ≤ Nat.size (VB n m) := msz_aX_le_zero
+  have h1 := run_bSetupL (V := VB n m) (n := n) (d := d) (E := E) (A := A) (o := 0) (r := 1) (f := 1)
+    (c := 0) (x8 := 0) (x9 := 0) (x10 := 0) (x11 := 0) (x12 := 0) (x13 := 0) (ty := 0)
+    (two_pow_le_VB poly_le) hE hA hd ht0 (Nat.zero_le _)
+  have h2 := run_dpL (V := VB n m) (ty := 0) (P := setP (n + 1) E n) (Y := setY (n + 1) n d E A n)
+    (t := topR n d E A 0 1 1 0 0 0 0 0 0 0) (a := aX 0 0 0 0 0 0 0 0 0 0 0 0) hb
+    (by simp only [List.forall_mem_cons, List.mem_nil_iff, false_implies, implies_true, and_true]
+        exact ⟨Nat.zero_le _, hPV, hYV⟩)
+    ht0 ha0
+  have h3 := run_bNL (V := VB n m) (ty := 0) (P := setP (n + 1) E n) (Y := setY (n + 1) n d E A n)
+    (T := arr (2 ^ (m * m + 1)) (tabF m (m + 1) 0) (4 ^ m)) (t := topR n d E A 0 1 1 0 0 0 0 0 0 0) hb
+    (by simp only [List.forall_mem_cons, List.mem_nil_iff, false_implies, implies_true, and_true]
+        exact ⟨Nat.zero_le _, hPV, hYV, hTV⟩) ht0
+  exact (h1.seq (h2.seq h3)).mono (by unfold SPre; omega) le_rfl
+
+end Count
+
 end
 
 end FullParams
