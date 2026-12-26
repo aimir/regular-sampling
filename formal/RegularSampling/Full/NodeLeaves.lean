@@ -23,6 +23,7 @@ import RegularSampling.Full.FormOut
 import RegularSampling.Full.FormSet
 import RegularSampling.Full.CoinTy
 import RegularSampling.Full.CoinFBCost
+import RegularSampling.Full.CoinApx
 
 namespace RegularSampling
 
@@ -72,10 +73,20 @@ theorem coin_fb (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
     ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ fbRS : RS (7 + abC X), FbSpec Θ X hX fbRS coinE coinC :=
   Θ.coin_fb_proof hex
 
+/-- **The coin biases' programs**: deterministic LOOP programs approximating the two coin biases in polynomial
+resources (the numerics: `F_p`, `q(S)`, exact counts, `c_FB`, `c_FB′`, `B̃`). -/
+theorem coin_bias (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧ DS + DW * 53 ≤ coinE ∧
+      BiasSpec Θ X hX sG sF DS DW := by
+  sorry
+
 /-- **The coin machine's approximation programs** (the numerics of the two coin biases). -/
 theorem coin_apx (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
     ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ apxG apxF : RS (7 + abC X), ApxSpec Θ X hX apxG apxF coinE coinC := by
-  sorry
+  obtain ⟨X₀, h₀⟩ := Θ.coin_bias hΘ hex
+  refine ⟨X₀, fun X hX hX2 => ?_⟩
+  obtain ⟨sG, sF, DS, DW, hDW, hD, hB⟩ := h₀ X hX hX2
+  exact ⟨.det sG, .det sF, apxSpec_of_bias Θ hX2 sG sF DS DW hB hDW hD⟩
 
 /-- **The base coins of SAR-BF on the machine**, from its three parts (`coin_part_of_specs`). -/
 theorem coin_part (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
