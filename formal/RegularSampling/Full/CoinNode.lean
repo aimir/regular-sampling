@@ -134,6 +134,104 @@ theorem q_node (hΘ : Θ.Supported) {n d : ℕ} (h2 : 2 * d ≤ n - 1) (hne : (r
   · rw [← I.fpAW_eq q, ← I.fpBW_eq]
     exact fp_weights hm3 ht' hc₀ I.Lf I.p q
 
+
+/-! ### The coins' fractions -/
+
+section Frac
+
+open HL
+
+variable {V : CVals} {Γn Γd : ℕ}
+
+theorem xGN_pos (hΓd : 0 < Γd) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) (hu : 0 < ucN Γn V) :
+    0 < xGN Γn Γd V := by
+  unfold xGN; have := ha 1; have := ha 3; have := ha 5; have := hb 1
+  have : (0 : ℤ) < Γd := by exact_mod_cast hΓd
+  positivity
+
+theorem xGD_pos (hΓn : 0 < Γn) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) (hu : 0 < ucD Γd V) :
+    0 < xGD Γn Γd V := by
+  unfold xGD; have := ha 0; have := ha 2; have := ha 4; have := hb 0
+  have : (0 : ℤ) < Γn := by exact_mod_cast hΓn
+  positivity
+
+theorem xGN_nonpos (hΓd : 0 < Γd) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) (hu : ucN Γn V ≤ 0) :
+    xGN Γn Γd V ≤ 0 := by
+  unfold xGN; have := ha 1; have := ha 3; have := ha 5; have := hb 1
+  have : (0 : ℤ) < Γd := by exact_mod_cast hΓd
+  have h : 0 ≤ V.a 3 * V.a 1 * V.a 5 * V.b 1 * Γd := by positivity
+  nlinarith [mul_nonpos_of_nonpos_of_nonneg hu h]
+
+theorem xFN_pos (hΓd : 0 < Γd) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) (hc : 0 < V.c 1) :
+    0 < xFN Γd V := by
+  unfold xFN; have := ha 1; have := ha 3; have := ha 5; have := hb 1
+  have : (0 : ℤ) < Γd := by exact_mod_cast hΓd
+  positivity
+
+theorem xFD_pos (hΓn : 0 < Γn) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) (hc : 0 < V.c 0) :
+    0 < xFD Γn V := by
+  unfold xFD; have := ha 0; have := ha 2; have := ha 4; have := hb 0
+  have : (0 : ℤ) < Γn := by exact_mod_cast hΓn
+  positivity
+
+/-- The common denominator of both coins: `q̃ · (Γ F̃_v K_v) · B̃`. -/
+def denR (Γn Γd : ℕ) (V : CVals) : ℝ :=
+  ((V.a 2 : ℝ) / V.a 3) * (((Γn : ℝ) / Γd) * ((V.a 0 : ℝ) / V.a 1) * ((V.a 4 : ℝ) / V.a 5)) * ((V.b 0 : ℝ) / V.b 1)
+
+theorem xG_ratio (hΓn : 0 < Γn) (hΓd : 0 < Γd) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i)
+    (hu : 0 < ucD Γd V) :
+    ((xGN Γn Γd V : ℤ) : ℝ) / (xGD Γn Γd V : ℝ) = ((ucN Γn V : ℝ) / ucD Γd V) / denR Γn Γd V := by
+  have h0 : (V.a 0 : ℝ) ≠ 0 := by exact_mod_cast (ha 0).ne'
+  have h1 : (V.a 1 : ℝ) ≠ 0 := by exact_mod_cast (ha 1).ne'
+  have h2 : (V.a 2 : ℝ) ≠ 0 := by exact_mod_cast (ha 2).ne'
+  have h3 : (V.a 3 : ℝ) ≠ 0 := by exact_mod_cast (ha 3).ne'
+  have h4 : (V.a 4 : ℝ) ≠ 0 := by exact_mod_cast (ha 4).ne'
+  have h5 : (V.a 5 : ℝ) ≠ 0 := by exact_mod_cast (ha 5).ne'
+  have b0 : (V.b 0 : ℝ) ≠ 0 := by exact_mod_cast (hb 0).ne'
+  have b1 : (V.b 1 : ℝ) ≠ 0 := by exact_mod_cast (hb 1).ne'
+  have hn : (Γn : ℝ) ≠ 0 := by exact_mod_cast hΓn.ne'
+  have hd : (Γd : ℝ) ≠ 0 := by exact_mod_cast hΓd.ne'
+  have hD : (ucD Γd V : ℝ) ≠ 0 := by exact_mod_cast hu.ne'
+  unfold xGN xGD denR; push_cast
+  field_simp
+
+theorem xF_ratio (hΓn : 0 < Γn) (hΓd : 0 < Γd) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) (hc : 0 < V.c 0) :
+    ((xFN Γd V : ℤ) : ℝ) / (xFD Γn V : ℝ) = ((V.c 1 : ℝ) / V.c 0) / denR Γn Γd V := by
+  have h0 : (V.a 0 : ℝ) ≠ 0 := by exact_mod_cast (ha 0).ne'
+  have h1 : (V.a 1 : ℝ) ≠ 0 := by exact_mod_cast (ha 1).ne'
+  have h2 : (V.a 2 : ℝ) ≠ 0 := by exact_mod_cast (ha 2).ne'
+  have h3 : (V.a 3 : ℝ) ≠ 0 := by exact_mod_cast (ha 3).ne'
+  have h4 : (V.a 4 : ℝ) ≠ 0 := by exact_mod_cast (ha 4).ne'
+  have h5 : (V.a 5 : ℝ) ≠ 0 := by exact_mod_cast (ha 5).ne'
+  have b0 : (V.b 0 : ℝ) ≠ 0 := by exact_mod_cast (hb 0).ne'
+  have b1 : (V.b 1 : ℝ) ≠ 0 := by exact_mod_cast (hb 1).ne'
+  have hn : (Γn : ℝ) ≠ 0 := by exact_mod_cast hΓn.ne'
+  have hd : (Γd : ℝ) ≠ 0 := by exact_mod_cast hΓd.ne'
+  have hD : (V.c 0 : ℝ) ≠ 0 := by exact_mod_cast hc.ne'
+  unfold xFN xFD denR; push_cast
+  field_simp
+
+/-- **A coin's fraction against its bias**: `Ũ / (q̃ (Γ F̃_v K_v) B̃)` against `U / (q (Γ F_v K_v) B̃)`. -/
+theorem coin_lerr (hΓn : 0 < Γn) (hΓd : 0 < Γd) (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i) {Ut U q Fv Kv Bt : ℝ}
+    (hUt : 0 < Ut) (hU : 0 < U) (hq : 0 < q) (hFv : 0 < Fv) (hK : (V.a 4 : ℝ) / V.a 5 = Kv)
+    (hB : (V.b 0 : ℝ) / V.b 1 = Bt) :
+    lerr (Ut / denR Γn Γd V) (U / (q * (((Γn : ℝ) / Γd) * Fv * Kv) * Bt)) ≤
+      lerr Ut U + lerr ((V.a 2 : ℝ) / V.a 3) q + lerr ((V.a 0 : ℝ) / V.a 1) Fv := by
+  have p : ∀ i, (0 : ℝ) < V.a i := fun i => by exact_mod_cast ha i
+  have pb : ∀ i, (0 : ℝ) < V.b i := fun i => by exact_mod_cast hb i
+  have hg : (0 : ℝ) < (Γn : ℝ) / Γd := by
+    have : (0 : ℝ) < Γn := by exact_mod_cast hΓn
+    have : (0 : ℝ) < Γd := by exact_mod_cast hΓd
+    positivity
+  have hKv : 0 < Kv := by rw [← hK]; have := p 4; have := p 5; positivity
+  have hBt : 0 < Bt := by rw [← hB]; have := pb 0; have := pb 1; positivity
+  have h2 : (0 : ℝ) < (V.a 2 : ℝ) / V.a 3 := by have := p 2; have := p 3; positivity
+  have h0 : (0 : ℝ) < (V.a 0 : ℝ) / V.a 1 := by have := p 0; have := p 1; positivity
+  unfold denR; rw [hK, hB]
+  exact lerr_coin hUt hU h2 hq h0 hFv hg hKv hBt
+
+end Frac
+
 end
 
 end FullParams
