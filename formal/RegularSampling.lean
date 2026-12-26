@@ -194,6 +194,7 @@ import RegularSampling.Machine.RM.FpCum
 import RegularSampling.Machine.RM.FpExpo
 import RegularSampling.Machine.RM.FpPi
 import RegularSampling.Machine.RM.FpSqrt
+import RegularSampling.Machine.RM.FpMtil
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
