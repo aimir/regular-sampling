@@ -181,6 +181,7 @@ import RegularSampling.Machine.RM.HLTriple
 import RegularSampling.Machine.RM.HLWP
 import RegularSampling.Machine.RM.HLTab
 import RegularSampling.Machine.RM.HLEx
+import RegularSampling.Machine.RM.HLExB
 import RegularSampling.Machine.RM.FpPre
 import RegularSampling.Machine.RM.FpW
 import RegularSampling.Machine.RM.FpL
