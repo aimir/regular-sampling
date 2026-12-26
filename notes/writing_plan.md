@@ -75,7 +75,34 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
   tracked.
 - The main theorem is stated in existence form; constants are named, not computed.
 
+*Decided (round 2).*
+- Venue: write the full paper first; choose the route afterwards.
+- Length and detail: much shorter than first planned. Target about 30–35 arXiv pages (about 15–18k words), in line
+  with comparable sampler papers (table below). Smooth over details that can clearly be made precise; state
+  routine estimates with O(·) and "for n large"; sketch routine proofs.
+- Numerics: a remark, not a section or appendix. The exact samplers closest to ours (Gao–Wormald, Arman–Gao–Wormald,
+  Gao–Greenhill) do not discuss precision or the model of computation at all.
+- Disclosure: one line at the end of the paper.
+- Repository: a clean public repository with the Lean project.
+- The paper cites Isaev–McKay as the source of the asymptotic counts.
+
+*Comparable papers* (arXiv PDFs, letter size; words by pdftotext, including references):
+
+| paper | pages | words |
+|---|---|---|
+| Gao–Wormald, uniform regular graphs, [arXiv:1511.01175](https://arxiv.org/abs/1511.01175) | 37 | 19k |
+| Arman–Gao–Wormald, fast uniform generation, [arXiv:1905.03446](https://arxiv.org/abs/1905.03446) | 23 | 14k |
+| Gao–Greenhill, spanning regular subgraphs, [arXiv:1807.00964](https://arxiv.org/abs/1807.00964) | 46 | 19k |
+| Fu–Qin–Wang, swap chain spectral gap, [arXiv:2606.22636](https://arxiv.org/abs/2606.22636) | 26 | 10k |
+| Amanatidis–Kleer, switch chain, [arXiv:1803.01338](https://arxiv.org/abs/1803.01338) | 46 | 28k |
+| Erdős et al., switch chain unified, [arXiv:1903.06600](https://arxiv.org/abs/1903.06600) | 57 | 26k |
+| Tikhomirov–Youssef, switch chain on regular bipartite graphs, [arXiv:2007.02729](https://arxiv.org/abs/2007.02729) | 68 | 44k |
+| Isaev–McKay, graph factors by cumulant expansion, [arXiv:2508.18731](https://arxiv.org/abs/2508.18731) | 56 | 21k |
+
 *Open.*
+- The small-degree range (item 3 below): no answer yet; the outline assumes the recommendation (cite
+  McKay–Wormald).
+
 1. **Venue and format.**
    - (a) A journal directly, with the full paper (about 55–60 pages).
    - (b) A theory conference: a short version (the Overview, Section 2, is close to what it needs) with the full

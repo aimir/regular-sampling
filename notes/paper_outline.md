@@ -3,8 +3,8 @@
 Working title: *Exact uniform sampling of regular graphs of every degree in expected polynomial time*.
 
 Sources: `notes/full_proof.md` (Parts I–V, cited below as P-I … P-V), `notes/im_explicit.md`, `formal/STATEMENT.md`.
-Page estimates assume a journal format (about 500 words per page); total about 55–60 pages, of which about 6–8 are
-appendices.
+Target: about 30–35 arXiv pages (about 15–18k words), like Gao–Wormald (37 pp) and Arman–Gao–Wormald (23 pp).
+Page estimates below are arXiv pages (about 500 words each).
 
 **Decided:** the main theorem is stated in existence form. Its constants come from the O(·) bounds of [IM] and from
 the switching lemmas; the proof is constructive, and the constants are not worked out in the paper.
@@ -22,11 +22,18 @@ the switching lemmas; the proof is constructive, and the constants are not worke
   only affects the running time. The paper says so early and organises the proof around it.
 - **No constant-chasing.** Constants are named and their dependencies stated (which ones exactness needs, the order
   in which they are chosen); their values are not derived.
+- **Smooth, don't belabour.** Use O(·), "for n large enough" and "a constant depending only on …". Prove the key
+  lemmas; give routine estimates (Chernoff and union bounds, switching counts) as short sketches. Present corrected
+  statements only, without the history of earlier versions. A statement that is slightly imprecise but clearly
+  repairable by a reader who knows what it means is acceptable.
+- **Numerics in a remark.** Every quantity used is computable to any required precision in polynomial time, and a
+  coin with a computable bias can be flipped exactly by lazy comparison with a uniform random real. One remark, no
+  appendix.
 - **Reusable parts are stated in reusable form.** The framework of Section 3 (sequential acceptance–rejection with
   computable upper bounds, Bernoulli factories, switching samplers with computable per-graph probability) is stated
   for general exposure trees, not only for SAR-FULL.
 
-## 1. Introduction (4 pp)
+## 1. Introduction (3 pp)
 
 *Takeaway:* the problem, why d ≳ √n was open, what is proved, and what is new in the method.
 - The problem; approximate sampling (switch chain) versus exact sampling.
@@ -44,7 +51,7 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - Verification: one paragraph (the theorem is checked in Lean 4; what the formal statement says; trust base;
   artifact). Organisation of the paper.
 
-## 2. Overview of the algorithm and the proof (6 pp)
+## 2. Overview of the algorithm and the proof (4 pp)
 
 *Takeaway:* the reader can reconstruct the proof's architecture without the estimates.
 - **The exposure tree** (P-I.1). Nodes are partial graphs; exposing a vertex chooses its neighbourhood among the
@@ -72,7 +79,7 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - *Table 1: node types (BASE, FALLBACK, HAND-OFF, OUT-OF-BAND, TAME), their U, their step, and where each is used.*
 - Roadmap of Sections 3–8.
 
-## 3. Exact sampling from upper bounds (6 pp; P-I)
+## 3. Exact sampling from upper bounds (3 pp; P-I)
 
 *Takeaway:* a general toolkit, independent of regular graphs.
 - **Lemma 3.1 (SAR)** and **Lemma 3.2 (visit probabilities)**: full proofs (telescoping).
@@ -86,20 +93,21 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - *Figure 2: one SAR-BF step (proposal, base coin, factory, acceptance).*
 - Remark: the "implicit node" construction (P-I.4) is not used; omit or mention in one sentence.
 
-## 4. The β-model and asymptotic enumeration (10 pp; P-II)
+## 4. The β-model and asymptotic enumeration (5 pp; P-II)
 
 *Takeaway:* at tame nodes, approximate counts and a good proposal are available, with uniform constants.
 - β-model, β*(y), tameness, the weighted signless Laplacian.
 - **Theorem 4.1 ([IM] Theorems 1.2 and 1.4, as used)** on hosts K_m and K_m − av: the count formula F_p and edge
   probabilities, with the uniformity of constants (their §1.1), cited as stated. (The extra orders (ℓ₀⁺, r₀⁺) of
   full_proof.md were needed only for the explicit constant c_p = 17; the existence form uses [IM]'s own orders.)
-- **Lemma 4.2 (QINV)**: inverse of a weighted signless Laplacian, via the Dobrushin coefficient. Full proof.
-- **Lemma 4.3 (mean-value control of β\*, MV)**: continuation argument. Full proof.
-- **Lemma 4.4 (TAME-λ, two-sided)**: a near-regular bulk plus bounded-ratio outliers is tame. Full proof.
+- **Lemma 4.2 (QINV)**: inverse of a weighted signless Laplacian, via the Dobrushin coefficient. Short proof.
+- **Lemma 4.3 (mean-value control of β\*, MV)**: continuation argument. Short proof.
+- **Lemma 4.4 (TAME-λ, two-sided)**: a near-regular bulk plus bounded-ratio outliers is tame. Proof sketch
+  (explicit candidate β̂, small residual, then MV).
 - **Lemma 4.5 (SWAP)**: the exact switching identity (i) and its asymptotics (ii). Full proof.
 - **Lemma 4.6 (TILT)**: the conditional-Bernoulli proposal is within e^{K₃} of the true row law. Full proof.
 
-## 5. Switching samplers with computable per-graph probability (8 pp; P-III)
+## 5. Switching samplers with computable per-graph probability (4 pp; P-III)
 
 *Takeaway:* fallback and hand-off samplers whose output probability per graph is known exactly.
 - Configuration model; d- and l-switchings. *Figure 3: the two switchings.*
@@ -111,19 +119,19 @@ the switching lemmas; the proof is constructive, and the constants are not worke
   P-III.3; the explicit FB-SUCC′ is not needed).
 - **Corollary 5.4**: for d ≤ n^{1/4}, FB′ alone is an exact sampler (a McKay–Wormald-type sampler). A first
   application of CPROB, and the base of the main theorem's reduction.
-- The forward/backward counting bounds (FB-F, FB-B, FB-L) go to Appendix A.
+- The forward/backward counting bounds (FB-F, FB-B, FB-L): stated with O(·) error terms; counting sketched in a few
+  lines, as in Gao–Wormald.
 
-## 6. The algorithm SAR-FULL (5 pp; P-V.1–V.2)
+## 6. The algorithm SAR-FULL (3 pp; P-V.1–V.2)
 
 *Takeaway:* the complete algorithm, in one place.
 - Reductions: complementation (d ≤ (n − 1)/2) and Corollary 5.4 (d ≤ n^{1/4}).
 - Degree ratios, the inner, formula and severe bands. *Figure 4: the bands on the ratio axis.*
 - Constants, in the order they are chosen (V.1), presented as a short list with their roles.
 - Node classification and the step at each type (V.2). *Algorithm box.*
-- Computing with reals: β̃ by Newton's method, F_p to precision, lazy coins. Stated precisely, proofs sketched; the
-  bit-level implementation is certified, not written out.
+- Remark on computing with reals (β̃, F_p, q(S) to any precision; lazy coins). One paragraph.
 
-## 7. Exactness (4 pp; P-V.3–V.4)
+## 7. Exactness (2 pp; P-V.3–V.4)
 
 *Takeaway:* SAR-FULL is exactly uniform, given (E1)–(E4).
 - (i) Formula validity: every formula node and all its children are tame (TAME-λ).
@@ -131,7 +139,7 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - (iii) Envelopes (E2), hand-off excess (E3), fallback envelope (E4).
 - **Theorem 7.1**: exact uniformity, and acceptance probability Θ(1).
 
-## 8. Rare events and the running time (10 pp; P-IV, P-V.5)
+## 8. Rare events and the running time (6 pp; P-IV, P-V.5)
 
 *Takeaway:* why the expensive nodes are visited rarely enough.
 - From SAR-FULL to the uniform graph (visit probabilities, Lemma 3.2).
@@ -143,14 +151,10 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - **Theorem 8.7**: expected time poly(n), summing stage by stage.
 - *Figure 5 (optional): the adaptive order and the window of QUEUE.*
 
-## 9. Which constants exactness depends on (1 p; P-V.5′, shortened)
+## 9. Remarks and open problems (1.5 pp)
 
-- Exactness needs only (E1)–(E4); every other constant affects the running time.
-- Monotonicity in (c_p, m₁, K₃, Γ, C_FB): any larger choice also works. Why exactness cannot be checked at run time.
-- One sentence: the proof is constructive, so the constants could be made explicit; they are astronomically large,
-  and the algorithm is polynomial but not practical.
-
-## 10. Remarks and open problems (2 pp)
+- Which constants exactness depends on ((E1)–(E4)), and that larger choices also work; the constants are huge, so
+  the algorithm is polynomial but not practical.
 
 - General degree sequences: the internal nodes already handle tame sequences; what is missing at the root.
 - Bipartite graphs and contingency tables (the starting point of this project: Fu–Qin–Wang
@@ -158,11 +162,9 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - Making the method practical: smaller constants, or a different source of superadditive bounds.
 - The framework of Section 3 for other self-reducible structures.
 
-## Appendices (about 6–8 pp)
+## Appendices
 
-- **A. Counting bounds for the switchings** (FB-F, FB-B, FB-L): crude counting, written out.
-- **B. Computing with reals** (extent open, see writing_plan.md §5): the approximation schemes for β*, F_p, q(S)
-  and the exact rationals c_FB, c_FB′, with their error bounds.
+None planned.
 
 ## Decisions this outline leaves open
 
