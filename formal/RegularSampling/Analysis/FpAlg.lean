@@ -338,4 +338,208 @@ theorem fp_S (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ 
   rw [lerr_sqrt hVpos (by positivity)]
   gcongr
 
+/-! ### The exponential -/
+
+theorem fpDE_pos (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L ℓ₀ r₀ p : ℕ)
+    (hε : 2 * (1 / 2) ^ (p + L) < wLo C m) : 0 < fpDE c₀ L ℓ₀ r₀ y p := by
+  have hm3 : 3 ≤ m := by omega
+  have ha : ∀ j k, 0 < fpA c₀ L y p j k ∧ fpA c₀ L y p j k < 2 ^ (p + L) := fun j k =>
+    ⟨fpA_pos hm3 ht hC L p hε j k, fpA_lt c₀ L y p j k⟩
+  obtain ⟨hD, -⟩ := cov_exact hm3 ha (fpA_symm c₀ L y p)
+  have hD' : 0 < fpD c₀ L y p := hD
+  unfold fpDE denE denM
+  positivity
+
+theorem fp_E (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L ℓ₀ r₀ p : ℕ)
+    (hℓ : Even ℓ₀) (hε : 2 * (1 / 2) ^ (p + L) ≤ wLo C m / 2) :
+    0 < (fpE c₀ L ℓ₀ r₀ y p : ℝ) ∧
+      lerr (fpE c₀ L ℓ₀ r₀ y p : ℝ) (Real.exp (expoR y (betaStar y) ℓ₀ r₀)) ≤
+        7 * (1 / 2) ^ (p + 10) + 2 * (1 / 2) ^ (p + L) * KC1 C m ℓ₀ r₀ := by
+  have hwl := wLo_pos C (show 2 ≤ m by omega)
+  have hε' : 2 * (1 / 2) ^ (p + L) < wLo C m := by linarith
+  have hv := fpDE_pos hm ht hC L ℓ₀ r₀ p hε'
+  set u := fpNE c₀ L ℓ₀ r₀ y p
+  set v := (fpDE c₀ L ℓ₀ r₀ y p).toNat with hvdef
+  have hv0 : 0 < v := by omega
+  have hvr : ((v : ℕ) : ℝ) = (fpDE c₀ L ℓ₀ r₀ y p : ℝ) := by
+    rw [hvdef]; exact_mod_cast Int.toNat_of_nonneg hv.le
+  set X : ℕ := u.natAbs / v + 1 with hX
+  have hXr : (u.natAbs : ℝ) / v ≤ X := by
+    rw [hX, div_le_iff₀ (by exact_mod_cast hv0)]
+    have := Nat.lt_div_mul_add (a := u.natAbs) hv0
+    push_cast
+    have h2 : (u.natAbs : ℝ) < (u.natAbs / v : ℕ) * v + v := by exact_mod_cast this
+    nlinarith
+  set Ne := fpNe c₀ L ℓ₀ r₀ y p with hNe
+  set Qe := fpQe c₀ L ℓ₀ r₀ y p with hQe
+  have hNe' : Ne = 6 * X + p + 10 := rfl
+  have hQe' : Qe = Ne + p + 10 := rfl
+  have hpow1 : (Ne : ℝ) / 2 ^ Qe ≤ (1 / 2) ^ (p + 10) := by
+    have h1 : (Ne : ℝ) < 2 ^ Ne := by exact_mod_cast Nat.lt_two_pow_self
+    calc (Ne : ℝ) / 2 ^ Qe ≤ 2 ^ Ne / 2 ^ Qe := div_le_div_of_nonneg_right h1.le (by positivity)
+      _ = (1 / 2) ^ (p + 10) := by
+        rw [hQe', show Ne + p + 10 = Ne + (p + 10) by ring, pow_add, _root_.one_div_pow]
+        field_simp
+  have hpow2 : (1 / 2 : ℝ) ^ Ne ≤ (1 / 2) ^ (p + 10) := pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+  have hpow3 : (1 : ℝ) / 2 ^ Qe ≤ (1 / 2) ^ (p + 10) := by
+    rw [← _root_.one_div_pow]; exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+  have hsmall : (Ne : ℝ) / 2 ^ Qe + 2 * (1 / 2) ^ Ne ≤ 1 / 2 := by
+    have : (1 / 2 : ℝ) ^ (p + 10) ≤ (1 / 2) ^ 10 := pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+    norm_num at this ⊢; linarith
+  have hE := expQ_lerr Qe Ne u v hv0 X hXr (by rw [hNe']; push_cast; linarith) (by omega) hsmall
+  have hpos : (0 : ℝ) < (expQ Qe Ne u v : ℝ) := by
+    unfold expQ
+    have hb := expFix_pos Qe (u.natAbs * 2 ^ Qe / v) Ne (by omega)
+    split_ifs <;> push_cast <;> positivity
+  refine ⟨hpos, ?_⟩
+  have hx := fp_expo hm ht hC L ℓ₀ r₀ p hℓ hε
+  rw [← hvr] at hx
+  refine (lerr_trans _ (Real.exp ((u : ℝ) / v)) _).trans ?_
+  have h2 : lerr (Real.exp ((u : ℝ) / v)) (Real.exp (expoR y (betaStar y) ℓ₀ r₀)) =
+      |expoR y (betaStar y) ℓ₀ r₀ - (u : ℝ) / v| := by
+    rw [lerr_exp_eq _ _ (Real.exp_pos _), Real.log_exp, abs_sub_comm]
+  rw [h2]
+  have h3 : 2 * ((Ne : ℝ) / 2 ^ Qe + 2 * (1 / 2) ^ Ne) + 1 / 2 ^ Qe ≤ 7 * (1 / 2) ^ (p + 10) := by linarith
+  exact add_le_add (hE.trans h3) hx
+
+/-! ### Assembly -/
+
+/-- The constant the working precision must dominate. -/
+noncomputable def Kall (C : ℝ) (m ℓ₀ r₀ : ℕ) : ℝ :=
+  6 * m * m + 2 * |KC1 C m ℓ₀ r₀| + 6 * m * m * m * rS C m + 20 * m + 2 / wLo C m + 1
+
+theorem Mtil_pos (y : Fin m → ℕ) (w : Fin m → ℝ) (hw : ∀ j, 0 < w j) : 0 < Mtil y w := by
+  unfold Mtil
+  refine mul_pos (prod_pos fun p _ => ?_) (prod_pos fun j _ => by have := hw j; positivity)
+  have := hw p.1; have := hw p.2; positivity
+
+theorem FpAlg_cast (c₀ L ℓ₀ r₀ : ℕ) (y : Fin m → ℕ) (p : ℕ) :
+    ((FpAlg c₀ L ℓ₀ r₀ y p : ℚ) : ℝ) =
+      2 * Mtil y (fun j => (fpAW c₀ L y p j : ℝ) / fpBW (m := m) c₀ L p) * (fpE c₀ L ℓ₀ r₀ y p : ℝ) /
+        (sqrtQ (fpV c₀ L y p) (p + 10) : ℝ) := by
+  unfold FpAlg
+  push_cast
+  rw [MtilQ_cast]
+  push_cast
+  rfl
+
+/-- **The `F_p` algorithm's log-error.** -/
+theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀)
+    {ℓ₀ : ℕ} (hℓ : Even ℓ₀) (r₀ L : ℕ) (hL : 2 * Kall C m ℓ₀ r₀ ≤ 2 ^ L) (p : ℕ) :
+    lerr ((FpAlg c₀ L ℓ₀ r₀ y p : ℚ) : ℝ) (formulaF (completeHost m) y (betaStar y) ℓ₀ r₀).re ≤ (1 / 2) ^ p := by
+  have hm2 : 2 ≤ m := by omega
+  have hm3 : 3 ≤ m := by omega
+  have hwl := wLo_pos C hm2
+  have hrS := rS_nonneg C hm2
+  have hmr : (7 : ℝ) ≤ m := by exact_mod_cast hm
+  set δ : ℝ := (1 / 2) ^ (p + L) with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hK1 : 1 ≤ Kall C m ℓ₀ r₀ := by
+    unfold Kall
+    have : 0 ≤ 2 / wLo C m := by positivity
+    have : 0 ≤ |KC1 C m ℓ₀ r₀| := abs_nonneg _
+    have : 0 ≤ (m : ℝ) * m * m * rS C m := by positivity
+    nlinarith
+  have hKpos : 0 < Kall C m ℓ₀ r₀ := by linarith
+  have h2L : (0 : ℝ) < 2 ^ L := by positivity
+  -- `δ · Kall ≤ 2^{-p-1}`
+  have hδK : δ * Kall C m ℓ₀ r₀ ≤ (1 / 2) ^ (p + 1) := by
+    rw [hδ, pow_add, pow_add]
+    have : Kall C m ℓ₀ r₀ * (1 / 2) ^ L ≤ 1 / 2 := by
+      rw [_root_.one_div_pow, mul_one_div, div_le_iff₀ h2L]; linarith
+    have hp : (0 : ℝ) < (1 / 2) ^ p := by positivity
+    nlinarith
+  have hδ1 : δ ≤ 1 / (2 * Kall C m ℓ₀ r₀) := by
+    rw [le_div_iff₀ (by positivity)]
+    have : (1 / 2 : ℝ) ^ (p + 1) ≤ 1 / 2 := by
+      rw [pow_succ]; have : (1 / 2 : ℝ) ^ p ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num); nlinarith
+    nlinarith
+  have hKwl : 2 / wLo C m ≤ Kall C m ℓ₀ r₀ := by
+    unfold Kall
+    have : 0 ≤ |KC1 C m ℓ₀ r₀| := abs_nonneg _
+    have : 0 ≤ (m : ℝ) * m * m * rS C m := by positivity
+    nlinarith
+  have hKrs : 6 * m * m * m * rS C m ≤ Kall C m ℓ₀ r₀ := by
+    unfold Kall
+    have : 0 ≤ 2 / wLo C m := by positivity
+    have : 0 ≤ |KC1 C m ℓ₀ r₀| := abs_nonneg _
+    nlinarith
+  -- side conditions
+  have hε : 2 * δ ≤ wLo C m / 2 := by
+    have h1 : δ * (2 / wLo C m) ≤ 1 / 2 := by
+      calc δ * (2 / wLo C m) ≤ δ * Kall C m ℓ₀ r₀ := by gcongr
+        _ ≤ (1 / 2) ^ (p + 1) := hδK
+        _ ≤ 1 / 2 := by rw [pow_succ]; have : (1 / 2 : ℝ) ^ p ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num); nlinarith
+    rw [mul_div_assoc', div_le_iff₀ hwl] at h1
+    linarith
+  have hm1 : ((m : ℝ) - 1) ≤ m := by linarith
+  have hxm : rS C m * m * (((m : ℝ) - 1) * (2 * δ)) ≤ 2 * (m * m * rS C m) * δ := by
+    have : 0 ≤ rS C m * m := by positivity
+    nlinarith
+  have hrδ : (m : ℝ) * m * m * rS C m * δ ≤ 1 / 12 := by
+    have : 6 * ((m : ℝ) * m * m * rS C m) * δ ≤ 1 / 2 := by
+      calc 6 * ((m : ℝ) * m * m * rS C m) * δ ≤ Kall C m ℓ₀ r₀ * δ := by gcongr; linarith
+        _ ≤ (1 / 2) ^ (p + 1) := by linarith
+        _ ≤ 1 / 2 := by rw [pow_succ]; have : (1 / 2 : ℝ) ^ p ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num); nlinarith
+    linarith
+  have hx : rS C m * m * (((m : ℝ) - 1) * (2 * δ)) * m ≤ 1 := by
+    have : 0 ≤ (m : ℝ) := by positivity
+    nlinarith
+  have hρ : 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * δ))) ≤ 1 / 2 := by
+    have : 0 ≤ (m : ℝ) := by positivity
+    nlinarith
+  have hL1 : 1 ≤ p + L := by
+    by_contra h0
+    have hL0 : L = 0 := by omega
+    rw [hL0, pow_zero] at hL; linarith
+  -- the three factors
+  obtain ⟨hSpos, hS⟩ := fp_S hm ht hC L p hε hL1 hx hρ
+  obtain ⟨hEpos, hE⟩ := fp_E hm ht hC L ℓ₀ r₀ p hℓ hε
+  have hw0 : ∀ j, (0 : ℝ) < (fpAW c₀ L y p j : ℝ) / fpBW (m := m) c₀ L p := fun j => by
+    have := fpAW_pos c₀ L y p j; have := fpBW_pos (m := m) c₀ L p; positivity
+  have hM := Mtil_lerr y (betaStar y) _ hw0 (by positivity) (fp_weights hm3 ht hC L p)
+  have hMpos := Mtil_pos y _ hw0
+  rw [FpAlg_cast]
+  refine (Fp_lerr hm ht ℓ₀ r₀ hMpos hEpos hSpos hM hE hS).trans ?_
+  -- arithmetic
+  have hsy : (∑ j, (y j : ℝ)) ≤ m * m := by
+    calc (∑ j, (y j : ℝ)) ≤ ∑ _j : Fin m, (m : ℝ) := sum_le_sum fun j _ => by
+          have := IM.SwapAux.z_lt ht hm2 j; linarith
+      _ = m * m := by simp
+  have h5 : (40 : ℝ) / 5 ^ (2 * (p + L) + 1) ≤ 8 * δ := by
+    rw [div_le_iff₀ (by positivity), hδ]
+    have e : (1 / 2 : ℝ) ^ (p + L) * 5 ^ (2 * (p + L) + 1) = 5 * (25 / 2) ^ (p + L) := by
+      rw [pow_succ, pow_mul]; rw [show (25 / 2 : ℝ) = 5 ^ 2 * (1 / 2) by norm_num, mul_pow]; ring
+    have h1 : (1 : ℝ) ≤ (25 / 2) ^ (p + L) := one_le_pow₀ (by norm_num)
+    nlinarith
+  have hp10 : (1 / 2 : ℝ) ^ (p + 10) = (1 / 2) ^ p / 1024 := by rw [pow_add]; ring
+  have hp1 : (1 / 2 : ℝ) ^ (p + 1) = (1 / 2) ^ p / 2 := by rw [pow_succ]; ring
+  have hKC : 2 * δ * KC1 C m ℓ₀ r₀ ≤ 2 * |KC1 C m ℓ₀ r₀| * δ := by
+    have := le_abs_self (KC1 C m ℓ₀ r₀)
+    have := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 2 * δ)
+    linarith
+  have hp10' : (1 : ℝ) / 2 ^ (p + 10) = (1 / 2) ^ (p + 10) := by rw [_root_.one_div_pow]
+  rw [hp10', hp10]
+  have hm0 : (0 : ℝ) ≤ m := by positivity
+  have hsum : (2 * m * m + ∑ j, (y j : ℝ)) * (2 * δ) ≤ 6 * m * m * δ := by
+    have := mul_le_mul_of_nonneg_right (add_le_add_left hsy (2 * (m : ℝ) * m)) (by positivity : (0 : ℝ) ≤ 2 * δ)
+    linarith
+  have h3m : 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * δ))) ≤ 6 * m * m * m * rS C m * δ := by
+    have h0 : 0 ≤ rS C m * m * m * δ := by positivity
+    have := mul_le_mul_of_nonneg_left hm1 h0
+    nlinarith
+  have hπ : (m : ℝ) * (40 / 5 ^ (2 * (p + L) + 1)) ≤ 8 * m * δ := by
+    have := mul_le_mul_of_nonneg_left h5 hm0; linarith
+  have hfin : 6 * m * m * δ + 2 * |KC1 C m ℓ₀ r₀| * δ + 6 * m * m * m * rS C m * δ + 20 * m * δ ≤
+      δ * Kall C m ℓ₀ r₀ := by
+    have e : δ * Kall C m ℓ₀ r₀ = 6 * m * m * δ + 2 * |KC1 C m ℓ₀ r₀| * δ + 6 * m * m * m * rS C m * δ +
+        20 * m * δ + 2 / wLo C m * δ + δ := by unfold Kall; ring
+    rw [e]
+    have : 0 ≤ 2 / wLo C m * δ := by positivity
+    linarith only [this, hδ0]
+  have hmδ : 0 ≤ (m : ℝ) * δ := by positivity
+  rw [hp1] at hδK
+  have hp0 : (0 : ℝ) ≤ (1 / 2) ^ p := by positivity
+  linarith only [hsum, hKC, h3m, hπ, hfin, hδK, hmδ, hp0]
+
 end RegularSampling.Num
