@@ -260,20 +260,6 @@ section Node
 
 variable (Θ : FullParams)
 
-theorem reqG_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
-    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
-    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
-    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
-    (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
-    ReqG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := sorry
-
-theorem reqF_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
-    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
-    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
-    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
-    (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
-    ReqF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := sorry
-
 theorem kK_le' (K : HL.SetK) {n d m : ℕ} (hd : d ≤ n) (hm : m ≤ n) : HL.kK K n d m ≤ K.cen * n * n + 1 := by
   unfold HL.kK
   rcases Nat.eq_zero_or_pos (K.ced * (n - 1)) with h0 | h0
@@ -411,6 +397,212 @@ theorem VB_le {n : ℕ} (d : ℕ) (c : RegNode n) (h : tyCode (Θ.nodeType d c) 
   calc (n + 8) ^ 4 * 4 ^ c.m + 1 ≤ ((n + 8) ^ 4 + 1) * 4 ^ c.m := by nlinarith
     _ ≤ (n + 9) ^ 4 * 4 ^ c.m := Nat.mul_le_mul_right _ h1
     _ ≤ _ := Nat.mul_le_mul_left _ h3
+
+/-! ### The values' sizes -/
+
+theorem q_sizes {cl : List ℕ} {rv wt : ℕ → ℕ} {S K μ L : ℕ} (B : HL.QB cl rv wt S K μ L) :
+    Nat.size (HL.qNv cl rv wt S) ≤ 2 * μ + 5 ∧ Nat.size (HL.qDv cl rv wt S) ≤ 2 * μ + 5 := by
+  have hP := B.hPμ; have hE := B.hEμ; have hC := B.hCμ
+  have h2 : (2 : ℕ) ^ (2 * μ + 5) = 32 * (2 ^ μ * 2 ^ μ) := by
+    rw [show 2 * μ + 5 = μ + μ + 5 by ring, pow_add, pow_add]; ring
+  have hPC := Nat.mul_le_mul hP hC
+  have hEC := Nat.mul_le_mul hE hC
+  have h1 : 1 ≤ 2 ^ μ := Nat.one_le_two_pow
+  have h11 : 1 ≤ 2 ^ μ * 2 ^ μ := Nat.one_le_iff_ne_zero.2 (by positivity)
+  refine ⟨Nat.size_le.2 ?_, Nat.size_le.2 ?_⟩
+  · unfold HL.qNv; rw [h2]; nlinarith
+  · unfold HL.qDv; rw [h2]; nlinarith
+
+theorem k_sizes (a b m₁ : ℕ) {m n : ℕ} (hm : m ≤ n) :
+    Nat.size (HL.kN a b m₁ m).natAbs ≤ Nat.size (HL.kfB a b n ^ n) ∧
+      Nat.size (HL.kD a b m₁ m).natAbs ≤ Nat.size (HL.kfB a b n ^ n) := by
+  obtain ⟨h1, h2⟩ := HL.k_abs_le (a := a) (b := b) (m₁ := m₁) hm
+  have e1 : (((HL.kN a b m₁ m).natAbs : ℕ) : ℤ) ≤ ((HL.kfB a b n ^ n : ℕ) : ℤ) := by
+    rw [Int.natCast_natAbs]; exact h1
+  have e2 : (((HL.kD a b m₁ m).natAbs : ℕ) : ℤ) ≤ ((HL.kfB a b n ^ n : ℕ) : ℤ) := by
+    rw [Int.natCast_natAbs]; exact h2
+  exact ⟨Nat.size_le_size (by exact_mod_cast e1), Nat.size_le_size (by exact_mod_cast e2)⟩
+
+theorem vldV_abs (n d E A : ℕ) : (HL.vldV n d E A).natAbs ≤ 1 := by
+  have h0 : 0 ≤ HL.vldV n d E A := Finset.prod_nonneg fun q _ => by split_ifs <;> norm_num
+  have h1 : HL.vldV n d E A ≤ 1 := Finset.prod_le_one₀ (fun q _ => by split_ifs <;> norm_num)
+    (fun q _ => by split_ifs <;> norm_num)
+  omega
+
+theorem size_le_one_of {x : ℕ} (h : x ≤ 1) : Nat.size x ≤ 1 := Nat.size_le.2 (by omega)
+
+/-- The parent's values' sizes. -/
+theorem a_sizes (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m))
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
+    ∑ i : Fin 6, Nat.size (cvA Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j i).natAbs ≤
+      4 * mstF (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j) + 10 + 2 * Θ.kz n := by
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  set I := pI c₀ c₁ p₀ d v u j with hI
+  have H : I.Inp Θ.formC := Θ.nodeI_inp hΘ hc.h2 hc.hne hc.hvis hc.hform hc₀ hK u.2 (j + 5)
+  obtain ⟨q1, q2⟩ := q_sizes (qB_node H (S := encE S) (L := n + 1) (encE_lt S) (by show n < n + 1; omega))
+  have hm : I.m ≤ n := HL.resL_len_le _ _
+  obtain ⟨k1, k2⟩ := k_sizes (qn Θ.cp) (qd Θ.cp) Θ.m₁ hm
+  have hmst : Nat.size I.Fn + Nat.size I.Fd + qμ I ≤ mstF I := by unfold mstF; omega
+  have hmst' : qμ I ≤ mstF I := by unfold mstF; omega
+  rw [Fin.sum_univ_six]
+  show Nat.size I.Fn + Nat.size I.Fd + Nat.size (HL.qNv (HL.clL I.n I.d I.E I.A I.u) (HL.resR I.E I.n) I.w (encE S)) +
+    Nat.size (HL.qDv (HL.clL I.n I.d I.E I.A I.u) (HL.resR I.E I.n) I.w (encE S)) +
+    Nat.size (HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ I.m).natAbs + Nat.size (HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ I.m).natAbs ≤ _
+  unfold kz
+  omega
+
+/-- `B̃`'s sizes. -/
+theorem b_sizes {n d : ℕ} (v : RegNode n) (hdn : d ≤ n) :
+    ∑ i : Fin 2, Nat.size (cvB Θ d v i).natAbs ≤ Θ.bz n := by
+  rw [Fin.sum_univ_two]
+  have hk := kK_le' Θ.setK hdn (HL.resL_len_le (encE v.E) n)
+  have ht : HL.tS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) ≤ 3 ^ (Θ.setK.cen * n * n + 1) := by
+    unfold HL.tS
+    split_ifs
+    · exact Nat.pow_le_pow_right (by norm_num) hk
+    · exact Nat.one_le_pow _ _ (by norm_num)
+  show Nat.size (Θ.setK.bn * HL.tS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) /
+      HL.gS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v)) +
+    Nat.size (Θ.setK.bd / HL.gS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v)) ≤ _
+  unfold bz
+  exact Nat.add_le_add (Nat.size_le_size ((Nat.div_le_self _ _).trans (Nat.mul_le_mul_left _ ht)))
+    (Nat.size_le_size (Nat.div_le_self _ _))
+
+/-- The generic coin's child values' sizes. -/
+theorem cG_sizes (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
+    ∑ i : Fin 4, Nat.size (cvC Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j i).natAbs ≤
+      Mb K₀ E₀ D₀ n j + 2 * Θ.kz n + 2 * fz n + 1 := by
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hmst := Θ.fpS_chi hΘ hex hc₀ hK hM hc j
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  rw [Fin.sum_univ_four]
+  have hm' : (resL (encE (v.expose u S).E) n).length ≤ n := HL.resL_len_le _ _
+  obtain ⟨f1, f2, f3, f4⟩ := HL.fb_vals_le (N := n) (ys := cys d v u S) hm'
+    (fun p _ => (rdY_le _ _ _ _ _).trans hdn)
+  unfold cvC
+  split_ifs with h3 h3'
+  · have hI := hmst h3
+    have hm : (cI c₀ c₁ p₀ d v u S j).m ≤ n := HL.resL_len_le _ _
+    obtain ⟨k1, k2⟩ := k_sizes (qn Θ.cp) (qd Θ.cp) Θ.m₁ hm
+    have : Nat.size (cI c₀ c₁ p₀ d v u S j).Fn + Nat.size (cI c₀ c₁ p₀ d v u S j).Fd ≤
+        mstF (cI c₀ c₁ p₀ d v u S j) := by unfold mstF; omega
+    show Nat.size (cI c₀ c₁ p₀ d v u S j).Fn + Nat.size (cI c₀ c₁ p₀ d v u S j).Fd +
+      Nat.size (HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m).natAbs +
+      Nat.size (HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m).natAbs ≤ _
+    unfold kz; omega
+  · show Nat.size (HL.fbNp (resL (encE (v.expose u S).E) n).length (cys d v u S)) +
+      Nat.size (HL.fbDp (resL (encE (v.expose u S).E) n).length (cys d v u S)) +
+      Nat.size 0 + Nat.size 0 ≤ _
+    have := Nat.size_le_size f3; have := Nat.size_le_size f4
+    unfold fz; simp only [Nat.size_zero]; omega
+  · show Nat.size (HL.vldV n d (encE (v.expose u S).E) (encA (v.expose u S).A)).natAbs + Nat.size 0 + Nat.size 0 +
+      Nat.size 0 ≤ _
+    have := size_le_one_of (vldV_abs n d (encE (v.expose u S).E) (encA (v.expose u S).A))
+    simp only [Nat.size_zero]; omega
+
+/-- The FB coin's child values' sizes. -/
+theorem cF_sizes {n d : ℕ} (hdn : d ≤ n) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) :
+    ∑ i : Fin 4, Nat.size (cvCF d v u S i).natAbs ≤ 2 * fz n := by
+  rw [Fin.sum_univ_four]
+  have hm' : (resL (encE (v.expose u S).E) n).length ≤ n := HL.resL_len_le _ _
+  obtain ⟨f1, f2, f3, f4⟩ := HL.fb_vals_le (N := n) (ys := cys d v u S) hm'
+    (fun p _ => (rdY_le _ _ _ _ _).trans hdn)
+  show Nat.size (HL.fbN (resL (encE (v.expose u S).E) n).length (cys d v u S)) +
+    Nat.size (HL.fbD (resL (encE (v.expose u S).E) n).length (cys d v u S)) +
+    Nat.size 0 + Nat.size 0 ≤ _
+  have := Nat.size_le_size f1; have := Nat.size_le_size f2
+  unfold fz; simp only [Nat.size_zero]; omega
+
+/-- The remaining sizes of the values. -/
+theorem rest_sizes {n d : ℕ} (c : RegNode n) (t j : ℕ) (ht : t ≤ 5) :
+    Nat.size t + Nat.size (ncV n d c t) + Nat.size j ≤ 3 + (n * n + 1) + j := by
+  have h1 : Nat.size t ≤ 3 := Nat.size_le.2 (by omega)
+  have h2 : Nat.size (ncV n d c t) ≤ n * n + 1 := by
+    refine Nat.size_le.2 ?_
+    unfold ncV; split_ifs
+    · exact lkV_lt _ _ _ _
+    · exact Nat.two_pow_pos _
+  have h3 := HL.size_le_self j
+  omega
+
+theorem reqG_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
+    ReqG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := by
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hP := Θ.fpS_par hΘ hc₀ hK hM hc j
+  have ha := Θ.a_sizes hΘ hc₀ hK hc j
+  have hb := Θ.b_sizes v hdn
+  have hcc := Θ.cG_sizes hΘ hex hc₀ hK hM hc j
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hPκ : (pI c₀ c₁ p₀ d v u j).κ ≤ mstF (pI c₀ c₁ p₀ d v u j) := by unfold mstF; omega
+  have hPq : qμ (pI c₀ c₁ p₀ d v u j) ≤ mstF (pI c₀ c₁ p₀ d v u j) := by unfold mstF; omega
+  have hq : qReq (pI c₀ c₁ p₀ d v u j) = qμ (pI c₀ c₁ p₀ d v u j) * Qn n := rfl
+  have hqM : qμ (pI c₀ c₁ p₀ d v u j) * Qn n ≤ Mb K₀ E₀ D₀ n j * Qn n := Nat.mul_le_mul_right _ (hPq.trans hP)
+  have hr := rest_sizes (d := d) (v.expose u S) (tcC Θ d v u S) j (tyCode_le _)
+  have hsz : HL.cvSz (qn Θ.Γ) (qd Θ.Γ) (cvG Θ c₀ c₁ p₀ d v u S j) =
+      (∑ i : Fin 6, Nat.size (cvA Θ c₀ c₁ p₀ d v u S j i).natAbs) + (∑ i : Fin 2, Nat.size (cvB Θ d v i).natAbs) +
+      (∑ i : Fin 4, Nat.size (cvC Θ c₀ c₁ p₀ d v u S j i).natAbs) + Nat.size (qn Θ.Γ) + Nat.size (qd Θ.Γ) +
+      Nat.size (tcC Θ d v u S) + Nat.size (ncV n d (v.expose u S) (tcC Θ d v u S)) + Nat.size j + 4 := rfl
+  have hcs : HL.cvSz (qn Θ.Γ) (qd Θ.Γ) (cvG Θ c₀ c₁ p₀ d v u S j) ≤ 6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1 := by
+    rw [hsz]; unfold Cn; omega
+  have hcr : cReqG Θ (cvG Θ c₀ c₁ p₀ d v u S j) ≤ (9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) * Θ.Wj j := by
+    show (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) (cvG Θ c₀ c₁ p₀ d v u S j) + 9) *
+      ((HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).WA (j + 1) + (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).WA (j + 1) + HL.rndE.WA (j + 1)) ≤ _
+    exact Nat.mul_le_mul (by omega) (by unfold Wj; omega)
+  have hG : Mb K₀ E₀ D₀ n j + Θ.Rn n + Mb K₀ E₀ D₀ n j * Qn n +
+      (9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) * Θ.Wj j + j + 6 < κ := hκ
+  have hR : n * n + 3 + kReq (qn Θ.cp) (qd Θ.cp) Θ.m₁ n + kap (Θ.setK.S + 4) n + fbReq n + vReq n = Θ.Rn n := rfl
+  refine ⟨by omega, La_le_Lst c₀ c₁ p₀ d v u (j + 5), fun h3 => ?_, fun _ => La_le_Lst c₀ c₁ p₀ d _ 0 (j + 5),
+    lt_Lst n, by omega, by omega, by omega, by omega, by omega, by omega, by omega, ?_⟩
+  · have h1 : (cI c₀ c₁ p₀ d v u S j).κ ≤ mstF (cI c₀ c₁ p₀ d v u S j) := by unfold mstF; omega
+    have h2 : mstF (cI c₀ c₁ p₀ d v u S j) ≤ Mb K₀ E₀ D₀ n j := Θ.fpS_chi hΘ hex hc₀ hK hM hc j h3
+    omega
+  · have : j + 6 < κ := by omega
+    exact this.trans Nat.lt_two_pow_self
+
+
+theorem reqF_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
+    ReqF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := by
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hP := Θ.fpS_par hΘ hc₀ hK hM hc j
+  have ha := Θ.a_sizes hΘ hc₀ hK hc j
+  have hb := Θ.b_sizes v hdn
+  have hcc := cF_sizes hdn v (RegNode.exposed (Θ.rule d) v h) S
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hPκ : (pI c₀ c₁ p₀ d v u j).κ ≤ mstF (pI c₀ c₁ p₀ d v u j) := by unfold mstF; omega
+  have hPq : qμ (pI c₀ c₁ p₀ d v u j) ≤ mstF (pI c₀ c₁ p₀ d v u j) := by unfold mstF; omega
+  have hq : qReq (pI c₀ c₁ p₀ d v u j) = qμ (pI c₀ c₁ p₀ d v u j) * Qn n := rfl
+  have hqM : qμ (pI c₀ c₁ p₀ d v u j) * Qn n ≤ Mb K₀ E₀ D₀ n j * Qn n := Nat.mul_le_mul_right _ (hPq.trans hP)
+  have hr := rest_sizes (d := d) (v.expose u S) (tcC Θ d v u S) j (tyCode_le _)
+  have hsz : HL.cvSz (qn Θ.Γ) (qd Θ.Γ) (cvF Θ c₀ c₁ p₀ d v u S j) =
+      (∑ i : Fin 6, Nat.size (cvA Θ c₀ c₁ p₀ d v u S j i).natAbs) + (∑ i : Fin 2, Nat.size (cvB Θ d v i).natAbs) +
+      (∑ i : Fin 4, Nat.size (cvCF d v u S i).natAbs) + Nat.size (qn Θ.Γ) + Nat.size (qd Θ.Γ) +
+      Nat.size (tcC Θ d v u S) + Nat.size (ncV n d (v.expose u S) (tcC Θ d v u S)) + Nat.size j + 4 := rfl
+  have hcs : HL.cvSz (qn Θ.Γ) (qd Θ.Γ) (cvF Θ c₀ c₁ p₀ d v u S j) ≤ 6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1 := by
+    rw [hsz]; unfold Cn; omega
+  have hcr : cReqF Θ (cvF Θ c₀ c₁ p₀ d v u S j) ≤ (9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) * Θ.Wj j := by
+    show (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) (cvF Θ c₀ c₁ p₀ d v u S j) + 9) *
+      ((HL.xFNE (qd Θ.Γ)).WA (j + 1) + (HL.xFDE (qn Θ.Γ)).WA (j + 1) + HL.rndE.WA (j + 1)) ≤ _
+    exact Nat.mul_le_mul (by omega) (by unfold Wj; omega)
+  have hG : Mb K₀ E₀ D₀ n j + Θ.Rn n + Mb K₀ E₀ D₀ n j * Qn n +
+      (9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) * Θ.Wj j + j + 6 < κ := hκ
+  have hR : n * n + 3 + kReq (qn Θ.cp) (qd Θ.cp) Θ.m₁ n + kap (Θ.setK.S + 4) n + fbReq n + vReq n = Θ.Rn n := rfl
+  refine ⟨by omega, La_le_Lst c₀ c₁ p₀ d v u (j + 5), lt_Lst n, by omega, by omega, by omega, by omega, by omega,
+    by omega, ?_⟩
+  have : j + 6 < κ := by omega
+  exact this.trans Nat.lt_two_pow_self
+
 
 end Node
 
