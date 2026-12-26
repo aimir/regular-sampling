@@ -98,6 +98,7 @@ import RegularSampling.Analysis.ElemApx
 import RegularSampling.Analysis.FpApx
 import RegularSampling.Analysis.FpAlg
 import RegularSampling.Analysis.FpMach
+import RegularSampling.Analysis.FpMomM
 import RegularSampling.Analysis.FpInputs
 import RegularSampling.Analysis.FpStageA
 import RegularSampling.Analysis.FpStageB

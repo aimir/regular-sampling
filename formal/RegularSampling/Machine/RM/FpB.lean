@@ -744,7 +744,8 @@ theorem cornP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B B
     have h3 : (k : ℤ) + 1 ≤ m := by exact_mod_cast hk
     rw [abs_of_nonneg (by positivity)]; linarith
   refine ⟨?_, ?_, by positivity, by exact_mod_cast i2, by linarith, by linarith, by linarith, hk1, trivial, trivial,
-    rfl, fun j hj l hl => by simp only [false_and, if_false]; exact h8 j hj l hl, trivial, fun i hi j hj => ?_⟩
+    rfl, fun j hj l hl => by first | exact h8 j hj l hl | (simp only [false_and, if_false]; exact h8 j hj l hl),
+    trivial, fun i hi j hj => ?_⟩
   · rw [abs_of_nonneg (by positivity)]; linarith
   · rw [abs_of_nonneg (by positivity)]; linarith
   · have := hblk i j hi hj
