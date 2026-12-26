@@ -205,3 +205,29 @@ Plan for the LOOP side (`coinL cls Kx P` on the coin's scratch registers, `X ≥
    (52+w), clear;
 4. clear the block; `hlWrap` (HL registers at 120+w…308+w, `rT` at 309+w) with inputs `96–107`;
 5. clear `t_v, t_c, E', A', N_c`.
+
+### Progress on `coin_bias` (3): uniform degree, LOOP wrapper done
+
+Found: `exists_machine` fixes the size exponent `e` before the parameters `Θ`, so the bias programs' exponents
+`DS, DW` (and hence `coinE`) must not depend on `Θ`. `coin_bias` is now stated as
+`∃ cE, coinE ≤ cE ∧ ∀ Θ, Supported → ExactAll → ∃ X₀, … 2 (DS + 53 DW) ≤ cE ∧ BiasSpec …`;
+`formula_leaf`, `node_leaf` take `cE` (`formE cE`). Everything else builds; `coin_bias` is the only `sorry`.
+
+`FpPoly.PolyI ℓ₀ r₀ f := ∃ D, ∀ c₀ c₁ p₀ C, ∃ K E, ∀ I, FixI … I → f I ≤ K (n+1)^E (p+1)^D`: the degree in the
+precision is uniform (n-degree and factor may depend on `Θ`). Constants of `Θ` enter only through `PolyI.cst`
+(`c0 c1 p0`); `XE` (depends on `C`) replaced by `NE/DE` (`poly_nd`).
+
+LOOP side done (`Full/CoinLoop`): `coinL cls Kx P`, `coinL_run`, `coinL_apx` (from `apE (cdat …) (j,u)` to
+`apA … A j u`, given an HL triple `HT O L Pre P Post SP` at `O = 2^κ`, `Kx` evaluating to `κ`, `Good`/`Pre` of
+`initSt inpH (pSt …)` and `Post → s 128 = A j`).
+
+Remaining:
+1. HL programs `PG = coinPr (vBlk …) (setP Θ.setK) (chG (cBlk …) hBlk vlB) (combG Γn Γd)`,
+   `PF = coinPr … (chS hBlk 49 50) (combF Γn Γd)`; `CVals` at a node (`a` = parent `Fn Fd qN qD kN kD`,
+   `b` = `B̃` num/den from `setP`, `c` by child type, `res = aJ j xN xD`); triple from the blocks' OK predicates
+   at a common `O = 2^κ*`, `L*` (FpOK via `fpOK_ge`; setP hyps as in `FormSet.fset_run`).
+2. `κ* = K (n+1)^E (j+6)^D` from `PolyI` bounds of every block's requirement; `Kx` an LE over `pRC 0` (n) and
+   `vA 0` (j). Steps and width `≤ P(n) (c (j+1))^{DS/DW}` with `DS, DW` uniform.
+3. Math: `|A j − 2^j x| ≤ 1` (`aJ_approx`; formula child via `fp_node`/`q_node`/`coin_lerr`/`lerr_budget`,
+   hand-off and BASE exact; `x = 0` cases give `A j = 0`).
+4. `BiasSpec` and `coin_bias` (uniform `cE` from the uniform degrees).
