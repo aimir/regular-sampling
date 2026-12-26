@@ -260,6 +260,8 @@ import RegularSampling.Full.CoinNodeHT
 import RegularSampling.Full.CoinGlue
 import RegularSampling.Full.CoinMath
 import RegularSampling.Full.CoinRun
+import RegularSampling.Full.CoinBound
+import RegularSampling.Full.CoinSpec
 import RegularSampling.Full.QpApx
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair

@@ -25,6 +25,7 @@ import RegularSampling.Full.FormSet
 import RegularSampling.Full.CoinTy
 import RegularSampling.Full.CoinFBCost
 import RegularSampling.Full.CoinApx
+import RegularSampling.Full.CoinSpec
 
 namespace RegularSampling
 
@@ -80,8 +81,8 @@ in the parameters (the sampler's size exponent is fixed before them, `exists_mac
 the precision does not depend on the parameters. -/
 theorem coin_bias : ∃ cE : ℕ, coinE ≤ cE ∧ ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
     ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧ 2 * (DS + DW * 53) ≤ cE ∧
-      BiasSpec Θ X hX sG sF DS DW := by
-  sorry
+      BiasSpec Θ X hX sG sF DS DW :=
+  coin_bias_proof
 
 /-- **The coin machine's approximation programs** (the numerics of the two coin biases), for a bound `cE` on the
 bias programs' exponents. -/

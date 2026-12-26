@@ -1,0 +1,266 @@
+/-
+  The bias programs' resources: bounds of the form `K (n + 2)^E (c (j + 1))^D`.
+
+  `RB D f`: `f n j c ≤ K (n + 2)^E (c (j + 1))^D` for `1 ≤ c`, closed under sums, products and powers; `n`-only
+  polynomials have `D = 0`. `mstF`: the input-dependent quantities of an `F_p` input (the offset `κ`, the fraction's
+  sizes, `q`'s value exponent, `F_p`'s operation count at the array bound `LfI`), polynomial with a uniform degree in
+  the precision (`poly_mstF`).
+-/
+import RegularSampling.Full.CoinRun
+import RegularSampling.Full.BaseLeaf
+import RegularSampling.Full.FBCostPoly
+
+namespace RegularSampling
+
+namespace FullParams
+
+open RM RM.Comp Num
+
+noncomputable section
+
+/-! ### Bounds in `n` and `c (j + 1)` -/
+
+/-- `f ≤ K (n + 2)^E (c (j + 1))^D` whenever `1 ≤ c`. -/
+def RB (D : ℕ) (f : ℕ → ℕ → ℕ → ℕ) : Prop :=
+  ∃ K E : ℕ, ∀ n j c, 1 ≤ c → f n j c ≤ K * (n + 2) ^ E * (c * (j + 1)) ^ D
+
+namespace RB
+
+theorem T_pos {j c : ℕ} (hc : 1 ≤ c) : 1 ≤ c * (j + 1) := Nat.one_le_iff_ne_zero.2 (by positivity)
+
+theorem mono {D D' : ℕ} {f : ℕ → ℕ → ℕ → ℕ} (h : RB D f) (hD : D ≤ D') : RB D' f := by
+  obtain ⟨K, E, hK⟩ := h
+  refine ⟨K, E, fun n j c hc => (hK n j c hc).trans (Nat.mul_le_mul_left _ ?_)⟩
+  exact Nat.pow_le_pow_right (T_pos hc) hD
+
+theorem le {D : ℕ} {f g : ℕ → ℕ → ℕ → ℕ} (hg : RB D g) (h : ∀ n j c, 1 ≤ c → f n j c ≤ g n j c) : RB D f := by
+  obtain ⟨K, E, hK⟩ := hg
+  exact ⟨K, E, fun n j c hc => (h n j c hc).trans (hK n j c hc)⟩
+
+theorem const (k : ℕ) : RB 0 (fun _ _ _ => k) := ⟨k, 0, fun n j c _ => by simp⟩
+
+theorem ofN {g : ℕ → ℕ} (hg : PolyBdN g) : RB 0 (fun n _ _ => g n) := by
+  obtain ⟨C, p, hC⟩ := hg
+  exact ⟨C, p, fun n j c _ => by simpa using hC n⟩
+
+theorem j1 : RB 1 (fun _ j _ => j + 1) :=
+  ⟨1, 0, fun n j c hc => by simp only [pow_zero, mul_one, one_mul, pow_one]; exact Nat.le_mul_of_pos_left _ hc⟩
+
+theorem c1 : RB 1 (fun _ _ c => c) :=
+  ⟨1, 0, fun n j c hc => by simp only [pow_zero, mul_one, one_mul, pow_one]; exact Nat.le_mul_of_pos_right _ (by omega)⟩
+
+theorem add {D : ℕ} {f g : ℕ → ℕ → ℕ → ℕ} (hf : RB D f) (hg : RB D g) : RB D (fun n j c => f n j c + g n j c) := by
+  obtain ⟨K₁, E₁, h₁⟩ := hf
+  obtain ⟨K₂, E₂, h₂⟩ := hg
+  refine ⟨K₁ + K₂, E₁ + E₂, fun n j c hc => ?_⟩
+  have a1 : (n + 2) ^ E₁ ≤ (n + 2) ^ (E₁ + E₂) := Nat.pow_le_pow_right (by omega) (by omega)
+  have a2 : (n + 2) ^ E₂ ≤ (n + 2) ^ (E₁ + E₂) := Nat.pow_le_pow_right (by omega) (by omega)
+  have b1 := Nat.mul_le_mul_right ((c * (j + 1)) ^ D) (Nat.mul_le_mul_left K₁ a1)
+  have b2 := Nat.mul_le_mul_right ((c * (j + 1)) ^ D) (Nat.mul_le_mul_left K₂ a2)
+  calc f n j c + g n j c ≤ K₁ * (n + 2) ^ E₁ * (c * (j + 1)) ^ D + K₂ * (n + 2) ^ E₂ * (c * (j + 1)) ^ D :=
+        Nat.add_le_add (h₁ n j c hc) (h₂ n j c hc)
+    _ ≤ K₁ * (n + 2) ^ (E₁ + E₂) * (c * (j + 1)) ^ D + K₂ * (n + 2) ^ (E₁ + E₂) * (c * (j + 1)) ^ D :=
+        Nat.add_le_add b1 b2
+    _ = _ := by ring
+
+theorem mul {D₁ D₂ : ℕ} {f g : ℕ → ℕ → ℕ → ℕ} (hf : RB D₁ f) (hg : RB D₂ g) :
+    RB (D₁ + D₂) (fun n j c => f n j c * g n j c) := by
+  obtain ⟨K₁, E₁, h₁⟩ := hf
+  obtain ⟨K₂, E₂, h₂⟩ := hg
+  refine ⟨K₁ * K₂, E₁ + E₂, fun n j c hc => ?_⟩
+  calc f n j c * g n j c ≤ (K₁ * (n + 2) ^ E₁ * (c * (j + 1)) ^ D₁) * (K₂ * (n + 2) ^ E₂ * (c * (j + 1)) ^ D₂) :=
+        Nat.mul_le_mul (h₁ n j c hc) (h₂ n j c hc)
+    _ = _ := by ring
+
+theorem pow {D : ℕ} {f : ℕ → ℕ → ℕ → ℕ} (hf : RB D f) (k : ℕ) : RB (D * k) (fun n j c => f n j c ^ k) := by
+  obtain ⟨K, E, h⟩ := hf
+  refine ⟨K ^ k, E * k, fun n j c hc => ?_⟩
+  calc f n j c ^ k ≤ (K * (n + 2) ^ E * (c * (j + 1)) ^ D) ^ k := Nat.pow_le_pow_left (h n j c hc) k
+    _ = _ := by rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul]
+
+theorem jpow6 (D : ℕ) : RB D (fun _ j _ => (j + 6) ^ D) := by
+  refine ⟨6 ^ D, 0, fun n j c hc => ?_⟩
+  have h1 : j + 6 ≤ 6 * (c * (j + 1)) := by nlinarith
+  calc (j + 6) ^ D ≤ (6 * (c * (j + 1))) ^ D := Nat.pow_le_pow_left h1 D
+    _ = _ := by rw [mul_pow]; ring
+
+/-- The value at `c = 1`: a bound in `n` and `j + 1`. -/
+theorem at_one {D : ℕ} {f : ℕ → ℕ → ℕ → ℕ} (hf : RB D f) :
+    ∃ K E : ℕ, ∀ n j, f n j 1 ≤ K * (n + 2) ^ E * (j + 1) ^ D := by
+  obtain ⟨K, E, h⟩ := hf
+  exact ⟨K, E, fun n j => by simpa using h n j 1 le_rfl⟩
+
+end RB
+
+/-! ### The inputs' quantities -/
+
+/-- The input-dependent quantities behind the requirements and the operation count: the offset, the fraction's
+sizes, `q`'s value exponent and `F_p`'s operation count. -/
+def mstF (I : HL.FpIn) : ℕ := I.κ + Nat.size I.Fn + Nat.size I.Fd + qμ I + HL.fpS I I.Kf (LfI I)
+
+theorem poly_LfI : HL.PolyI 64 62 LfI := by
+  refine ((((HL.PolyI.n.add (HL.PolyI.const 1)).add (HL.PolyI.n.mul HL.PolyI.n)).add
+    (HL.PolyI.const (62 * 64 * (62 * 64) + HL.twoPow (62 * 64) + 64 * (64 + 3) + 62 * 64 + 62 + 2)))).mono
+    fun _ _ _ _ I hI => ?_
+  obtain ⟨-, -, -, h3, h4, -⟩ := hI
+  unfold LfI; rw [h3, h4]; omega
+
+theorem LfI_pos : ∀ c₀ c₁ p₀ C I, HL.FixI c₀ c₁ p₀ 64 62 C I → 1 ≤ LfI I := fun _ _ _ _ I _ => by
+  unfold LfI; omega
+
+theorem poly_sizeFn : HL.PolyI 64 62 (fun I => Nat.size I.Fn) := by
+  refine (HL.PolyI.size_mul (HL.PolyI.size_mul (HL.PolyI.size_mul (HL.PolyI.size_const 2) HL.poly_Mn) HL.poly_En)
+    (HL.PolyI.size_mul HL.poly_Vd (HL.PolyI.size_two_pow HL.poly_P0))).mono fun _ _ _ _ I _ => ?_
+  exact le_rfl
+
+theorem poly_sizeFd : HL.PolyI 64 62 (fun I => Nat.size I.Fd) := by
+  refine (HL.PolyI.size_mul (HL.PolyI.size_mul HL.poly_Md HL.poly_Ed)
+    (HL.PolyI.size_mul (HL.PolyI.size_mul HL.poly_Vn HL.poly_Vd)
+      (HL.PolyI.size_pow (HL.PolyI.size_const 4) HL.poly_P0))).mono fun _ _ _ _ I _ => ?_
+  show Nat.size (I.Md * I.Ed * Nat.sqrt (I.Vn * I.Vd * 4 ^ I.P0)) ≤ Nat.size (I.Md * I.Ed * (I.Vn * I.Vd * 4 ^ I.P0))
+  exact Nat.size_le_size (Nat.mul_le_mul_left _ (Nat.sqrt_le_self _))
+
+theorem poly_qμ : HL.PolyI 64 62 qμ :=
+  ((((HL.PolyI.n.mul HL.poly_Ew).add HL.poly_Ew).add HL.PolyI.n).add (HL.PolyI.const 5)).mono
+    fun _ _ _ _ I _ => le_rfl
+
+theorem poly_mstF : HL.PolyI 64 62 mstF :=
+  ((((HL.poly_κ.add poly_sizeFn).add poly_sizeFd).add poly_qμ).add (HL.poly_fpS poly_LfI LfI_pos)).mono
+    fun _ _ _ _ I _ => le_rfl
+
+/-! ### The uniform degrees of the combination expressions -/
+
+/-- The combination expressions' `WA` degree (independent of the constants). -/
+def dW : ℕ := (HL.xGNE 1 1).dgA + (HL.xGDE 1 1).dgA + (HL.xFNE 1).dgA + (HL.xFDE 1).dgA + HL.rndE.dgA
+
+/-- The combination expressions' operation-count degree. -/
+def dK : ℕ := (HL.xGNE 1 1).dk + (HL.xGDE 1 1).dk + (HL.xFNE 1).dk + (HL.xFDE 1).dk + HL.rndE.dk
+
+theorem dgA_xGNE (a b : ℕ) : (HL.xGNE a b).dgA = (HL.xGNE 1 1).dgA := rfl
+theorem dgA_xGDE (a b : ℕ) : (HL.xGDE a b).dgA = (HL.xGDE 1 1).dgA := rfl
+theorem dgA_xFNE (a : ℕ) : (HL.xFNE a).dgA = (HL.xFNE 1).dgA := rfl
+theorem dgA_xFDE (a : ℕ) : (HL.xFDE a).dgA = (HL.xFDE 1).dgA := rfl
+theorem dk_xGNE (a b : ℕ) : (HL.xGNE a b).dk = (HL.xGNE 1 1).dk := rfl
+theorem dk_xGDE (a b : ℕ) : (HL.xGDE a b).dk = (HL.xGDE 1 1).dk := rfl
+theorem dk_xFNE (a : ℕ) : (HL.xFNE a).dk = (HL.xFNE 1).dk := rfl
+theorem dk_xFDE (a : ℕ) : (HL.xFDE a).dk = (HL.xFDE 1).dk := rfl
+
+/-! ### The explicit bounds -/
+
+section Bounds
+
+variable (Θ : FullParams)
+
+/-- The inputs' quantities' bound. -/
+def Mb (K₀ E₀ D₀ n j : ℕ) : ℕ := K₀ * (n + 1) ^ E₀ * (j + 6) ^ D₀
+
+/-- The `n`-only offset requirements. -/
+def Rn (n : ℕ) : ℕ := n * n + 3 + kReq (qn Θ.cp) (qd Θ.cp) Θ.m₁ n + kap (Θ.setK.S + 4) n + fbReq n + vReq n
+
+/-- `q`'s factor of its offset requirement. -/
+def Qn (n : ℕ) : ℕ := HL.kQE.WA (n + 1) + HL.pQE.WA (n + 1) + HL.eQE.WA (n + 1) + HL.cQE.WA (n + 1) +
+  HL.nQE.WA (n + 1) + HL.dQE.WA (n + 1)
+
+/-- The `n`-only part of the values' sizes: `K_m` (`kz`), `B̃` (`bz`), `c_FB`, `c_FB′` (`fz`). -/
+def kz (n : ℕ) : ℕ := Nat.size (HL.kfB (qn Θ.cp) (qd Θ.cp) n ^ n)
+def bz (n : ℕ) : ℕ := Nat.size (Θ.setK.bn * 3 ^ (Θ.setK.cen * n * n + 1)) + Nat.size Θ.setK.bd
+def fz (n : ℕ) : ℕ := Nat.size (HL.fbBig n)
+
+def Cn (n : ℕ) : ℕ := 4 * Θ.kz n + 2 * Θ.bz n + 2 * fz n + Nat.size (qn Θ.Γ) + Nat.size (qd Θ.Γ) + n * n + 30
+
+/-- The combination expressions' factors. -/
+def Wj (j : ℕ) : ℕ := (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).WA (j + 1) + (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).WA (j + 1) +
+  (HL.xFNE (qd Θ.Γ)).WA (j + 1) + (HL.xFDE (qn Θ.Γ)).WA (j + 1) + HL.rndE.WA (j + 1)
+
+/-- **The offset requirements' bound.** -/
+def Gκ (K₀ E₀ D₀ n j : ℕ) : ℕ :=
+  Mb K₀ E₀ D₀ n j + Θ.Rn n + Mb K₀ E₀ D₀ n j * Qn n +
+    (9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) * Θ.Wj j + j + 6
+
+/-- The `n`-only part of the coins' HL operation counts. -/
+def SGn (n : ℕ) : ℕ :=
+  (HL.pE.cb 0 (Lst n) + 80) + HL.cpsS HL.loadV + HL.parseS (Lst n) n + HL.qblS (n + 1) (Lst n) +
+    HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) (Lst n) + HL.cpsS HL.saveV + HL.cpsS HL.loadT +
+    ((.c 0 : HL.EC).cb 0 (Lst n) + 80) + HL.setSB (Lst n) n (Θ.setK.cen * n * n + 1) Θ.setK.bd + HL.cpsS HL.saveT +
+    (HL.isFE.cb 0 (Lst n) + 80) + (HL.isHE.cb 0 (Lst n) + 80) +
+    (30 + HL.cpsS HL.loadC + ((.c 0 : HL.EC).cb 0 (Lst n) + 80) + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) (Lst n) +
+      HL.cpsS HL.saveC) +
+    (30 + HL.cpsS HL.loadH + ((.c 0 : HL.EC).cb 0 (Lst n) + 80) + (HL.parseS (Lst n) n +
+      HL.fbCS (HL.fbBnd n) (Lst n)) + HL.cpsS [(120, 51), (121, 52)] + HL.cpsS [(120, 49), (121, 50)]) +
+    (HL.cpsS HL.loadH + ((.c 0 : HL.EC).cb 0 (Lst n) + 80) + HL.vlS (n + 1) (Lst n) n +
+      HL.cpsS [(120, 57), (121, 58)]) +
+    HL.cpsS HL.loadB + HL.cpsS [(128, 20)] + 240
+
+/-- The `j`-dependent part of the coins' HL operation counts. -/
+def SGj (n j : ℕ) : ℕ :=
+  (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).cb (j + 1) (Lst n) + (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).cb (j + 1) (Lst n) +
+    (HL.xFNE (qd Θ.Γ)).cb (j + 1) (Lst n) + (HL.xFDE (qn Θ.Γ)).cb (j + 1) (Lst n) + HL.rndE.cb (j + 1) (Lst n)
+
+end Bounds
+
+/-! ### The bounds at a node -/
+
+section Node
+
+variable (Θ : FullParams)
+
+theorem reqG_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
+    ReqG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := sorry
+
+theorem reqF_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
+    ReqF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := sorry
+
+theorem stG_le (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
+    stG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j (Lst n) ≤
+      Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := sorry
+
+theorem stF_le (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
+    stF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j (Lst n) ≤
+      Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := sorry
+
+theorem preSteps_le (w : ℕ) (Sp : Polynomial ℕ) {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) :
+    preSteps w Θ Sp d v u S ≤
+      2 * Sp.eval n + chS n + 6 * w + 300 + 100000 * ((n + 1) * Θ.coinSize d (v.expose u S)) ^ 6 := sorry
+
+theorem VB_le {n : ℕ} (d : ℕ) (c : RegNode n) (h : tyCode (Θ.nodeType d c) < 2) :
+    Nat.size (VB n (setM (encE c.E) n)) ≤ (n + 9) ^ 4 * Θ.coinSize d c := sorry
+
+end Node
+
+/-! ### The bounds' degrees -/
+
+section Deg
+
+variable (Θ : FullParams)
+
+theorem RB_Mb (K₀ E₀ D₀ : ℕ) : RB D₀ (fun n j _ => Mb K₀ E₀ D₀ n j) := sorry
+
+theorem RB_Gκ (K₀ E₀ D₀ : ℕ) : RB (D₀ + 1 + dW) (fun n j _ => Θ.Gκ K₀ E₀ D₀ n j + 1) := sorry
+
+theorem RB_SGj : RB dK (fun n j _ => Θ.SGj n j) := sorry
+
+theorem pbn_SGn : PolyBdN Θ.SGn := sorry
+
+theorem pbn_Lst : PolyBdN Lst := sorry
+
+end Deg
+
+end
+
+end FullParams
+
+end RegularSampling
