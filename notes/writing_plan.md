@@ -16,19 +16,19 @@ The literature the human proof cites as black boxes ([IM] Theorems 1.2 and 1.4, 
 | `formal/RegularSampling/` | 424 files, about 139k lines: Analysis 37k (of which the [IM] proof 26k), Full 41k, Machine 43k, Graph 10k, Prob 6k | complete |
 | `regsamp/`, `experiments/`, `tests/` | Python reference implementation of SAR-FULL (toy sizes), harness | 84 tests |
 
-## 2. Candidate documents (decision needed)
+## 2. The document
 
-- **A. Mathematics paper**: the theorem and a human-readable proof, with the formal verification as a section and an
-  artifact. Audience: probabilistic combinatorics / randomized algorithms.
-- **B. Formalization paper**: how the statement is encoded (coin machines, TM time), the architecture of the proof
-  (Rand semantics, LOOP/HL program layers, the [IM] formalization), the trust base. Audience: ITP/CPP-type venues.
-- **C. Note to Isaev and McKay**: the constant-level corrections found while making their bounds explicit
-  (im_explicit Corrections 1–9, including the two gaps in Appendix B closed by margins), before or alongside A.
+One paper. Its job is to explain the work so that others can digest it, understand it, and build on it. The Lean
+proof is a separate thing: it verifies the claim mechanically. The paper cites it as a correctness certificate and
+does not explain it. Consequences:
+- The paper is organised around the ideas, not around the formal proof's modules.
+- Mechanical parts (machine-level implementation, bit-level numerics, constant bookkeeping) get a precise statement
+  and, where it helps the reader, a proof sketch; the certificate covers the rest. Where the line falls is open
+  (§5).
+- Separately, and your call: a short note to Isaev and McKay with the constant-level corrections found while making
+  their bounds explicit (im_explicit Corrections 1–9, including the two gaps in Appendix B closed by margins).
 
-Proposal: write A first, with a short formalization section and the repository as its artifact; decide on B once A
-exists. C is short and independent; it is your call whether and when to send it.
-
-## 3. Proposed outline of A (with sources)
+## 3. Proposed outline (with sources)
 
 1. **Introduction.** The problem; prior exact samplers and their ranges (McKay–Wormald 1990; Gao–Wormald
    [arXiv:1511.01175](https://arxiv.org/abs/1511.01175); Arman–Gao–Wormald
@@ -38,16 +38,20 @@ exists. C is short and independent; it is your call whether and when to send it.
    against the sources.*
 2. **Model and statement.** Fair coins, expected time, exactness; the equivalence of "equal probabilities + total
    probability 1" with uniformity (`Sanity.uniform_of_main`). From STATEMENT.md.
+2½. **Overview.** The algorithm and the proof at the level of ideas: exposing one vertex at a time, accepting a child
+   with probability (its upper bound)/(parent's bound × proposal), why the bounds come from the β-model at most
+   nodes and from switchings at the rest, why approximate numbers still give exact samples, and why the rare
+   nodes do not cost much time. A figure of the exposure tree; a roadmap of Sections 3–7.
 3. **The exact-sampling framework** (full_proof Part I): exposure tree, Lemma SAR, nested exact coins, Bernoulli
    factory step (SAR-BF), CPROB, LEAF-COIN, BASE.
 4. **β-model estimates** (Part II): the [IM] inputs (stated, cited), QINV, MV, TAME-λ, SWAP, TILT.
 5. **Switching samplers FB and FB′** (Part III), via [LS].
 6. **Rare events of the exposure process** (Part IV): HYP, RD, KFOLD, JOINT, QUEUE, adaptive order.
 7. **Algorithm SAR-FULL and the proof** (Part V): constants, node types, exactness, running time; constructiveness.
-8. **Formal verification.** What is checked; the trust base (Lean kernel, Mathlib, CSLib, the statement's encoding —
-   STATEMENT.md "points to check"); size and structure; how to check it (`lake build`, `#print axioms`).
-9. **Appendices.** Explicit constants for [IM] on K_m-type hosts (from im_explicit), with the corrections; possibly
-   the machine-level details (coin machines, the polynomial-time bound on a TM).
+8. **Verification.** One paragraph (or a remark in the introduction): the theorem is checked in Lean 4, what the
+   formal statement says, the trust base, where the artifact is.
+9. **Appendices.** Explicit constants for [IM] on K_m-type hosts (from im_explicit), with the corrections, if the
+   constructive form is stated.
 
 Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of detail.
 
@@ -56,8 +60,8 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
 - **Reconcile the human proof with the Lean proof.** The formalization changed constants and some arguments
   (e.g. F_p's orders (ℓ₀⁺, r₀⁺), the explicit-constant corrections, the precision/size bookkeeping of the coins).
   The paper should prove what the Lean proves; list each place where full_proof.md and the Lean differ.
-- **Map each lemma of the paper to its Lean name** (a table in the paper or the artifact README), so a reader can
-  check any step against the formal proof.
+- **Map each lemma of the paper to its Lean name** (in the artifact's README, not the paper), so a reader can check
+  any step against the formal proof.
 - **Literature review**, checked against the sources (with links), including recent work since 2025.
 - **Credit and disclosure**: how to describe the role of AI assistance in the proof and the formalization, per the
   target venue's policy.
@@ -65,8 +69,9 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
 
 ## 5. Open decisions
 
-1. Which documents (A, B, C), and in which order.
-2. Target venue for A (journal vs. conference), which fixes length and style.
-3. Level of detail: full proofs of everything in the paper, or rely on the formal proof for the most mechanical
-   parts (e.g. explicit constants, machine-level implementation) and give proof sketches there.
+1. Target venue, which fixes length and style.
+2. Where the line falls between full proofs in the paper and statements backed by the certificate (e.g. explicit
+   constants, implementation of the approximations on a machine).
+3. Existence form (constants from [IM] exist) as the main theorem, with the constructive form as a remark, or the
+   reverse.
 4. Disclosure wording and repository timing.
