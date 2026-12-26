@@ -145,6 +145,62 @@ theorem dk_xGDE (a b : ℕ) : (HL.xGDE a b).dk = (HL.xGDE 1 1).dk := rfl
 theorem dk_xFNE (a : ℕ) : (HL.xFNE a).dk = (HL.xFNE 1).dk := rfl
 theorem dk_xFDE (a : ℕ) : (HL.xFDE a).dk = (HL.xFDE 1).dk := rfl
 
+/-! ### Polynomial helpers -/
+
+theorem cb_mono {a b : ℕ} {K K' L L' : ℕ} (hK : K ≤ K') (hL : L ≤ L') : ∀ e : HL.Ex a b, e.cb K L ≤ e.cb K' L'
+  | .c _ | .v _ | .l _ => le_rfl
+  | .get _ i => by simp only [HL.Ex.cb]; have := cb_mono hK hL i; omega
+  | .op _ e₁ e₂ => by simp only [HL.Ex.cb]; have := cb_mono hK hL e₁; have := cb_mono hK hL e₂; omega
+  | .ite d e₁ e₂ => by
+    simp only [HL.Ex.cb]; have := cb_mono hK hL d
+    have := max_le_max (cb_mono hK hL e₁) (cb_mono hK hL e₂); omega
+  | .fold _ _ n e => by
+    simp only [HL.Ex.cb]; have := cb_mono hK hL n
+    have := Nat.mul_le_mul hK (Nat.add_le_add_right (cb_mono hK hL e) 92); omega
+  | .iter c₀ n e => by
+    simp only [HL.Ex.cb]; have := cb_mono hK hL c₀; have := cb_mono hK hL n
+    have := Nat.mul_le_mul hK (Nat.add_le_add_right (cb_mono hK hL e) 92); omega
+  | .lett e₁ e₂ => by simp only [HL.Ex.cb]; have := cb_mono hK hL e₁; have := cb_mono hK hL e₂; omega
+
+theorem pbn_cb {a b : ℕ} (e : HL.Ex a b) {f g : ℕ → ℕ} (hf : PolyBdN f) (hg : PolyBdN g) :
+    PolyBdN (fun n => e.cb (f n) (g n)) := by
+  have h : PolyBdN (fun n => e.cb 1 1 * (f n + 1) ^ e.dk * (g n + 1)) := by polybd
+  exact h.mono fun n => (cb_mono (Nat.le_succ _) (Nat.le_succ _) e).trans (HL.Ex.cb_le (by omega) (by omega) e)
+
+theorem pbn_WA {a b : ℕ} (e : HL.Ex a b) {f : ℕ → ℕ} (hf : PolyBdN f) (h1 : ∀ n, 1 ≤ f n) :
+    PolyBdN (fun n => e.WA (f n)) := by
+  have h : PolyBdN (fun n => e.WA 1 * f n ^ e.dgA) := by polybd
+  exact h.mono fun n => HL.Ex.WA_le (h1 n) e
+
+theorem pbn_sumWA {a b : ℕ} {f : ℕ → ℕ} (hf : PolyBdN f) (h1 : ∀ n, 1 ≤ f n) :
+    ∀ l : List (HL.Ex a b), PolyBdN (fun n => (l.map fun e => e.WA (f n)).sum)
+  | [] => by simpa using PolyBdN.const 0
+  | e :: l => by simpa using (pbn_WA e hf h1).add (pbn_sumWA hf h1 l)
+
+/-- `PolyBdN` closure with operation counts of fixed expressions. -/
+macro "polybd'" : tactic => `(tactic| repeat' (first
+  | with_reducible assumption
+  | with_reducible exact PolyBdN.id
+  | with_reducible exact PolyBdN.const _
+  | with_reducible refine PolyBdN.add ?_ ?_
+  | with_reducible refine PolyBdN.mul ?_ ?_
+  | with_reducible refine PolyBdN.pow ?_ _
+  | refine pbn_cb _ ?_ ?_))
+
+theorem Lst_eq (n : ℕ) : Lst n = n + 1 + n * n + (62 * 64 * (62 * 64) + HL.twoPow (62 * 64) + 64 * (64 + 3) +
+    62 * 64 + 62 + 2) := by
+  unfold Lst LfI; dsimp only; omega
+
+theorem pbn_Lst : PolyBdN Lst := by
+  have h : PolyBdN (fun n => n + 1 + n * n + (62 * 64 * (62 * 64) + HL.twoPow (62 * 64) + 64 * (64 + 3) +
+      62 * 64 + 62 + 2)) := by polybd
+  exact h.mono fun n => (Lst_eq n).le
+
+theorem one_le_Lst (n : ℕ) : 1 ≤ Lst n := by rw [Lst_eq]; omega
+
+theorem pbn_fbBnd : PolyBdN HL.fbBnd := by
+  show PolyBdN (fun N => (N + 1) ^ 6 + 8); polybd
+
 /-! ### The explicit bounds -/
 
 section Bounds
@@ -247,15 +303,126 @@ section Deg
 
 variable (Θ : FullParams)
 
-theorem RB_Mb (K₀ E₀ D₀ : ℕ) : RB D₀ (fun n j _ => Mb K₀ E₀ D₀ n j) := sorry
+theorem pbn_fz : PolyBdN fz := by
+  have hfb := pbn_fbBnd
+  have h : PolyBdN (fun n => (4 * HL.fbBnd n + 4) * (4 * HL.fbBnd n ^ 2) + 1) := by polybd
+  refine h.mono fun n => ?_
+  unfold fz HL.fbBig
+  exact (HL.size_pow_le' _ _).trans (Nat.add_le_add_right (Nat.mul_le_mul_left _ (HL.size_le_self _)) _)
 
-theorem RB_Gκ (K₀ E₀ D₀ : ℕ) : RB (D₀ + 1 + dW) (fun n j _ => Θ.Gκ K₀ E₀ D₀ n j + 1) := sorry
+theorem RB_Mb (K₀ E₀ D₀ : ℕ) : RB D₀ (fun n j _ => Mb K₀ E₀ D₀ n j) := by
+  have h1 : PolyBdN (fun n => (n + 1) ^ E₀) := by polybd
+  exact ((((RB.const K₀).mul (RB.ofN h1)).mul (RB.jpow6 D₀)).mono (by omega)).le fun _ _ _ _ => le_rfl
 
-theorem RB_SGj : RB dK (fun n j _ => Θ.SGj n j) := sorry
+theorem RB_SGj : RB dK (fun n j _ => Θ.SGj n j) := by
+  set C := (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).cb 1 1 + (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).cb 1 1 + (HL.xFNE (qd Θ.Γ)).cb 1 1 +
+    (HL.xFDE (qn Θ.Γ)).cb 1 1 + HL.rndE.cb 1 1 with hC
+  have h := (((RB.const C).mul (RB.j1.pow dK)).mul (RB.ofN pbn_Lst)).mono (D' := dK) (by omega)
+  refine h.le fun n j c _ => ?_
+  have hL1 := one_le_Lst n
+  have hj : 1 ≤ j + 1 := by omega
+  have e1 := HL.Ex.cb_le_pow hj hL1 (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)) (D := dK) (by rw [dk_xGNE]; unfold dK; omega)
+  have e2 := HL.Ex.cb_le_pow hj hL1 (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)) (D := dK) (by rw [dk_xGDE]; unfold dK; omega)
+  have e3 := HL.Ex.cb_le_pow hj hL1 (HL.xFNE (qd Θ.Γ)) (D := dK) (by rw [dk_xFNE]; unfold dK; omega)
+  have e4 := HL.Ex.cb_le_pow hj hL1 (HL.xFDE (qn Θ.Γ)) (D := dK) (by rw [dk_xFDE]; unfold dK; omega)
+  have e5 := HL.Ex.cb_le_pow hj hL1 HL.rndE (D := dK) (by unfold dK; omega)
+  calc Θ.SGj n j ≤ (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).cb 1 1 * (j + 1) ^ dK * Lst n +
+        (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).cb 1 1 * (j + 1) ^ dK * Lst n + (HL.xFNE (qd Θ.Γ)).cb 1 1 * (j + 1) ^ dK * Lst n +
+        (HL.xFDE (qn Θ.Γ)).cb 1 1 * (j + 1) ^ dK * Lst n + HL.rndE.cb 1 1 * (j + 1) ^ dK * Lst n := by
+          unfold SGj; omega
+    _ = C * (j + 1) ^ dK * Lst n := by rw [hC]; ring
 
-theorem pbn_SGn : PolyBdN Θ.SGn := sorry
+theorem pbn_SGn : PolyBdN Θ.SGn := by
+  have hL := pbn_Lst
+  have hfb := pbn_fbBnd
+  unfold SGn HL.vlS HL.fbCS HL.qblS HL.kS HL.setSB HL.parseS
+  polybd'
 
-theorem pbn_Lst : PolyBdN Lst := sorry
+theorem RB_Wj : RB dW (fun _ j _ => Θ.Wj j) := by
+  set C := (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).WA 1 + (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).WA 1 + (HL.xFNE (qd Θ.Γ)).WA 1 +
+    (HL.xFDE (qn Θ.Γ)).WA 1 + HL.rndE.WA 1 with hC
+  have h := ((RB.const C).mul (RB.j1.pow dW)).mono (D' := dW) (by omega)
+  refine h.le fun n j c _ => ?_
+  have hj : 1 ≤ j + 1 := by omega
+  have e1 := HL.Ex.WA_le_pow hj (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)) (D := dW) (by rw [dgA_xGNE]; unfold dW; omega)
+  have e2 := HL.Ex.WA_le_pow hj (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)) (D := dW) (by rw [dgA_xGDE]; unfold dW; omega)
+  have e3 := HL.Ex.WA_le_pow hj (HL.xFNE (qd Θ.Γ)) (D := dW) (by rw [dgA_xFNE]; unfold dW; omega)
+  have e4 := HL.Ex.WA_le_pow hj (HL.xFDE (qn Θ.Γ)) (D := dW) (by rw [dgA_xFDE]; unfold dW; omega)
+  have e5 := HL.Ex.WA_le_pow hj HL.rndE (D := dW) (by unfold dW; omega)
+  calc Θ.Wj j ≤ (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).WA 1 * (j + 1) ^ dW + (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).WA 1 * (j + 1) ^ dW +
+        (HL.xFNE (qd Θ.Γ)).WA 1 * (j + 1) ^ dW + (HL.xFDE (qn Θ.Γ)).WA 1 * (j + 1) ^ dW +
+        HL.rndE.WA 1 * (j + 1) ^ dW := by unfold Wj; omega
+    _ = C * (j + 1) ^ dW := by rw [hC]; ring
+
+theorem pbn_Rn : PolyBdN Θ.Rn := by
+  have h1 : PolyBdN (fun n => n + 1) := by polybd
+  have h1' : ∀ n, 1 ≤ n + 1 := fun n => by omega
+  have hk1 := pbn_WA (HL.kNE (qn Θ.cp) (qd Θ.cp) Θ.m₁) h1 h1'
+  have hk2 := pbn_WA (HL.kDE (qn Θ.cp) (qd Θ.cp) Θ.m₁) h1 h1'
+  have hv1 := pbn_WA HL.vldE h1 h1'
+  have hv2 := pbn_WA HL.zeroE h1 h1'
+  have hfb1 : ∀ n, 1 ≤ HL.fbBnd n := fun n => by unfold HL.fbBnd; omega
+  have hfs := pbn_sumWA pbn_fbBnd hfb1 HL.fbEs
+  have hfz : PolyBdN (fun n => Nat.size (HL.fbBig n)) := pbn_fz
+  unfold Rn kReq kap fbReq vReq
+  polybd
+
+theorem pbn_Qn : PolyBdN Qn := by
+  have h1 : PolyBdN (fun n => n + 1) := by polybd
+  have h1' : ∀ n, 1 ≤ n + 1 := fun n => by omega
+  have a1 := pbn_WA HL.kQE h1 h1'
+  have a2 := pbn_WA HL.pQE h1 h1'
+  have a3 := pbn_WA HL.eQE h1 h1'
+  have a4 := pbn_WA HL.cQE h1 h1'
+  have a5 := pbn_WA HL.nQE h1 h1'
+  have a6 := pbn_WA HL.dQE h1 h1'
+  unfold Qn
+  polybd
+
+theorem pbn_Cn : PolyBdN Θ.Cn := by
+  have hk : PolyBdN Θ.kz := by
+    have h : PolyBdN (fun n => n * ((qn Θ.cp + qd Θ.cp + 1) ^ 2 * (n + 1) ^ 8) + 1) := by polybd
+    refine h.mono fun n => ?_
+    unfold kz
+    exact (HL.size_pow_le' _ _).trans (Nat.add_le_add_right (Nat.mul_le_mul_left _ (HL.size_le_self _)) _)
+  have hb : PolyBdN Θ.bz := by
+    have h : PolyBdN (fun n => Θ.setK.bn + (2 * (Θ.setK.cen * n * n + 1) + 1) + Θ.setK.bd) := by polybd
+    refine h.mono fun n => ?_
+    unfold bz
+    have e1 := HL.size_mul_le' Θ.setK.bn (3 ^ (Θ.setK.cen * n * n + 1))
+    have e2 := HL.size_pow_le' 3 (Θ.setK.cen * n * n + 1)
+    have e3 : Nat.size 3 = 2 := by decide
+    have e4 := HL.size_le_self Θ.setK.bn
+    have e5 := HL.size_le_self Θ.setK.bd
+    rw [e3] at e2
+    omega
+  have hf := pbn_fz
+  unfold Cn
+  polybd
+
+theorem RB_Gκ (K₀ E₀ D₀ : ℕ) : RB (D₀ + 1 + dW) (fun n j _ => Θ.Gκ K₀ E₀ D₀ n j + 1) := by
+  have hM := RB_Mb K₀ E₀ D₀
+  have hR := RB.ofN Θ.pbn_Rn
+  have hQ := RB.ofN pbn_Qn
+  have hC := RB.ofN Θ.pbn_Cn
+  have hW := Θ.RB_Wj
+  have h6 : RB (D₀ + 1) (fun n j c => 6 * Mb K₀ E₀ D₀ n j) := ((RB.const 6).mul hM).mono (by omega)
+  have hC' : RB (D₀ + 1) (fun n j c => Θ.Cn n) := hC.mono (by omega)
+  have hj' : RB (D₀ + 1) (fun n j c => j + 1) := RB.j1.mono (by omega)
+  have h9 : RB (D₀ + 1) (fun n j c => 9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + (j + 1))) :=
+    ((RB.const 9).mul ((h6.add hC').add hj')).mono (by omega)
+  have h1 : RB (D₀ + 1) (fun n j c => 9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) :=
+    (h9.add ((RB.const 9).mono (by omega))).le fun _ _ _ _ => by omega
+  have t1 : RB (D₀ + 1 + dW) (fun n j c => Mb K₀ E₀ D₀ n j) := hM.mono (by omega)
+  have t2 : RB (D₀ + 1 + dW) (fun n j c => Θ.Rn n) := hR.mono (by omega)
+  have t3 : RB (D₀ + 1 + dW) (fun n j c => Mb K₀ E₀ D₀ n j * Qn n) := (hM.mul hQ).mono (by omega)
+  have t4 : RB (D₀ + 1 + dW) (fun n j c => (9 * (6 * Mb K₀ E₀ D₀ n j + Θ.Cn n + j + 1) + 9) * Θ.Wj j) := h1.mul hW
+  have t5 : RB (D₀ + 1 + dW) (fun n j c => j + 1) := RB.j1.mono (by omega)
+  have t6 : RB (D₀ + 1 + dW) (fun n j c => 6) := (RB.const 6).mono (by omega)
+  have h := ((((t1.add t2).add t3).add t4).add t5).add t6
+  refine h.le fun n j c _ => ?_
+  unfold Gκ
+  omega
 
 end Deg
 
