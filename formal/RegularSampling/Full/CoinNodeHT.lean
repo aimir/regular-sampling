@@ -200,8 +200,9 @@ def stG (Θ : FullParams) (c₀ c₁ p₀ : ℕ) {n : ℕ} (d : ℕ) (v : RegNod
   ((HL.cpsS HL.loadT + (((.c 0 : HL.EC).cb 0 L + 80) + (HL.setSB L n (HL.kK Θ.setK n d (HL.mS n (encE v.E)))
       Θ.setK.bd + (HL.cpsS HL.saveT + ((HL.isFE.cb 0 L + 80) + (HL.isHE.cb 0 L + 80)))))) +
     ((30 + max (HL.cpsS HL.loadC + (((.c 0 : HL.EC).cb 0 L + 80) +
-        ((HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf L + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) L) +
-          HL.cpsS HL.saveC)))
+        ((if 3 < tcC Θ d v u S then
+            HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf L + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) L
+          else 0) + HL.cpsS HL.saveC)))
       (30 + max (HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 L + 80) + ((HL.parseS L n + HL.fbCS (HL.fbBnd n) L) +
           HL.cpsS [(120, 51), (121, 52)])))
         (HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 L + 80) + (HL.vlS (n + 1) L n + HL.cpsS [(120, 57), (121, 58)]))))) +
@@ -240,8 +241,11 @@ theorem coinG_node (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : �
       (encA (v.expose u S).A) 0 (HL.pull HL.fL HL.gL σ) ∧ σ.s 37 = ((j + 5 : ℕ) : ℤ))
       (HL.cBlk c₀ c₁ p₀ 64 62 (qn Θ.cp) (qd Θ.cp) Θ.m₁)
       (fun σ => σ.s 69 = V.c 0 ∧ σ.s 66 = V.c 1 ∧ σ.s 55 = V.c 2 ∧ σ.s 56 = V.c 3)
-      (HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf L + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) L) := by
+      (if 3 < tcC Θ d v u S then
+        HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf L + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) L
+      else 0) := by
     intro h3
+    rw [if_pos h3]
     set I' := cI c₀ c₁ p₀ d v u S j with hI'
     have HI' : I'.Inp Θ.formC := Θ.nodeI_inp hΘ hc.h2 hc.hne (hc.child_vis Θ hex) (isFormula_of_tyCode h3) hc₀ hK
       (show 0 < n by omega) (j + 5)
