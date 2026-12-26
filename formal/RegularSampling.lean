@@ -209,6 +209,7 @@ import RegularSampling.Full.CoinTy
 import RegularSampling.Full.CoinFB
 import RegularSampling.Full.CoinFBCost
 import RegularSampling.Full.CoinApx
+import RegularSampling.Full.QpApx
 import RegularSampling.Full.FBDecode
 import RegularSampling.Full.FBPair
 import RegularSampling.Full.FBSetup
