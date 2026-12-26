@@ -177,8 +177,12 @@ theorem Inp.y_le (j : ℕ) : I.y j ≤ I.n := by
 
 end Facts
 
-/-- **The size hypotheses of the `F_p` program hold** at the offset `2^κ`. -/
-theorem fpOK {C : ℝ} (H : I.Inp C) : FpOK I (2 ^ I.κ) I.La I.Kf I.μs (2 ^ I.P.W) I.Ew I.Bd I.Bn := by
+/-- **The size hypotheses hold** at any offset exponent `κ' ≥ κ` and array bound `L ≥ La`. -/
+theorem fpOK_ge {C : ℝ} (H : I.Inp C) {κ' L : ℕ} (hκκ : I.κ ≤ κ') (hLa : I.La ≤ L) :
+    FpOK I (2 ^ κ') L I.Kf I.μs (2 ^ I.P.W) I.Ew I.Bd I.Bn := by
+  have hLL := hLa
+  unfold FpIn.La at hLL
+  have hκs : ∀ x, Nat.size x ≤ I.κ → x < 2 ^ κ' := fun x h => lt_two_pow_of_size_le (h.trans hκκ)
   have hmn := H.hmn
   have hP6 := H.hP6
   have hm7 := H.hm
@@ -188,43 +192,43 @@ theorem fpOK {C : ℝ} (H : I.Inp C) : FpOK I (2 ^ I.κ) I.La I.Kf I.μs (2 ^ I.
   have hΛz : ∀ x : ℕ, Nat.size x ≤ I.Λ → ((x : ℕ) : ℤ) ≤ 2 ^ I.Λ := fun x h => by exact_mod_cast hΛ x h
   have hκΛ : ∀ e, e ≤ I.WAs I.Kf → I.Λ * e < I.κ := fun e he => by
     have := Nat.mul_le_mul_left I.Λ he; unfold FpIn.κ; omega
-  have hO : ∀ e, e ≤ I.WAs I.Kf → (2 : ℤ) ^ (I.Λ * e) < ((2 ^ I.κ : ℕ) : ℤ) := fun e he =>
-    two_pow_lt_two_pow (hκΛ e he)
+  have hO : ∀ e, e ≤ I.WAs I.Kf → (2 : ℤ) ^ (I.Λ * e) < ((2 ^ κ' : ℕ) : ℤ) := fun e he =>
+    two_pow_lt_two_pow ((hκΛ e he).trans_le hκκ)
   have hΛκ : I.Λ < I.κ := by have := hκΛ 1 (by unfold FpIn.WAs; omega); omega
-  have hκ : ∀ x, Nat.size x ≤ I.Λ → x < 2 ^ I.κ := fun x h => lt_two_pow_of_size_le (by omega)
+  have hκ : ∀ x, Nat.size x ≤ I.Λ → x < 2 ^ κ' := fun x h => lt_two_pow_of_size_le (by omega)
   have hμ1 : 1 ≤ I.Λ := by unfold FpIn.Λ; omega
   have hKμ : I.Kf ≤ 2 ^ I.Λ := hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)
   have hBdΛ : (I.Bd : ℤ) ≤ 2 ^ I.Λ := hΛz _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)
   have hDΛ : |I.D| ≤ 2 ^ I.Λ := H.D_le.trans hBdΛ
   have hEwΛ : I.Ew ≤ 2 ^ I.Λ := hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)
   refine
-    { pre := preOK_of H.hn H.hdn H.hE H.hA H.hu (by show coinκ I.c₀ I.n I.j' ≤ I.κ; unfold FpIn.κ; omega)
-        (by show I.p + I.p₀ * I.m + I.c₁ + I.p₀ < 2 ^ I.κ; exact lt_two_pow_of_size_le (by unfold FpIn.κ; omega))
-        (by unfold FpIn.La; omega)
+    { pre := preOK_of H.hn H.hdn H.hE H.hA H.hu ((show coinκ I.c₀ I.n I.j' ≤ I.κ by unfold FpIn.κ; omega).trans hκκ)
+        (hκs (I.p + I.p₀ * I.m + I.c₁ + I.p₀) (by unfold FpIn.κ; omega))
+        (by omega)
       hu := H.ub_le
       hLq := H.beta.hLq
       hN1 := H.beta.hN1
       hBw := hκ I.Ew (by unfold FpIn.Λ; omega)
-      hmO := lt_two_pow_of_size_le (by unfold FpIn.κ; omega)
-      hmL := by unfold FpIn.La; omega
-      hPO := lt_two_pow_of_size_le (by unfold FpIn.κ; omega)
+      hmO := hκs _ (by unfold FpIn.κ; omega)
+      hmL := by omega
+      hPO := hκs _ (by unfold FpIn.κ; omega)
       hw := H.w_le
       hbW := H.bW_le
       hb1 := I.bW_pos
-      hBa := lt_two_pow_of_size_le (by unfold FpIn.κ; omega)
-      hmmL := by unfold FpIn.La; omega
-      ni := ⟨fun j _ k _ => I.a_le j k, lt_two_pow_of_size_le (by unfold FpIn.κ; omega), by unfold FpIn.La; omega⟩
-      bo := ⟨by omega, ?_, ?_, I.lead_pos H.hm H.ht H.hC H.hL, ?_, by unfold FpIn.La; omega⟩
+      hBa := hκs _ (by unfold FpIn.κ; omega)
+      hmmL := by omega
+      ni := ⟨fun j _ k _ => I.a_le j k, hκs _ (by unfold FpIn.κ; omega), by omega⟩
+      bo := ⟨by omega, ?_, ?_, I.lead_pos H.hm H.ht H.hC H.hL, ?_, by omega⟩
       mom := ⟨by omega, hℓ3, hr, fun j _ k _ => I.a_le j k, fun j hj k hk => H.Ad_le j k hj hk, H.D_le, I.Bd_pos,
         by unfold FpIn.Kf; omega, hKμ, hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), by show _ ≤ I.Λ; unfold FpIn.Λ; omega,
         hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega),
-        by show _ ≤ I.Λ; unfold FpIn.Λ; omega, hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), by unfold FpIn.La; omega,
-        by unfold FpIn.La; omega, (show twoPow (I.r₀ * I.ℓ₀) ≤ I.La by unfold FpIn.La; omega),
-        by unfold FpIn.La; omega, by unfold FpIn.La; omega⟩
+        by show _ ≤ I.Λ; unfold FpIn.Λ; omega, hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), by omega,
+        by omega, (show twoPow (I.r₀ * I.ℓ₀) ≤ L by omega),
+        by omega, by omega⟩
       momO := ⟨hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega),
         hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega),
         hO _ (by unfold FpIn.WAs; omega), ?_⟩
-      cum := ⟨by unfold FpIn.Kf; omega, hKμ, hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), by unfold FpIn.La; omega,
+      cum := ⟨by unfold FpIn.Kf; omega, hKμ, hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), by omega,
         fun s hs => (H.mu_le s hs).trans (hΛz _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)),
         fun r hr => (H.kap_le r hr).trans (hΛz _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)), hDΛ⟩
       cumO := ⟨hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega),
@@ -238,12 +242,12 @@ theorem fpOK {C : ℝ} (H : I.Inp C) : FpOK I (2 ^ I.κ) I.La I.Kf I.μs (2 ^ I.
         hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega),
         hΛ I.eF (by unfold FpIn.Λ; omega)⟩
       expoO := ⟨hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega),
-        hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), lt_two_pow_of_size_le (by unfold FpIn.κ; omega)⟩
+        hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), hκs _ (by unfold FpIn.κ; omega)⟩
       pi := ⟨by omega, hμ1, hKμ, by unfold FpIn.Kf; omega, by unfold FpIn.Kf; omega, hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega),
         hDΛ, abs_le_two_pow_of_size_le (by show _ ≤ I.Λ; unfold FpIn.Λ; omega), hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)⟩
       piO := ⟨hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega),
         hO _ (by unfold FpIn.WAs; omega)⟩
-      mt := ⟨hμ1, hKμ, by unfold FpIn.Kf; omega, by unfold FpIn.La; omega, H.bW_le.trans hEwΛ,
+      mt := ⟨hμ1, hKμ, by unfold FpIn.Kf; omega, by omega, H.bW_le.trans hEwΛ,
         fun j hj => (H.w_le j hj).trans hEwΛ, fun j _ => (H.y_le j).trans (by unfold FpIn.Kf; omega)⟩
       mtO := ⟨hO _ (by unfold FpIn.WAs; omega), hO _ (by unfold FpIn.WAs; omega)⟩
       hbc := hΛ _ (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)
@@ -268,9 +272,9 @@ theorem fpOK {C : ℝ} (H : I.Inp C) : FpOK I (2 ^ I.κ) I.La I.Kf I.μs (2 ^ I.
     have h := lt_two_pow_of_size_le (x := 4 * I.m ^ 2 * (I.m * (2 ^ I.Pp * 2 ^ I.Pp)) ^ 2 *
       (I.m.factorial * (I.m * (2 ^ I.Pp * 2 ^ I.Pp)) ^ I.m) ^ 2 + 4) (e := I.κ) (by unfold FpIn.κ; omega)
     unfold FpIn.Bn
-    exact_mod_cast h
+    exact_mod_cast h.trans_le (Nat.pow_le_pow_right (by norm_num) hκκ)
   · -- the moments' sum offset
-    show (2 : ℤ) ^ I.Λ * 2 ^ (I.Λ * (termE I.ℓ₀).W I.Kf) < ((2 ^ I.κ : ℕ) : ℤ)
+    show (2 : ℤ) ^ I.Λ * 2 ^ (I.Λ * (termE I.ℓ₀).W I.Kf) < ((2 ^ κ' : ℕ) : ℤ)
     rw [← pow_add, show I.Λ + I.Λ * (termE I.ℓ₀).W I.Kf = I.Λ * ((termE I.ℓ₀).W I.Kf + 1) by ring]
     exact hO _ (by unfold FpIn.WAs; omega)
   · -- `DE ≤ 2^Λ`
@@ -279,6 +283,10 @@ theorem fpOK {C : ℝ} (H : I.Inp C) : FpOK I (2 ^ I.κ) I.La I.Kf I.μs (2 ^ I.
   · -- `4 ≤ 2^Λ`
     calc 4 = 2 ^ 2 := by norm_num
       _ ≤ 2 ^ I.Λ := Nat.pow_le_pow_right (by norm_num) (by show _ ≤ I.Λ; unfold FpIn.Λ; omega)
+
+/-- **The size hypotheses of the `F_p` program hold** at the offset `2^κ`. -/
+theorem fpOK {C : ℝ} (H : I.Inp C) : FpOK I (2 ^ I.κ) I.La I.Kf I.μs (2 ^ I.P.W) I.Ew I.Bd I.Bn :=
+  I.fpOK_ge H le_rfl le_rfl
 
 end FpIn
 
