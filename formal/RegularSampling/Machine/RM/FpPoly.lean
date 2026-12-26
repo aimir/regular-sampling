@@ -565,6 +565,216 @@ theorem poly_La : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => I.La) := by
   unfold FpIn.La
   rw [h3, h4]
 
+
+/-! ### The operation count -/
+
+theorem poly_cb {e : FpIn → Ex 96 24} (e₀ : Ex 96 24) (he : ∀ I, FixI c₀ c₁ p₀ ℓ₀ r₀ C I → e I = e₀)
+    {K L : FpIn → ℕ} (hK : PolyI c₀ c₁ p₀ ℓ₀ r₀ C K) (hL : PolyI c₀ c₁ p₀ ℓ₀ r₀ C L)
+    (hK1 : ∀ I, FixI c₀ c₁ p₀ ℓ₀ r₀ C I → 1 ≤ K I) (hL1 : ∀ I, FixI c₀ c₁ p₀ ℓ₀ r₀ C I → 1 ≤ L I) :
+    PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => (e I).cb (K I) (L I)) :=
+  (((PolyI.const (e₀.cb 1 1)).mul (hK.pow e₀.dk)).mul hL).mono fun I hI => by
+    rw [he I hI]; exact Ex.cb_le (hK1 I hI) (hL1 I hI) e₀
+
+theorem Kf_pos (I : FpIn) : 1 ≤ I.Kf := by unfold FpIn.Kf; omega
+
+/-- The β* rounds are polynomial. -/
+theorem poly_T : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => I.T) := by
+  have h3 : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => 81 ^ (c₀ + 1) * (2 * I.m + 1) ^ 7) :=
+    (PolyI.const _).mul (((PolyI.const 2).mul poly_m).add (PolyI.const 1) |>.pow 7)
+  refine (((((poly_K0.add ((PolyI.const 2).mul poly_K0)).add (PolyI.const 5)).mul ((PolyI.const 4).mul h3)).add
+    (PolyI.const 1))).mono fun I hI => ?_
+  obtain ⟨h0, -, -, -, -, H⟩ := hI
+  have hmn := H.hmn
+  have hp := p_le (c₀ := I.c₀) (j := I.j') hmn
+  have hb := two_pow_bA_le (c₀ := I.c₀) (j := I.j') hmn
+  show bT I.c₀ I.m (cbP I.m I.j') + 1 ≤ _
+  unfold bT
+  -- `3^{2^{a+1}+2} ≤ 81^{c₀+1} (2m+1)^7`
+  have ha : 2 ^ bA I.c₀ I.m ≤ 2 * (Nat.size I.m + I.c₀) + 1 := two_pow_size_le _
+  have hs : 2 ^ Nat.size I.m ≤ 2 * I.m + 1 := two_pow_size_le _
+  have e3 : 3 ^ (2 ^ (bA I.c₀ I.m + 1) + 2) ≤ 81 ^ (c₀ + 1) * (2 * I.m + 1) ^ 7 := by
+    have h1 : 2 ^ (bA I.c₀ I.m + 1) + 2 ≤ 4 * Nat.size I.m + 4 * (c₀ + 1) := by rw [pow_succ, ← h0]; omega
+    calc 3 ^ (2 ^ (bA I.c₀ I.m + 1) + 2) ≤ 3 ^ (4 * Nat.size I.m + 4 * (c₀ + 1)) :=
+          Nat.pow_le_pow_right (by norm_num) h1
+      _ = 81 ^ Nat.size I.m * 81 ^ (c₀ + 1) := by rw [pow_add, pow_mul, pow_mul]; norm_num
+      _ ≤ (2 ^ Nat.size I.m) ^ 7 * 81 ^ (c₀ + 1) := by
+          refine Nat.mul_le_mul_right _ ?_
+          rw [← pow_mul, mul_comm, pow_mul]
+          exact Nat.pow_le_pow_left (by norm_num) _
+      _ ≤ (2 * I.m + 1) ^ 7 * 81 ^ (c₀ + 1) := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hs _)
+      _ = _ := by ring
+  have e4 : cbP I.m I.j' + 2 ^ bA I.c₀ I.m + 4 ≤ coinK I.c₀ I.n I.j' + 2 * coinK I.c₀ I.n I.j' + 5 := by omega
+  calc (cbP I.m I.j' + 2 ^ bA I.c₀ I.m + 4) * (4 * 3 ^ (2 ^ (bA I.c₀ I.m + 1) + 2)) + 1
+      ≤ (coinK I.c₀ I.n I.j' + 2 * coinK I.c₀ I.n I.j' + 5) * (4 * (81 ^ (c₀ + 1) * (2 * I.m + 1) ^ 7)) + 1 := by
+        gcongr
+    _ = _ := rfl
+
+
+/-- Closing `PolyI` goals built from `+`, `*`, powers, constants and known atoms. -/
+macro "polyI" : tactic =>
+  `(tactic| repeat' (first | with_reducible assumption | with_reducible apply PolyI.add |
+    with_reducible apply PolyI.mul | with_reducible apply PolyI.pow | with_reducible exact PolyI.const _))
+
+section Steps
+
+variable {L : FpIn → ℕ} (hL : PolyI c₀ c₁ p₀ ℓ₀ r₀ C L) (hL1 : ∀ I, FixI c₀ c₁ p₀ ℓ₀ r₀ C I → 1 ≤ L I)
+include hL hL1
+
+theorem poly_parseS : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => parseS (L I) I.n) := by
+  have hn := PolyI.n (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  unfold parseS; polyI
+
+theorem poly_roundS : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => roundS I.P I.m (L I)) := by
+  have hK := poly_K0 (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have h : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => 40 + coinK I.c₀ I.n I.j' * (612 + 36 * L I + (180 +
+      252 * coinK I.c₀ I.n I.j' * (412 + (100 + coinK I.c₀ I.n I.j' * (812 + 12 * L I +
+      412 * (324 * coinK I.c₀ I.n I.j')))))) + coinK I.c₀ I.n I.j' * (272 + 24 * L I)) := by polyI
+  refine h.mono fun I hI => ?_
+  have hmn := hI.2.2.2.2.2.hmn
+  have hN := bN_le (c₀ := I.c₀) (j := I.j') hmn
+  have hW := bW_le (c₀ := I.c₀) (j := I.j') hmn
+  have hm : I.m ≤ coinK I.c₀ I.n I.j' := by unfold coinK; omega
+  have eP : I.P = bP I.c₀ I.m (cbP I.m I.j') := rfl
+  unfold roundS; rw [eP]
+  show 40 + I.m * (612 + 36 * L I + (180 + (bP I.c₀ I.m (cbP I.m I.j')).W * (412 + (100 + I.m * (812 + 12 * L I +
+    412 * bN I.c₀ I.m (cbP I.m I.j')))))) + I.m * (272 + 24 * L I) ≤ _
+  gcongr
+
+
+theorem poly_cbK (e₀ : Ex 96 24) : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => e₀.cb I.Kf (L I)) :=
+  poly_cb e₀ (fun _ _ => rfl) poly_Kf hL (fun I _ => Kf_pos I) hL1
+
+theorem poly_preS : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => preS I.c₀ I.c₁ I.p₀ I.n I.E I.p (L I)) := by
+  have hK := poly_K0 (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have hT := poly_T (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have hR := poly_roundS hL hL1
+  have hP := poly_parseS hL hL1
+  have h : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => parseS (L I) I.n + (240 + (((440 + coinK I.c₀ I.n I.j' * 282 +
+      coinK I.c₀ I.n I.j' * 282) + (1060 + (coinK I.c₀ I.n I.j' + 2) * 92) + (380 + (252 * coinK I.c₀ I.n I.j' +
+      250 * coinK I.c₀ I.n I.j' + (250 * coinK I.c₀ I.n I.j' + coinK I.c₀ I.n I.j')) * 92) +
+      (860 + (coinK I.c₀ I.n I.j' + (coinK I.c₀ I.n I.j' + 1) + (2 * (2 * coinK I.c₀ I.n I.j' + 1) + 2)) * 92) +
+      (180 + (coinK I.c₀ I.n I.j' + 1) * 92)) + (400 + 324 * coinK I.c₀ I.n I.j' * 412 +
+      coinK I.c₀ I.n I.j' * (172 + 12 * L I) + I.T * (roundS I.P I.m (L I) + 12))))) := by polyI
+  refine h.mono fun I hI => ?_
+  have hmn := hI.2.2.2.2.2.hmn
+  have hN := bN_le (c₀ := I.c₀) (j := I.j') hmn
+  have hW := bW_le (c₀ := I.c₀) (j := I.j') hmn
+  have hQ := bQ_le (c₀ := I.c₀) (j := I.j') hmn
+  have hA := bA_le (c₀ := I.c₀) (j := I.j') hmn
+  have hL0 := bL0_le (c₀ := I.c₀) (j := I.j') hmn
+  have h2A := two_pow_bA_le (c₀ := I.c₀) (j := I.j') hmn
+  have hm : I.m ≤ coinK I.c₀ I.n I.j' := by unfold coinK; omega
+  have hj : I.j' ≤ coinK I.c₀ I.n I.j' := by unfold coinK; omega
+  have eP : I.P = bP I.c₀ I.m (cbP I.m I.j') := rfl
+  have eT : I.T = coinT I.c₀ I.E I.n I.j' := rfl
+  unfold preS
+  show parseS (L I) I.n + (240 + (parS I.c₀ I.m I.j' + betaS I.P I.m (L I) I.T)) ≤ _
+  unfold parS betaS
+  rw [eP] at *
+  have h2 : 2 ^ (bA I.c₀ I.m + 1) ≤ 2 * (2 * coinK I.c₀ I.n I.j' + 1) := by rw [pow_succ]; omega
+  have hNb : (bP I.c₀ I.m (cbP I.m I.j')).N ≤ 324 * coinK I.c₀ I.n I.j' := hN
+  gcongr <;> first | omega | (show bQ I.c₀ I.m (cbP I.m I.j') ≤ _; omega)
+
+theorem poly_wtsS : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => wtsS I.m I.P.N (L I)) := by
+  have hK := poly_K0 (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have h : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => 20 + coinK I.c₀ I.n I.j' * (452 + 24 * L I +
+      324 * coinK I.c₀ I.n I.j' * 412) + (340 + 324 * coinK I.c₀ I.n I.j' * 412)) := by polyI
+  refine h.mono fun I hI => ?_
+  have hmn := hI.2.2.2.2.2.hmn
+  have hN := bN_le (c₀ := I.c₀) (j := I.j') hmn
+  have hm : I.m ≤ coinK I.c₀ I.n I.j' := by unfold coinK; omega
+  have hNb : I.P.N ≤ 324 * coinK I.c₀ I.n I.j' := hN
+  unfold wtsS; gcongr
+
+theorem poly_mid : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => (280 + I.Pp * 92) + (alS I.m (L I) + (niS I.m (L I) +
+    (80 + (20 + I.m * (bstepS I.m I.m (L I) + 12)))))) := by
+  have hm := poly_m (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have hP := poly_Pp (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have h : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => (280 + I.Pp * 92) + ((20 + I.m * (20 + I.m * (840 + 24 * L I + 160 +
+      12 * L I + 12) + 12)) + ((20 + I.m * (20 + I.m * ((80 + (30 + ((100 + I.m * (740 + 12 * L I + 92)) +
+      (420 + 12 * L I))) + 160) + 160 + 12 * L I + 12) + 12)) + (80 + (20 + I.m * (((20 + I.m * (100 + I.m *
+      (600 + 24 * L I + 92) + 160 + 12 * L I + 12)) + ((20 + I.m * (100 + I.m * (600 + 24 * L I + 92) + 160 +
+      12 * L I + 12)) + (100 + I.m * (540 + 24 * L I + 92) + (420 + 12 * L I + (20 + I.m * (20 + I.m * (1180 +
+      36 * L I + 160 + 12 * L I + 12) + 12) + (20 + I.m * (420 + 12 * L I + 160 + 12 * L I + 12) + (20 + I.m *
+      (420 + 12 * L I + 160 + 12 * L I + 12) + (480 + 12 * L I + (20 + (I.m + 1) * (20 + (I.m + 1) * (360 +
+      12 * L I + 160 + 12 * L I + 12) + 12)))))))))) + 12)))))) := by polyI
+  refine h.mono fun I _ => ?_
+  unfold alS niS niBS bstepS bdUS
+  gcongr
+  exact max_le_add_of_nonneg (Nat.zero_le _) (Nat.zero_le _)
+
+
+theorem poly_tail : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => (momPreS I.ℓ₀ I.r₀ I.Kf (L I) +
+    momLS I.ℓ₀ I.r₀ I.m I.Kf (L I)) + (cumS I.ℓ₀ I.r₀ I.Kf (L I) + (((p0E I.c₁ I.p₀).cb I.Kf (L I) + 80) +
+    (expoS I.NE I.DE I.P0 I.Kf (L I) + (piS I.Kf (L I) + (mtS I.Kf (L I) + ((bcE.cb I.Kf (L I) + 80) +
+    finS I.Bc I.Kf (L I)))))))) := by
+  have a1 := poly_cbK hL hL1 powEnt
+  have a2 := poly_cbK hL hL1 (tpEnt ℓ₀)
+  have a3 := poly_cbK hL hL1 (bpcEnt ℓ₀)
+  have a4 := poly_cbK hL hL1 (qg 17 (qv 56))
+  have a5 := poly_cbK hL hL1 (cvEnt ℓ₀ r₀)
+  have a6 := poly_cbK hL hL1 (hEnt (r₀ * ℓ₀))
+  have a7 := poly_cbK hL hL1 (termE ℓ₀)
+  have a8 := poly_cbK hL hL1 (qc ((r₀ + 1 : ℕ) : ℤ))
+  have a9 := poly_cbK hL hL1 kapEnt
+  have a10 := poly_cbK hL hL1 (numEE ℓ₀ r₀)
+  have a11 := poly_cbK hL hL1 (denEE ℓ₀ r₀)
+  have a12 := poly_cbK hL hL1 (p0E c₁ p₀)
+  have a13 := poly_cbK hL hL1 neE
+  have a14 := poly_cbK hL hL1 p2E
+  have a15 := poly_cbK hL hL1 zE
+  have a16 := poly_cbK hL hL1 enE
+  have a17 := poly_cbK hL hL1 edE
+  have a18 := poly_cbK hL hL1 pnE
+  have a19 := poly_cbK hL hL1 pdE
+  have a20 := poly_cbK hL hL1 vnE
+  have a21 := poly_cbK hL hL1 vdE
+  have a22 := poly_cbK hL hL1 mnE
+  have a23 := poly_cbK hL hL1 mdE
+  have a24 := poly_cbK hL hL1 bcE
+  have a25 := poly_cbK hL hL1 sE
+  have a26 := poly_cbK hL hL1 sq0E
+  have a27 := poly_cbK hL hL1 (qc 0)
+  have a28 := poly_cbK hL hL1 hlfE
+  have a29 := poly_cbK hL hL1 stE
+  have a30 := poly_cbK hL hL1 fnE
+  have a31 := poly_cbK hL hL1 fdE
+  have b1 := poly_tT (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have b2 := poly_eNe (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have b3 := poly_Bc (c₀ := c₀) (c₁ := c₁) (p₀ := p₀) (ℓ₀ := ℓ₀) (r₀ := r₀) (C := C)
+  have h : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I =>
+      (6 * (80 + 80) + (20 + (r₀ * ℓ₀ + 2) * (powEnt.cb I.Kf (L I) + 160 + 12 * L I + 12)) +
+        (20 + (r₀ + 1) * ((tpEnt ℓ₀).cb I.Kf (L I) + 160 + 12 * L I + 12)) +
+        (20 + ℓ₀ * (ℓ₀ + 3) * ((bpcEnt ℓ₀).cb I.Kf (L I) + 160 + 12 * L I + 12)) +
+      (160 + (20 + (r₀ + 1) * ((((qg 17 (qv 56)).cb I.Kf (L I) + 80) + (100 + tT I.m I.ℓ₀ ^ r₀ *
+        (((20 + r₀ * ℓ₀ * (r₀ * ℓ₀) * ((cvEnt ℓ₀ r₀).cb I.Kf (L I) + 160 + 12 * L I + 12)) +
+          ((20 + 2 ^ (r₀ * ℓ₀) * ((hEnt (r₀ * ℓ₀)).cb I.Kf (L I) + 160 + 12 * L I + 12)) +
+            ((termE ℓ₀).cb I.Kf (L I) + 80))) + 92))) + 160 + 12 * L I + 12)))) +
+      ((((qc ((r₀ + 1 : ℕ) : ℤ)).cb I.Kf (L I) + 80) + ((20 + (r₀ + 1) * (kapEnt.cb I.Kf (L I) + 160 +
+        12 * L I + 12)) + (((numEE ℓ₀ r₀).cb I.Kf (L I) + 80) + ((denEE ℓ₀ r₀).cb I.Kf (L I) + 80)))) +
+      (((p0E c₁ p₀).cb I.Kf (L I) + 80) +
+      (((neE.cb I.Kf (L I) + 80) + ((p2E.cb I.Kf (L I) + 80) + ((zE.cb I.Kf (L I) + 80) +
+        ((180 + eNe I.NE I.DE I.P0 * 412) + ((enE.cb I.Kf (L I) + 80) + (edE.cb I.Kf (L I) + 80)))))) +
+      (((pnE.cb I.Kf (L I) + 80) + ((pdE.cb I.Kf (L I) + 80) + ((vnE.cb I.Kf (L I) + 80) +
+        (vdE.cb I.Kf (L I) + 80)))) +
+      (((mnE.cb I.Kf (L I) + 80) + (mdE.cb I.Kf (L I) + 80)) +
+      ((bcE.cb I.Kf (L I) + 80) +
+      ((sE.cb I.Kf (L I) + 80) + (((sq0E.cb I.Kf (L I) + 80) + (((qc 0 : Ex 96 24).cb I.Kf (L I) + 80) +
+        (20 + I.Bc * ((hlfE.cb I.Kf (L I) + 80) + (stE.cb I.Kf (L I) + 80) + 12)))) +
+        ((fnE.cb I.Kf (L I) + 80) + (fdE.cb I.Kf (L I) + 80))))))))))) := by polyI
+  refine h.mono fun I hI => ?_
+  obtain ⟨-, h1, h2, h3, h4, -⟩ := hI
+  unfold momPreS momLS momSS tauS cumS expoS piS mtS finS sqS
+  rw [h1, h2, h3, h4]
+
+
+/-- **The `F_p` program's operation count is polynomial.** -/
+theorem poly_fpS : PolyI c₀ c₁ p₀ ℓ₀ r₀ C (fun I => fpS I I.Kf (L I)) :=
+  ((poly_preS hL hL1).add ((poly_wtsS hL hL1).add ((poly_mid hL hL1).add (poly_tail hL hL1)))).mono
+    fun I _ => by unfold fpS; omega
+
+end Steps
+
 end Expo
 
 end HL
