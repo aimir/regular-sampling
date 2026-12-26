@@ -10,7 +10,9 @@ appendices.
 
 - **The paper explains; the Lean proof certifies.** Every statement in the paper is proved or cited; mechanical
   parts (explicit constants, bit-level computation) are stated precisely and sketched, with a pointer to the
-  certificate. The lemma-to-Lean map lives in the repository README.
+  certificate.
+- **The most digestible proof, not the formal one.** The base text is `full_proof.md`. Where a simpler or clearer
+  argument exists, the paper uses it, whether or not it matches the Lean proof; the differences are not tracked.
 - **Ideas before estimates.** Section 2 gives the whole argument at the level of ideas. The algorithm and its
   exactness (Sections 6–7) come before the rare-event estimates (Section 8), which are used only for the running time.
 - **Separate exactness from speed.** Exactness depends on four inequalities (E1)–(E4) (P-V.5′); everything else

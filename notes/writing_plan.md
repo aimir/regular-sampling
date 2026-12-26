@@ -60,11 +60,8 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
 
 ## 4. Work before drafting
 
-- **Reconcile the human proof with the Lean proof.** The formalization changed constants and some arguments
-  (e.g. F_p's orders (ℓ₀⁺, r₀⁺), the explicit-constant corrections, the precision/size bookkeeping of the coins).
-  The paper should prove what the Lean proves; list each place where full_proof.md and the Lean differ.
-- **Map each lemma of the paper to its Lean name** (in the artifact's README, not the paper), so a reader can check
-  any step against the formal proof.
+- **Base text.** `full_proof.md` as it stands is the starting point. The paper uses whichever proof is most
+  digestible for a human reader; it need not follow the Lean proof, and the differences are not tracked.
 - **Literature review**, checked against the sources (with links), including recent work since 2025.
 - **Credit and disclosure**: how to describe the role of AI assistance in the proof and the formalization, per the
   target venue's policy.
