@@ -110,7 +110,7 @@ def ApxSpec (Θ : FullParams) (X : ℕ) (hX : 2 ≤ X) (apxG apxF : RS (7 + abC 
         (Θ.Ureal d (cChild Θ d v h S) /
           (qp d v (RegNode.exposed (Θ.rule d) v h) S * Θ.Ureal d v * Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h)))
         (Θ.coinSize d (cChild Θ d v h S)) k b (((KA.eval n : ℕ) : ℝ≥0∞) * (((b + 1) ^ ca : ℕ) : ℝ≥0∞)) e') ∧
-    (Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+    (Θ.nodeType d (cChild Θ d v h S) = .fbFallback → (resDS d (cChild Θ d v h S)).graphs.Nonempty →
       ApxFor apxF (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
           (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0))
         (1 / ((resDS d (cChild Θ d v h S)).cFB * qp d v (RegNode.exposed (Θ.rule d) v h) S * Θ.Ureal d v *
@@ -194,12 +194,12 @@ theorem fb_impl {X : ℕ} (hX : 2 ≤ X) (fbRS apx : RS (7 + abC X)) {β : Type}
     (hc : 1 ≤ c) (M : ℕ) (hM : ∀ t ≤ 1, msz (Fin.append (cr 0 0 0 0 0 0 0) (Function.update σ (zD (cSR X hX)) t)) ≤ M)
     (hfb : Impl (fbRS.den k b (Fin.append (cr 0 0 0 0 0 0 0) σ)) q
       (fun o => Fin.append (cr 0 0 0 0 0 0 0) (Function.update σ (zD (cSR X hX)) o.isSome.toNat)) KF e)
-    (hapx : ApxFor apx σ x c k b Ka e) :
+    (hapx : (∃ o, q.dist o ≠ 0 ∧ o.isSome = true) → ApxFor apx σ x c k b Ka e) :
     Impl ((fbBr X hX fbRS apx).den k b (Fin.append (cr 0 0 0 0 0 0 0) σ))
       (q.bind fun o => if o.isSome then realCoin x c else Rand.pure false) (apOut σ)
       (KF + ((KAp Ka k b (msz σ) * (8 * (TE e : ℝ≥0∞) + 1) +
         (detK k b 3 M (clrS X hX).mc (clrS X hX).nnm : ℝ≥0∞)) + (5 * opc k (max b (max 1 M)) : ℕ))) e := by
-  refine Impl.bind hfb fun o _ => ?_
+  refine Impl.bind hfb fun o hq => ?_
   show Impl ((RS.ite (.var (zR X (cSR X hX))) (.seq (.det (clrS X hX)) (apxCoinRS apx)) (.det (clrS X hX))).den k b
     (Fin.append (cr 0 0 0 0 0 0 0) (Function.update σ (zD (cSR X hX)) o.isSome.toNat)))
     (if o.isSome then realCoin x c else Rand.pure false) (apOut σ) _ e
@@ -239,7 +239,7 @@ theorem fb_impl {X : ℕ} (hX : 2 ≤ X) (fbRS apx : RS (7 + abC X)) {β : Type}
         (Fin.append (cr 0 0 0 0 0 0 0) (Function.update σ (zD (cSR X hX)) (true.toNat))) ≠ 0 := by
       simp [RM.LE.eval, zR_eq]
     simp only [if_true]
-    have hg := gen_impl apx σ x c k b Ka he hc hapx
+    have hg := gen_impl apx σ x c k b Ka he hc (hapx ⟨o, hq, ho⟩)
     have hseq := Impl.pt_bind (RS.det_point k b (clrS X hX) _) (RS.cost_det_run hrun (clrS X hX).mc le_rfl
       (hM 1 le_rfl) k b) (by rw [hrun.exec]; exact hg)
     refine (Impl.ite_pos (p := .seq (.det (clrS X hX)) (apxCoinRS apx)) (q := .det (clrS X hX)) hev hseq
@@ -350,7 +350,7 @@ theorem cRS0_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC 
     (hG : Θ.nodeType d (cChild Θ d v h S) ≠ .fbFallback →
       ApxFor apxG (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
         (Function.update z (cTR X hX) 0)) (xG Θ d v h S) (Θ.coinSize d (cChild Θ d v h S)) k b Ka e)
-    (hF : Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+    (hF : Θ.nodeType d (cChild Θ d v h S) = .fbFallback → (resDS d (cChild Θ d v h S)).graphs.Nonempty →
       ApxFor apxF (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
         (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0)) (xF Θ d v h S) (formulaWork v) k b Ka e)
     (hcG : 1 ≤ Θ.coinSize d (cChild Θ d v h S)) :
@@ -415,7 +415,12 @@ theorem cRS0_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC 
     rw [hst] at hfb'
     simp only [hst'] at hfb'
     have hbr := fb_impl hX fbRS apxF _ σF hF0 (xF Θ d v h S) (formulaWork v) k b KF Ka he
-      (Nat.one_le_pow _ _ (by omega)) M hMF hfb' (hF hfc)
+      (Nat.one_le_pow _ _ (by omega)) M hMF hfb' (fun ⟨o, hq, hs⟩ => hF hfc (by
+        obtain ⟨H, rfl⟩ := Option.isSome_iff_exists.1 hs
+        rw [DegSeq.fbGraph_dist] at hq
+        split_ifs at hq with hH
+        · exact ⟨H, hH⟩
+        · exact absurd rfl hq))
     have hev : (RM.LE.var (zR X (cTR X hX)) : RM.LE (7 + abC X)).eval
         (cst X n d E A u S' (Function.update z (cTR X hX) 1)) ≠ 0 := by rw [eval_flag]; omega
     rw [← hst] at hbr
@@ -528,7 +533,7 @@ theorem cRS_impl (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (tyL : LS (7 + abC X
     (hG : Θ.nodeType d (cChild Θ d v h S) ≠ .fbFallback →
       ApxFor apxG (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
         (Function.update z (cTR X hX) 0)) (xG Θ d v h S) (Θ.coinSize d (cChild Θ d v h S)) k b Ka e)
-    (hF : Θ.nodeType d (cChild Θ d v h S) = .fbFallback →
+    (hF : Θ.nodeType d (cChild Θ d v h S) = .fbFallback → (resDS d (cChild Θ d v h S)).graphs.Nonempty →
       ApxFor apxF (cdat X n d (encE v.E) (encA v.A) (RegNode.exposed (Θ.rule d) v h) (encE S)
         (Function.update (Function.update z (cTR X hX) 1) (cSR X hX) 0)) (xF Θ d v h S) (formulaWork v) k b Ka e)
     (hcG : 1 ≤ Θ.coinSize d (cChild Θ d v h S)) :
