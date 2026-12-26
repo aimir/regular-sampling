@@ -203,6 +203,7 @@ import RegularSampling.Machine.RM.FpExpoB
 import RegularSampling.Machine.RM.FpOKP
 import RegularSampling.Machine.RM.FpOKA
 import RegularSampling.Machine.RM.FpOKB
+import RegularSampling.Machine.RM.FpQ
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
