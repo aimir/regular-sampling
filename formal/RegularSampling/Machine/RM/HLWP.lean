@@ -60,6 +60,22 @@ theorem wp_mono {s : HS a b} {Q Q' : St a b → Prop} (hQ : ∀ τ, Q τ → Q' 
   | ite c s t ihs iht => exact fun ⟨h1, h2, h3⟩ => ⟨h1, fun h => ihs hQ (h2 h), fun h => iht hQ (h3 h)⟩
   | loop x n s _ => exact fun ⟨h1, h2⟩ => ⟨h1, hQ _ h2⟩
 
+/-- A safe run satisfying `Q` meets the weakest precondition (no `Good` state needed). -/
+theorem wp_of_safe : ∀ {s : HS a b} {Q : St a b → Prop} {σ : St a b}, s.Safe O L σ → Q (s.exec σ) → wp O L s Q σ
+  | .skip, _, _, _, h => h
+  | .op _ _ y z, _, _, ⟨hy, hz, hf, hd⟩, hq => ⟨by cases y <;> simp_all [Arg.ok, Arg.eval],
+      by cases z <;> simp_all [Arg.ok, Arg.eval], hf, hd, hq⟩
+  | .get _ _ i, _, _, ⟨h0, hL, hi⟩, hq => ⟨by cases i <;> simp_all [Arg.ok, Arg.eval], h0, hL, hq⟩
+  | .put _ i y, _, _, ⟨h0, hL, hi, hy⟩, hq => ⟨by cases i <;> simp_all [Arg.ok, Arg.eval],
+      by cases y <;> simp_all [Arg.ok, Arg.eval], h0, hL, hq⟩
+  | .seq s₁ t₁, Q, _, ⟨h1, h2⟩, hq => wp_of_safe (s := s₁) (Q := wp O L t₁ Q) h1 (wp_of_safe (s := t₁) h2 hq)
+  | .ite c s t, Q, σ, ⟨hc, hst⟩, hq => by
+    refine ⟨by cases c <;> simp_all [Arg.ok, Arg.eval], fun hcv => ?_, fun hcv => ?_⟩
+    · rw [if_pos hcv] at hst; rw [exec_ite, if_pos hcv] at hq; exact wp_of_safe hst hq
+    · have hcv' : ¬ c.eval σ.s ≠ 0 := not_not.2 hcv
+      rw [if_neg hcv'] at hst; rw [exec_ite, if_neg hcv'] at hq; exact wp_of_safe hst hq
+  | .loop _ _ _, _, _, h, hq => ⟨h, hq⟩
+
 /-- **Triples from weakest preconditions.** -/
 theorem HT.of_wp (hO : 1 ≤ O) {P Q : St a b → Prop} {s : HS a b} {S : ℕ}
     (h : ∀ σ, Good O L σ → P σ → wp O L s Q σ ∧ s.steps L σ ≤ S) : HT O L P s Q S := fun σ hg hp => by
