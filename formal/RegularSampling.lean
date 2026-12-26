@@ -205,6 +205,7 @@ import RegularSampling.Machine.RM.FpOKA
 import RegularSampling.Machine.RM.FpOKB
 import RegularSampling.Machine.RM.FpQ
 import RegularSampling.Full.QGlue
+import RegularSampling.Machine.RM.FpFB
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
