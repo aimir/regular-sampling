@@ -14,6 +14,7 @@
 import RegularSampling.Analysis.FpApx
 import RegularSampling.Analysis.FpStageC
 import RegularSampling.Analysis.WeightApx
+import RegularSampling.Analysis.PolyBd
 
 namespace RegularSampling.Num
 
@@ -541,5 +542,165 @@ theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) 
   rw [hp1] at hδK
   have hp0 : (0 : ℝ) ≤ (1 / 2) ^ p := by positivity
   linarith only [hsum, hKC, h3m, hπ, hfin, hδK, hmδ, hp0]
+
+/-! ### The working precision is `p + O(log m)` -/
+
+theorem cumC_nonneg (r : ℕ) : 0 ≤ cumC r := by
+  unfold cumC
+  have h := (cumulant_lip r).choose_spec (fun _ => 0) (fun _ => 0) 1 1 le_rfl zero_le_one
+    (fun s _ => by simp) (fun s _ => by simp) (fun s _ => by simp)
+  simpa using h
+
+theorem _root_.RegularSampling.PolyBd.sum' {ι : Type*} (s : Finset ι) {f : ι → ℕ → ℝ} (hf : ∀ i ∈ s, PolyBd (f i)) :
+    PolyBd (fun n => ∑ i ∈ s, f i n) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using PolyBd.const 0 le_rfl
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    exact (hf a (Finset.mem_insert_self a s)).add (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+
+theorem _root_.RegularSampling.PolyBd.max' {f g : ℕ → ℝ} (hf : PolyBd f) (hg : PolyBd g) : PolyBd (fun n => max (f n) (g n)) :=
+  PolyBd.mono (hf.add hg) (fun n => (hf.1 n).trans (le_max_left _ _)) fun n => by
+    have := hf.1 n; have := hg.1 n
+    rcases le_total (f n) (g n) with h | h
+    · rw [max_eq_right h]; linarith
+    · rw [max_eq_left h]; linarith
+
+theorem _root_.RegularSampling.PolyBd.congr' {f g : ℕ → ℝ} (hf : PolyBd f) (h : ∀ n, f n = g n) : PolyBd g := by
+  have : f = g := funext h
+  rwa [this] at hf
+
+theorem rS_eq (C : ℝ) {m : ℕ} (hm : 2 ≤ m) :
+    rS C m = 4 * Real.exp C * (1 + 2 * (Real.exp C * ((m : ℝ) - 1)) + 3 * (Real.exp C * ((m : ℝ) - 1)) ^ 2) := by
+  have h1 : (0 : ℝ) < (m : ℝ) - 1 := by
+    have h2 : (2 : ℝ) ≤ m := (by exact_mod_cast hm)
+    linarith
+  have he := Real.exp_pos C
+  unfold rS xi wLo
+  field_simp
+
+theorem rT_eq (C : ℝ) {m : ℕ} (hm : 2 ≤ m) :
+    rT C m = 8 * Real.exp C * (1 + 4 * (Real.exp C * ((m : ℝ) - 1)) + 12 * (Real.exp C * ((m : ℝ) - 1)) ^ 2) := by
+  have h1 : (0 : ℝ) < (m : ℝ) - 1 := by
+    have h2 : (2 : ℝ) ≤ m := (by exact_mod_cast hm)
+    linarith
+  have he := Real.exp_pos C
+  unfold rT xi wLo
+  field_simp
+  ring
+
+/-- `x ↦ e^C (x + 6)` is polynomially bounded. -/
+theorem pb_lin (C : ℝ) : PolyBd (fun n : ℕ => Real.exp C * ((n + 7 : ℕ) - 1 : ℝ)) :=
+  (PolyBd.const _ (Real.exp_pos C).le).mul ((PolyBd.natCast_id_add 6).congr' fun n => by push_cast; ring)
+
+theorem pb_rS (C : ℝ) : PolyBd (fun n : ℕ => rS C (n + 7)) := by
+  refine PolyBd.congr' (f := fun n : ℕ => 4 * Real.exp C * (1 + 2 * (Real.exp C * ((n + 7 : ℕ) - 1 : ℝ)) +
+    3 * (Real.exp C * ((n + 7 : ℕ) - 1 : ℝ)) ^ 2)) ?_ fun n => (rS_eq C (by omega)).symm
+  exact (PolyBd.const _ (by positivity)).mul ((PolyBd.const 1 zero_le_one |>.add
+    ((PolyBd.const 2 (by norm_num)).mul (pb_lin C))).add ((PolyBd.const 3 (by norm_num)).mul ((pb_lin C).pow 2)))
+
+theorem pb_rT (C : ℝ) : PolyBd (fun n : ℕ => rT C (n + 7)) := by
+  refine PolyBd.congr' (f := fun n : ℕ => 8 * Real.exp C * (1 + 4 * (Real.exp C * ((n + 7 : ℕ) - 1 : ℝ)) +
+    12 * (Real.exp C * ((n + 7 : ℕ) - 1 : ℝ)) ^ 2)) ?_ fun n => (rT_eq C (by omega)).symm
+  exact (PolyBd.const _ (by positivity)).mul ((PolyBd.const 1 zero_le_one |>.add
+    ((PolyBd.const 4 (by norm_num)).mul (pb_lin C))).add ((PolyBd.const 12 (by norm_num)).mul ((pb_lin C).pow 2)))
+
+theorem termIdx_card_le (m ℓ₀ : ℕ) : (termIdx m ℓ₀).card ≤ ℓ₀ * (m * m) := by
+  unfold termIdx
+  rw [Finset.card_product]
+  refine Nat.mul_le_mul ((Nat.card_Icc 3 ℓ₀).le.trans (by omega)) ((Finset.card_filter_le _ _).trans (by simp))
+
+theorem pb_card (ℓ₀ : ℕ) : PolyBd (fun n : ℕ => ((termIdx (n + 7) ℓ₀).card : ℝ)) :=
+  PolyBd.mono ((PolyBd.natConst ℓ₀).mul ((PolyBd.natCast_id_add 7).mul (PolyBd.natCast_id_add 7)))
+    (fun n => Nat.cast_nonneg _) fun n => by
+      have := termIdx_card_le (n + 7) ℓ₀
+      have h : (((termIdx (n + 7) ℓ₀).card : ℕ) : ℝ) ≤ ((ℓ₀ * ((n + 7) * (n + 7)) : ℕ) : ℝ) := by exact_mod_cast this
+      push_cast at h ⊢; linarith
+
+theorem pb_m1 : PolyBd (fun n : ℕ => ((n + 7 : ℕ) : ℝ) - 1) :=
+  (PolyBd.natCast_id_add 6).congr' fun n => by push_cast; ring
+
+theorem pb_m : PolyBd (fun n : ℕ => ((n + 7 : ℕ) : ℝ)) :=
+  (PolyBd.natCast_id_add 7).congr' fun n => by push_cast; ring
+
+/-- Closing polynomial bounds of the error constants. -/
+macro "pbr" : tactic => `(tactic| repeat (first
+  | with_reducible exact pb_card _ | with_reducible exact pb_rS _ | with_reducible exact pb_rT _
+  | with_reducible exact pb_m1 | with_reducible exact pb_m
+  | with_reducible exact PolyBd.const _ (KcB_nonneg _) | with_reducible exact PolyBd.const _ (LcB_nonneg _)
+  | with_reducible exact PolyBd.const _ (pow_nonneg (KcB_nonneg _) _)
+  | with_reducible exact PolyBd.const _ (mul_nonneg (by positivity) (pow_nonneg (KcB_nonneg _) _))
+  | with_reducible exact PolyBd.const _ (by positivity)
+  | with_reducible apply PolyBd.add | with_reducible apply PolyBd.mul | with_reducible apply PolyBd.pow
+  | with_reducible apply PolyBd.max'))
+
+theorem pb_momErr (C : ℝ) (ℓ₀ s : ℕ) : PolyBd (fun n : ℕ => momErr (n + 7) ℓ₀ C 1 0 s) := by
+  simp only [momErr, epsCov, KB, add_zero, mul_one]
+  pbr
+
+theorem pb_MB (C : ℝ) (ℓ₀ r₀ : ℕ) : PolyBd (fun n : ℕ => MB (n + 7) ℓ₀ r₀ (KcB ℓ₀) (KB C (n + 7) 0)) := by
+  simp only [MB, KB, add_zero]
+  pbr
+
+theorem pb_KC1 (C : ℝ) (ℓ₀ r₀ : ℕ) : PolyBd (fun n : ℕ => KC1 C (n + 7) ℓ₀ r₀) := by
+  unfold KC1
+  refine PolyBd.sum' _ fun r _ => ?_
+  exact ((PolyBd.const _ (cumC_nonneg r)).mul (PolyBd.sum' _ fun s _ => pb_momErr C ℓ₀ s)).mul
+    ((pb_MB C ℓ₀ r₀).pow r)
+
+theorem two_div_wLo (C : ℝ) {m : ℕ} (hm : 2 ≤ m) : 2 / wLo C m = 8 * Real.exp C * ((m : ℝ) - 1) := by
+  have h1 : (0 : ℝ) < (m : ℝ) - 1 := by
+    have h2 : (2 : ℝ) ≤ m := (by exact_mod_cast hm)
+    linarith
+  have he := Real.exp_pos C
+  unfold wLo; field_simp; ring
+
+theorem pb_Kall (C : ℝ) (ℓ₀ r₀ : ℕ) : PolyBd (fun n : ℕ => Kall C (n + 7) ℓ₀ r₀) := by
+  have hK := pb_KC1 C ℓ₀ r₀
+  have habs : ∀ n : ℕ, |KC1 C (n + 7) ℓ₀ r₀| = KC1 C (n + 7) ℓ₀ r₀ := fun n => abs_of_nonneg (hK.1 n)
+  refine PolyBd.congr' (f := fun n : ℕ => 6 * ((n + 7 : ℕ) : ℝ) * ((n + 7 : ℕ) : ℝ) + 2 * KC1 C (n + 7) ℓ₀ r₀ +
+    6 * ((n + 7 : ℕ) : ℝ) * ((n + 7 : ℕ) : ℝ) * ((n + 7 : ℕ) : ℝ) * rS C (n + 7) + 20 * ((n + 7 : ℕ) : ℝ) +
+    8 * Real.exp C * (((n + 7 : ℕ) : ℝ) - 1) + 1) ?_ fun n => by
+      unfold Kall; rw [habs, two_div_wLo C (by omega)]
+  have h8 : PolyBd (fun n : ℕ => 8 * Real.exp C * (((n + 7 : ℕ) : ℝ) - 1)) :=
+    (PolyBd.const _ (by positivity)).mul pb_m1
+  refine ((((PolyBd.add ?_ ?_).add ?_).add ?_).add h8).add (PolyBd.const 1 zero_le_one)
+  · exact ((PolyBd.const 6 (by norm_num)).mul pb_m).mul pb_m
+  · exact (PolyBd.const 2 (by norm_num)).mul hK
+  · exact ((((PolyBd.const 6 (by norm_num)).mul pb_m).mul pb_m).mul pb_m).mul (pb_rS C)
+  · exact (PolyBd.const 20 (by norm_num)).mul pb_m
+
+/-- **The working precision**: `2 Kall ≤ 2^{c₁ + p₀ · size m}` for explicit constants. -/
+theorem Kall_bd (C : ℝ) (ℓ₀ r₀ : ℕ) :
+    ∃ c₁ p₀ : ℕ, ∀ m, 7 ≤ m → 2 * Kall C m ℓ₀ r₀ ≤ 2 ^ (c₁ + p₀ * Nat.size m) := by
+  obtain ⟨-, K, q, hK⟩ := pb_Kall C ℓ₀ r₀
+  refine ⟨Nat.size (2 * K) + 2 * q, q, fun m hm => ?_⟩
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 7 := ⟨m - 7, by omega⟩
+  have h1 := hK n
+  have hn2 : (n : ℝ) + 2 ≤ 2 ^ (Nat.size (n + 7) + 2) := by
+    have : n + 7 < 2 ^ Nat.size (n + 7) := Nat.lt_size_self _
+    have h2 : ((n : ℝ) + 2) ≤ ((n + 7 : ℕ) : ℝ) := by push_cast; linarith
+    have h3 : ((n + 7 : ℕ) : ℝ) < 2 ^ Nat.size (n + 7) := by exact_mod_cast this
+    have h4 : (2 : ℝ) ^ Nat.size (n + 7) ≤ 2 ^ (Nat.size (n + 7) + 2) := pow_le_pow_right₀ (by norm_num) (by omega)
+    linarith
+  have hK2 : (2 * K : ℝ) ≤ 2 ^ Nat.size (2 * K) := by
+    have : 2 * K < 2 ^ Nat.size (2 * K) := Nat.lt_size_self _
+    exact_mod_cast this.le
+  calc 2 * Kall C (n + 7) ℓ₀ r₀ ≤ 2 * (K * ((n : ℝ) + 2) ^ q) := by linarith
+    _ = (2 * K : ℝ) * ((n : ℝ) + 2) ^ q := by ring
+    _ ≤ 2 ^ Nat.size (2 * K) * (2 ^ (Nat.size (n + 7) + 2)) ^ q := by
+        gcongr
+    _ = 2 ^ (Nat.size (2 * K) + 2 * q + q * Nat.size (n + 7)) := by
+        rw [← pow_mul, ← pow_add]; congr 1; ring
+
+/-- **The `F_p` algorithm's specification**: with working precision `p + c₁ + p₀ · size m`, the log-error is at most
+`2^{−p}` at every `C`-tame `y` on `m ≥ 7` vertices. -/
+theorem FpAlg_spec (C : ℝ) {ℓ₀ : ℕ} (hℓ : Even ℓ₀) (r₀ : ℕ) :
+    ∃ c₁ p₀ : ℕ, ∀ m, 7 ≤ m → ∀ y : Fin m → ℕ, Tame C y → ∀ c₀ : ℕ, C + 2 ≤ c₀ → ∀ p,
+      lerr ((FpAlg c₀ (c₁ + p₀ * Nat.size m) ℓ₀ r₀ y p : ℚ) : ℝ)
+        (formulaF (completeHost m) y (betaStar y) ℓ₀ r₀).re ≤ (1 / 2) ^ p := by
+  obtain ⟨c₁, p₀, h⟩ := Kall_bd C ℓ₀ r₀
+  exact ⟨c₁, p₀, fun m hm y ht c₀ hC p => FpAlg_lerr hm ht hC hℓ r₀ _ (h m hm) p⟩
 
 end RegularSampling.Num
