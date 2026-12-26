@@ -179,8 +179,19 @@ theorem p0_chk (c₁ p₀ : ℕ) : (p0E c₁ p₀).gv 76 = true ∧ (p0E c₁ p�
     (p0E c₁ p₀).ni = true ∧ bcE.gv 76 = true ∧ bcE.lc 0 = true ∧ 76 + bcE.dep ≤ 96 ∧ bcE.ni = true := by
   refine ⟨rfl, rfl, ?_, rfl, rfl, rfl, ?_, rfl⟩ <;> simp [p0E, bcE, qc, qv, qa, qs, qm, Ex.dep]
 
+/-- The value-size exponents of the blocks: moments, cumulants, the two small assignments, the exponential, `π`,
+`M̃` and the final fraction. -/
+structure FpMu where
+  M : ℕ
+  C : ℕ
+  A : ℕ
+  E : ℕ
+  P : ℕ
+  T : ℕ
+  F : ℕ
+
 /-- **The size hypotheses of the `F_p` program**, stage by stage. -/
-structure FpOK (I : FpIn) (O L K μ Zw Ew Bd : ℕ) (Bn : ℤ) : Prop where
+structure FpOK (I : FpIn) (O L K : ℕ) (μ : FpMu) (Zw Ew Bd : ℕ) (Bn : ℤ) : Prop where
   pre : PreOK I.c₀ I.c₁ I.p₀ I.n I.d I.E I.A I.u I.p O L
   hu : ∀ i < I.m, I.ub i ≤ Zw
   hLq : I.P.Lq ≤ Zw
@@ -196,24 +207,25 @@ structure FpOK (I : FpIn) (O L K μ Zw Ew Bd : ℕ) (Bn : ℤ) : Prop where
   hmmL : I.m * I.m ≤ L
   ni : NiOK I.m I.Pp O L I.a
   bo : BordOK I.m O L I.Nm Bn
-  mom : MomB I.ℓ₀ I.r₀ I.m I.Pp I.D I.a I.Ad Bd L K μ
-  momO : MomO I.ℓ₀ I.r₀ K μ O
-  cum : CumB I.ℓ₀ I.r₀ I.mu I.D L K μ
-  cumO : CumO I.ℓ₀ I.r₀ K μ O
-  hμ1 : 1 ≤ μ
-  hKμ : K ≤ 2 ^ μ
-  hp0 : I.j' + I.p₀ + I.c₁ + I.m + 10 ≤ 2 ^ μ
-  hp0O : (2 : ℤ) ^ (μ * (p0E I.c₁ I.p₀).WA K) < O
-  expo : ExpoB I.NE I.DE I.P0 K μ
-  expoO : ExpoO I.NE I.DE I.P0 K μ O
-  pi : PiB I.Pp I.m I.D K μ
-  piO : PiO K μ O
-  mt : MtB I.m I.w I.y I.bW K μ L
-  mtO : MtO K μ O
-  hbc : I.m + I.Pp + I.P0 + 30 ≤ 2 ^ μ
-  hbcO : (2 : ℤ) ^ (μ * bcE.WA K) < O
-  fin : FinB I.Mn I.Md I.En I.Ed I.Vn I.Vd I.P0 I.Bc K μ
-  finO : FinO K μ O
+  mom : MomB I.ℓ₀ I.r₀ I.m I.Pp I.D I.a I.Ad Bd L K μ.M
+  momO : MomO I.ℓ₀ I.r₀ K μ.M O
+  cum : CumB I.ℓ₀ I.r₀ I.mu I.D L K μ.C
+  cumO : CumO I.ℓ₀ I.r₀ K μ.C O
+  hμC1 : 1 ≤ μ.C
+  hμ1 : 1 ≤ μ.A
+  hKμ : K ≤ 2 ^ μ.A
+  hp0 : I.j' + I.p₀ + I.c₁ + I.m + 10 ≤ 2 ^ μ.A
+  hp0O : (2 : ℤ) ^ (μ.A * (p0E I.c₁ I.p₀).WA K) < O
+  expo : ExpoB I.NE I.DE I.P0 K μ.E
+  expoO : ExpoO I.NE I.DE I.P0 K μ.E O
+  pi : PiB I.Pp I.m I.D K μ.P
+  piO : PiO K μ.P O
+  mt : MtB I.m I.w I.y I.bW K μ.T L
+  mtO : MtO K μ.T O
+  hbc : I.m + I.Pp + I.P0 + 30 ≤ 2 ^ μ.A
+  hbcO : (2 : ℤ) ^ (μ.A * bcE.WA K) < O
+  fin : FinB I.Mn I.Md I.En I.Ed I.Vn I.Vd I.P0 I.Bc K μ.F
+  finO : FinO K μ.F O
   hVn : 0 ≤ I.D * (2 * pnZ I.Pp) ^ I.m
 
 /-- The operation count of the `F_p` program. -/
@@ -273,7 +285,8 @@ theorem dCB : Dep {75} ∅ I.CB := fun σ τ h hs _ => (hs 75 (by decide)).trans
 end FpIn
 
 /-- **The `F_p` program as a triple**: from the node's input and `p`, the fraction `Fn/Fd` into `69`/`66`. -/
-theorem fpProg_HT {I : FpIn} {O L K μ Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O) (H : FpOK I O L K μ Zw Ew Bd Bn) :
+theorem fpProg_HT {I : FpIn} {O L K : ℕ} {μ : FpMu} {Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O)
+    (H : FpOK I O L K μ Zw Ew Bd Bn) :
     HT O L (fun τ => PIn I.n I.d I.E I.A I.u (pull fL gL τ) ∧ τ.s 37 = I.p) (fpProg I.c₀ I.c₁ I.p₀ I.ℓ₀ I.r₀)
       (fun τ => τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ)) (fpS I K L) := by
   obtain ⟨pg, pl, pd, pn, bg, bl, bd, bn⟩ := p0_chk I.c₁ I.p₀
@@ -305,10 +318,10 @@ theorem fpProg_HT {I : FpIn} {O L K μ Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O
     (by decide) (by decide)
   -- the cumulants
   have hD7 := (((I.dC0.and I.dCW).and I.dCP).and I.dCD).and I.dCM
-  have t7 := cumP_HT hO1 H.cum H.cumO H.hμ1 (hD7.cum (by decide) (by decide)) (fun σ h => h.1.2) (fun σ h => h.2)
+  have t7 := cumP_HT hO1 H.cum H.cumO H.hμC1 (hD7.cum (by decide) (by decide)) (fun σ h => h.1.2) (fun σ h => h.2)
   -- `P₀ = p + 10`
   have hD8 := hD7.and I.dCE
-  have l1 : ∀ v : ℕ, v ≤ I.j' + I.p₀ + I.c₁ + I.m + 10 → |(v : ℤ)| ≤ 2 ^ μ := fun v hv => leaf_nat (le_trans hv H.hp0)
+  have l1 : ∀ v : ℕ, v ≤ I.j' + I.p₀ + I.c₁ + I.m + 10 → |(v : ℤ)| ≤ 2 ^ μ.A := fun v hv => leaf_nat (le_trans hv H.hp0)
   have t8 : HT O L (fun σ => ((((((I.C0 σ ∧ I.CW σ) ∧ I.CP σ) ∧ I.CD σ) ∧ I.CM σ) ∧ I.CE σ)))
       (asgP 58 76 (p0E I.c₁ I.p₀))
       (fun σ => ((((((I.C0 σ ∧ I.CW σ) ∧ I.CP σ) ∧ I.CD σ) ∧ I.CM σ) ∧ I.CE σ)) ∧ σ.s 58 = (I.P0 : ℤ))
@@ -316,11 +329,11 @@ theorem fpProg_HT {I : FpIn} {O L K μ Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O
     asg_HT hO1 76 K 76 58 (p0E I.c₁ I.p₀) _ _ _ pg pl le_rfl pd
       (fun σ h => by
         obtain ⟨⟨⟨⟨⟨⟨h0, h37, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := id h
-        have sd : (p0E I.c₁ I.p₀).Sd L K μ [] σ := by
+        have sd : (p0E I.c₁ I.p₀).Sd L K μ.A [] σ := by
           simp only [p0E, Sd_qa, Sd_qs, Sd_qm, Sd_qc, Sd_qv, h0, h37]
           exact ⟨⟨⟨l1 _ (by omega), l1 _ (by omega), l1 _ (by omega)⟩, l1 _ (by omega)⟩,
             by simpa using l1 10 (by omega)⟩
-        refine ⟨Ex.ok_of_sdW pn H.hμ1 (Ex.envB0 μ) H.hKμ sd (Ex.envZ0 μ) H.hp0O, ?_, h⟩
+        refine ⟨Ex.ok_of_sdW pn H.hμ1 (Ex.envB0 μ.A) H.hKμ sd (Ex.envZ0 μ.A) H.hp0O, ?_, h⟩
         simp only [p0E, ev_qa, ev_qs, ev_qm, ev_qc, ev_qv, h0, h37, FpIn.P0, FpIn.j', fpJ]
         push_cast; ring)
       (hD8.asg 58 (by decide))
@@ -339,7 +352,7 @@ theorem fpProg_HT {I : FpIn} {O L K μ Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O
     exact ⟨h0, h42, hw, hy⟩)
   -- the round count
   have hD12 := hD11.and I.dCT
-  have l2 : ∀ v : ℕ, v ≤ I.m + I.Pp + I.P0 + 30 → |(v : ℤ)| ≤ 2 ^ μ := fun v hv => leaf_nat (le_trans hv H.hbc)
+  have l2 : ∀ v : ℕ, v ≤ I.m + I.Pp + I.P0 + 30 → |(v : ℤ)| ≤ 2 ^ μ.A := fun v hv => leaf_nat (le_trans hv H.hbc)
   have t12 : HT O L (fun σ => (((((((((I.C0 σ ∧ I.CW σ) ∧ I.CP σ) ∧ I.CD σ) ∧ I.CM σ) ∧ I.CE σ) ∧ I.C58 σ) ∧
         I.CX σ) ∧ I.CV σ) ∧ I.CT σ)) (asgP 75 76 bcE)
       (fun σ => (((((((((I.C0 σ ∧ I.CW σ) ∧ I.CP σ) ∧ I.CD σ) ∧ I.CM σ) ∧ I.CE σ) ∧ I.C58 σ) ∧
@@ -349,16 +362,16 @@ theorem fpProg_HT {I : FpIn} {O L K μ Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O
         obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, -, -⟩, -⟩, h40⟩, -⟩, -⟩, -⟩, h58⟩, -⟩, -⟩, -⟩ := id h
         have h40 : σ.s 40 = I.Pp := h40
         have h58 : σ.s 58 = I.P0 := h58
-        have sd : bcE.Sd L K μ [] σ := by
+        have sd : bcE.Sd L K μ.A [] σ := by
           simp only [bcE, Sd_qa, Sd_qm, Sd_qc, Sd_qv, h0, h40, h58]
-          have a2 : |(2 : ℤ)| ≤ 2 ^ μ := by simpa using l2 2 (by omega)
-          have a30 : |(30 : ℤ)| ≤ 2 ^ μ := by simpa using l2 30 (by omega)
-          have a1 : |(1 : ℤ)| ≤ 2 ^ μ := by simpa using l2 1 (by omega)
-          have am : |(I.m : ℤ)| ≤ 2 ^ μ := l2 _ (by omega)
-          have aP : |(I.Pp : ℤ)| ≤ 2 ^ μ := l2 _ (by omega)
-          have a0 : |(I.P0 : ℤ)| ≤ 2 ^ μ := l2 _ (by omega)
+          have a2 : |(2 : ℤ)| ≤ 2 ^ μ.A := by simpa using l2 2 (by omega)
+          have a30 : |(30 : ℤ)| ≤ 2 ^ μ.A := by simpa using l2 30 (by omega)
+          have a1 : |(1 : ℤ)| ≤ 2 ^ μ.A := by simpa using l2 1 (by omega)
+          have am : |(I.m : ℤ)| ≤ 2 ^ μ.A := l2 _ (by omega)
+          have aP : |(I.Pp : ℤ)| ≤ 2 ^ μ.A := l2 _ (by omega)
+          have a0 : |(I.P0 : ℤ)| ≤ 2 ^ μ.A := l2 _ (by omega)
           exact ⟨⟨am, ⟨⟨⟨⟨⟨a2, aP⟩, aP⟩, ⟨a30, aP⟩⟩, am⟩, a2⟩⟩, a0, a1⟩
-        refine ⟨Ex.ok_of_sdW bn H.hμ1 (Ex.envB0 μ) H.hKμ sd (Ex.envZ0 μ) H.hbcO, ?_, h⟩
+        refine ⟨Ex.ok_of_sdW bn H.hμ1 (Ex.envB0 μ.A) H.hKμ sd (Ex.envZ0 μ.A) H.hbcO, ?_, h⟩
         simp only [bcE, ev_qa, ev_qm, ev_qc, ev_qv, h0, h40, h58, FpIn.Bc]
         push_cast; ring)
       (hD12.asg 75 (by decide))
