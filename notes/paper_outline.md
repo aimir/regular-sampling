@@ -3,8 +3,11 @@
 Working title: *Exact uniform sampling of regular graphs of every degree in expected polynomial time*.
 
 Sources: `notes/full_proof.md` (Parts I–V, cited below as P-I … P-V), `notes/im_explicit.md`, `formal/STATEMENT.md`.
-Page estimates assume a journal format (about 500 words per page); total about 60–70 pages, of which about 15 are
+Page estimates assume a journal format (about 500 words per page); total about 55–60 pages, of which about 6–8 are
 appendices.
+
+**Decided:** the main theorem is stated in existence form. Its constants come from the O(·) bounds of [IM] and from
+the switching lemmas; the proof is constructive, and the constants are not worked out in the paper.
 
 ## Principles
 
@@ -17,6 +20,8 @@ appendices.
   exactness (Sections 6–7) come before the rare-event estimates (Section 8), which are used only for the running time.
 - **Separate exactness from speed.** Exactness depends on four inequalities (E1)–(E4) (P-V.5′); everything else
   only affects the running time. The paper says so early and organises the proof around it.
+- **No constant-chasing.** Constants are named and their dependencies stated (which ones exactness needs, the order
+  in which they are chosen); their values are not derived.
 - **Reusable parts are stated in reusable form.** The framework of Section 3 (sequential acceptance–rejection with
   computable upper bounds, Bernoulli factories, switching samplers with computable per-graph probability) is stated
   for general exposure trees, not only for SAR-FULL.
@@ -86,8 +91,8 @@ appendices.
 *Takeaway:* at tame nodes, approximate counts and a good proposal are available, with uniform constants.
 - β-model, β*(y), tameness, the weighted signless Laplacian.
 - **Theorem 4.1 ([IM] Theorems 1.2 and 1.4, as used)** on hosts K_m and K_m − av: the count formula F_p and edge
-  probabilities, with the uniformity of constants. Note the two extra cumulant orders (ℓ₀⁺, r₀⁺) needed for an
-  exponent margin (im_explicit Correction 1).
+  probabilities, with the uniformity of constants (their §1.1), cited as stated. (The extra orders (ℓ₀⁺, r₀⁺) of
+  full_proof.md were needed only for the explicit constant c_p = 17; the existence form uses [IM]'s own orders.)
 - **Lemma 4.2 (QINV)**: inverse of a weighted signless Laplacian, via the Dobrushin coefficient. Full proof.
 - **Lemma 4.3 (mean-value control of β\*, MV)**: continuation argument. Full proof.
 - **Lemma 4.4 (TAME-λ, two-sided)**: a near-regular bulk plus bounded-ratio outliers is tame. Full proof.
@@ -102,18 +107,18 @@ appendices.
   Full proof.
 - **Lemma 5.2 (initial set)** via Lu–Székely [arXiv:0905.3983](https://arxiv.org/abs/0905.3983) (canonical events,
   negative dependency).
-- **Lemma 5.3 (success probabilities, FB-SUCC)**: e^{−C·D} for FB, ≥ 1/3 for FB′ at low density.
+- **Lemma 5.3 (success probabilities, FB-SUCC)**: e^{−C·D} for FB, ≥ ½ − o(1) for FB′ at low density (the O(·) form,
+  P-III.3; the explicit FB-SUCC′ is not needed).
 - **Corollary 5.4**: for d ≤ n^{1/4}, FB′ alone is an exact sampler (a McKay–Wormald-type sampler). A first
   application of CPROB, and the base of the main theorem's reduction.
-- The forward/backward counting bounds (FB-F, FB-B, FB-L) go to Appendix B.
+- The forward/backward counting bounds (FB-F, FB-B, FB-L) go to Appendix A.
 
 ## 6. The algorithm SAR-FULL (5 pp; P-V.1–V.2)
 
 *Takeaway:* the complete algorithm, in one place.
 - Reductions: complementation (d ≤ (n − 1)/2) and Corollary 5.4 (d ≤ n^{1/4}).
 - Degree ratios, the inner, formula and severe bands. *Figure 4: the bands on the ratio axis.*
-- Constants, in the order they are chosen (V.1), presented as a short list with their roles; numerical values in
-  Section 9.
+- Constants, in the order they are chosen (V.1), presented as a short list with their roles.
 - Node classification and the step at each type (V.2). *Algorithm box.*
 - Computing with reals: β̃ by Newton's method, F_p to precision, lazy coins. Stated precisely, proofs sketched; the
   bit-level implementation is certified, not written out.
@@ -138,12 +143,12 @@ appendices.
 - **Theorem 8.7**: expected time poly(n), summing stage by stage.
 - *Figure 5 (optional): the adaptive order and the window of QUEUE.*
 
-## 9. Constants, constructiveness and practicality (2 pp; P-V.5′)
+## 9. Which constants exactness depends on (1 p; P-V.5′, shortened)
 
-- Which constants exactness depends on; monotonicity in (c_p, m₁, K₃, Γ, C_FB); why exactness cannot be checked at
-  run time.
-- Existence form versus constructive form (open decision); the magnitudes (ln m₁ ≤ 2.32·10⁹, ln K₃ ≈ 4.02·10⁵), and
-  that the algorithm is polynomial but not practical.
+- Exactness needs only (E1)–(E4); every other constant affects the running time.
+- Monotonicity in (c_p, m₁, K₃, Γ, C_FB): any larger choice also works. Why exactness cannot be checked at run time.
+- One sentence: the proof is constructive, so the constants could be made explicit; they are astronomically large,
+  and the algorithm is polynomial but not practical.
 
 ## 10. Remarks and open problems (2 pp)
 
@@ -153,18 +158,12 @@ appendices.
 - Making the method practical: smaller constants, or a different source of superadditive bounds.
 - The framework of Section 3 for other self-reducible structures.
 
-## Appendices (about 15 pp)
+## Appendices (about 6–8 pp)
 
-- **A. Explicit constants in Isaev–McKay on complete hosts** (from im_explicit): the explicit forms of Theorems 1.2
-  and 1.4 used, and the corrections found (Corrections 1–9, including the two Appendix B gaps closed by margins).
-  Length depends on decision 3 below.
-- **B. Counting bounds for the switchings** (FB-F, FB-B, FB-L): crude counting, written out.
-- **C. Explicit forms of FB-SUCC** (FB-SUCC′) and of the running-time cutoffs.
-- **D. Computing with reals**: the approximation schemes for β*, F_p, q(S), c_FB, c_FB′ and their error bounds.
+- **A. Counting bounds for the switchings** (FB-F, FB-B, FB-L): crude counting, written out.
+- **B. Computing with reals** (extent open, see writing_plan.md §5): the approximation schemes for β*, F_p, q(S)
+  and the exact rationals c_FB, c_FB′, with their error bounds.
 
 ## Decisions this outline leaves open
 
-1. Existence form as the main theorem (constants exist; Appendix A short) or constructive form (Appendix A long).
-2. How much of Appendix D to write out versus leave to the certificate.
-3. Whether Corollary 5.4 is presented as a result in its own right.
-4. Venue, which may cap the length and move material to a supplement.
+See writing_plan.md §5.

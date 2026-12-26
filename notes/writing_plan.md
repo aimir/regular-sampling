@@ -67,11 +67,47 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
   target venue's policy.
 - **Repository**: decide what is public (the Lean project, the Python harness, the notes) and when.
 
-## 5. Open decisions
+## 5. Decisions
 
-1. Target venue, which fixes length and style.
-2. Where the line falls between full proofs in the paper and statements backed by the certificate (e.g. explicit
-   constants, implementation of the approximations on a machine).
-3. Existence form (constants from [IM] exist) as the main theorem, with the constructive form as a remark, or the
-   reverse.
-4. Disclosure wording and repository timing.
+*Decided.*
+- One explanatory paper; the Lean proof is cited as a certificate.
+- The paper uses the most digestible proof, starting from full_proof.md; differences from the Lean proof are not
+  tracked.
+- The main theorem is stated in existence form; constants are named, not computed.
+
+*Open.*
+1. **Venue and format.**
+   - (a) A journal directly, with the full paper (about 55–60 pages).
+   - (b) A theory conference: a short version (the Overview, Section 2, is close to what it needs) with the full
+     version on arXiv, then the journal.
+   - (c) arXiv first, route decided later.
+   - Trade-off: a conference gives visibility and early feedback but needs a separate short version and a deadline; a
+     journal referees the full proof but is slower.
+   - Recommendation: write the full version first, since every route needs it; post it on arXiv; choose the route
+     then. The outline does not depend on the choice.
+2. **How much of the numerics to write out** (Section 6 "computing with reals", Appendix B).
+   - What exactness needs: coins of probability w(S)/B̃, where w involves F_p, β̃ and q(S). Such a coin is flipped
+     exactly by comparing a lazily generated uniform real with approximations of the number, so it suffices that each
+     number is computable to precision 2^{−j} in time poly(m, j).
+   - (a) One paragraph stating this, with a pointer to the certificate.
+   - (b) A lemma with a proof sketch per quantity (about 2–3 pages): β* by an iteration with guaranteed convergence on
+     tame sequences; F_p by exact determinants and cumulant sums plus series for exp and log; q(S) by the
+     elementary-symmetric-polynomial recursion; c_FB and c_FB′ as exact rationals from the strata recursion.
+   - (c) Full error analysis (about 10 pages).
+   - Recommendation: (b). Readers accept standard numerics from a sketch. The one point that is not routine is
+     computing β* to guaranteed precision, which uses the QINV/MV bounds and deserves a paragraph.
+3. **The small-degree range d ≤ n^{1/4}.**
+   - The reduction needs an exact sampler there. (a) Cite McKay–Wormald 1990 (exact for d = O(n^{1/3}), per the
+     source table in exact_sampling.md; to be re-checked), which takes one line. (b) Use FB′ (Corollary 5.4), which is
+     self-contained; FB′ is needed anyway at hand-off nodes.
+   - Either way it is not a new result and should not be presented as one.
+   - Recommendation: (a) in the reduction, with a remark that FB′ also covers the range. Present FB′ as a
+     McKay–Wormald-type sampler; what the paper needs from it is that its per-graph output probability is computable.
+4. **Disclosure of AI assistance.** Wording and placement (an acknowledgement sentence, or a short paragraph
+   describing who did what) depend on the venue's policy and on your preference.
+5. **Repository.** (a) Make this repository public. (b) A separate, clean repository with only the Lean project
+   (pinned toolchain, build instructions, the `#print axioms` check), tagged at arXiv posting; the notes stay
+   private. Recommendation: (b), at arXiv posting.
+6. **Note to Isaev and McKay.** Nothing found contradicts their theorems as stated: Correction 1 concerned only our
+   explicit constant, and Corrections 8 and 10 are gaps in proofs, closed by small margins. A note is a courtesy,
+   independent of the paper.
