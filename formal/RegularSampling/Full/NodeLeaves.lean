@@ -76,7 +76,7 @@ theorem coin_fb (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
 /-- **The coin biases' programs**: deterministic LOOP programs approximating the two coin biases in polynomial
 resources (the numerics: `F_p`, `q(S)`, exact counts, `c_FB`, `c_FB′`, `B̃`). -/
 theorem coin_bias (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
-    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧ DS + DW * 53 ≤ coinE ∧
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧ 2 * (DS + DW * 53) ≤ coinE ∧
       BiasSpec Θ X hX sG sF DS DW := by
   sorry
 
