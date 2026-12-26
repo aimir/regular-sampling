@@ -146,6 +146,9 @@ def cvEnt : E :=
 /-- `2^i` from array `16`. -/
 def powE (i : E) : E := qg 16 i
 
+/-- The branch condition of `hEnt`: bit `y` of `Z` is set and `y` is not the lowest. -/
+def hCond : E := qm (qo (qdv (qL 2) (powE (qL 0))) (qc 2)) (qs (qc 1) (qe (qL 0) (qL 1)))
+
 /-- The lowest set bit of the mask at local `0`. -/
 def lowE (Kp : ℕ) : E := qS (qc Kp) (qe (qo (qL 1) (powE (qa (qL 0) (qc 1)))) (qc 0))
 
@@ -154,7 +157,7 @@ def hEnt (Kp : ℕ) : E :=
   qI (qL 0)
     (qT (lowE Kp)
       (qS (qc Kp)
-        (qI (qm (qo (qdv (qL 2) (powE (qL 0))) (qc 2)) (qs (qc 1) (qe (qL 0) (qL 1))))
+        (qI hCond
           (qm (qg 14 (qa (qm (qL 1) (qc Kp)) (qL 0))) (qg 15 (qs (qs (qL 2) (powE (qL 1))) (powE (qL 0)))))
           (qc 0))))
     (qc 1)
@@ -306,6 +309,19 @@ theorem ev_lowE {Kp Z : ℕ} (hZ0 : Z ≠ 0) (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤
   · rw [if_pos (hiff.2 h), if_pos h]
   · rw [if_neg (fun h' => h (hiff.1 h')), if_neg h]
 
+theorem ev_hCond {Kp Z y l : ℕ} (hy : y ≤ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i = 2 ^ i) :
+    hCond.ev [(y : ℤ), (l : ℤ), (Z : ℤ)] σ ≠ 0 ↔ Z.testBit y = true ∧ y ≠ l := by
+  simp only [hCond, ev_qm, ev_qo, ev_qdv, ev_qL, ev_qs, ev_qc, ev_qe, powE, ev_qg, List.getD_cons_zero,
+    List.getD_cons_succ, Int.toNat_natCast, hPOW y hy]
+  have hbit : (Z : ℤ) / 2 ^ y % 2 = ((Z / 2 ^ y % 2 : ℕ) : ℤ) := by push_cast; rfl
+  have htb : Z.testBit y = true ↔ Z / 2 ^ y % 2 = 1 := by rw [Nat.testBit_eq_decide_div_mod_eq]; simp
+  have h01 : Z / 2 ^ y % 2 = 0 ∨ Z / 2 ^ y % 2 = 1 := Nat.mod_two_eq_zero_or_one _
+  rw [hbit, htb]
+  by_cases he : y = l
+  · subst he; simp
+  · rw [if_neg (by exact_mod_cast he)]
+    rcases h01 with h | h <;> simp [h, he]
+
 /-- **An entry of `H`** is the Wick sum `wickC` on the mask. -/
 theorem ev_hEnt {Kp Z : ℕ} (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i = 2 ^ i) (cv : ℕ → ℕ → ℤ)
     (hCV : ∀ z < Kp, ∀ y < Kp, σ.A 14 (z * Kp + y) = cv z y)
@@ -324,32 +340,19 @@ theorem ev_hEnt {Kp Z : ℕ} (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i =
   simp only [ev_qS, ev_qc, Int.toNat_natCast]
   refine sum_congr rfl fun y hy => ?_
   have hy' := mem_range.1 hy
-  simp only [ev_qI, ev_qm, ev_qo, ev_qdv, ev_qL, ev_qs, ev_qc, ev_qe, ev_qa, ev_qg, powE, List.getD_cons_zero,
-    List.getD_cons_succ, Int.toNat_natCast, hPOW y hy'.le, hPOW _ hlt.le]
-  have hbit : (Z : ℤ) / 2 ^ y % 2 = ((Z / 2 ^ y % 2 : ℕ) : ℤ) := by push_cast; rfl
-  have htb : Z.testBit y = true ↔ Z / 2 ^ y % 2 = 1 := by rw [Nat.testBit_eq_decide_div_mod_eq]; simp
-  have h01 : Z / 2 ^ y % 2 = 0 ∨ Z / 2 ^ y % 2 = 1 := Nat.mod_two_eq_zero_or_one _
-  rw [hbit]
+  rw [ev_qI]
   by_cases hc : Z.testBit y = true ∧ y ≠ lowB Z
-  · rw [if_pos hc]
-    have h1 : Z / 2 ^ y % 2 = 1 := htb.1 hc.1
-    have hne : ¬ ((y : ℤ) = lowB Z) := by exact_mod_cast hc.2
-    rw [if_pos (by rw [h1, if_neg hne]; norm_num)]
+  · rw [if_pos ((ev_hCond hy'.le hPOW).2 hc), if_pos hc]
     have hle := two_pow_add_le hlb hc.1 hc.2
     have hcv : ((lowB Z : ℤ) * Kp + y) = ((lowB Z * Kp + y : ℕ) : ℤ) := by push_cast; ring
     have hidx : ((Z : ℤ) - 2 ^ lowB Z - 2 ^ y) = ((Z - 2 ^ lowB Z - 2 ^ y : ℕ) : ℤ) := by
       rw [Nat.cast_sub (Nat.le_sub_of_add_le (by rw [Nat.add_comm]; exact hle)),
         Nat.cast_sub (le_trans (Nat.le_add_right _ _) hle)]; push_cast; ring
+    simp only [ev_qm, ev_qg, ev_qa, ev_qs, ev_qL, ev_qc, powE, List.getD_cons_zero, List.getD_cons_succ,
+      Int.toNat_natCast, hPOW y hy'.le, hPOW _ hlt.le]
     rw [hcv, Int.toNat_natCast, hCV _ hlt _ hy', hidx, Int.toNat_natCast,
       hH _ (Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt (Nat.pos_of_ne_zero hZ0) (Nat.two_pow_pos _)))]
-  · rw [if_neg hc]
-    rw [if_neg]
-    intro h
-    apply hc
-    rcases h01 with h0 | h0
-    · rw [h0] at h; simp at h
-    · refine ⟨htb.2 h0, fun he => h ?_⟩
-      rw [h0, if_pos (by exact_mod_cast he)]; norm_num
+  · rw [if_neg (fun h => hc ((ev_hCond hy'.le hPOW).1 h)), if_neg hc]; rfl
 
 theorem dgt_lt (hm0 : 0 < m) (hℓ : 3 ≤ ℓ₀) (τ i : ℕ) : dgt m ℓ₀ τ i < tT m ℓ₀ :=
   Nat.mod_lt _ (by unfold tT; have : 0 < ℓ₀ - 2 := (by omega); positivity)
@@ -703,6 +706,67 @@ theorem Sd_cvEnt (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r�
   have hc : |((r₀ * ℓ₀ : ℕ) : ℤ)| ≤ 2 ^ μ := B.lc (by omega)
   exact ⟨⟨hc, by exact_mod_cast hKp⟩, ⟨hc, by exact_mod_cast hKp⟩, Sd_ownE S B 1, Sd_ownE S B 1,
     Sd_cvSum S B rfl rfl (owL_getD_le _ _ _) (owL_getD_le _ _ _)⟩
+
+theorem MomB.Kp_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : r₀ * ℓ₀ + 1 ≤ K := by have := B.hK; omega
+
+theorem MomB.pow_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : ℕ} (hi : i ≤ r₀ * ℓ₀ + 1) :
+    |(2 : ℤ) ^ i| ≤ 2 ^ μ := by
+  rw [abs_of_nonneg (by positivity)]; exact pow_le_pow_right₀ (by norm_num) (by have := B.hPμ; omega)
+
+theorem Sd_powE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : E} {k : ℕ}
+    (hSi : i.Sd L K μ ρ σ) (hi : i.ev ρ σ = k) (hk : k ≤ r₀ * ℓ₀ + 1) :
+    (powE i).Sd L K μ ρ σ ∧ (powE i).ev ρ σ = 2 ^ k := by
+  have hkL : k < L := by have := B.hLr; omega
+  refine ⟨?_, by simp only [powE, ev_qg, hi, Int.toNat_natCast, S.hPOW k hk]⟩
+  simp only [powE, Sd_qg, ev_qg, hi, Int.toNat_natCast, S.hPOW k hk]
+  exact ⟨hSi, by positivity, by exact_mod_cast hkL, B.pow_le hk⟩
+
+theorem Sd_lowE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (Z : ℤ) :
+    (lowE (r₀ * ℓ₀)).Sd L K μ [Z] σ := by
+  simp only [lowE, Sd_qS, Sd_qc, Sd_qe, Sd_qo, Sd_qL, ev_qc, Int.toNat_natCast, true_and]
+  refine ⟨B.lc (by omega), by have := B.Kp_le; omega, fun y hy => ⟨?_, B.lit (by norm_num) (by norm_num)⟩⟩
+  have hp := Sd_powE S B (ρ := (y : ℤ) :: [Z]) (i := qa (qL 0) (qc 1)) (k := y + 1)
+    (by simp only [Sd_qa, Sd_qL, Sd_qc, true_and]; exact B.lit (by norm_num) (by norm_num)) (by simp) (by omega)
+  exact ⟨hp.1, by rw [hp.2]; positivity⟩
+
+/-- **Side conditions of an entry of `H`**, from bounds on `CV` and the earlier entries of `H`. -/
+theorem Sd_hEnt (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {Z : ℕ}
+    (hZ : Z < 2 ^ (r₀ * ℓ₀)) (hCV : ∀ i < r₀ * ℓ₀ * (r₀ * ℓ₀), |σ.A 14 i| ≤ 2 ^ μ)
+    (hH : ∀ Z' < Z, |σ.A 15 Z'| ≤ 2 ^ μ) : (hEnt (r₀ * ℓ₀)).Sd L K μ [(Z : ℤ)] σ := by
+  have hPOW : ∀ i ≤ r₀ * ℓ₀, σ.A 16 i = 2 ^ i := fun i hi => S.hPOW i (by omega)
+  have hKpc : |((r₀ * ℓ₀ : ℕ) : ℤ)| ≤ 2 ^ μ := B.lc (by omega)
+  simp only [hEnt, Sd_qI, Sd_qL, Sd_qT, Sd_qS, Sd_qc, ev_qL, List.getD_cons_zero, true_and, ev_qc,
+    Int.toNat_natCast]
+  refine ⟨fun hZ0 => ?_, fun _ => B.lit (by norm_num) (by norm_num)⟩
+  have hZ0' : Z ≠ 0 := fun h => hZ0 (by rw [h]; rfl)
+  rw [ev_lowE hZ0' hZ hPOW]
+  have hlt := lowB_lt hZ0' hZ
+  have hlb := (lowB_spec hZ0').1
+  refine ⟨Sd_lowE S B _, hKpc, by have := B.Kp_le; omega, fun y hy => ⟨?_, fun hc => ?_,
+    fun _ => B.lit (by norm_num) (by norm_num)⟩⟩
+  · -- the condition
+    have p0 := Sd_powE S B (ρ := [(y : ℤ), (lowB Z : ℤ), (Z : ℤ)]) (i := qL 0) (k := y) trivial (by simp) (by omega)
+    simp only [hCond, Sd_qm, Sd_qo, Sd_qdv, Sd_qL, Sd_qc, Sd_qs, Sd_qe, true_and, and_true, ev_qc]
+    exact ⟨⟨⟨p0.1, by rw [p0.2]; positivity⟩, B.lit (by norm_num) (by norm_num), by norm_num⟩,
+      B.lit (by norm_num) (by norm_num)⟩
+  · -- the product, when bit `y` is set and `y` is not the lowest
+    obtain ⟨hb, hne⟩ := (ev_hCond hy.le hPOW).1 hc
+    have hle := two_pow_add_le hlb hb hne
+    have p0 := Sd_powE S B (ρ := [(y : ℤ), (lowB Z : ℤ), (Z : ℤ)]) (i := qL 0) (k := y) trivial (by simp) (by omega)
+    have p1 := Sd_powE S B (ρ := [(y : ℤ), (lowB Z : ℤ), (Z : ℤ)]) (i := qL 1) (k := lowB Z) trivial (by simp)
+      (by omega)
+    have hcv : ((lowB Z : ℤ) * ((r₀ * ℓ₀ : ℕ) : ℤ) + y) = ((lowB Z * (r₀ * ℓ₀) + y : ℕ) : ℤ) := by push_cast; ring
+    have hidx : ((Z : ℤ) - 2 ^ lowB Z - 2 ^ y) = ((Z - 2 ^ lowB Z - 2 ^ y : ℕ) : ℤ) := by
+      rw [Nat.cast_sub (Nat.le_sub_of_add_le (by rw [Nat.add_comm]; exact hle)),
+        Nat.cast_sub (le_trans (Nat.le_add_right _ _) hle)]; push_cast; ring
+    have hcvlt : lowB Z * (r₀ * ℓ₀) + y < r₀ * ℓ₀ * (r₀ * ℓ₀) := by nlinarith
+    have hZlt : Z - 2 ^ lowB Z - 2 ^ y < Z :=
+      Nat.lt_of_le_of_lt (Nat.sub_le _ _) (Nat.sub_lt (Nat.pos_of_ne_zero hZ0') (Nat.two_pow_pos _))
+    simp only [Sd_qm, Sd_qg, Sd_qa, Sd_qs, Sd_qL, Sd_qc, true_and, and_true, ev_qa, ev_qm, ev_qL, ev_qc, ev_qs,
+      List.getD_cons_zero, List.getD_cons_succ, p0.2, p1.2, hcv, hidx, Int.toNat_natCast]
+    exact ⟨⟨hKpc, by positivity, by exact_mod_cast lt_of_lt_of_le hcvlt B.hLK, hCV _ hcvlt⟩,
+      ⟨p1.1, p0.1⟩, by positivity, by exact_mod_cast lt_of_lt_of_le (lt_of_lt_of_le hZlt hZ.le) B.hLH,
+      hH _ hZlt⟩
 
 end Side
 
