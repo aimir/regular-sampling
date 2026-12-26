@@ -131,6 +131,54 @@ theorem coin_parV (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC 
   have h := HL.vBlk_HT hO1 H BP BQ OQ BK (lt_of_mul_le_sum (by omega) hκk) (lt_of_mul_le_sum (by omega) hκk)
   exact h
 
+
+/-! ### The child's blocks -/
+
+/-- The FB block's offset requirement. -/
+def fbReq (n : ℕ) : ℕ := Nat.size (HL.fbBig n) * (HL.fbEs.map fun e => e.WA (HL.fbBnd n)).sum
+
+/-- The validity block's offset requirement. -/
+def vReq (n : ℕ) : ℕ := (n + 1) * (HL.vldE.WA (n + 1) + HL.zeroE.WA (n + 1))
+
+theorem parseOK_node {n d E A u κ L : ℕ} (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hdn : d ≤ n) (hu : u < n)
+    (hκn : n * n + 3 ≤ κ) (hnL : n < L) : HL.ParseOK n d E A u (2 ^ κ) L := by
+  have hκ2 : κ < 2 ^ κ := Nat.lt_two_pow_self
+  have hnκ : n < κ := by have := Nat.le_mul_self n; omega
+  have hpn : 2 ^ n < 2 ^ κ := Nat.pow_lt_pow_right (by norm_num) hnκ
+  have hnn : 2 ^ (n * n) < 2 ^ κ := Nat.pow_lt_pow_right (by norm_num) (by omega)
+  have hn2 : n < 2 ^ n := Nat.lt_two_pow_self
+  exact ⟨by omega, by omega, hpn, by omega, by have := Nat.le_mul_self n; omega, by omega, hnL⟩
+
+/-- **The hand-off child's block.** -/
+theorem coin_chH {n d : ℕ} (hdn : d ≤ n) (c : RegNode n) {κ L : ℕ} (hκn : n * n + 3 ≤ κ) (hnL : n < L)
+    (hκf : fbReq n < κ) (hn : 1 ≤ n) :
+    HL.HT (2 ^ κ) L (fun σ => HL.PIn n d (encE c.E) (encA c.A) 0 (HL.pull HL.fL HL.gL σ)) HL.hBlk
+      (fun τ => τ.s 49 = HL.fbN (resL (encE c.E) n).length (fun p => rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n p)) ∧
+        τ.s 50 = HL.fbD (resL (encE c.E) n).length (fun p => rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n p)) ∧
+        τ.s 51 = HL.fbNp (resL (encE c.E) n).length (fun p => rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n p)) ∧
+        τ.s 52 = HL.fbDp (resL (encE c.E) n).length (fun p => rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n p)))
+      (HL.parseS L n + HL.fbCS (HL.fbBnd n) L) := by
+  have hm : (resL (encE c.E) n).length ≤ n := HL.resL_len_le _ _
+  have BP := parseOK_node (encE_lt c.E) (encA_lt c.A) hdn hn hκn hnL
+  have B := HL.fbB_node (N := n) (ys := fun p => rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n p)) hm
+    (fun p _ => (rdY_le _ _ _ _ _).trans hdn) (L := L) (by omega)
+  have HO : HL.FBO (HL.fbBnd n) (Nat.size (HL.fbBig n)) (2 ^ κ) := fun e he =>
+    lt_of_mul_le_sum (List.single_le_sum (fun _ _ => Nat.zero_le _) _ (List.mem_map_of_mem he)) hκf
+  exact HL.hBlk_HT Nat.one_le_two_pow BP B HO
+
+/-- **The BASE child's validity block.** -/
+theorem coin_chB {n d : ℕ} (hdn : d ≤ n) (c : RegNode n) {κ L : ℕ} (hκn : n * n + 3 ≤ κ) (hnL : n < L)
+    (hκv : vReq n < κ) (hn : 1 ≤ n) :
+    HL.HT (2 ^ κ) L (fun σ => HL.PIn n d (encE c.E) (encA c.A) 0 (HL.pull HL.fL HL.gL σ)) HL.vlB
+      (fun τ => τ.s 57 = HL.vldV n d (encE c.E) (encA c.A) ∧ τ.s 58 = 0) (HL.vlS (n + 1) L n) := by
+  have hm : (resL (encE c.E) n).length ≤ n := HL.resL_len_le _ _
+  have BP := parseOK_node (encE_lt c.E) (encA_lt c.A) hdn hn hκn hnL
+  have B : HL.VLB (resL (encE c.E) n).length (fun q => rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n q))
+      (n + 1) (n + 1) L :=
+    ⟨by omega, Nat.lt_two_pow_self.le, by omega, by omega, fun q _ =>
+      ((rdY_le _ _ _ _ _).trans hdn).trans (by have := Nat.lt_two_pow_self (n := n + 1); omega)⟩
+  exact HL.vlB_HT Nat.one_le_two_pow BP B (lt_of_mul_le_sum (by omega) hκv) (lt_of_mul_le_sum (by omega) hκv)
+
 end
 
 end FullParams
