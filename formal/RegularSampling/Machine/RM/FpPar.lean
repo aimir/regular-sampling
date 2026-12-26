@@ -131,6 +131,46 @@ theorem vBlk_HT {I : FpIn} {O L K : ℕ} {μ : FpMu} {Zw Ew Bd : ℕ} {Bn : ℤ}
     obtain ⟨⟨⟨h69, h66, -⟩, h53, h54⟩, h55, h56⟩ := h
     exact ⟨h69, h66, h53, h54, h55, h56⟩
 
+/-! ### The child's blocks -/
+
+/-- **The formula child's block**: `F_p`, `K_m`. -/
+def cBlk (c₀ c₁ p₀ ℓ₀ r₀ a b m₁ : ℕ) : HS 96 24 := .seq (fpProg c₀ c₁ p₀ ℓ₀ r₀) (kProg a b m₁)
+
+theorem cBlk_HT {I : FpIn} {O L K : ℕ} {μ : FpMu} {Zw Ew Bd : ℕ} {Bn : ℤ} (hO1 : 1 ≤ O)
+    (H : FpOK I O L K μ Zw Ew Bd Bn) {a b m₁ Kk μk : ℕ} (BK : KB a b m₁ I.m Kk μk)
+    (hON : (2 : ℤ) ^ (μk * (kNE a b m₁).WA Kk) < O) (hOD : (2 : ℤ) ^ (μk * (kDE a b m₁).WA Kk) < O) :
+    HT O L (fun τ => PIn I.n I.d I.E I.A I.u (pull fL gL τ) ∧ τ.s 37 = I.p) (cBlk I.c₀ I.c₁ I.p₀ I.ℓ₀ I.r₀ a b m₁)
+      (fun τ => τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ) ∧ τ.s 55 = kN a b m₁ I.m ∧ τ.s 56 = kD a b m₁ I.m)
+      (fpS I K L + kS a b m₁ Kk L) := by
+  have t1 := fpProg_HT hO1 H
+  set R : St 96 24 → Prop := fun τ => τ.s 69 = (I.Fn : ℤ) ∧ τ.s 66 = (I.Fd : ℤ) ∧ τ.s 0 = I.m
+  have hR : VStable {55, 56} R := fun σ τ h hs _ => by
+    have e : ∀ y : Fin 96, y.val < 76 → y.val ∉ ({55, 56} : Finset ℕ) → τ.s y = σ.s y := hs
+    exact ⟨(e 69 (by decide) (by decide)).trans h.1, (e 66 (by decide) (by decide)).trans h.2.1,
+      (e 0 (by decide) (by decide)).trans h.2.2⟩
+  have t2 := kProg_HT a b m₁ (L := L) hO1 BK hON hOD hR (fun σ h => h.2.2)
+  exact (HT.seq hO1 t1 (t2.pre fun τ h => ⟨h.2.1, h.2.2, h.1.1.1⟩)).post fun τ h =>
+    ⟨h.1.1, h.1.2.1, h.2.1, h.2.2⟩
+
+/-- **The switching child's block**: the reader, `c_FB` and `c_FB′`. -/
+def hBlk : HS 96 24 := .seq (parseP.rename fL gL) fbProg
+
+theorem hBlk_HT {n d E A u O L K μ : ℕ} (hO1 : 1 ≤ O) (BP : ParseOK n d E A u O L)
+    (B : FBB (resL E n).length (fun p => rdY n d E A (resR E n p)) K μ L) (HO : FBO K μ O) :
+    HT O L (fun τ => PIn n d E A u (pull fL gL τ)) hBlk
+      (fun τ => τ.s 49 = fbN (resL E n).length (fun p => rdY n d E A (resR E n p)) ∧
+        τ.s 50 = fbD (resL E n).length (fun p => rdY n d E A (resR E n p)) ∧
+        τ.s 51 = fbNp (resL E n).length (fun p => rdY n d E A (resR E n p)) ∧
+        τ.s 52 = fbDp (resL E n).length (fun p => rdY n d E A (resR E n p)))
+      (parseS L n + fbCS K L) := by
+  have t1 := (parseP_HT5 (L := L) BP).rename fL_inj gL_inj (R := fun _ => True) (fun _ _ _ => trivial)
+  set ys : ℕ → ℕ := fun p => rdY n d E A (resR E n p)
+  have hR : VStable (Ico 40 53) (FBCtx (resL E n).length ys) := fun σ τ h hs hA =>
+    ⟨(hs 0 (by decide) (by simp)).trans h.h0, fun p hp => by rw [hA]; exact h.hA p hp⟩
+  have t2 := fbProg_HT hO1 B HO hR (fun σ h => h)
+  exact (HT.seq hO1 (t1.pre fun τ h => ⟨h, trivial⟩) (t2.pre fun τ h => ⟨h.1.2.1, fun p hp => h.1.2.2.2.1 p hp⟩)).post
+    fun τ h => h.2
+
 end HL
 
 end RM
