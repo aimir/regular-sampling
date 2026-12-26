@@ -256,6 +256,135 @@ theorem tauB_HT {O : ℕ} (hO1 : 1 ≤ O) {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a :
     rw [← hev]; exact Ex.ev_le_W cn hμ1 (Ex.envB0 μ) B.hKμ hsd (Ex.envZ0 μ)
   exact HT.seq hO1 h1 (HT.seq hO1 h2 h3)
 
+/-! ### The sum over tuples and the loop over `s` -/
+
+theorem MomCtx.frame {m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {σ τ : St 96 24}
+    (h : MomCtx m Q D a Ad σ) {x : Fin 96} (hx : x ≠ 0 ∧ x ≠ 40 ∧ x ≠ 43)
+    (hs : ∀ y : Fin 96, y.val < 76 → y ≠ x → τ.s y = σ.s y) (h7 : τ.A 7 = σ.A 7) (h9 : τ.A 9 = σ.A 9) :
+    MomCtx m Q D a Ad τ :=
+  h.of (hs 0 (by decide) (Ne.symm hx.1)) (hs 40 (by decide) (Ne.symm hx.2.1)) (hs 43 (by decide) (Ne.symm hx.2.2))
+    h7 h9
+
+theorem MomCtx.setS {m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {σ : St 96 24}
+    (h : MomCtx m Q D a Ad σ) {x : Fin 96} (hx : x ≠ 0 ∧ x ≠ 40 ∧ x ≠ 43) (v : ℤ) : MomCtx m Q D a Ad (setS σ x v) :=
+  h.of (setS_s_ne _ (Ne.symm hx.1) _) (setS_s_ne _ (Ne.symm hx.2.1) _) (setS_s_ne _ (Ne.symm hx.2.2) _) rfl rfl
+
+theorem MomTab.setS {ℓ₀ r₀ m : ℕ} {σ : St 96 24} (h : MomTab ℓ₀ r₀ m σ) {x : Fin 96} (hx : x ≠ 44 ∧ x ≠ 45)
+    (v : ℤ) : MomTab ℓ₀ r₀ m (setS σ x v) :=
+  h.of (setS_s_ne _ (Ne.symm hx.1) _) (setS_s_ne _ (Ne.symm hx.2) _) rfl rfl rfl
+
+theorem tauB_wS (ℓ₀ r₀ : ℕ) {y : Fin 96} (hy : y.val < 76) (h1 : y ≠ 61) (h2 : y ≠ 62) (h3 : y ≠ 63) :
+    (tauB ℓ₀ r₀).wS y = false := by
+  simp only [tauB, HS.wS, tabP_wS (cvEnt_chk ℓ₀ r₀).2.2.1 hy (Ne.symm h2),
+    tabP_wS (hEnt_chk r₀ ℓ₀).2.2.1 hy (Ne.symm h3), asgP_wS (termE_chk ℓ₀).2.2.1 hy (Ne.symm h1), Bool.or_false]
+
+/-- The operation count of the sum over tuples. -/
+def momSS (ℓ₀ r₀ m K L : ℕ) : ℕ := ((qg 17 (qv 56)).cb K L + 80) + (100 + tT m ℓ₀ ^ r₀ * (tauS ℓ₀ r₀ K L + 92))
+
+/-- **The moment `s`**: the sum of the terms over the tuple indices. -/
+theorem momS_HT {O : ℕ} (hO1 : 1 ≤ O) {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {Bd L K μ : ℕ}
+    (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (HO : MomO ℓ₀ r₀ K μ O) {s : ℕ} (hs : s ≤ r₀) :
+    HT O L (fun σ => (MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧ σ.s 56 = s) (momS ℓ₀ r₀)
+      (fun σ => ((MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧ σ.s 56 = s) ∧ σ.s 59 = numMuM m ℓ₀ s Ad D Q a)
+      (momSS ℓ₀ r₀ m K L) := by
+  have hμ1 : 1 ≤ μ := by have := B.hPμ; omega
+  have hμO := HO.hμ
+  have hTs : tT m ℓ₀ ^ s ≤ 2 ^ μ := B.T_pow_le (by omega)
+  have hTr : tT m ℓ₀ ^ s ≤ tT m ℓ₀ ^ r₀ := Nat.pow_le_pow_right B.T_pos hs
+  set Inv : St 96 24 → Prop := fun σ => ((MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧ σ.s 56 = s) ∧
+    σ.s 60 = ((tT m ℓ₀ ^ s : ℕ) : ℤ) with hInv
+  -- the count `T^s`
+  have h1 : HT O L (fun σ => (MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧ σ.s 56 = s) (asgP 60 76 (qg 17 (qv 56)))
+      Inv ((qg 17 (qv 56)).cb K L + 80) := by
+    refine asg_HT hO1 76 K 76 60 (qg 17 (qv 56)) _ _ _ rfl rfl le_rfl (by simp [qg, qv, Ex.dep])
+      (fun σ ⟨⟨hc, ht⟩, h56⟩ => ?_) (fun σ τ ⟨⟨hc, ht⟩, h56⟩ hs' hA => ?_)
+    · have hTP := ht.hTP s hs
+      refine ⟨Ex.ok_of_sdW rfl hμ1 (Ex.envB0 μ) B.hKμ ?_ (Ex.envZ0 μ)
+        (lt_of_le_of_lt (two_pow_mono (by simp [qg, qv, Ex.WA])) HO.hc), ?_, ⟨hc, ht⟩, h56⟩
+      · simp only [Sd_qg, Sd_qv, ev_qv, h56, Int.toNat_natCast, hTP]
+        exact ⟨leaf_nat (le_trans (by have := B.r_le; omega) B.c_le), by positivity,
+          by exact_mod_cast (show s < L by have := B.r_le; have := B.hLr; omega), leaf_nat hTs⟩
+      · simp only [ev_qg, ev_qv, h56, Int.toNat_natCast, hTP]
+    · exact ⟨⟨hc.frame (by decide) hs' (by rw [hA]) (by rw [hA]),
+        ht.of (hs' 44 (by decide) (by decide)) (hs' 45 (by decide) (by decide)) (by rw [hA]) (by rw [hA])
+          (by rw [hA])⟩, (hs' 56 (by decide) (by decide)).trans h56⟩
+  -- the sum
+  have h2 := sumL_HT (L := L) hO1 59 57 60 61 (tauB ℓ₀ r₀) (tT m ℓ₀ ^ s) (tauS ℓ₀ r₀ K L)
+    (fun t => termM m ℓ₀ s Ad D Q a t) (2 ^ (μ * (termE ℓ₀).W K)) Inv (by decide) (by decide) (by decide)
+    (by decide) (fun σ h => h.2) (by omega) (by positivity)
+    (lt_of_le_of_lt (mul_le_mul_of_nonneg_right (by exact_mod_cast hTs) (by positivity)) HO.hM)
+    (tauB_wS ℓ₀ r₀ (by decide) (by decide) (by decide) (by decide))
+    (tauB_wS ℓ₀ r₀ (by decide) (by decide) (by decide) (by decide))
+    (fun σ v ⟨⟨⟨hc, ht⟩, h56⟩, h60⟩ => ⟨⟨⟨hc.setS (by decide) v, ht.setS (by decide) v⟩,
+      by rw [setS_s_ne _ (by decide)]; exact h56⟩, by rw [setS_s_ne _ (by decide)]; exact h60⟩)
+    (fun σ v ⟨⟨⟨hc, ht⟩, h56⟩, h60⟩ => ⟨⟨⟨hc.setS (by decide) v, ht.setS (by decide) v⟩,
+      by rw [setS_s_ne _ (by decide)]; exact h56⟩, by rw [setS_s_ne _ (by decide)]; exact h60⟩)
+    (fun t ht => ?_)
+  · refine (HT.seq hO1 h1 (h2.post fun σ h => ⟨h.1.1, h.2⟩)).weaken ?_
+    have := Nat.mul_le_mul_right (tauS ℓ₀ r₀ K L + 92) hTr
+    unfold momSS; omega
+  · have hb := (tauB_HT hO1 B HO s t).frame (R := fun σ => σ.s 60 = ((tT m ℓ₀ ^ s : ℕ) : ℤ))
+      (fun σ h => (exec_s_frame 60 (tauB ℓ₀ r₀) σ (tauB_wS ℓ₀ r₀ (by decide) (by decide) (by decide)
+        (by decide))).trans h)
+    refine (hb.pre fun σ ⟨⟨⟨⟨hc, htab⟩, h56⟩, h60⟩, h57⟩ => ⟨⟨hc, htab, h56, h57, hs, ht⟩, h60⟩).post ?_
+    rintro σ ⟨⟨⟨h, hb⟩, h61⟩, h60⟩
+    exact ⟨⟨⟨⟨h.1, h.2.1⟩, h.2.2.1⟩, h60⟩, h61, hb⟩
+
+theorem setA_other {σ : St 96 24} {A B : Fin 24} (h : B ≠ A) (t : ℕ) (v : ℤ) : (setA σ A t v).A B = σ.A B := by
+  funext u; rw [setA_A, if_neg (fun h' => h h'.1)]
+
+theorem momS_wS (ℓ₀ r₀ : ℕ) {y : Fin 96} (hy : y.val < 76) (h0 : y ≠ 57) (h1 : y ≠ 59) (h2 : y ≠ 60) (h3 : y ≠ 61)
+    (h4 : y ≠ 62) (h5 : y ≠ 63) : (momS ℓ₀ r₀).wS y = false := by
+  have ha : (asgP 60 76 (qg 17 (qv 56))).wS y = false :=
+    asgP_wS (e := qg 17 (qv 56)) (by simp [qg, qv, Ex.dep]) hy (Ne.symm h2)
+  simp only [momS, foldL, HS.wS, ha, tauB_wS ℓ₀ r₀ hy h3 h4 h5, Bool.false_or, Bool.or_false,
+    Bool.or_eq_false_iff, decide_eq_false_iff_not]
+  exact ⟨Ne.symm h1, Ne.symm h0, Ne.symm h1⟩
+
+theorem momS_wA (ℓ₀ r₀ : ℕ) : (momS ℓ₀ r₀).wA 13 = false := by
+  simp only [momS, foldL, tauB, HS.wA, asgP_wA, tabP_wA (show (14 : Fin 24) ≠ 13 by decide),
+    tabP_wA (show (15 : Fin 24) ≠ 13 by decide), Bool.or_false]
+
+/-- The operation count of the moments loop. -/
+def momLS (ℓ₀ r₀ m K L : ℕ) : ℕ := 160 + (20 + (r₀ + 1) * (momSS ℓ₀ r₀ m K L + 160 + 12 * L + 12))
+
+/-- **The moments**: `numMuM s` into array `13` for `s ≤ r₀`. -/
+theorem momLoop_HT {O : ℕ} (hO1 : 1 ≤ O) {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ}
+    {Bd L K μ : ℕ} (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (HO : MomO ℓ₀ r₀ K μ O) :
+    HT O L (fun σ => MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) (momLoop ℓ₀ r₀)
+      (fun σ => (MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧ ∀ s < r₀ + 1, σ.A 13 s = numMuM m ℓ₀ s Ad D Q a)
+      (momLS ℓ₀ r₀ m K L) := by
+  have hμ1 : 1 ≤ μ := by have := B.hPμ; omega
+  have hμO := HO.hμ
+  have hr1 : r₀ + 1 ≤ 2 ^ μ := le_trans (by have := B.r_le; omega) B.c_le
+  set Inv : St 96 24 → Prop := fun σ => (MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧
+    σ.s 46 = ((r₀ + 1 : ℕ) : ℤ) with hInv
+  have h1 : HT O L (fun σ => MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) (asgP 46 76 (qc ((r₀ + 1 : ℕ) : ℤ))) Inv
+      ((qc ((r₀ + 1 : ℕ) : ℤ)).cb K L + 80) := by
+    refine asg_HT hO1 76 K 76 46 (qc ((r₀ + 1 : ℕ) : ℤ)) _ _ _ rfl rfl le_rfl (by simp [qc, Ex.dep])
+      (fun σ h => ⟨Ex.ok_of_sdW rfl hμ1 (Ex.envB0 μ) B.hKμ (leaf_nat hr1) (Ex.envZ0 μ)
+        (lt_of_le_of_lt (two_pow_mono (by simp [qc, Ex.WA]; omega)) HO.hc), rfl, h⟩)
+      (fun σ τ ⟨hc, ht⟩ hs hA => ⟨hc.frame (by decide) hs (by rw [hA]) (by rw [hA]),
+        ht.of (hs 44 (by decide) (by decide)) (hs 45 (by decide) (by decide)) (by rw [hA]) (by rw [hA])
+          (by rw [hA])⟩)
+  have h2 := tabI_HT' (L := L) hO1 56 46 59 56 13 (momS ℓ₀ r₀) (r₀ + 1) (momSS ℓ₀ r₀ m K L)
+    (fun s => numMuM m ℓ₀ s Ad D Q a) id Inv (by decide) (fun σ h => h.2) (by omega)
+    (fun j hj => ⟨by have := B.r_le; have := B.hLr; simp; omega, by simp; omega⟩) (fun i _ j _ h => h)
+    (momS_wS ℓ₀ r₀ (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide))
+    (momS_wA ℓ₀ r₀)
+    (fun σ v ⟨⟨hc, ht⟩, h46⟩ => ⟨⟨hc.setS (by decide) v, ht.setS (by decide) v⟩,
+      by rw [setS_s_ne _ (by decide)]; exact h46⟩)
+    (fun σ j v _ ⟨⟨hc, ht⟩, h46⟩ => ⟨⟨hc.of rfl rfl rfl (setA_other (by decide) _ _) (setA_other (by decide) _ _),
+      ht.of rfl rfl (setA_other (by decide) _ _) (setA_other (by decide) _ _) (setA_other (by decide) _ _)⟩, h46⟩)
+    (fun j hj => ?_)
+  · exact (HT.seq hO1 h1 (h2.post fun σ h => ⟨h.1.1, h.2⟩)).weaken (by unfold momLS; simp [qc, Ex.cb])
+  · have hb := (momS_HT hO1 B HO (s := j) (by omega)).frame (R := fun σ => σ.s 46 = ((r₀ + 1 : ℕ) : ℤ))
+      (fun σ h => (exec_s_frame 46 (momS ℓ₀ r₀) σ (momS_wS ℓ₀ r₀ (by decide) (by decide) (by decide) (by decide)
+        (by decide) (by decide) (by decide))).trans h)
+    refine (hb.pre fun σ ⟨⟨h, h46⟩, h56⟩ => ⟨⟨h, h56⟩, h46⟩).post ?_
+    rintro σ ⟨⟨⟨h, h56⟩, h59⟩, h46⟩
+    exact ⟨⟨h, h46⟩, h59, h56⟩
+
 end HL
 
 end RM

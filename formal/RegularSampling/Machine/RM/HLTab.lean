@@ -51,6 +51,37 @@ theorem tabI_HT (hO1 : 1 ≤ O) (x xn r xi : Fin a) (A : Fin b) (body : HS a b) 
           · rw [if_neg (fun h => hij (hinj i (by omega) j hj h.2))]; exact hA i (by omega)
     exact (HT.seq hO1 (h1.pre fun τ h => ⟨⟨h.1, h.2.1⟩, h.2.1, h.2.2⟩) h2).weaken (by omega)
 
+/-- Tabulating at given indices, without a bound on the entries (they are register values). -/
+theorem tabI_HT' (hO1 : 1 ≤ O) (x xn r xi : Fin a) (A : Fin b) (body : HS a b) (N S : ℕ) (F : ℕ → ℤ)
+    (idx : ℕ → ℕ) (Inv : St a b → Prop) (hxn : xn ≠ x) (hN : ∀ τ, Inv τ → τ.s xn = N) (hNO : N < O)
+    (hidx : ∀ j < N, idx j < L ∧ idx j < O) (hinj : ∀ i < N, ∀ j < N, idx i = idx j → i = j)
+    (hwx : body.wS x = false) (hwA : body.wA A = false)
+    (hIx : ∀ τ v, Inv τ → Inv (setS τ x v)) (hIA : ∀ τ j v, j < N → Inv τ → Inv (setA τ A (idx j) v))
+    (hb : ∀ j < N, HT O L (fun τ => Inv τ ∧ τ.s x = j) body (fun τ => Inv τ ∧ τ.s r = F j ∧ τ.s xi = idx j) S) :
+    HT O L Inv (.loop x (.v xn) (.seq body (.put A (.v xi) (.v r))))
+      (fun τ => Inv τ ∧ ∀ j < N, τ.A A (idx j) = F j) (20 + N * (S + 160 + 12 * L + 12)) := by
+  refine HT.loop hO1 x (.v xn) _ N _ (fun j τ => Inv τ ∧ τ.s x = j ∧ ∀ i < j, τ.A A (idx i) = F i)
+    (fun σ _ hI => ?_) (fun j hj => ?_) (fun τ h => ⟨h.1, h.2.2⟩)
+  · simp only [Arg.eval_v, setS_s_apply, if_neg hxn, hN σ hI]
+    exact ⟨abs_nat_lt' hNO, by simp, hIx σ 0 hI, by simp, fun i hi => absurd hi (by omega)⟩
+  · have h1 := (hb j hj).frame (R := fun τ => τ.s x = j ∧ ∀ i < j, τ.A A (idx i) = F i)
+      (fun σ hσ => ⟨(exec_s_frame x body σ hwx).trans hσ.1, fun i hi => by
+        rw [exec_A_frame A body σ hwA]; exact hσ.2 i hi⟩)
+    have h2 : HT O L (fun τ => (Inv τ ∧ τ.s r = F j ∧ τ.s xi = idx j) ∧ τ.s x = j ∧
+        ∀ i < j, τ.A A (idx i) = F i) (.put A (.v xi) (.v r))
+        (fun τ => |τ.s x + 1| < O ∧ (Inv (setS τ x (τ.s x + 1)) ∧ (setS τ x (τ.s x + 1)).s x = j + 1 ∧
+          ∀ i < j + 1, (setS τ x (τ.s x + 1)).A A (idx i) = F i)) (160 + 12 * L) :=
+      HT.put A trivial trivial fun σ _ ⟨⟨hI, hr, hxi⟩, hx, hA⟩ => by
+        simp only [Arg.eval_v, hxi, hr, setA_s, hx]
+        obtain ⟨hiL, hiO⟩ := hidx j hj
+        refine ⟨by positivity, by exact_mod_cast hiL, ?_, hIx _ _ (hIA σ j _ hj hI), by simp, fun i hi => ?_⟩
+        · rw [show ((j : ℤ) + 1) = ((j + 1 : ℕ) : ℤ) by push_cast; rfl]; exact abs_nat_lt' (by omega)
+        · simp only [setS_A, setA_A, Int.toNat_natCast]
+          by_cases hij : i = j
+          · subst hij; simp
+          · rw [if_neg (fun h => hij (hinj i (by omega) j hj h.2))]; exact hA i (by omega)
+    exact (HT.seq hO1 (h1.pre fun τ h => ⟨⟨h.1, h.2.1⟩, h.2.1, h.2.2⟩) h2).weaken (by omega)
+
 /-- **Tabulating over a rectangle**: `for x₁ < N₁: for x₂ < N₂: body; A[xi] := r` with `xi = j N₂ + k`. -/
 theorem tab2_HT (hO1 : 1 ≤ O) (x₁ x₂ xn₁ xn₂ r xi : Fin a) (A : Fin b) (body : HS a b) (N₁ N₂ S : ℕ)
     (F : ℕ → ℕ → ℤ) (Inv : St a b → Prop) (hxn₁ : xn₁ ≠ x₁) (hxn₂ : xn₂ ≠ x₂) (h12 : x₁ ≠ x₂)
