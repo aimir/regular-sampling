@@ -177,6 +177,7 @@ import RegularSampling.Machine.RM.HLFrame
 import RegularSampling.Machine.RM.HLBeta
 import RegularSampling.Machine.RM.HLCB
 import RegularSampling.Machine.RM.HLTriple
+import RegularSampling.Machine.RM.HLWP
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
