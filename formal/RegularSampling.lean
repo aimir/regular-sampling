@@ -214,6 +214,8 @@ import RegularSampling.Machine.RM.FpVld
 import RegularSampling.Machine.RM.FpCoin
 import RegularSampling.Machine.RM.FpComb
 import RegularSampling.Full.CoinRound
+import RegularSampling.Full.CoinBias
+import RegularSampling.Full.CoinNode
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
