@@ -308,6 +308,121 @@ theorem ev_hEnt {Kp Z : ℕ} (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i =
     · refine ⟨htb.2 h0, fun he => h ?_⟩
       rw [h0, if_pos (by exact_mod_cast he)]; norm_num
 
+theorem dgt_lt (hm0 : 0 < m) (hℓ : 3 ≤ ℓ₀) (τ i : ℕ) : dgt m ℓ₀ τ i < tT m ℓ₀ :=
+  Nat.mod_lt _ (by unfold tT; have : 0 < ℓ₀ - 2 := (by omega); positivity)
+
+theorem dgt_div_lt (hm0 : 0 < m) (hℓ : 3 ≤ ℓ₀) (τ i : ℕ) : dgt m ℓ₀ τ i / (m * m) < ℓ₀ - 2 :=
+  Nat.div_lt_of_lt_mul (by have := dgt_lt hm0 hℓ τ i; unfold tT at this; linarith [Nat.mul_comm (ℓ₀ - 2) (m * m)])
+
+theorem tLf_le (hm0 : 0 < m) (hℓ : 3 ≤ ℓ₀) (τ i : ℕ) : tLf m ℓ₀ τ i ≤ ℓ₀ := by
+  have := dgt_div_lt hm0 hℓ τ i; unfold tLf; omega
+
+theorem tLs_le (hm0 : 0 < m) (hℓ : 3 ≤ ℓ₀) (s τ : ℕ) : tLs m ℓ₀ s τ ≤ s * ℓ₀ := by
+  unfold tLs
+  calc ∑ i ∈ range s, tLf m ℓ₀ τ i ≤ ∑ _i ∈ range s, ℓ₀ := sum_le_sum fun i _ => tLf_le hm0 hℓ τ i
+    _ = s * ℓ₀ := by simp
+
+/-- **The coefficient body** is `cint`. -/
+theorem ev_rhoBody (hm : σ.s 0 = m) (hm0 : 0 < m) (hτ : σ.s 57 = τ) {Q : ℕ} (hQ : σ.s 40 = Q) (hℓ : 3 ≤ ℓ₀)
+    {i : ℕ} (hTP : σ.A 17 i = ((tT m ℓ₀ ^ i : ℕ) : ℤ)) (a : ℕ → ℕ → ℕ)
+    (ha : ∀ j < m, ∀ k < m, σ.A 7 (j * m + k) = a j k)
+    (hB : ∀ n < ℓ₀, ∀ t < ℓ₀ + 3, σ.A 18 (n * (ℓ₀ + 3) + t) = bpc n t) (Ls : ℤ) :
+    (rhoBody ℓ₀).ev [(i : ℤ), Ls] σ = cint Q (a (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i)) (tLf m ℓ₀ τ i - 1) := by
+  have hJ : tJf m ℓ₀ τ i < m := Nat.mod_lt _ hm0
+  have hK : tKf m ℓ₀ τ i < m := Nat.mod_lt _ hm0
+  have hn := dgt_div_lt hm0 hℓ τ i
+  have hL : tLf m ℓ₀ τ i - 1 = dgt m ℓ₀ τ i / (m * m) + 2 := by
+    unfold tLf; generalize dgt m ℓ₀ τ i / (m * m) = q; omega
+  rw [hL]
+  set n := dgt m ℓ₀ τ i / (m * m) + 2 with hn_def
+  set α := a (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i)
+  have e0 : (qL 0).ev [(i : ℤ), Ls] σ = i := rfl
+  have hA : (qg 7 (qa (qm (JfE ℓ₀ (qL 0)) (qv 0)) (KfE ℓ₀ (qL 0)))).ev [(i : ℤ), Ls] σ = (α : ℤ) := by
+    simp only [ev_qg, ev_qa, ev_qm, ev_qv, hm, ev_JfE hm hτ e0 hTP, ev_KfE hm hτ e0 hTP]
+    rw [show ((tJf m ℓ₀ τ i : ℤ) * m + tKf m ℓ₀ τ i) = ((tJf m ℓ₀ τ i * m + tKf m ℓ₀ τ i : ℕ) : ℤ) by push_cast; ring,
+      Int.toNat_natCast, ha _ hJ _ hK]
+  have e1 : (qL 1).ev [(α : ℤ), (i : ℤ), Ls] σ = i := rfl
+  have hN : (qa (qdv (dgE ℓ₀ (qL 1)) (qm (qv 0) (qv 0))) (qc 2)).ev [(α : ℤ), (i : ℤ), Ls] σ = (n : ℤ) := by
+    simp only [ev_qa, ev_qdv, ev_qm, ev_qv, ev_qc, hm, ev_dgE hm hτ e1 hTP, hn_def]; push_cast; rfl
+  simp only [rhoBody, ev_qT]
+  rw [hA, hN]
+  simp only [ev_qS, ev_qa, ev_qL, ev_qc, List.getD_cons_zero, cint]
+  rw [show ((n : ℤ) + 2) = ((n + 2 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
+  refine sum_congr rfl fun t ht => ?_
+  have ht' := mem_range.1 ht
+  simp only [ev_qm, ev_qg, ev_qa, ev_qL, ev_qc, ev_qv, ev_qP, ev_qs, List.getD_cons_zero, List.getD_cons_succ, hQ,
+    Int.toNat_natCast, prod_const, card_range]
+  rw [show ((n : ℤ) * ((ℓ₀ + 3 : ℕ) : ℤ) + t) = ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast,
+    hB n (by omega) t (by omega),
+    show ((Q : ℤ) * ((n : ℤ) + 1 - t)) = ((Q * (n + 1 - t) : ℕ) : ℤ) by
+      rw [Nat.cast_mul, Nat.cast_sub (by omega)]; push_cast; ring,
+    Int.toNat_natCast]
+
+theorem neg_one_pow_eq (n : ℕ) : (-1 : ℤ) ^ n = 1 - 2 * ((n % 2 : ℕ) : ℤ) := by
+  rcases Nat.even_or_odd n with ⟨k, rfl⟩ | ⟨k, rfl⟩
+  · rw [show k + k = 2 * k by ring, pow_mul]; simp
+  · rw [pow_succ, pow_mul]; simp
+
+/-- **The term of `τ`** is `termM`. -/
+theorem ev_termE (hm : σ.s 0 = m) (hm0 : 0 < m) (hτ : σ.s 57 = τ) (hs : σ.s 56 = s) {Q : ℕ} (hQ : σ.s 40 = Q)
+    {D : ℤ} (hD : σ.s 43 = D) (hℓ : 3 ≤ ℓ₀) (hTP : ∀ k ≤ s, σ.A 17 k = ((tT m ℓ₀ ^ k : ℕ) : ℤ))
+    (hPOW : σ.A 16 (tLs m ℓ₀ s τ) = 2 ^ tLs m ℓ₀ s τ) (a : ℕ → ℕ → ℕ)
+    (ha : ∀ j < m, ∀ k < m, σ.A 7 (j * m + k) = a j k)
+    (hB : ∀ n < ℓ₀, ∀ t < ℓ₀ + 3, σ.A 18 (n * (ℓ₀ + 3) + t) = bpc n t) (A : ℕ → ℕ → ℤ)
+    (hH : σ.A 15 (2 ^ tLs m ℓ₀ s τ - 1) = wkM m ℓ₀ s A τ) :
+    (termE ℓ₀).ev [] σ = termM m ℓ₀ s A D Q a τ := by
+  have hTP' : ∀ k < s, σ.A 17 k = ((tT m ℓ₀ ^ k : ℕ) : ℤ) := fun k hk => hTP k hk.le
+  have hLs := tLs_le hm0 hℓ s τ
+  set Ls := tLs m ℓ₀ s τ with hLs_def
+  simp only [termE, ev_qT, ev_LsE hm hτ hs hTP']
+  rw [← hLs_def]
+  have hval : (qP (qv 56) (ql (JfE ℓ₀ (qL 0)) (KfE ℓ₀ (qL 0)))).ev [(Ls : ℤ)] σ =
+      ∏ i ∈ range s, (if tJf m ℓ₀ τ i < tKf m ℓ₀ τ i then (1 : ℤ) else 0) := by
+    simp only [ev_qP, ev_qv, hs, Int.toNat_natCast]
+    refine prod_congr rfl fun i hi => ?_
+    have e0 : (qL 0).ev [(i : ℤ), (Ls : ℤ)] σ = i := rfl
+    simp only [ev_ql, ev_JfE hm hτ e0 (hTP' i (mem_range.1 hi)), ev_KfE hm hτ e0 (hTP' i (mem_range.1 hi)),
+      Nat.cast_lt]
+  have hpar : (qs (qc 1) (qo (qL 0) (qc 2))).ev [(Ls : ℤ)] σ = 1 - ((Ls % 2 : ℕ) : ℤ) := by
+    simp only [ev_qs, ev_qc, ev_qo, ev_qL, List.getD_cons_zero]; push_cast; rfl
+  simp only [ev_qI, ev_qm, hval, hpar]
+  unfold termM
+  by_cases hv : ∀ i < s, tJf m ℓ₀ τ i < tKf m ℓ₀ τ i
+  · rw [prod_congr rfl fun i hi => if_pos (hv i (mem_range.1 hi)), prod_const_one, one_mul, if_pos hv]
+    by_cases he : Even Ls
+    · rw [if_pos he, show Ls % 2 = 0 from Nat.even_iff.1 he, if_pos (by norm_num)]
+      -- the value
+      simp only [ev_qm, ev_qs, ev_qc, ev_qo, ev_qdv, ev_qL, List.getD_cons_zero, ev_qP, ev_qv, hs, hD,
+        Int.toNat_natCast, ev_qg, powE, hPOW]
+      rw [neg_one_pow_eq]
+      have h1 : ((Ls : ℤ) / 2 % 2) = (((Ls / 2) % 2 : ℕ) : ℤ) := by push_cast; rfl
+      have h2 : (((s : ℤ) * ℓ₀ - Ls) / 2).toNat = (s * ℓ₀ - Ls) / 2 := by
+        rw [show ((s : ℤ) * ℓ₀ - Ls) = ((s * ℓ₀ - Ls : ℕ) : ℤ) by rw [Nat.cast_sub hLs]; push_cast; ring]
+        rw [show ((s * ℓ₀ - Ls : ℕ) : ℤ) / 2 = (((s * ℓ₀ - Ls) / 2 : ℕ) : ℤ) by push_cast; rfl, Int.toNat_natCast]
+      have h3 : ((2 : ℤ) ^ Ls - 1).toNat = 2 ^ Ls - 1 := by
+        rw [show (2 : ℤ) ^ Ls - 1 = ((2 ^ Ls - 1 : ℕ) : ℤ) by
+          rw [Nat.cast_sub (Nat.one_le_two_pow)]; push_cast; ring, Int.toNat_natCast]
+      have hρ : ∏ x ∈ range s, (rhoBody ℓ₀).ev [(x : ℤ), (Ls : ℤ)] σ =
+          ∏ i ∈ range s, cint Q (a (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i)) (tLf m ℓ₀ τ i - 1) :=
+        prod_congr rfl fun i hi => ev_rhoBody hm hm0 hτ hQ hℓ (hTP' i (mem_range.1 hi)) a ha hB _
+      have hDF : ∏ x ∈ range s, ∏ j ∈ range ((ℓ₀ : ℤ) - (LfE ℓ₀ (qL 0)).ev [(x : ℤ), (Ls : ℤ)] σ).toNat,
+          ((ℓ₀ : ℤ) - (j : ℤ)) = ∏ i ∈ range s, ((ℓ₀.descFactorial (ℓ₀ - tLf m ℓ₀ τ i) : ℕ) : ℤ) := by
+        refine prod_congr rfl fun i hi => ?_
+        have e0 : (qL 0).ev [(i : ℤ), (Ls : ℤ)] σ = i := rfl
+        have hle := tLf_le hm0 hℓ τ i
+        rw [ev_LfE hm hτ e0 (hTP' i (mem_range.1 hi)),
+          show ((ℓ₀ : ℤ) - tLf m ℓ₀ τ i) = ((ℓ₀ - tLf m ℓ₀ τ i : ℕ) : ℤ) by rw [Nat.cast_sub hle],
+          Int.toNat_natCast, Nat.descFactorial_eq_prod_range]
+        push_cast
+        refine prod_congr rfl fun r hr => ?_
+        rw [Nat.cast_sub (by have := mem_range.1 hr; omega)]
+      rw [h1, h2, h3, hH, prod_const, card_range, hρ, hDF]
+    · have ho : Ls % 2 = 1 := Nat.odd_iff.1 (Nat.not_even_iff_odd.1 he)
+      rw [if_neg he, ho]; simp
+  · obtain ⟨i, hi, hni⟩ : ∃ i < s, ¬ tJf m ℓ₀ τ i < tKf m ℓ₀ τ i := by
+      by_contra hc; exact hv fun i hi => by_contra fun h => hc ⟨i, hi, h⟩
+    rw [prod_eq_zero (mem_range.2 hi) (if_neg hni), zero_mul, if_neg (by simp), if_neg hv]; rfl
+
 end Values
 
 end HL
