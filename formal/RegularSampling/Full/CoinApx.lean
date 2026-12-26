@@ -4,7 +4,7 @@
   A bias program is a LOOP program `s` on the coin's registers which, from the coin's state with the precision `j`
   in coin register `0`, writes an integer `A j` with `|A j − 2^j x| ≤ 1` into the coin registers `4, 5`
   (`ApxRun`), in `P(n) (c (j + 1))^{DS}` steps on registers of `P(n) (c (j + 1))^{DW}` bits, `c` the coin's declared
-  size (exponential in `m` at BASE-type children, whose bias needs the exact count). With `2 (DS + 53 DW) ≤ 400` the
+  size (exponential in `m` at BASE-type children, whose bias needs the exact count). With `2 (DS + 53 DW) ≤ cE` the
   machine cost is within a polynomial in `n` times `(b + 1)^53` times the declared work `c (c + j + 1)^e`
   (`apxSpec_of_bias`).
 -/
