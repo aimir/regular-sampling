@@ -268,12 +268,27 @@ theorem sqrtQ_pos (q : ℚ) (hq : 0 < q) (K : ℕ) : (0 : ℝ) < sqrtQ q K := by
   have : (0 : ℝ) < q.den := by exact_mod_cast q.den_pos
   positivity
 
+theorem fpV_pos (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L p : ℕ)
+    (hε : 2 * (1 / 2) ^ (p + L) ≤ wLo C m / 2) (hL1 : 1 ≤ p + L) : 0 < fpV c₀ L y p ∧ 0 < fpD c₀ L y p := by
+  have hm3 : 3 ≤ m := by omega
+  have hwl := wLo_pos C (show 2 ≤ m by omega)
+  have hε' : 2 * (1 / 2) ^ (p + L) < wLo C m := by linarith
+  have ha : ∀ j k, 0 < fpA c₀ L y p j k ∧ fpA c₀ L y p j k < 2 ^ (p + L) := fun j k =>
+    ⟨fpA_pos hm3 ht hC L p hε' j k, fpA_lt c₀ L y p j k⟩
+  obtain ⟨hD, -, -⟩ := cov_exact hm3 ha (fpA_symm c₀ L y p)
+  have hpa := piApx_pos (p + L) hL1
+  have hDr : (0 : ℝ) < (fpD c₀ L y p : ℝ) := by exact_mod_cast hD
+  have hV : ((fpV c₀ L y p : ℚ) : ℝ) = (fpD c₀ L y p : ℝ) / 2 ^ (2 * (p + L) * m) * (2 * piApx (p + L)) ^ m := by
+    unfold fpV; push_cast; ring
+  have hVpos : (0 : ℝ) < (fpV c₀ L y p : ℚ) := by rw [hV]; positivity
+  exact ⟨by exact_mod_cast hVpos, hD⟩
+
 theorem fp_S (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀) (L p : ℕ)
     (hε : 2 * (1 / 2) ^ (p + L) ≤ wLo C m / 2) (hL1 : 1 ≤ p + L)
     (hx : rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L))) * m ≤ 1)
-    (hρ : 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L)))) ≤ 1 / 2) :
-    0 < (sqrtQ (fpV c₀ L y p) (p + 10) : ℝ) ∧
-      lerr (sqrtQ (fpV c₀ L y p) (p + 10) : ℝ) (Real.sqrt ((Qw (completeHost m) (betaStar y)).det * (2 * Real.pi) ^ m)) ≤
+    (hρ : 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L)))) ≤ 1 / 2)
+    (S : ℝ) (hS : lerr S (Real.sqrt ((fpV c₀ L y p : ℚ) : ℝ)) ≤ 1 / 2 ^ (p + 10)) :
+      lerr S (Real.sqrt ((Qw (completeHost m) (betaStar y)).det * (2 * Real.pi) ^ m)) ≤
         1 / 2 ^ (p + 10) + (2 * (3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * (1 / 2) ^ (p + L))))) +
           m * (40 / 5 ^ (2 * (p + L) + 1))) / 2 := by
   have hm3 : 3 ≤ m := by omega
@@ -333,9 +348,8 @@ theorem fp_S (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ 
     refine (lerr_mul hDpos hQw (by positivity) (by positivity)).trans ?_
     rw [lerr_pow (by positivity) (by positivity)]
     gcongr
-  refine ⟨sqrtQ_pos _ hVq _, ?_⟩
   refine (lerr_trans _ (Real.sqrt ((fpV c₀ L y p : ℚ) : ℝ)) _).trans ?_
-  refine add_le_add (sqrtQ_lerr _ hVq _) ?_
+  refine add_le_add hS ?_
   rw [lerr_sqrt hVpos (by positivity)]
   gcongr
 
@@ -424,10 +438,50 @@ theorem FpAlg_cast (c₀ L ℓ₀ r₀ : ℕ) (y : Fin m → ℕ) (p : ℕ) :
   push_cast
   rfl
 
-/-- **The `F_p` algorithm's log-error.** -/
-theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀)
-    {ℓ₀ : ℕ} (hℓ : Even ℓ₀) (r₀ L : ℕ) (hL : 2 * Kall C m ℓ₀ r₀ ≤ 2 ^ L) (p : ℕ) :
-    lerr ((FpAlg c₀ L ℓ₀ r₀ y p : ℚ) : ℝ) (formulaF (completeHost m) y (betaStar y) ℓ₀ r₀).re ≤ (1 / 2) ^ p := by
+/-- The working precision's side conditions from `2 Kall ≤ 2^L`. -/
+theorem Kall_eps (hm : 7 ≤ m) {C : ℝ} {ℓ₀ r₀ L : ℕ} (hL : 2 * Kall C m ℓ₀ r₀ ≤ 2 ^ L) (p : ℕ) :
+    2 * (1 / 2 : ℝ) ^ (p + L) ≤ wLo C m / 2 ∧ 1 ≤ p + L := by
+  have hm2 : 2 ≤ m := by omega
+  have hwl := wLo_pos C hm2
+  have hrS := rS_nonneg C hm2
+  set δ : ℝ := (1 / 2) ^ (p + L) with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hK1 : 1 ≤ Kall C m ℓ₀ r₀ := by
+    unfold Kall
+    have : 0 ≤ 2 / wLo C m := by positivity
+    have : 0 ≤ |KC1 C m ℓ₀ r₀| := abs_nonneg _
+    have : 0 ≤ (m : ℝ) * m * m * rS C m := by positivity
+    nlinarith
+  have h2L : (0 : ℝ) < 2 ^ L := by positivity
+  have hδK : δ * Kall C m ℓ₀ r₀ ≤ (1 / 2) ^ (p + 1) := by
+    rw [hδ, pow_add, pow_add]
+    have : Kall C m ℓ₀ r₀ * (1 / 2) ^ L ≤ 1 / 2 := by
+      rw [_root_.one_div_pow, mul_one_div, div_le_iff₀ h2L]; linarith
+    have hp : (0 : ℝ) < (1 / 2) ^ p := by positivity
+    nlinarith
+  have hKwl : 2 / wLo C m ≤ Kall C m ℓ₀ r₀ := by
+    unfold Kall
+    have : 0 ≤ |KC1 C m ℓ₀ r₀| := abs_nonneg _
+    have : 0 ≤ (m : ℝ) * m * m * rS C m := by positivity
+    nlinarith
+  refine ⟨?_, ?_⟩
+  · have h1 : δ * (2 / wLo C m) ≤ 1 / 2 := by
+      calc δ * (2 / wLo C m) ≤ δ * Kall C m ℓ₀ r₀ := by gcongr
+        _ ≤ (1 / 2) ^ (p + 1) := hδK
+        _ ≤ 1 / 2 := by
+          rw [pow_succ]; have : (1 / 2 : ℝ) ^ p ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num); nlinarith
+    rw [mul_div_assoc', div_le_iff₀ hwl] at h1
+    linarith
+  · by_contra h0
+    have hL0 : L = 0 := by omega
+    rw [hL0, pow_zero] at hL; linarith
+
+/-- **The `F_p` algorithm's log-error**, for any square root `S` of `fpV` within log-error `2^{−p−10}`. -/
+theorem FpVal_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀)
+    {ℓ₀ : ℕ} (hℓ : Even ℓ₀) (r₀ L : ℕ) (hL : 2 * Kall C m ℓ₀ r₀ ≤ 2 ^ L) (p : ℕ) (S : ℝ) (hS0 : 0 < S)
+    (hS : lerr S (Real.sqrt ((fpV c₀ L y p : ℚ) : ℝ)) ≤ 1 / 2 ^ (p + 10)) :
+    lerr (2 * Mtil y (fun j => (fpAW c₀ L y p j : ℝ) / fpBW (m := m) c₀ L p) * (fpE c₀ L ℓ₀ r₀ y p : ℝ) / S)
+      (formulaF (completeHost m) y (betaStar y) ℓ₀ r₀).re ≤ (1 / 2) ^ p := by
   have hm2 : 2 ≤ m := by omega
   have hm3 : 3 ≤ m := by omega
   have hwl := wLo_pos C hm2
@@ -494,14 +548,13 @@ theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) 
     have hL0 : L = 0 := by omega
     rw [hL0, pow_zero] at hL; linarith
   -- the three factors
-  obtain ⟨hSpos, hS⟩ := fp_S hm ht hC L p hε hL1 hx hρ
+  have hS' := fp_S hm ht hC L p hε hL1 hx hρ S hS
   obtain ⟨hEpos, hE⟩ := fp_E hm ht hC L ℓ₀ r₀ p hℓ hε
   have hw0 : ∀ j, (0 : ℝ) < (fpAW c₀ L y p j : ℝ) / fpBW (m := m) c₀ L p := fun j => by
     have := fpAW_pos c₀ L y p j; have := fpBW_pos (m := m) c₀ L p; positivity
   have hM := Mtil_lerr y (betaStar y) _ hw0 (by positivity) (fp_weights hm3 ht hC L p)
   have hMpos := Mtil_pos y _ hw0
-  rw [FpAlg_cast]
-  refine (Fp_lerr hm ht ℓ₀ r₀ hMpos hEpos hSpos hM hE hS).trans ?_
+  refine (Fp_lerr hm ht ℓ₀ r₀ hMpos hEpos hS0 hM hE hS').trans ?_
   -- arithmetic
   have hsy : (∑ j, (y j : ℝ)) ≤ m * m := by
     calc (∑ j, (y j : ℝ)) ≤ ∑ _j : Fin m, (m : ℝ) := sum_le_sum fun j _ => by
@@ -528,7 +581,9 @@ theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) 
   have h3m : 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * δ))) ≤ 6 * m * m * m * rS C m * δ := by
     have h0 : 0 ≤ rS C m * m * m * δ := by positivity
     have := mul_le_mul_of_nonneg_left hm1 h0
-    nlinarith
+    calc 3 * m * (rS C m * m * (((m : ℝ) - 1) * (2 * δ))) = 6 * (rS C m * m * m * δ * ((m : ℝ) - 1)) := by ring
+      _ ≤ 6 * (rS C m * m * m * δ * m) := by linarith only [this]
+      _ = 6 * m * m * m * rS C m * δ := by ring
   have hπ : (m : ℝ) * (40 / 5 ^ (2 * (p + L) + 1)) ≤ 8 * m * δ := by
     have := mul_le_mul_of_nonneg_left h5 hm0; linarith
   have hfin : 6 * m * m * δ + 2 * |KC1 C m ℓ₀ r₀| * δ + 6 * m * m * m * rS C m * δ + 20 * m * δ ≤
@@ -542,6 +597,15 @@ theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) 
   rw [hp1] at hδK
   have hp0 : (0 : ℝ) ≤ (1 / 2) ^ p := by positivity
   linarith only [hsum, hKC, h3m, hπ, hfin, hδK, hmδ, hp0]
+
+/-- **The `F_p` algorithm's log-error.** -/
+theorem FpAlg_lerr (hm : 7 ≤ m) {C : ℝ} {y : Fin m → ℕ} (ht : Tame C y) {c₀ : ℕ} (hC : C + 2 ≤ c₀)
+    {ℓ₀ : ℕ} (hℓ : Even ℓ₀) (r₀ L : ℕ) (hL : 2 * Kall C m ℓ₀ r₀ ≤ 2 ^ L) (p : ℕ) :
+    lerr ((FpAlg c₀ L ℓ₀ r₀ y p : ℚ) : ℝ) (formulaF (completeHost m) y (betaStar y) ℓ₀ r₀).re ≤ (1 / 2) ^ p := by
+  obtain ⟨hε, hL1⟩ := Kall_eps hm hL p
+  have hVq : 0 < fpV c₀ L y p := (fpV_pos hm ht hC L p hε hL1).1
+  rw [FpAlg_cast]
+  exact FpVal_lerr hm ht hC hℓ r₀ L hL p _ (sqrtQ_pos _ hVq _) (sqrtQ_lerr _ hVq _)
 
 /-! ### The working precision is `p + O(log m)` -/
 
