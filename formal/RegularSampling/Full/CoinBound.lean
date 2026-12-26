@@ -274,19 +274,95 @@ theorem reqF_of (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} 
     (j : ℕ) {κ : ℕ} (hκ : Θ.Gκ K₀ E₀ D₀ n j < κ) :
     ReqF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j κ (Lst n) := sorry
 
+theorem kK_le' (K : HL.SetK) {n d m : ℕ} (hd : d ≤ n) (hm : m ≤ n) : HL.kK K n d m ≤ K.cen * n * n + 1 := by
+  unfold HL.kK
+  rcases Nat.eq_zero_or_pos (K.ced * (n - 1)) with h0 | h0
+  · rw [h0, Nat.div_zero]; omega
+  · apply Nat.div_le_of_le_mul
+    have h1 : K.cen * n * n ≤ K.ced * (n - 1) * (K.cen * n * n) := Nat.le_mul_of_pos_left _ h0
+    have h2 : d * (m - 1) ≤ n * n := Nat.mul_le_mul hd ((Nat.sub_le m 1).trans hm)
+    have h3 : K.cen * (d * (m - 1)) ≤ K.cen * n * n := by rw [mul_assoc]; exact Nat.mul_le_mul_left _ h2
+    rw [Nat.mul_add, Nat.mul_one]
+    omega
+
+/-- The parent's input quantities at a coin. -/
+theorem fpS_par (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
+    mstF (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j) ≤ Mb K₀ E₀ D₀ n j :=
+  hM _ ⟨rfl, rfl, rfl, rfl, rfl,
+    Θ.nodeI_inp hΘ hc.h2 hc.hne hc.hvis hc.hform hc₀ hK (RegNode.exposed (Θ.rule d) v h).2 (j + 5)⟩
+
+/-- A formula child's input quantities at a coin. -/
+theorem fpS_chi (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
+    (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
+    {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ)
+    (h3 : 3 < tcC Θ d v (RegNode.exposed (Θ.rule d) v h) S) :
+    mstF (cI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) ≤ Mb K₀ E₀ D₀ n j := by
+  have hn : 0 < n := by have := (RegNode.exposed (Θ.rule d) v h).2; omega
+  exact hM _ ⟨rfl, rfl, rfl, rfl, rfl,
+    Θ.nodeI_inp hΘ hc.h2 hc.hne (hc.child_vis Θ hex) (isFormula_of_tyCode h3) hc₀ hK hn (j + 5)⟩
+
+theorem fpS_le_mst (I : HL.FpIn) {n : ℕ} (hI : LfI I = Lst n) : HL.fpS I I.Kf (Lst n) ≤ mstF I := by
+  unfold mstF; rw [hI]; omega
+
 theorem stG_le (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
     (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
     (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
     {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
     stG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j (Lst n) ≤
-      Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := sorry
+      Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := by
+  have hP : HL.fpS (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j)
+      (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).Kf (Lst n) ≤ Mb K₀ E₀ D₀ n j :=
+    (fpS_le_mst _ (LfI_node c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) (j + 5))).trans
+      (Θ.fpS_par hΘ hc₀ hK hM hc j)
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hC : (if 3 < tcC Θ d v u S then HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf (Lst n) +
+      HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) (Lst n) else 0) ≤
+      Mb K₀ E₀ D₀ n j + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) (Lst n) := by
+    split_ifs with h3
+    · have h4 : HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf (Lst n) ≤ Mb K₀ E₀ D₀ n j :=
+        (fpS_le_mst _ (LfI_node c₀ c₁ p₀ d (v.expose u S) 0 (j + 5))).trans (Θ.fpS_chi hΘ hex hc₀ hK hM hc j h3)
+      omega
+    · omega
+  have hk := kK_le' Θ.setK hdn (HL.resL_len_le (encE v.E) n)
+  have e1 : HL.parseS (Lst n) (pI c₀ c₁ p₀ d v u j).n = HL.parseS (Lst n) n := rfl
+  have e2 : HL.qblS (qK (pI c₀ c₁ p₀ d v u j)) (Lst n) = HL.qblS (n + 1) (Lst n) := rfl
+  have e3 : HL.kK Θ.setK n d (HL.mS n (encE v.E)) = HL.kK Θ.setK n d (resL (encE v.E) n).length := rfl
+  have hmax : ∀ a b c : ℕ, max a (30 + max b c) ≤ a + 30 + b + c := fun a b c => by omega
+  have hX := hmax (HL.cpsS HL.loadC + (((.c 0 : HL.EC).cb 0 (Lst n) + 80) + ((if 3 < tcC Θ d v u S then
+      HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf (Lst n) + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) (Lst n)
+      else 0) + HL.cpsS HL.saveC)))
+    (HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 (Lst n) + 80) + ((HL.parseS (Lst n) n + HL.fbCS (HL.fbBnd n) (Lst n)) +
+      HL.cpsS [(120, 51), (121, 52)])))
+    (HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 (Lst n) + 80) + (HL.vlS (n + 1) (Lst n) n + HL.cpsS [(120, 57), (121, 58)])))
+  unfold stG HL.vS SGn SGj
+  unfold HL.setSB
+  generalize (max _ _ : ℕ) = M at hX ⊢
+  omega
 
 theorem stF_le (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
     (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {K₀ E₀ D₀ : ℕ}
     (hM : ∀ I, HL.FixI c₀ c₁ p₀ 64 62 Θ.formC I → mstF I ≤ K₀ * (I.n + 1) ^ E₀ * (I.p + 1) ^ D₀)
     {n d : ℕ} {v : RegNode n} {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) :
     stF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j (Lst n) ≤
-      Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := sorry
+      Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := by
+  have hP : HL.fpS (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j)
+      (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).Kf (Lst n) ≤ Mb K₀ E₀ D₀ n j :=
+    (fpS_le_mst _ (LfI_node c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) (j + 5))).trans
+      (Θ.fpS_par hΘ hc₀ hK hM hc j)
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hk := kK_le' Θ.setK hdn (HL.resL_len_le (encE v.E) n)
+  have e1 : HL.parseS (Lst n) (pI c₀ c₁ p₀ d v u j).n = HL.parseS (Lst n) n := rfl
+  have e2 : HL.qblS (qK (pI c₀ c₁ p₀ d v u j)) (Lst n) = HL.qblS (n + 1) (Lst n) := rfl
+  have e3 : HL.kK Θ.setK n d (HL.mS n (encE v.E)) = HL.kK Θ.setK n d (resL (encE v.E) n).length := rfl
+  unfold stF HL.vS SGn SGj
+  unfold HL.setSB
+  omega
 
 /-- At a BASE-type child the declared size is `8^m (m + 1)^4`. -/
 theorem coinSize_base {n : ℕ} (d : ℕ) (c : RegNode n) (h : tyCode (Θ.nodeType d c) < 2) :
