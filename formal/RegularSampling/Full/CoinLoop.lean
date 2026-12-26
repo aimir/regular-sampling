@@ -491,6 +491,160 @@ theorem chB_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial 
 
 end ChB
 
+
+/-! ### The prefix -/
+
+section Pre
+
+variable (X w : ℕ) (hw : 310 + w ≤ X)
+
+/-- **The prefix**: `t_v`, `t_c`, `E'`, `A'` and, at BASE-type children, `N_c`. -/
+def coinPre (cls : LS (14 + (w + 1))) : LS (7 + abC X) :=
+  .seq (parA X w hw cls) (.seq (chB X w hw cls) (.seq (.ite (.bin .lt (.var (tcR X w hw)) (.const 2))
+    (countC X w hw) .skip) (zeroL (blkL X w hw))))
+
+/-- The count saved at a child with type code `t`. -/
+def ncV (n d : ℕ) (c : RegNode n) (t : ℕ) : ℕ := if t < 2 then lkV n d (encE c.E) (encA c.A) else 0
+
+/-- The state after the prefix. -/
+def preSt (τ0 : Fin (7 + abC X) → ℕ) (tv tc E' A' Nc : ℕ) : Fin (7 + abC X) → ℕ :=
+  Function.update (Function.update (Function.update (Function.update (Function.update τ0 (tvR X w hw) tv)
+    (tcR X w hw) tc) (EcR X w hw) E') (AcR X w hw) A') (NcR X w hw) Nc
+
+theorem coinPre_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial ℕ)
+    (hcls : ClsSpec w Θ cls Sp Bp) {n d : ℕ} (h2 : 2 * d ≤ n - 1) (v : RegNode n) (u : Fin n) (S : Finset (Fin n))
+    (τ0 : Fin (7 + abC X) → ℕ) {W : ℕ} (hm0 : msz τ0 ≤ W) (hBW : Bp.eval n ≤ W)
+    (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W) (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W)
+    (hVW : tyCode (Θ.nodeType d (v.expose u S)) < 2 → Nat.size (VB n (setM (encE (v.expose u S).E) n)) ≤ W)
+    (vsc : ∀ x : Fin X, 2 ≤ x.val → x.val < 310 + w → τ0 (scC X x) = 0)
+    (vp : ∀ i : Fin 64, τ0 (pRC X i) = Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i) :
+    LS.Run (coinPre X w hw cls) τ0
+      (preSt X w hw τ0 (tyCode (Θ.nodeType d v)) (tyCode (Θ.nodeType d (v.expose u S))) (encE (v.expose u S).E)
+        (encA (v.expose u S).A) (ncV n d (v.expose u S) (tyCode (Θ.nodeType d (v.expose u S)))))
+      ((18 + Sp.eval n + 3 + (3 * (14 + (w + 1)) + 1)) + ((chS n + Sp.eval n + 9) +
+        ((4 + 4 + (SPre n (setM (encE (v.expose u S).E) n) + 3 + (3 * 67 + 1))) + (3 * (14 + (w + 1)) + 1)))) W := by
+  have hw' := hw48 hw
+  have hinj := blkC_inj X w hw'
+  have hd : d ≤ n := by omega
+  have nnW : n * n + 3 ≤ W := le_trans (by nlinarith) hW1
+  have hcv8 : tyCode (Θ.nodeType d v) < 2 ^ 3 := by cases Θ.nodeType d v <;> simp [tyCode]
+  have hcc8 : tyCode (Θ.nodeType d (v.expose u S)) < 2 ^ 3 := by cases Θ.nodeType d (v.expose u S) <;> simp [tyCode]
+  set c := v.expose u S with hc
+  set tv := tyCode (Θ.nodeType d v)
+  set tc := tyCode (Θ.nodeType d c)
+  have hpv : ∀ i : Fin 64, (pRC X i).val < 75 := fun i => by rw [pRC_val]; omega
+  have v0 : τ0 (pRC X 0) = n := by rw [vp]; rfl
+  have v1 : τ0 (pRC X 1) = d := by rw [vp]; rfl
+  have v2 : τ0 (pRC X 2) = encE v.E := by rw [vp]; rfl
+  have v3 : τ0 (pRC X 3) = encA v.A := by rw [vp]; rfl
+  -- 1. the parent
+  have r1 := parA_run X w hw Θ cls Sp Bp hcls h2 v τ0 hm0 nnW hBW vsc v0 v1 v2 v3
+  have hcv : Nat.size tv ≤ n * n + 3 := (Nat.size_le.2 hcv8).trans (by omega)
+  set τ1 := Function.update τ0 (tvR X w hw) tv with hτ1
+  have hm1 : msz τ1 ≤ W := (RM.msz_update_le _ _ _).trans (max_le hm0 (hcv.trans nnW))
+  have ntv : ∀ x : Fin X, x.val < 48 + w → scC X x ≠ tvR X w hw := fun x hx h => by
+    have := congrArg Fin.val h; rw [scC_val, tvR_val] at this; omega
+  have vsc1 : ∀ x : Fin X, 2 ≤ x.val → x.val < 48 + w → τ1 (scC X x) = 0 := fun x h1 h2' => by
+    rw [hτ1, Function.update_of_ne (ntv x h2')]; exact vsc x h1 (by omega)
+  have vp1 : ∀ i : Fin 64, τ1 (pRC X i) = Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i :=
+    fun i => by
+      rw [hτ1, Function.update_of_ne (fun h => by
+        have := congrArg Fin.val h; rw [pRC_val, tvR_val] at this; omega)]
+      exact vp i
+  -- 2. the child
+  have r2 := chB_run X w hw Θ cls Sp Bp hcls h2 v u S τ1 hm1 hBW hW1 hW2 vsc1 vp1
+  rw [← hc] at r2
+  set τB := Function.update (Function.update (Function.update τ1 (tcR X w hw) tc) (EcR X w hw) (encE c.E))
+    (AcR X w hw) (encA c.A) with hτB
+  have sE : Nat.size (encE c.E) ≤ n * n + 3 := size_le_nn' (size_encE_le _)
+  have sA : Nat.size (encA c.A) ≤ n * n + 3 := size_le_nn' (size_encA_le _)
+  have sn : Nat.size n ≤ n * n + 3 := size_le_nn le_rfl
+  have sd : Nat.size d ≤ n * n + 3 := size_le_nn hd
+  have s1 : Nat.size 1 ≤ n * n + 3 := by rw [Nat.size_one]; omega
+  have hcc : Nat.size tc ≤ n * n + 3 := (Nat.size_le.2 hcc8).trans (by omega)
+  have hmB : msz τB ≤ W :=
+    (RM.msz_update_le _ _ _).trans (max_le ((RM.msz_update_le _ _ _).trans (max_le
+      ((RM.msz_update_le _ _ _).trans (max_le hm1 (hcc.trans nnW))) (sE.trans nnW))) (sA.trans nnW))
+  have hmC : msz (clsB w n d c tc) ≤ n * n + 3 := (msz_append_le _ _).trans (max_le
+      (RM.msz_le_of _ _ fun i => by fin_cases i <;> simp <;> first | assumption | omega)
+      (RM.msz_le_of _ _ fun i => by rw [Function.update_apply]; split_ifs <;> first | assumption | simp))
+  have hm2 : msz (merge (blkC X w hw') τB (clsB w n d c tc)) ≤ W :=
+    (msz_merge_le hinj _ _).trans (max_le (hmC.trans nnW) hmB)
+  -- register facts
+  have nbk : ∀ r : Fin (7 + abC X), 90 + w ≤ r.val → ∀ i, blkC X w hw' i ≠ r := fun r hr i hi => by
+    have := congrArg Fin.val hi; rw [blkC_val] at this; have := i.isLt; omega
+  have hNc : ∀ i, blkC X w hw' i ≠ NcR X w hw := nbk _ (by rw [NcR_val]; omega)
+  have htcv : merge (blkC X w hw') τB (clsB w n d c tc) (tcR X w hw) = tc := by
+    rw [merge_apply_of _ _ (nbk _ (by rw [tcR_val]; omega)), hτB,
+      Function.update_of_ne (fun h => by have := congrArg Fin.val h; rw [tcR_val, AcR_val] at this; omega),
+      Function.update_of_ne (fun h => by have := congrArg Fin.val h; rw [tcR_val, EcR_val] at this; omega),
+      Function.update_self]
+  -- τB off the updated registers
+  have τBz : ∀ x : Fin X, 2 ≤ x.val → x.val < 310 + w → x.val ≠ 48 + w → x.val ≠ 49 + w → x.val ≠ 50 + w →
+      x.val ≠ 51 + w → τB (scC X x) = 0 := fun x h1 h2' a1 a2 a3 a4 => by
+    rw [hτB, Function.update_of_ne (fun h => by have := congrArg Fin.val h; rw [scC_val, AcR_val] at this; omega),
+      Function.update_of_ne (fun h => by have := congrArg Fin.val h; rw [scC_val, EcR_val] at this; omega),
+      Function.update_of_ne (fun h => by have := congrArg Fin.val h; rw [scC_val, tcR_val] at this; omega), hτ1,
+      Function.update_of_ne (fun h => by have := congrArg Fin.val h; rw [scC_val, tvR_val] at this; omega)]
+    exact vsc x h1 h2'
+  have τBN : τB (NcR X w hw) = 0 := τBz ⟨52 + w, by omega⟩ (by show 2 ≤ 52 + w; omega)
+    (by show 52 + w < 310 + w; omega) (by show 52 + w ≠ 48 + w; omega) (by show 52 + w ≠ 49 + w; omega)
+    (by show 52 + w ≠ 50 + w; omega) (by show 52 + w ≠ 51 + w; omega)
+  -- 3. the count
+  have r3 : LS.Run (.ite (.bin .lt (.var (tcR X w hw)) (.const 2)) (countC X w hw) .skip)
+      (merge (blkC X w hw') τB (clsB w n d c tc))
+      (merge (blkC X w hw') (Function.update τB (NcR X w hw) (ncV n d c tc)) (clsB w n d c tc))
+      (4 + 4 + (SPre n (setM (encE c.E) n) + 3 + (3 * 67 + 1))) W := by
+    by_cases ht : tc < 2
+    · have hcond : (RM.LE.bin .lt (.var (tcR X w hw)) (.const 2)).eval
+          (merge (blkC X w hw') τB (clsB w n d c tc)) ≠ 0 := by
+        simp only [RM.LE.eval, BOp.f, htcv]; simp [ht]
+      have hτ : ∀ i : Fin 14, merge (blkC X w hw') τB (clsB w n d c tc) (bk X w hw' i) =
+          topR n d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0 i := fun i => by
+        rw [merge_apply hinj]; simp [clsB]
+      have h0 : ∀ r ∈ bpL X w hw, merge (blkC X w hw') τB (clsB w n d c tc) r = 0 := fun r hr => by
+        rw [mem_bpL] at hr
+        rw [merge_apply_of _ _ (nbk _ (by omega))]
+        have e : r = scC X ⟨r.val - 73, by omega⟩ := Fin.ext (by rw [scC_val]; simp; omega)
+        rw [e]; exact τBz _ (by simp; omega) (by simp; omega) (by simp; omega) (by simp; omega) (by simp; omega)
+          (by simp; omega)
+      have rc := countC_run X w hw (encE_lt c.E) (encA_lt c.A) hd _ hm2 (hVW ht) hτ h0
+      rw [update_merge_out _ _ hNc] at rc
+      have e : ncV n d c tc = lkV n d (encE c.E) (encA c.A) := by unfold ncV; rw [if_pos ht]
+      rw [e]
+      exact (LS.Run.ite_pos hcond rc hm2).mono (by simp only [RM.LE.steps]; omega) le_rfl
+    · have hcond : (RM.LE.bin .lt (.var (tcR X w hw)) (.const 2)).eval
+          (merge (blkC X w hw') τB (clsB w n d c tc)) = 0 := by
+        simp only [RM.LE.eval, BOp.f, htcv]; simp [ht]
+      have e : ncV n d c tc = 0 := by unfold ncV; rw [if_neg ht]
+      rw [e, show Function.update τB (NcR X w hw) 0 = τB from by rw [← τBN, Function.update_eq_self]]
+      exact (LS.Run.ite_neg hcond LS.Run.skip hm2).mono (by simp only [RM.LE.steps]; omega) le_rfl
+  -- 4. clearing the block
+  have hNs : Nat.size (ncV n d c tc) ≤ W := by
+    unfold ncV; split_ifs with ht
+    · refine (Nat.size_le_size (show lkV n d (encE c.E) (encA c.A) ≤ VB n (setM (encE c.E) n) from ?_)).trans
+        (hVW ht)
+      unfold lkV; exact (Nat.mod_lt _ (by positivity)).le.trans (dpb_VB (setM_le _ n)).BTV
+    · simp
+  have hm3 : msz (merge (blkC X w hw') (Function.update τB (NcR X w hw) (ncV n d c tc)) (clsB w n d c tc)) ≤ W :=
+    (msz_merge_le hinj _ _).trans (max_le (hmC.trans nnW) ((RM.msz_update_le _ _ _).trans (max_le hmB hNs)))
+  have r4 := zeroL_run (blkL X w hw) _ hm3
+  refine (((r1.seq (r2.seq (r3.seq r4))).mono (by simp only [blkL, List.length_ofFn]; omega) le_rfl).congr_out ?_)
+  funext r
+  show (if r ∈ blkL X w hw then 0 else _) = _
+  by_cases hr : ∃ i, blkC X w hw' i = r
+  · obtain ⟨i, rfl⟩ := hr
+    rw [if_pos ((mem_blkL X w hw _).2 ⟨i, rfl⟩)]
+    have hi := i.isLt
+    have := τBz ⟨2 + i.val, by omega⟩ (by simp) (by simp; omega) (by simp; omega) (by simp; omega)
+      (by simp; omega) (by simp; omega)
+    rw [preSt, Function.update_of_ne (hNc i)]
+    exact this.symm
+  · rw [if_neg (fun h => hr ((mem_blkL X w hw _).1 h)), merge_apply_of _ _ (fun i hi => hr ⟨i, hi⟩)]
+    rfl
+
+end Pre
+
 end
 
 end FullParams
