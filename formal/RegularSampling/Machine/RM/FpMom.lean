@@ -768,6 +768,164 @@ theorem Sd_hEnt (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀
       ⟨p1.1, p0.1⟩, by positivity, by exact_mod_cast lt_of_lt_of_le (lt_of_lt_of_le hZlt hZ.le) B.hLH,
       hH _ hZlt⟩
 
+theorem lm_of (hm : σ.s 0 = m) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : |σ.s 0| ≤ 2 ^ μ := by
+  rw [hm]; exact leaf_nat (le_trans B.m_le_T (le_trans (Nat.le_self_pow (by omega) _) B.hTμ))
+
+theorem Sd_Tx' (hm : σ.s 0 = m) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : (Tx ℓ₀).Sd L K μ ρ σ := by
+  simp only [Tx, Sd_qm, Sd_qc, Sd_qv]
+  exact ⟨⟨B.lc (by omega), lm_of hm B⟩, lm_of hm B⟩
+
+theorem MomB.bpc_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {n t : ℕ} (hn : n < ℓ₀) (ht : t < ℓ₀ + 3) :
+    |bpc n t| ≤ 2 ^ μ := by
+  refine (bpc_abs_le n t).trans ?_
+  have h1 : ((2 * (n + t) + 2 : ℕ) : ℤ) ^ n ≤ ((4 * ℓ₀ + 6 : ℕ) : ℤ) ^ ℓ₀ := by
+    calc ((2 * (n + t) + 2 : ℕ) : ℤ) ^ n ≤ ((4 * ℓ₀ + 6 : ℕ) : ℤ) ^ n :=
+          pow_le_pow_left₀ (by positivity) (by exact_mod_cast (show 2 * (n + t) + 2 ≤ 4 * ℓ₀ + 6 by omega)) n
+      _ ≤ ((4 * ℓ₀ + 6 : ℕ) : ℤ) ^ ℓ₀ := pow_le_pow_right₀ (by exact_mod_cast (show 1 ≤ 4 * ℓ₀ + 6 by omega)) hn.le
+  exact h1.trans (by exact_mod_cast B.hbμ)
+
+theorem Sd_powEnt (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : ℕ} (hi : i ≤ r₀ * ℓ₀ + 1) :
+    powEnt.Sd L K μ [(i : ℤ)] σ := by
+  simp only [powEnt, Sd_qP, Sd_qL, Sd_qc, ev_qL, List.getD_cons_zero, Int.toNat_natCast, true_and]
+  exact ⟨by have := B.Kp_le; omega, fun _ _ => B.lit (by norm_num) (by norm_num)⟩
+
+theorem Sd_tpEnt (hm : σ.s 0 = m) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : ℕ} (hi : i ≤ r₀) :
+    (tpEnt ℓ₀).Sd L K μ [(i : ℤ)] σ := by
+  simp only [tpEnt, Sd_qP, Sd_qL, ev_qL, List.getD_cons_zero, Int.toNat_natCast, true_and]
+  exact ⟨B.sK hi, fun _ _ => Sd_Tx' hm B⟩
+
+/-- **Side conditions of an entry of the `bpc` table.** -/
+theorem Sd_bpcEnt (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {idx : ℕ} (hidx : idx < ℓ₀ * (ℓ₀ + 3))
+    (hprev : ∀ i < idx, σ.A 18 i = bpc (i / (ℓ₀ + 3)) (i % (ℓ₀ + 3))) :
+    (bpcEnt ℓ₀).Sd L K μ [(idx : ℤ)] σ := by
+  have hW0 : 0 < ℓ₀ + 3 := by omega
+  have hWc : |((ℓ₀ + 3 : ℕ) : ℤ)| ≤ 2 ^ μ := B.lc (by omega)
+  have hWp : (0 : ℤ) < ((ℓ₀ + 3 : ℕ) : ℤ) := by exact_mod_cast hW0
+  have hdm : ∀ n t, t < ℓ₀ + 3 → (n * (ℓ₀ + 3) + t) / (ℓ₀ + 3) = n ∧ (n * (ℓ₀ + 3) + t) % (ℓ₀ + 3) = t :=
+    fun n t ht => ⟨by rw [Nat.add_comm, Nat.add_mul_div_right _ _ hW0, Nat.div_eq_of_lt ht, zero_add],
+      by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt ht]⟩
+  obtain ⟨n, t, ht, rfl⟩ : ∃ n t, t < ℓ₀ + 3 ∧ idx = n * (ℓ₀ + 3) + t :=
+    ⟨idx / (ℓ₀ + 3), idx % (ℓ₀ + 3), Nat.mod_lt _ hW0, by rw [Nat.div_add_mod']⟩
+  have hn : n < ℓ₀ := by
+    by_contra hc; have : ℓ₀ * (ℓ₀ + 3) ≤ n * (ℓ₀ + 3) := Nat.mul_le_mul_right _ (not_lt.1 hc); omega
+  have hdz : ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) / ((ℓ₀ + 3 : ℕ) : ℤ) = n := by rw [← Int.natCast_div, (hdm n t ht).1]
+  have hmz : ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) % ((ℓ₀ + 3 : ℕ) : ℤ) = t := by rw [← Int.natCast_mod, (hdm n t ht).2]
+  simp only [bpcEnt, Sd_qI, Sd_qdv, Sd_qo, Sd_qL, Sd_qc, Sd_qe, Sd_qs, Sd_qm, Sd_qg, true_and, ev_qdv, ev_qo,
+    ev_qL, ev_qc, ev_qs, List.getD_cons_zero, hdz, hmz]
+  refine ⟨⟨hWc, hWp⟩, fun hn0 => ⟨⟨hWc, hWp⟩, fun ht0 => ?_, fun _ => B.lit (by norm_num) (by norm_num)⟩,
+    fun _ => ⟨⟨hWc, hWp⟩, B.lit (by norm_num) (by norm_num)⟩⟩
+  obtain ⟨n, rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by have : n ≠ 0 := fun h => hn0 (by rw [h]; rfl); omega⟩
+  obtain ⟨t, rfl⟩ : ∃ t', t = t' + 1 := ⟨t - 1, by have : t ≠ 0 := fun h => ht0 (by rw [h]; rfl); omega⟩
+  have i1 : (((n + 1) * (ℓ₀ + 3) + (t + 1) : ℕ) : ℤ) - ((ℓ₀ + 3 : ℕ) : ℤ) = ((n * (ℓ₀ + 3) + (t + 1) : ℕ) : ℤ) := by
+    push_cast; ring
+  have i2 : ((n * (ℓ₀ + 3) + (t + 1) : ℕ) : ℤ) - 1 = ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) := by push_cast; ring
+  rw [i1, i2, Int.toNat_natCast, Int.toNat_natCast, hprev _ (by nlinarith), hprev _ (by nlinarith),
+    (hdm n (t + 1) ht).1, (hdm n (t + 1) ht).2, (hdm n t (by omega)).1, (hdm n t (by omega)).2]
+  have hL1 : n * (ℓ₀ + 3) + (t + 1) < L := by have := B.hLB; nlinarith
+  exact ⟨⟨⟨hWc, hWp⟩, ⟨hWc, by positivity, by exact_mod_cast hL1, B.bpc_le (by omega) ht⟩⟩,
+    ⟨⟨⟨hWc, hWp⟩, B.lit (by norm_num) (by norm_num)⟩, ⟨hWc, B.lit (by norm_num) (by norm_num)⟩, by positivity,
+      by exact_mod_cast (show n * (ℓ₀ + 3) + t < L by omega), B.bpc_le (by omega) (by omega)⟩⟩
+
+theorem Sd_rhoBody (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : ℕ} (hi : i < s)
+    (Ls : ℤ) : (rhoBody ℓ₀).Sd L K μ [(i : ℤ), Ls] σ := by
+  have hsr := S.hsr
+  have e0 : (qL 0).ev [(i : ℤ), Ls] σ = i := rfl
+  have tpi := S.hTP i (by omega)
+  have hJ : tJf m ℓ₀ τ i < m := Nat.mod_lt _ B.hm0
+  have hK : tKf m ℓ₀ τ i < m := Nat.mod_lt _ B.hm0
+  have hn := dgt_div_lt B.hm0 B.hℓ τ i
+  have hlt : tJf m ℓ₀ τ i * m + tKf m ℓ₀ τ i < m * m := by nlinarith
+  have hcJK : ((tJf m ℓ₀ τ i : ℤ) * m + tKf m ℓ₀ τ i) = ((tJf m ℓ₀ τ i * m + tKf m ℓ₀ τ i : ℕ) : ℤ) := by
+    push_cast; ring
+  set α := a (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i) with hα
+  set n := dgt m ℓ₀ τ i / (m * m) + 2 with hn_def
+  have hA : (qg 7 (qa (qm (JfE ℓ₀ (qL 0)) (qv 0)) (KfE ℓ₀ (qL 0)))).ev [(i : ℤ), Ls] σ = (α : ℤ) := by
+    simp only [ev_qg, ev_qa, ev_qm, ev_qv, S.hm, ev_JfE S.hm S.hτ e0 tpi, ev_KfE S.hm S.hτ e0 tpi]
+    rw [hcJK, Int.toNat_natCast, S.ha _ hJ _ hK]
+  have e1 : (qL 1).ev [(α : ℤ), (i : ℤ), Ls] σ = i := rfl
+  have hN : (qa (qdv (dgE ℓ₀ (qL 1)) (qm (qv 0) (qv 0))) (qc 2)).ev [(α : ℤ), (i : ℤ), Ls] σ = (n : ℤ) := by
+    simp only [ev_qa, ev_qdv, ev_qm, ev_qv, ev_qc, S.hm, ev_dgE S.hm S.hτ e1 tpi, hn_def]; push_cast; rfl
+  simp only [rhoBody, Sd_qT]
+  rw [hA, hN]
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [Sd_qg, Sd_qa, Sd_qm, Sd_qv, ev_qa, ev_qm, ev_qv, ev_JfE S.hm S.hτ e0 tpi, ev_KfE S.hm S.hτ e0 tpi,
+      S.hm, hcJK, Int.toNat_natCast, S.ha _ hJ _ hK]
+    exact ⟨⟨⟨Sd_JfE S B (i := qL 0) trivial e0 (by omega), S.lm' B⟩, Sd_KfE S B (i := qL 0) trivial e0 (by omega)⟩,
+      by positivity, by exact_mod_cast lt_of_lt_of_le hlt B.hLm,
+      leaf_nat ((B.ha _ hJ _ hK).trans (Nat.pow_le_pow_right (by norm_num) B.hQμ))⟩
+  · simp only [Sd_qa, Sd_qdv, Sd_qm, Sd_qv, Sd_qc, ev_qm, ev_qv]
+    exact ⟨⟨Sd_dgE S B (i := qL 1) trivial e1 (by omega), ⟨S.lm B, S.lm B⟩, by rw [S.hm]; have := B.hm0; positivity⟩,
+      B.lit (by norm_num) (by norm_num)⟩
+  · simp only [Sd_qS, Sd_qa, Sd_qL, Sd_qc, ev_qa, ev_qL, ev_qc, List.getD_cons_zero, true_and]
+    rw [show ((n : ℤ) + 2) = ((n + 2 : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast]
+    refine ⟨B.lit (by norm_num) (by norm_num), by have := B.hK; omega, fun t ht => ?_⟩
+    simp only [Sd_qm, Sd_qg, Sd_qa, Sd_qL, Sd_qc, Sd_qP, Sd_qv, Sd_qs, ev_qa, ev_qm, ev_qL, ev_qc, ev_qv, ev_qs,
+      List.getD_cons_zero, List.getD_cons_succ, true_and, and_true, Int.toNat_natCast, S.hQ]
+    have ht' : t < n + 2 := ht
+    have hnl : n < ℓ₀ := by
+      have h2 := hn; rw [hn_def]; generalize dgt m ℓ₀ τ i / (m * m) = q at h2 ⊢; omega
+    have hidx : ((n : ℤ) * ((ℓ₀ + 3 : ℕ) : ℤ) + t) = ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) := by push_cast; ring
+    have hQc : ((Q : ℤ) * ((n : ℤ) + 1 - t)) = ((Q * (n + 1 - t) : ℕ) : ℤ) := by
+      rw [Nat.cast_mul, Nat.cast_sub (by omega)]; push_cast; ring
+    have hQK : Q * (n + 1 - t) ≤ K := by
+      have : Q * (n + 1 - t) ≤ Q * (ℓ₀ + 2) := Nat.mul_le_mul_left _ (by omega)
+      have := B.hK; omega
+    have hL1 : n * (ℓ₀ + 3) + t < L := by
+      have : n * (ℓ₀ + 3) + t < ℓ₀ * (ℓ₀ + 3) := by nlinarith
+      have := B.hLB; omega
+    rw [hidx, hQc, Int.toNat_natCast, Int.toNat_natCast, S.hB n hnl t (by omega)]
+    exact ⟨⟨⟨B.lc (by omega), by positivity, by exact_mod_cast hL1, B.bpc_le hnl (by omega)⟩,
+      by have := B.hK; omega, fun _ _ => trivial⟩,
+      ⟨leaf_nat ((Nat.lt_two_pow_self).le.trans (Nat.pow_le_pow_right (by norm_num) B.hQμ)),
+        B.lit (by norm_num) (by norm_num)⟩, hQK, fun _ _ => B.lit (by norm_num) (by norm_num)⟩
+
+/-- **Side conditions of the term**, from bounds on `H`. -/
+theorem Sd_termE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ)
+    (hH : ∀ Z < 2 ^ (r₀ * ℓ₀), |σ.A 15 Z| ≤ 2 ^ μ) : (termE ℓ₀).Sd L K μ [] σ := by
+  have hsr := S.hsr
+  have hTP' : ∀ k < s, σ.A 17 k = ((tT m ℓ₀ ^ k : ℕ) : ℤ) := fun k hk => S.hTP k (by omega)
+  have hLs := tLs_le B.hm0 B.hℓ s τ
+  simp only [termE, Sd_qT, ev_LsE S.hm S.hτ S.hs hTP']
+  refine ⟨Sd_LsE S B, ?_⟩
+  simp only [Sd_qI]
+  refine ⟨?_, fun hc => ?_, fun _ => B.lit (by norm_num) (by norm_num)⟩
+  · simp only [Sd_qm, Sd_qP, Sd_qv, Sd_ql, Sd_qs, Sd_qc, Sd_qo, Sd_qL, ev_qv, S.hs, Int.toNat_natCast, ev_qc,
+      true_and, and_true]
+    have hsμ : |(s : ℤ)| ≤ 2 ^ μ := by simpa [S.hs] using S.ls B
+    exact ⟨⟨hsμ, B.sK hsr, fun j hj => ⟨Sd_JfE S B (i := qL 0) (k := j) trivial rfl (by omega),
+      Sd_KfE S B (i := qL 0) (k := j) trivial rfl (by omega)⟩⟩, B.lit (by norm_num) (by norm_num),
+      B.lit (by norm_num) (by norm_num), by norm_num⟩
+  · simp only [Sd_qm, Sd_qP, Sd_qv, Sd_ql, Sd_qs, Sd_qc, Sd_qo, Sd_qdv, Sd_qL, Sd_qg, ev_qv, S.hs,
+      Int.toNat_natCast, ev_qc, ev_qs, ev_qm, ev_qL, ev_qdv, List.getD_cons_zero, true_and, and_true, powE]
+    have hsμ : |(s : ℤ)| ≤ 2 ^ μ := by simpa [S.hs] using S.ls B
+    have hℓμ : |(ℓ₀ : ℤ)| ≤ 2 ^ μ := B.lc (by omega)
+    have hLsK : tLs m ℓ₀ s τ ≤ r₀ * ℓ₀ := hLs.trans (Nat.mul_le_mul_right _ hsr)
+    have hpow : σ.A 16 (tLs m ℓ₀ s τ) = 2 ^ tLs m ℓ₀ s τ := S.hPOW _ (by omega)
+    have ev16 : (qg 16 (qL 0)).ev [(tLs m ℓ₀ s τ : ℤ)] σ = 2 ^ tLs m ℓ₀ s τ := by
+      simp only [ev_qg, ev_qL, List.getD_cons_zero, Int.toNat_natCast, hpow]
+    have h2 : ((2 : ℤ) ^ tLs m ℓ₀ s τ - 1) = ((2 ^ tLs m ℓ₀ s τ - 1 : ℕ) : ℤ) := by
+      rw [Nat.cast_sub Nat.one_le_two_pow]; push_cast; ring
+    have hHlt : 2 ^ tLs m ℓ₀ s τ - 1 < 2 ^ (r₀ * ℓ₀) :=
+      lt_of_lt_of_le (Nat.sub_lt (Nat.two_pow_pos _) one_pos) (Nat.pow_le_pow_right (by norm_num) hLsK)
+    have hsl : s * ℓ₀ ≤ K := by
+      have : s * ℓ₀ ≤ r₀ * ℓ₀ := Nat.mul_le_mul_right _ hsr
+      have := B.hK; omega
+    have hcnt : (((s : ℤ) * ℓ₀ - (tLs m ℓ₀ s τ : ℤ)) / 2).toNat ≤ K := by
+      rw [show ((s : ℤ) * ℓ₀) = ((s * ℓ₀ : ℕ) : ℤ) by push_cast; ring]
+      generalize s * ℓ₀ = P at hsl ⊢; omega
+    have hLsL : tLs m ℓ₀ s τ < L := by have := B.hLr; omega
+    rw [ev16, h2, Int.toNat_natCast]
+    refine ⟨⟨⟨⟨⟨B.lit (by norm_num) (by norm_num), B.lit (by norm_num) (by norm_num),
+      ⟨B.lit (by norm_num) (by norm_num), by norm_num⟩, B.lit (by norm_num) (by norm_num), by norm_num⟩,
+      hsμ, B.sK hsr, fun j hj => Sd_rhoBody S B hj _⟩,
+      ⟨⟨hsμ, hℓμ⟩, B.lit (by norm_num) (by norm_num), by norm_num⟩, hcnt, fun _ _ => S.lD B⟩,
+      hsμ, B.sK hsr, fun j hj => ⟨⟨hℓμ, Sd_LfE S B (i := qL 0) (k := j) trivial rfl (by omega)⟩, ?_,
+        fun _ _ => hℓμ⟩⟩,
+      ⟨⟨by positivity, by exact_mod_cast hLsL, by rw [hpow]; exact B.pow_le (by omega)⟩,
+        B.lit (by norm_num) (by norm_num)⟩, by positivity, by exact_mod_cast lt_of_lt_of_le hHlt B.hLH, hH _ hHlt⟩
+    rw [ev_LfE S.hm S.hτ (i := qL 0) (k := j) rfl (hTP' j hj)]
+    have := B.hK; omega
+
 end Side
 
 end Values
