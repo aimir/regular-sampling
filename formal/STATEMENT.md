@@ -2,7 +2,9 @@
 
 Draft for review. The Lean version is `formal/RegularSampling/Statement.lean`. It typechecks against CSLib (commit
 b4c4db6e, pinned in `lakefile.toml`) and Mathlib v4.38.0-rc2: `cd formal && lake build`, after `lake exe cache get`.
-The only `sorry` is the proof. Sanity checks of the definitions are in `formal/RegularSampling/Sanity.lean`:
+The statement is proved in `formal/RegularSampling/Main.lean` (`exists_exact_poly_time_regular_sampler`) with no
+`sorry`; `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound`. Sanity checks of the definitions
+are in `formal/RegularSampling/Sanity.lean`:
 - `IsRegAdj` counts 1, 3, 3, 1, 0 labelled d-regular graphs on 4 vertices for d = 0, …, 4;
 - a machine that halts after one step, from a state of length 1, has `expectedCost` = c(1) for every step cost c;
 - that machine outputs its fixed output with `outputProb` = 1.
