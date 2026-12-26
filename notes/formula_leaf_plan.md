@@ -138,3 +138,29 @@ Leaves (each a separate spec):
    - `q(S)` from the weights `e^{β*}` (as in the proposal coins, `HLCB`) and `|nbhds|`;
    - `B̃` exact (`setup`).
 4. Glue (`coin_part_of_specs`): `Impl` composition with `apxCoinRS_realCoin`.
+
+## Status after the coin glue (update)
+
+Proved: `coin_part_of_specs` (`Full/CoinPart.lean`), the type flag `coin_ty` (`Full/CoinTy.lean`: exposure wrappers on
+any layout, the child's node state `chL`, the classification renamed onto scratch), the FB run `coin_fb`
+(`Full/CoinFB.lean`, `Full/CoinFBCost.lean`: child parity `even_M_child`, setup + one run renamed onto scratch, and the
+`PB2` bound calculus `poly(n)·(b+1)^53`), and `apxSpec_of_bias` (`Full/CoinApx.lean`). The FB coin's approximation is
+only required when the child has graphs (`fbGraph_dist`).
+
+The only remaining `sorry` is `coin_bias` (`Full/NodeLeaves.lean`): deterministic LOOP programs `sG`, `sF` on the coin's
+registers writing `A j` with `|A j − 2^j x| ≤ 1` (`ApxRun`) in `P(n)(j+1)^{DS}` steps on `P(n)(j+1)^{DW}`-bit
+registers, `DS + 53·DW ≤ coinE` (`coinE` may be raised if needed).
+
+### Plan for `coin_bias`
+
+`x_G = U(c)/(q(S) U(v) B̃)`, `x_F = 1/(c_FB(c) q(S) U(v) B̃)`; with log-errors `≤ 2^{−j−5}` for each factor,
+`round_approx` (`CBias`) gives `A j = (2^{j+1} N + D)/(2D)`.
+1. Math `FpAlg y p` (FORM-6): β* (`BetaAlg`), weights (`WeightApx`), logistic values (`aL`), exact covariance by
+   bordering (`cov_exact`), exponent `numE/denE` (`expoT_exact`) with `stageC`, `exp` (`expQ`), `M̃` (`Mtil_lerr`),
+   `√(det·(2π)^m)` (`det_ratio`, `piApx`, `Nat.sqrt`), assembled by `Fp_lerr`. Wick sums `wickC` by mixed-radix pairing
+   enumeration (as `PairDec`).
+2. Math `qpA`: `q(S) = 0.95 ∏_{S} w / e_k(w) + 0.05/|nbhds|` from the weights (`CBApx`, `lerr_esymm`).
+3. Exact: `N(c)` at BASE children (the BASE DP), `c_FB′(c)`, `c_FB(c)` by the strata recursion `sigma`
+   (`blo`, `fbar` as in the FB/FB′ steps), `K_m`, `Γ`, `B̃` (`setP`).
+4. HL programs for 1–3 with safety and step bounds; the classification and BASE count run as LOOP before the HL wrapper.
+5. `sG`, `sF` and `BiasSpec`.
