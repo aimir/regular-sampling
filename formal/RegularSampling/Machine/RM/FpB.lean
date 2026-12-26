@@ -495,6 +495,107 @@ theorem dP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
   · have e : N k k * D - sV N Ad k = dV N Ad k D := rfl
     rw [e]; linarith
 
+/-- The new inner entries. -/
+def a2V (N Ad : ℕ → ℕ → ℤ) (k : ℕ) (D : ℤ) (i j : ℕ) : ℤ :=
+  (dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j) / D
+
+theorem StepUW.frame {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D : ℤ} {τ : St 96 24} (s : HS 96 24)
+    (h0 : s.wS 0 = false) (h53 : s.wS 53 = false) (h43 : s.wS 43 = false) (h8 : s.wA 8 = false)
+    (h9 : s.wA 9 = false) (h10 : s.wA 10 = false) (h11 : s.wA 11 = false) (h : StepUW m k N D Ad τ) :
+    StepUW m k N D Ad (s.exec τ) :=
+  ⟨⟨h.1.1.frame s h0 h53 h43 h8 h9, fun i hi => by rw [exec_A_frame 10 s τ h10]; exact h.1.2 i hi⟩,
+    fun j hj => by rw [exec_A_frame 11 s τ h11]; exact h.2 j hj⟩
+
+theorem StepUW.setS {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D : ℤ} {τ : St 96 24} (x : Fin 96) (v : ℤ)
+    (hx : x ∉ ({0, 53, 43} : Finset (Fin 96))) (h : StepUW m k N D Ad τ) : StepUW m k N D Ad (HL.setS τ x v) :=
+  ⟨⟨h.1.1.setS x v hx, h.1.2⟩, h.2⟩
+
+theorem StepUW.setA {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D : ℤ} {τ : St 96 24} (A : Fin 24) (t : ℕ) (v : ℤ)
+    (hA : A ≠ 8 ∧ A ≠ 9 ∧ A ≠ 10 ∧ A ≠ 11) (h : StepUW m k N D Ad τ) : StepUW m k N D Ad (HL.setA τ A t v) :=
+  ⟨⟨h.1.1.setA A t v ⟨hA.1, hA.2.1⟩, fun i hi => by rw [setA_A, if_neg (fun e => hA.2.2.1 e.1.symm)]; exact h.1.2 i hi⟩,
+    fun j hj => by rw [setA_A, if_neg (fun e => hA.2.2.2 e.1.symm)]; exact h.2 j hj⟩
+
+theorem a2V_le {m k O L : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) {i j : ℕ}
+    (hi : i < k) (hj : j < k) :
+    |dV N Ad k D * Ad i j| ≤ 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) ∧
+      |uV N Ad k i * wV N Ad k j| ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by
+  have hd := C.d_le
+  have ha := C.hAd i hi j hj
+  have hu := C.u_le i hi
+  have hw := C.w_le j hj
+  have h0 := C.bd0
+  constructor
+  · rw [abs_mul]
+    calc |dV N Ad k D| * |Ad i j| ≤ (2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd)) * Bd :=
+          mul_le_mul hd ha (abs_nonneg _) (by positivity)
+      _ = 2 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) := by ring
+  · rw [abs_mul]
+    calc |uV N Ad k i| * |wV N Ad k j| ≤ (m * (B * Bd)) * (m * (B * Bd)) :=
+          mul_le_mul hu hw (abs_nonneg _) (by have := C.hB; have := C.hBd; positivity)
+      _ = (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by ring
+
+theorem a2T_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd)
+    (hDp : 0 < D) {i j : ℕ} (hi : i < k) (hj : j < k) :
+    HT O L (fun τ => (StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) ∧ τ.s 54 = i ∧ τ.s 55 = j) a2T
+      (fun τ => (StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) ∧ τ.s 54 = i ∧ τ.s 72 = a2V N Ad k D i j ∧
+        τ.s 71 = i * m + j) (1180 + 36 * L) := by
+  refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, h54, h55⟩ => ⟨?_, by simp [a2T]; omega⟩
+  unfold a2T StepUW StepIn UIn WIn
+  hl_wp
+  rw [h54, h55, h0, h67, h43]
+  have hk := C.hk
+  simp only [toNat_lin, Int.toNat_natCast, h9 i hi j hj, hU i hi, hW j hj]
+  obtain ⟨-, i1, i2⟩ := C.idx_lt (i := i) (j := j) (by omega) (by omega)
+  have ij : (i : ℤ) * m ≤ i * m + j := by linarith [(Nat.cast_nonneg j : (0 : ℤ) ≤ j)]
+  obtain ⟨p1, p2⟩ := a2V_le C hi hj
+  have hV := C.hV
+  have h0' := C.bd0
+  have hsum : |dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j| ≤ 3 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) :=
+    le_trans (abs_add_le _ _) (by linarith)
+  have hq := Int.abs_ediv_le_abs (dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j) D
+  have hpos : (0 : ℤ) ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by have := C.hB; have := C.hBd; positivity
+  have hiL : (i : ℤ) < L ∧ (j : ℤ) < L := by
+    have := C.kO.2; exact ⟨by exact_mod_cast (show i < L by omega), by exact_mod_cast (show j < L by omega)⟩
+  refine ⟨?_, ?_, by positivity, by exact_mod_cast i2, by linarith, by positivity, hiL.1, by positivity, hiL.2,
+    by linarith, by linarith, by linarith, hDp, ?_⟩
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · refine ⟨⟨⟨⟨⟨?_, ?_, ?_, h8, h9⟩, hU⟩, hW⟩, ?_⟩, ?_, ?_, ?_⟩ <;> first | trivial | rfl | simp [a2V]
+
+/-- The new inner entries in array `12`. -/
+def A2In (m k : ℕ) (N Ad : ℕ → ℕ → ℤ) (D : ℤ) (τ : St 96 24) : Prop :=
+  ∀ i < k, ∀ j < k, τ.A 12 (i * m + j) = a2V N Ad k D i j
+
+theorem a2P_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd)
+    (hDp : 0 < D) :
+    HT O L (fun τ => StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) a2P
+      (fun τ => (StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) ∧ A2In m k N Ad D τ)
+      (20 + k * (20 + k * (1180 + 36 * L + 160 + 12 * L + 12) + 12)) := by
+  obtain ⟨hkO, hkL⟩ := C.kO
+  have hk := C.hk
+  have hkm : k * m < m * m := Nat.mul_lt_mul_of_pos_right hk (by omega)
+  have hmm := C.idx_lt (i := 0) (j := 0) (by omega) (by omega)
+  have hmmO : m * m < O := by
+    have := C.mm_le; have := C.hV
+    have h : ((m * m : ℕ) : ℤ) < O := by push_cast; linarith
+    exact_mod_cast h
+  refine tab2s_HT hO1 54 55 53 53 72 71 12 a2T k k m _ hk.le (fun i j => a2V N Ad k D i j)
+    (fun τ => StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) (by decide) (by decide) (by decide)
+    (fun τ h => h.1.1.1.2.1) (fun τ h => h.1.1.1.2.1) hkO hkO (le_trans hkm.le C.hL) (lt_trans hkm hmmO)
+    (fun i hi j hj => by
+      obtain ⟨p1, p2⟩ := a2V_le C hi hj
+      have hsum : |dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j| ≤ 3 * ((m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2) :=
+        le_trans (abs_add_le _ _) (by linarith)
+      have hq := Int.abs_ediv_le_abs (dV N Ad k D * Ad i j + uV N Ad k i * wV N Ad k j) D
+      have hpos : (0 : ℤ) ≤ (m : ℤ) ^ 2 * B ^ 2 * Bd ^ 2 := by have := C.hB; have := C.hBd; positivity
+      have hV := C.hV
+      unfold a2V; linarith)
+    (by decide) (by decide) (by decide)
+    (fun τ v h => ⟨h.1.setS 54 v (by decide), by rw [setS_s_apply, if_neg (by decide)]; exact h.2⟩)
+    (fun τ v h => ⟨h.1.setS 55 v (by decide), by rw [setS_s_apply, if_neg (by decide)]; exact h.2⟩)
+    (fun τ t v _ h => ⟨h.1.setA 12 t v (by decide), h.2⟩)
+    (fun i hi j hj => (a2T_HT hO1 C hDp hi hj).conseq (fun τ h => h) (fun τ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩) le_rfl)
+
 end HL
 
 end RM
