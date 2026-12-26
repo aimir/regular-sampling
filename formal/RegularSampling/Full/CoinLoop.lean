@@ -506,6 +506,9 @@ def coinPre (cls : LS (14 + (w + 1))) : LS (7 + abC X) :=
 /-- The count saved at a child with type code `t`. -/
 def ncV (n d : ℕ) (c : RegNode n) (t : ℕ) : ℕ := if t < 2 then lkV n d (encE c.E) (encA c.A) else 0
 
+/-- The count's operation count: the table's preparation at BASE children only. -/
+def cntS (n : ℕ) (E t : ℕ) : ℕ := if t < 2 then SPre n (setM E n) + 3 + (3 * 67 + 1) else 1
+
 /-- The state after the prefix. -/
 def preSt (τ0 : Fin (7 + abC X) → ℕ) (tv tc E' A' Nc : ℕ) : Fin (7 + abC X) → ℕ :=
   Function.update (Function.update (Function.update (Function.update (Function.update τ0 (tvR X w hw) tv)
@@ -522,7 +525,7 @@ theorem coinPre_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynom
       (preSt X w hw τ0 (tyCode (Θ.nodeType d v)) (tyCode (Θ.nodeType d (v.expose u S))) (encE (v.expose u S).E)
         (encA (v.expose u S).A) (ncV n d (v.expose u S) (tyCode (Θ.nodeType d (v.expose u S)))))
       ((18 + Sp.eval n + 3 + (3 * (14 + (w + 1)) + 1)) + ((chS n + Sp.eval n + 9) +
-        ((4 + 4 + (SPre n (setM (encE (v.expose u S).E) n) + 3 + (3 * 67 + 1))) + (3 * (14 + (w + 1)) + 1)))) W := by
+        ((4 + 4 + cntS n (encE (v.expose u S).E) (tyCode (Θ.nodeType d (v.expose u S)))) + (3 * (14 + (w + 1)) + 1)))) W := by
   have hw' := hw48 hw
   have hinj := blkC_inj X w hw'
   have hd : d ≤ n := by omega
@@ -594,7 +597,7 @@ theorem coinPre_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynom
   have r3 : LS.Run (.ite (.bin .lt (.var (tcR X w hw)) (.const 2)) (countC X w hw) .skip)
       (merge (blkC X w hw') τB (clsB w n d c tc))
       (merge (blkC X w hw') (Function.update τB (NcR X w hw) (ncV n d c tc)) (clsB w n d c tc))
-      (4 + 4 + (SPre n (setM (encE c.E) n) + 3 + (3 * 67 + 1))) W := by
+      (4 + 4 + cntS n (encE c.E) tc) W := by
     by_cases ht : tc < 2
     · have hcond : (RM.LE.bin .lt (.var (tcR X w hw)) (.const 2)).eval
           (merge (blkC X w hw') τB (clsB w n d c tc)) ≠ 0 := by
@@ -611,13 +614,13 @@ theorem coinPre_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynom
       have rc := countC_run X w hw (encE_lt c.E) (encA_lt c.A) hd _ hm2 (hVW ht) hτ h0
       rw [update_merge_out _ _ hNc] at rc
       have e : ncV n d c tc = lkV n d (encE c.E) (encA c.A) := by unfold ncV; rw [if_pos ht]
-      rw [e]
+      rw [e, cntS, if_pos ht]
       exact (LS.Run.ite_pos hcond rc hm2).mono (by simp only [RM.LE.steps]; omega) le_rfl
     · have hcond : (RM.LE.bin .lt (.var (tcR X w hw)) (.const 2)).eval
           (merge (blkC X w hw') τB (clsB w n d c tc)) = 0 := by
         simp only [RM.LE.eval, BOp.f, htcv]; simp [ht]
       have e : ncV n d c tc = 0 := by unfold ncV; rw [if_neg ht]
-      rw [e, show Function.update τB (NcR X w hw) 0 = τB from by rw [← τBN, Function.update_eq_self]]
+      rw [e, show Function.update τB (NcR X w hw) 0 = τB from by rw [← τBN, Function.update_eq_self], cntS, if_neg ht]
       exact (LS.Run.ite_neg hcond LS.Run.skip hm2).mono (by simp only [RM.LE.steps]; omega) le_rfl
   -- 4. clearing the block
   have hNs : Nat.size (ncV n d c tc) ≤ W := by
@@ -748,7 +751,7 @@ theorem coinL_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomia
         ((P.exec (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))).s 128).toNat) (vA (abC X) 5)
         (-(P.exec (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))).s 128).toNat)
       (((18 + Sp.eval n + 3 + (3 * (14 + (w + 1)) + 1)) + ((chS n + Sp.eval n + 9) +
-        ((4 + 4 + (SPre n (setM (encE (v.expose u S).E) n) + 3 + (3 * 67 + 1))) + (3 * (14 + (w + 1)) + 1)))) +
+        ((4 + 4 + cntS n (encE (v.expose u S).E) (tyCode (Θ.nodeType d (v.expose u S)))) + (3 * (14 + (w + 1)) + 1)))) +
         ((Kx.steps + 12 * κ + SP + 9 * (160 + 24 + 5) + 40) + (3 * 5 + 1)))
       (max W (Nat.size (HL.VB O L))) ∧ Post (P.exec (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))) := by
   have hO1 : 1 ≤ O := by rw [hO]; exact Nat.one_le_two_pow
@@ -849,7 +852,7 @@ theorem coinL_apx (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomia
     LS.Run (coinL X w hw cls Kx P) (apE (cdat X n d (encE v.E) (encA v.A) u (encE S) z) (j, u'))
       (apA (cdat X n d (encE v.E) (encA v.A) u (encE S) z) A j u')
       (((18 + Sp.eval n + 3 + (3 * (14 + (w + 1)) + 1)) + ((chS n + Sp.eval n + 9) +
-        ((4 + 4 + (SPre n (setM (encE (v.expose u S).E) n) + 3 + (3 * 67 + 1))) + (3 * (14 + (w + 1)) + 1)))) +
+        ((4 + 4 + cntS n (encE (v.expose u S).E) (tyCode (Θ.nodeType d (v.expose u S)))) + (3 * (14 + (w + 1)) + 1)))) +
         ((Kx.steps + 12 * κ + SP + 9 * (160 + 24 + 5) + 40) + (3 * 5 + 1)))
       (max W (Nat.size (HL.VB O L))) := by
   set σ := cdat X n d (encE v.E) (encA v.A) u (encE S) z with hσ
