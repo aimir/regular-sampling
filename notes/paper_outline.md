@@ -54,7 +54,7 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - Verification: one paragraph (the theorem is checked in Lean 4; what the formal statement says; trust base;
   artifact). Organisation of the paper.
 
-## 2. Overview of the algorithm and the proof (4 pp)
+## 2. Overview of the algorithm and the proof (4 pp) — now Section 1.1, "The idea of the proof"; later sections renumbered 2–8
 
 *Takeaway:* the reader can reconstruct the proof's architecture without the estimates.
 - **The exposure tree** (P-I.1). Nodes are partial graphs; exposing a vertex chooses its neighbourhood among the

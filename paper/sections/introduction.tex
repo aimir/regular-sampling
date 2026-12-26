@@ -1,0 +1,208 @@
+\section{Introduction}\label{sec:intro}
+
+\notyet{The object, its history, the main result, and its consequences.}
+
+\subsection{The idea of the proof}\label{subsec:idea}
+We may assume that $n^{1/4}<d\leq(n-1)/2$. Indeed, the complement of a uniformly random $d$-regular graph on $[n]$
+is a uniformly random $(n-1-d)$-regular graph, and for $d\leq n^{1/4}$, the algorithm of McKay and
+Wormald~\cite{MW} samples exactly in expected polynomial time.
+
+We choose the neighbors of one vertex at a time, each time with probability proportional to an estimate of the
+number of ways to complete the graph, and we correct the errors of the estimates by rejection.
+
+\paragraph{Exposing one vertex at a time.}
+We build the graph by fixing the full neighborhood of one vertex at a time, and say that such a vertex is
+\emph{exposed}. Once some vertices are exposed, let $R$ be the set of the other vertices, and $m=|R|$. For $j\in R$,
+let $y_j$ be the number of edges that $j$ still needs inside $R$, which we call its \emph{remaining degree}. The
+graphs that complete the partial graph are precisely the graphs on $R$ with degree sequence $y$, and we write $N(y)$
+for their number.
+
+To expose a vertex $u\in R$, we choose the set $S$ of its remaining neighbors among the subsets of
+$R\setminus\{u\}$ of size $y_u$. This gives a tree, whose nodes are the partial graphs obtained in this way. Its root
+is the empty graph, its leaves are the $d$-regular graphs on $[n]$, and the children of a node $v$ are the nodes
+$c_S$ obtained from $v$ by exposing one more vertex $u$ (Figure~\ref{fig:tree}). We choose the vertex $u$ by a rule
+that only depends on $v$, which we describe below. We write $N(v)$ for the number of completions of $v$, so that
+\[
+ N(v)=\sum_SN(c_S),
+\]
+where $S$ ranges over the subsets of $R\setminus\{u\}$ of size $y_u$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  level distance=12mm,
+  level 1/.style={sibling distance=36mm},
+  level 2/.style={sibling distance=12mm},
+  every node/.style={draw, circle, inner sep=1.5pt, minimum size=5mm, font=\scriptsize}]
+\node {$v$}
+  child {node {$c_{S_1}$}
+    child {node[fill=gray!20] {}}
+    child {node[fill=gray!20] {}}
+    child {node[fill=gray!20] {}}}
+  child {node {$c_{S_2}$}
+    child {node[fill=gray!20] {}}
+    child {node[fill=gray!20] {}}}
+  child {node[draw=none] {$\cdots$}}
+  child {node {$c_{S_k}$}
+    child {node[fill=gray!20] {}}
+    child {node[fill=gray!20] {}}
+    child {node[fill=gray!20] {}}};
+\end{tikzpicture}
+\caption{Two levels of the tree below a node $v$. The child $c_S$ joins the exposed vertex to the vertices of $S$.}
+\label{fig:tree}
+\end{figure}
+
+\paragraph{From counting to sampling.}
+If the numbers $N$ were known, we could walk down the tree from the root, moving from $v$ to $c_S$ with probability
+$N(c_S)/N(v)$, and reach each $d$-regular graph with the same probability. This is the reduction of sampling to
+counting of Jerrum, Valiant, and Vazirani~\cite{JVV}.
+
+The numbers $N$ are not known, so we use a function $U$ on the nodes instead, with $U=1$ at the leaves, $U(v)>0$
+whenever $N(v)>0$, and
+\[
+ \sum_SU(c_S)\leq U(v)
+\]
+for every node $v$, that is, $U$ is \emph{superadditive}. The walk moves from $v$ to $c_S$ with probability
+$U(c_S)/U(v)$, and with the remaining probability, it rejects and starts again from the root.
+
+The probability of reaching a given leaf is a telescoping product equal to $1/U(\mathrm{root})$. Therefore, every
+graph is equally likely, and an attempt succeeds with probability $N(\mathrm{root})/U(\mathrm{root})$. The same
+product shows that an attempt visits a node $v$ with probability $U(v)/U(\mathrm{root})$.
+
+To turn this into an algorithm, we need a superadditive $U$ with $U(\mathrm{root})=\mathcal{O}(N(\mathrm{root}))$, a way to carry out each
+step exactly, and a bound on the expected running time of an attempt. The second is not trivial, since the
+probability of not rejecting at a node is a sum over exponentially many children. The first two only concern
+exactness, and rely on deterministic inequalities. Only the third uses probability estimates.
+
+\paragraph{Superadditive bounds from asymptotic enumeration.}
+In the $\beta$-model with degree sequence $y$, a random graph on $R$ has each edge $jk$ independently with probability
+$e^{\beta_j+\beta_k}/(1+e^{\beta_j+\beta_k})$, where $\beta\in\mathbb R^R$ is chosen so that the expected degree of
+each vertex $j$ is $y_j$. Let $D=d(m-1)/(n-1)$, which is the expected remaining degree of a vertex of $R$ in a
+uniformly random $d$-regular graph.
+
+Recently, Isaev and McKay~\cite{IM} gave, for each fixed $p$, an asymptotic formula $F(y)$ for $N(y)$, which is
+explicit in terms of $\beta$. Its relative error is at most $\eps_m=c\,m^{-p}$, that is,
+\[
+ (1-\eps_m)F(y)\leq N(y)\leq(1+\eps_m)F(y),
+\]
+whenever the entries of $\beta$ are within a bounded distance of each other, and $D$ is at least a small power of
+$m$. We can compute $\beta$ and $F(y)$ to any precision in polynomial time. For a node $v$ with remaining degrees
+$y$, we write $F(v)=F(y)$.
+
+An approximation is not superadditive, however good it is: if $F$ underestimates $N$ at $v$ and overestimates it at
+the children, then $\sum_SF(c_S)$ can exceed $F(v)$. We correct this with a factor that grows slowly with $m$. If the
+formula applies at $v$ and at all its children, then
+\[
+ \sum_SF(c_S)\leq\frac{N(v)}{1-\eps_{m-1}}\leq\frac{1+\eps_m}{1-\eps_{m-1}}F(v).
+\]
+Therefore, $U(v)=F(v)K_m$ is superadditive if $K_m/K_{m-1}\geq(1+\eps_m)/(1-\eps_{m-1})$. We take $p>1$, so that
+the errors $\eps_m$ are summable. Then $K_m$ can be a convergent product, and $U(\mathrm{root})=\mathcal{O}(N(\mathrm{root}))$.
+
+\paragraph{A coin for the probability of moving on.}
+At a node $v$ where the formula applies, let $\rho(v)=\sum_SU(c_S)/U(v)$ be the probability of not rejecting. We
+cannot compute it, but for a suitable number $B$, a coin with probability $\rho(v)/B$ is easy to flip. Indeed, draw
+$S$ from a proposal distribution $q$ on the children, and report heads with probability $w(S)/B$, where
+$w(S)=U(c_S)/(q(S)U(v))$. This needs $w(S)\leq B$ for every $S$.
+
+Huber's linear Bernoulli factory~\cite{H} turns this coin into a coin with probability exactly $\rho(v)$, as long as
+$\rho(v)\leq1-\delta$, using $\mathcal{O}(B/\delta)$ flips in expectation. Therefore, we need some slack in the
+superadditivity, and we include a factor $1+k^{-2}$ in $K_m$ for each $k\leq m$. This gives
+$\rho(v)\leq1-m^{-2}/2$.
+
+If the factory reports heads, we choose the child by rejection: we draw $S$ from $q$ and accept it with probability
+$w(S)/B$, until a proposal is accepted. Altogether, the walk moves from $v$ to $c_S$ with probability exactly
+$U(c_S)/U(v)$, and the expected number of proposals is $\mathcal{O}(Bm^2)$.
+
+\paragraph{A proposal close to the true distribution.}
+The condition $w(S)\leq B$ asks for a proposal $q$ within a constant factor of the distribution $S\mapsto
+N(c_S)/N(v)$ of the remaining neighbors of the exposed vertex $u$ in a uniformly random completion. The
+$\beta$-model suggests one: join $u$ to each $j$ independently with probability
+$e^{\beta_u+\beta_j}/(1+e^{\beta_u+\beta_j})$, and condition on $|S|=y_u$. The resulting distribution is
+$q(S)\propto\prod_{j\in S}e^{\beta_j}$, which we can sample exactly.
+
+Replacing a vertex $a\in S$ by a vertex $b\notin S$ multiplies $q(S)$ by $e^{\beta_b-\beta_a}$. By a switching
+argument and the edge probabilities computed by Isaev and McKay, it multiplies $N(c_S)$ by the same factor, up to a
+multiplicative $1+\mathcal{O}(D^{-1})$ factor. Any two sets $S$ are related by at most $y_u=\mathcal{O}(D)$ such
+replacements. Therefore, the ratio of $q$ to the true distribution is bounded by a constant, and we can take $B$ to be a constant.
+
+\paragraph{Coins with real probabilities.}
+The weights $w(S)$ involve $\beta$ and exponentials, so they are real numbers that we can only approximate. A coin
+with such a probability can still be flipped exactly: we generate a uniform random number in $[0,1]$ one binary
+digit at a time, and compare it with better and better approximations of the probability, until the comparison is
+decided. In expectation, this only needs a constant number of digits.
+
+\paragraph{Nodes where the formula does not apply.}
+At most nodes, the formula of Isaev and McKay applies, and $U=FK_m$. There are three exceptions, checked in
+this order.
+\begin{enumerate}
+\item \emph{Few remaining vertices.} If $m=\mathcal{O}(\log(n))$, we compute $N(v)$ exactly by dynamic programming,
+ in time $8^mm^{\mathcal{O}(1)}$, which is polynomial in $n$. We use $U=N$, and finish by sampling exactly from these
+ counts.
+\item \emph{Spread-out degrees.} This exception applies if some remaining degree is below $D/16$ or above $4D$, or if
+ a small constant fraction of the remaining degrees differ from $D$ by more than a small constant fraction of $D$.
+ We use $U=N$, so that the superadditivity at the parent needs no estimate for this node.
+
+ The walk rarely visits these nodes, as we explain below, so if $D\geq C\sqrt m$, we can afford to compute $N(v)$ by
+ the same dynamic programming. If $D<C\sqrt m$, this would be too slow, and we never compute $N(v)$. Instead, we use
+ a switching sampler, of the kind introduced by McKay and Wormald: it starts from a random multigraph with the
+ remaining degrees, and removes its loops and multiple edges by random local changes, called switchings. When it
+ succeeds, it outputs each completion of $v$ with the same probability, which we can compute exactly. On arrival
+ at $v$, we run it until it succeeds, which takes $e^{\mathcal{O}(D)}$ runs in expectation.
+
+ At the parent, the coin for this child consists of one run of the sampler and an independent coin of computable
+ probability, so that the two together have probability exactly proportional to $N(v)$. This increases $B$ at the
+ parent by a factor of $e^{\mathcal{O}(D)}$.
+\item \emph{Few remaining edges.} When $D$ first drops below $Cm^{1/8}$ along the path, where the formula of Isaev
+ and McKay stops applying, we run a switching sampler once and output its result. It succeeds with probability at
+ least $1/3$, and we use for $U$ the inverse of the probability with which it outputs each completion. Therefore,
+ $U$ lies between $N(v)$ and $3N(v)$.
+\end{enumerate}
+A node of the last kind can be the child of a node where the formula applies, and its $U$ can exceed $N$ by a
+factor of up to $3$. We absorb this factor by using $U=3FK_m$ at the nodes where the formula applies.
+
+\paragraph{The order of exposure.}
+The rule that chooses the next vertex to expose keeps the degrees from spreading out. If every remaining degree lies
+between $D/8$ and $2D$, we expose the vertex of $R$ with the lowest index. Otherwise, we expose the vertex whose
+degree is furthest outside this range. Exposing a vertex removes it from $R$. Therefore, a vertex whose degree drifts
+away from $D$ is usually removed before its degree leaves the range from $D/16$ to $4D$ of the second exception.
+
+\paragraph{Why the expensive nodes are rare.}
+We call the expected time that an attempt spends at a node, if it visits it, the ``cost'' of the node. A node of
+the second exception costs $e^{\mathcal{O}(D)}$ or $8^mm^{\mathcal{O}(1)}$, and its parent costs $e^{\mathcal{O}(D)}$
+since $B$ is larger there. Every other node costs $n^{\mathcal{O}(1)}$. Fortunately, the walk rarely visits the
+expensive nodes.
+
+Indeed, $U$ is at most a constant times $N$ at every node, so the walk visits a node $v$ with probability at most a
+constant times $N(v)/N(\mathrm{root})$. This is the probability that $v$ lies on the path of a uniformly random
+$d$-regular graph $G$. Therefore, it is enough to bound the probability that the path of $G$ reaches an expensive
+node with a given $m$.
+
+The neighborhood of a fixed vertex of $G$ is a uniformly random set of $d$ vertices, so its remaining degree has a
+hypergeometric distribution, and it leaves the range from $D/16$ to $4D$ with probability $e^{-\Omega(D)}$. This does
+not beat the cost $e^{\mathcal{O}(D)}$, since the constants in the exponents do not match.
+
+However, a remaining degree changes by at most one with each exposure, so it takes $\Omega(D)$ exposures to move from
+the range from $D/8$ to $2D$ to outside the range from $D/16$ to $4D$. If the vertex is not exposed during these
+steps, then each of them exposes another vertex that is further outside the range from $D/8$ to $2D$. Therefore, the
+path reaches the second exception only if $\Omega(D)$ vertices have degrees far from $D$ within a short time, or if a
+constant fraction of the vertices have degrees that differ from $D$ by a constant fraction of $D$.
+
+We bound the probability of these joint events by comparing the neighborhoods exposed along the path with
+independent Bernoulli trials, using the same comparison as for the proposal. This gives a probability of
+$e^{-\Omega(D^2)}$, which beats the cost $e^{\mathcal{O}(D)}$ when $D<C\sqrt m$, and the cost $8^m$ when
+$D\geq C\sqrt m$, for a large enough constant $C$.
+
+\subsection{Formal verification}\label{subsec:formal}
+The main result has been proved in the proof assistant Lean~4~\cite{Lean4}, using the mathlib
+library~\cite{Mathlib2020}. Its statement uses the Turing machines of CSLib~\cite{CSLib} as the model of computation. The formal proof is available at \textbf{[link to the public repository]}.
+
+\subsection{Organization}\label{subsec:organization}
+The algorithm is exact as long as $U$ is superadditive and every coin it flips has a probability of at most $1$.
+The probability estimates only affect its running time, so we prove the two separately.
+
+Section~2 describes the walk down a tree with a superadditive $U$, the step with the Bernoulli factory, and the
+exact counting by dynamic programming. Section~3 proves the estimates for the $\beta$-model that we need, including
+the comparison of the proposal with the true distribution. Section~4 describes the switching samplers and computes
+the probability with which they output each graph. Section~5 specifies the algorithm. Section~6 proves that it is
+exact, and Section~7 proves that its expected running time is polynomial, which completes the proof of the main
+result. Section~8 discusses open problems.

@@ -16,6 +16,8 @@
 \newtheorem{remark}[theorem]{Remark}
 \newcommand{\eps}{\varepsilon}
 \emergencystretch=1em
+\newcommand{\notyet}[1]{\par\medskip\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small
+ \textit{Not yet written.} #1}}\par\medskip}
 
 \title{Exact uniform sampling of regular graphs of every degree in expected polynomial time}
 \author{}
@@ -24,15 +26,17 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-Draft. Only Section~\ref{sec:overview} is written.
+Draft. Only Section~\ref{subsec:idea} and the end of Section~\ref{sec:intro} are written.
 \end{abstract}
 
-\input{sections/overview}
+\input{sections/introduction}
 
 \begin{thebibliography}{JVV86}
 
 \bibitem[AGW19]{AGW} A.~Arman, P.~Gao and N.~Wormald, \emph{Fast uniform generation of random graphs with given degree
 sequences}, \href{https://arxiv.org/abs/1905.03446}{arXiv:1905.03446}.
+
+\bibitem[CSLib]{CSLib} CSLib, a library of computer science for Lean~4, \url{https://github.com/leanprover/cslib}.
 
 \bibitem[GW15]{GW} P.~Gao and N.~Wormald, \emph{Uniform generation of random regular graphs},
 \href{https://arxiv.org/abs/1511.01175}{arXiv:1511.01175}.
@@ -48,6 +52,14 @@ a uniform distribution}, Theoret.\ Comput.\ Sci.\ \textbf{43} (1986), 169--188.
 
 \bibitem[LS09]{LS} L.~Lu and L.~A.~Sz\'ekely, \emph{A new asymptotic enumeration technique: the Lov\'asz Local Lemma},
 \href{https://arxiv.org/abs/0905.3983}{arXiv:0905.3983}.
+
+\bibitem[Mat20]{Mathlib2020} The mathlib Community, \emph{The Lean mathematical library}, Proceedings of the 9th ACM
+SIGPLAN International Conference on Certified Programs and Proofs (2020), 367--381,
+\href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+
+\bibitem[MU21]{Lean4} L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language},
+Automated Deduction -- CADE 28, Lecture Notes in Comput.\ Sci.\ \textbf{12699}, Springer (2021), 625--635,
+\href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
 
 \bibitem[MW90]{MW} B.~D.~McKay and N.~C.~Wormald, \emph{Uniform generation of random regular graphs of moderate degree},
 J.\ Algorithms \textbf{11} (1990), 52--67.

@@ -147,7 +147,7 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
 
 ## Style
 
-The paper follows the style of the Erdős 1162 paper (aimir/symmetric-subgroup-asymptotics, `paper/rewrite/`) and
-its style guide. The parts of the guide recovered so far are in `notes/style_guide_excerpt.md`; the full guide is
-`publication/WRITING_STYLE.md` on the author's laptop. The LaTeX layout copies that paper's preamble (article
-class, 11pt, Latin Modern, author-year citation labels).
+The paper follows the author's style guide, `publication/WRITING_STYLE.md` in the Erdős 1162 project (the author
+uploads it on request; it is not kept in this repository). The LaTeX layout copies the Erdős 1162 paper's preamble
+(article class, 11pt, Latin Modern, author-year citation labels). Following Section III of the guide, the overview
+is the subsection "The idea of the proof" of the Introduction, so the outline's Sections 3–9 become Sections 2–8.
