@@ -201,6 +201,7 @@ import RegularSampling.Machine.RM.FpProgM
 import RegularSampling.Machine.RM.FpBound
 import RegularSampling.Machine.RM.FpExpoB
 import RegularSampling.Machine.RM.FpOKP
+import RegularSampling.Machine.RM.FpOKA
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe
