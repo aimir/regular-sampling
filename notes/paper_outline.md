@@ -44,8 +44,8 @@ the switching lemmas; the proof is constructive, and the constants are not worke
   [arXiv:1807.00964](https://arxiv.org/abs/1807.00964) (d-factors; states that d ≳ √n is open). Why switching methods
   stop near √n: the configuration model is simple with probability e^{−Θ(d²)}. *To be checked against the sources,
   and the review extended to 2025–26.*
-- Small degrees d ≤ n^{1/4} are covered by McKay–Wormald 1990; the new range is n^{1/4} < d ≤ n/2 (and its
-  complement).
+- Small degrees d ≤ n^{1/4} are covered by McKay–Wormald 1990 (and d = o(√n) by Gao–Wormald); our algorithm covers
+  n^{1/4} < d ≤ n/2, which is new for d ≳ √n (and, by complementation, for n − d ≳ √n).
 - **Theorem 1.1.** For all n and 1 ≤ d ≤ n − 1 with nd even, an algorithm using fair coins outputs an exactly uniform
   d-regular graph on [n] in expected time poly(n).
 - What is new: building an exact sampler from *asymptotic* enumeration (Isaev–McKay
