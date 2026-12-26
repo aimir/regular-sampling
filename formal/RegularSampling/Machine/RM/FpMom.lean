@@ -66,6 +66,45 @@ variable {ρ : List ℤ} {σ : St 96 24}
 
 end Ev
 
+section SdSimp
+
+variable {L K μ : ℕ} {ρ : List ℤ} {σ : St 96 24}
+
+@[simp] theorem Sd_qc (z : ℤ) : (qc z).Sd L K μ ρ σ ↔ |z| ≤ 2 ^ μ := Iff.rfl
+@[simp] theorem Sd_qv (x : Fin 96) : (qv x).Sd L K μ ρ σ ↔ |σ.s x| ≤ 2 ^ μ := Iff.rfl
+@[simp] theorem Sd_qL (k : ℕ) : (qL k).Sd L K μ ρ σ ↔ True := Iff.rfl
+@[simp] theorem Sd_qa (e₁ e₂ : E) : (qa e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ := by
+  simp [qa, Ex.Sd]
+@[simp] theorem Sd_qs (e₁ e₂ : E) : (qs e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ := by
+  simp [qs, Ex.Sd]
+@[simp] theorem Sd_qm (e₁ e₂ : E) : (qm e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ := by
+  simp [qm, Ex.Sd]
+@[simp] theorem Sd_ql (e₁ e₂ : E) : (ql e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ := by
+  simp [ql, Ex.Sd]
+@[simp] theorem Sd_qe (e₁ e₂ : E) : (qe e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ := by
+  simp [qe, Ex.Sd]
+@[simp] theorem Sd_qdv (e₁ e₂ : E) :
+    (qdv e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ ∧ 0 < e₂.ev ρ σ := by
+  simp [qdv, Ex.Sd]
+@[simp] theorem Sd_qo (e₁ e₂ : E) :
+    (qo e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ ρ σ ∧ 0 < e₂.ev ρ σ := by
+  simp [qo, Ex.Sd]
+@[simp] theorem Sd_qg (A : Fin 24) (i : E) : (qg A i).Sd L K μ ρ σ ↔
+    i.Sd L K μ ρ σ ∧ 0 ≤ i.ev ρ σ ∧ i.ev ρ σ < L ∧ |σ.A A (i.ev ρ σ).toNat| ≤ 2 ^ μ := Iff.rfl
+@[simp] theorem Sd_qI (d e₁ e₂ : E) : (qI d e₁ e₂).Sd L K μ ρ σ ↔ d.Sd L K μ ρ σ ∧
+    (d.ev ρ σ ≠ 0 → e₁.Sd L K μ ρ σ) ∧ (d.ev ρ σ = 0 → e₂.Sd L K μ ρ σ) := Iff.rfl
+@[simp] theorem Sd_qS (n e : E) : (qS n e).Sd L K μ ρ σ ↔ n.Sd L K μ ρ σ ∧ (n.ev ρ σ).toNat ≤ K ∧
+    ∀ j < (n.ev ρ σ).toNat, e.Sd L K μ ((j : ℤ) :: ρ) σ := by
+  simp [qS, Ex.Sd]
+@[simp] theorem Sd_qP (n e : E) : (qP n e).Sd L K μ ρ σ ↔ n.Sd L K μ ρ σ ∧ (n.ev ρ σ).toNat ≤ K ∧
+    ∀ j < (n.ev ρ σ).toNat, e.Sd L K μ ((j : ℤ) :: ρ) σ := by
+  simp only [qP, Ex.Sd, abs_one, reduceCtorEq, or_self, false_implies, and_true]
+  exact ⟨fun ⟨h1, _, h2, h3⟩ => ⟨h1, h2, h3⟩, fun ⟨h1, h2, h3⟩ => ⟨h1, one_le_pow₀ (by norm_num), h2, h3⟩⟩
+@[simp] theorem Sd_qT (e₁ e₂ : E) : (qT e₁ e₂).Sd L K μ ρ σ ↔ e₁.Sd L K μ ρ σ ∧ e₂.Sd L K μ (e₁.ev ρ σ :: ρ) σ :=
+  Iff.rfl
+
+end SdSimp
+
 /-! ### The expressions -/
 
 section Exprs
@@ -489,7 +528,11 @@ structure MomB (ℓ₀ r₀ m Q : ℕ) (D : ℤ) (a : ℕ → ℕ → ℕ) (Ad :
   hbμ : (4 * ℓ₀ + 6) ^ ℓ₀ ≤ 2 ^ μ
   hPμ : r₀ * ℓ₀ + 2 ≤ μ
   hcμ : (r₀ * ℓ₀ + ℓ₀ + 3) ^ 2 ≤ 2 ^ μ
-  hL : m * m + 2 ^ (r₀ * ℓ₀) + (r₀ * ℓ₀) ^ 2 + ℓ₀ * (ℓ₀ + 3) + r₀ * ℓ₀ + r₀ + 3 ≤ L
+  hLm : m * m ≤ L
+  hLK : r₀ * ℓ₀ * (r₀ * ℓ₀) ≤ L
+  hLH : 2 ^ (r₀ * ℓ₀) ≤ L
+  hLB : ℓ₀ * (ℓ₀ + 3) ≤ L
+  hLr : r₀ * ℓ₀ + 2 ≤ L
 
 section Leaves
 
@@ -516,6 +559,94 @@ theorem leaf_nat {v μ : ℕ} (h : v ≤ 2 ^ μ) : |(v : ℤ)| ≤ 2 ^ μ := by
   rw [abs_of_nonneg (by positivity)]; exact_mod_cast h
 
 end Leaves
+
+section Side
+
+variable {Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {Bd L K μ : ℕ}
+
+theorem two_pow_pos_z (μ : ℕ) : (0 : ℤ) < 2 ^ μ := by positivity
+
+theorem MomSt.lm (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    |σ.s 0| ≤ 2 ^ μ := by
+  rw [S.hm]; exact leaf_nat (le_trans B.m_le_T (le_trans (Nat.le_self_pow (by omega) _) B.hTμ))
+theorem MomSt.ls (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    |σ.s 56| ≤ 2 ^ μ := by
+  rw [S.hs]; exact leaf_nat (le_trans S.hsr (le_trans (Nat.le_add_right_of_le (Nat.le_add_right_of_le (Nat.le_mul_of_pos_right r₀ (by have := B.hℓ; omega)))) B.c_le))
+theorem MomSt.lτ (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    |σ.s 57| ≤ 2 ^ μ := by
+  rw [S.hτ]; exact leaf_nat (le_trans S.hτT.le (B.T_pow_le (by have := S.hsr; omega)))
+theorem MomSt.lQ (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    |σ.s 40| ≤ 2 ^ μ := by
+  rw [S.hQ]; exact leaf_nat (le_trans (Nat.lt_two_pow_self).le (Nat.pow_le_pow_right (by norm_num) B.hQμ))
+theorem MomSt.lD (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    |σ.s 43| ≤ 2 ^ μ := by
+  rw [S.hD]; exact le_trans B.hD (by have := B.hBμ; exact_mod_cast (show Bd ≤ 2 ^ μ by omega))
+theorem MomSt.lTP (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {k : ℕ} (hk : k ≤ r₀) :
+    |σ.A 17 k| ≤ 2 ^ μ ∧ 0 < σ.A 17 k := by
+  rw [S.hTP k hk]
+  exact ⟨leaf_nat (B.T_pow_le (by omega)), by have := B.T_pos; positivity⟩
+theorem MomB.lc (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {v : ℕ} (hv : v ≤ r₀ * ℓ₀ + ℓ₀ + 3) :
+    |(v : ℤ)| ≤ 2 ^ μ := leaf_nat (le_trans hv B.c_le)
+theorem MomB.r_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : r₀ ≤ r₀ * ℓ₀ :=
+  Nat.le_mul_of_pos_right r₀ (by have := B.hℓ; omega)
+theorem MomB.l_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : ℓ₀ ≤ r₀ * ℓ₀ :=
+  Nat.le_mul_of_pos_left ℓ₀ B.hr
+theorem MomB.four_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : (4 : ℤ) ≤ 2 ^ μ := by
+  have h := B.hPμ
+  have : (2 : ℤ) ^ 2 ≤ 2 ^ μ := pow_le_pow_right₀ (by norm_num) (by omega)
+  norm_num at this; exact this
+theorem MomB.lit (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {z : ℤ} (h0 : 0 ≤ z) (h : z ≤ 4) : |z| ≤ 2 ^ μ := by
+  rw [abs_of_nonneg h0]; exact h.trans B.four_le
+theorem MomB.sK (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {s : ℕ} (hs : s ≤ r₀) : s ≤ K := by
+  have := B.r_le; have := B.hK; omega
+
+theorem Sd_Tx (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    (Tx ℓ₀).Sd L K μ ρ σ := by
+  simp only [Tx, Sd_qm, Sd_qc, Sd_qv]
+  exact ⟨⟨B.lc (by omega), S.lm B⟩, S.lm B⟩
+
+theorem Sd_dgE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : E} {k : ℕ}
+    (hSi : i.Sd L K μ ρ σ) (hi : i.ev ρ σ = k) (hk : k ≤ r₀) : (dgE ℓ₀ i).Sd L K μ ρ σ := by
+  have hkL : k < L := by have := B.r_le; have := B.hLr; omega
+  simp only [dgE, Sd_qo, Sd_qdv, Sd_qv, Sd_qg, ev_qg, hi, Int.toNat_natCast, ev_Tx S.hm]
+  exact ⟨⟨S.lτ B, ⟨hSi, by positivity, by exact_mod_cast hkL, (S.lTP B hk).1⟩, (S.lTP B hk).2⟩,
+    Sd_Tx S B, by exact_mod_cast B.T_pos⟩
+
+theorem Sd_LfE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : E} {k : ℕ}
+    (hSi : i.Sd L K μ ρ σ) (hi : i.ev ρ σ = k) (hk : k ≤ r₀) : (LfE ℓ₀ i).Sd L K μ ρ σ := by
+  simp only [LfE, Sd_qa, Sd_qdv, Sd_qm, Sd_qv, Sd_qc, ev_qm, ev_qv]
+  exact ⟨⟨Sd_dgE S B hSi hi hk, ⟨S.lm B, S.lm B⟩, by rw [S.hm]; have := B.hm0; positivity⟩,
+    B.lit (by norm_num) (by norm_num)⟩
+
+theorem Sd_JfE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : E} {k : ℕ}
+    (hSi : i.Sd L K μ ρ σ) (hi : i.ev ρ σ = k) (hk : k ≤ r₀) : (JfE ℓ₀ i).Sd L K μ ρ σ := by
+  simp only [JfE, Sd_qo, Sd_qdv, Sd_qv, ev_qv]
+  have : 0 < σ.s 0 := by rw [S.hm]; exact_mod_cast B.hm0
+  exact ⟨⟨Sd_dgE S B hSi hi hk, S.lm B, this⟩, S.lm B, this⟩
+
+theorem Sd_KfE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {i : E} {k : ℕ}
+    (hSi : i.Sd L K μ ρ σ) (hi : i.ev ρ σ = k) (hk : k ≤ r₀) : (KfE ℓ₀ i).Sd L K μ ρ σ := by
+  simp only [KfE, Sd_qo, Sd_qv, ev_qv]
+  exact ⟨Sd_dgE S B hSi hi hk, S.lm B, by rw [S.hm]; exact_mod_cast B.hm0⟩
+
+theorem Sd_LsE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) :
+    (LsE ℓ₀).Sd L K μ ρ σ := by
+  simp only [LsE, Sd_qS, Sd_qv, ev_qv, S.hs, Int.toNat_natCast]
+  exact ⟨by simpa [S.hs] using S.ls B, B.sK S.hsr,
+    fun j hj => Sd_LfE S B (k := j) (by simp) (by simp) (by have := S.hsr; omega)⟩
+
+theorem Sd_ownE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (k : ℕ) :
+    (ownE ℓ₀ k).Sd L K μ ρ σ := by
+  have hsr := S.hsr
+  simp only [ownE, Sd_qI, Sd_ql, Sd_qL, Sd_qS, Sd_qv, Sd_qs, Sd_qc, Sd_qa, ev_qv, S.hs, Int.toNat_natCast, ev_qa,
+    ev_qL, ev_qc, List.getD_cons_zero, true_and]
+  refine ⟨Sd_LsE S B, fun _ => ⟨by simpa [S.hs] using S.ls B, B.sK hsr, fun j hj => ?_⟩,
+    fun _ => B.lit (by norm_num) (by norm_num)⟩
+  rw [show ((j : ℤ) + 1).toNat = j + 1 by omega]
+  exact ⟨B.lit (by norm_num) (by norm_num), B.lit (by norm_num) (by norm_num), B.sK (by omega),
+    fun i hi => Sd_LfE S B (k := i) (by simp) (by simp) (by omega)⟩
+
+end Side
 
 end Values
 
