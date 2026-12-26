@@ -645,6 +645,191 @@ theorem coinPre_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynom
 
 end Pre
 
+
+/-! ### The whole bias program -/
+
+section Whole
+
+variable (X w : ℕ) (hw : 310 + w ≤ X)
+
+/-- The HL program's registers. -/
+def emH (i : Fin (160 + 24 + 5)) : Fin (7 + abC X) := scC X ⟨120 + w + i.val, by have := i.isLt; omega⟩
+def rTH : Fin (7 + abC X) := scC X ⟨309 + w, by omega⟩
+
+/-- The HL program's inputs: the node, `u`, `S`, `j`, `t_v`, `E'`, `A'`, `t_c`, `N_c` into `96–107`. -/
+def inpH : Fin 160 → Option (Fin (7 + abC X)) := fun x =>
+  if x.val = 96 then some (pRC X 0) else if x.val = 97 then some (pRC X 1) else if x.val = 98 then some (pRC X 2)
+  else if x.val = 99 then some (pRC X 3) else if x.val = 100 then some (pRC X 4)
+  else if x.val = 101 then some (pRC X 7) else if x.val = 102 then some (vA (abC X) 0)
+  else if x.val = 103 then some (tvR X w hw) else if x.val = 104 then some (EcR X w hw)
+  else if x.val = 105 then some (AcR X w hw) else if x.val = 106 then some (tcR X w hw)
+  else if x.val = 107 then some (NcR X w hw) else none
+
+/-- The saved registers. -/
+def outR : List (Fin (7 + abC X)) := [tvR X w hw, tcR X w hw, EcR X w hw, AcR X w hw, NcR X w hw]
+
+/-- **The bias program**: the prefix, the HL program `P` through `hlWrap` (result `128`, into `A⁺, A⁻`), clearing. -/
+def coinL (cls : LS (14 + (w + 1))) (Kx : RM.LE (7 + abC X)) (P : HL.HS 160 24) : LS (7 + abC X) :=
+  .seq (coinPre X w hw cls) (.seq (HL.hlWrap (emH X w hw) (inpH X w hw) (rTH X w hw) Kx P 128 (vA (abC X) 4)
+    (vA (abC X) 5)) (zeroL (outR X w hw)))
+
+theorem emH_val (i : Fin (160 + 24 + 5)) : (emH X w hw i).val = 193 + w + i.val := by
+  unfold emH; rw [scC_val]; show 73 + (120 + w + i.val) = _; omega
+
+theorem rTH_val : (rTH X w hw).val = 382 + w := by
+  unfold rTH; rw [scC_val]; show 73 + (309 + w) = _; omega
+
+theorem emH_inj : Function.Injective (emH X w hw) := by
+  intro i j h
+  have h1 := emH_val X w hw i
+  have h2 := emH_val X w hw j
+  have h3 : (emH X w hw i).val = (emH X w hw j).val := by rw [h]
+  apply Fin.ext
+  omega
+
+theorem inpH_src (x : Fin 160) (r : Fin (7 + abC X)) (h : inpH X w hw x = some r) :
+    r.val < 75 ∨ (121 + w ≤ r.val ∧ r.val ≤ 125 + w) := by
+  unfold inpH at h
+  have p0 := pRC_val X 0; have p1 := pRC_val X 1; have p2 := pRC_val X 2; have p3 := pRC_val X 3
+  have p4 := pRC_val X 4; have p7 := pRC_val X 7
+  have t1 := tvR_val X w hw; have t2 := EcR_val X w hw; have t3 := AcR_val X w hw; have t4 := tcR_val X w hw
+  have t5 := NcR_val X w hw
+  have hv : (vA (abC X) 0).val = 0 := by simp [vA]
+  repeat' (split at h)
+  all_goals (first | (cases h; omega) | simp at h)
+
+
+theorem preSt_of (τ0 : Fin (7 + abC X) → ℕ) (tv tc E' A' Nc : ℕ) {r : Fin (7 + abC X)} (h1 : r ≠ tvR X w hw)
+    (h2 : r ≠ tcR X w hw) (h3 : r ≠ EcR X w hw) (h4 : r ≠ AcR X w hw) (h5 : r ≠ NcR X w hw) :
+    preSt X w hw τ0 tv tc E' A' Nc r = τ0 r := by
+  unfold preSt
+  rw [Function.update_of_ne h5, Function.update_of_ne h4, Function.update_of_ne h3, Function.update_of_ne h2,
+    Function.update_of_ne h1]
+
+theorem preSt_of_val (τ0 : Fin (7 + abC X) → ℕ) (tv tc E' A' Nc : ℕ) {r : Fin (7 + abC X)}
+    (hr : r.val < 121 + w ∨ 125 + w < r.val) : preSt X w hw τ0 tv tc E' A' Nc r = τ0 r := by
+  have t1 := tvR_val X w hw; have t2 := EcR_val X w hw; have t3 := AcR_val X w hw; have t4 := tcR_val X w hw
+  have t5 := NcR_val X w hw
+  exact preSt_of X w hw τ0 tv tc E' A' Nc (fun h => by rw [h] at hr; omega) (fun h => by rw [h] at hr; omega)
+    (fun h => by rw [h] at hr; omega) (fun h => by rw [h] at hr; omega) (fun h => by rw [h] at hr; omega)
+
+theorem msz_preSt (τ0 : Fin (7 + abC X) → ℕ) {W : ℕ} (hm0 : msz τ0 ≤ W) {tv tc E' A' Nc : ℕ}
+    (h1 : Nat.size tv ≤ W) (h2 : Nat.size tc ≤ W) (h3 : Nat.size E' ≤ W) (h4 : Nat.size A' ≤ W)
+    (h5 : Nat.size Nc ≤ W) : msz (preSt X w hw τ0 tv tc E' A' Nc) ≤ W := by
+  unfold preSt
+  refine (RM.msz_update_le _ _ _).trans (max_le ?_ h5)
+  refine (RM.msz_update_le _ _ _).trans (max_le ?_ h4)
+  refine (RM.msz_update_le _ _ _).trans (max_le ?_ h3)
+  refine (RM.msz_update_le _ _ _).trans (max_le ?_ h2)
+  exact (RM.msz_update_le _ _ _).trans (max_le hm0 h1)
+
+/-- The state after the prefix, for a node, a vertex and a neighbourhood. -/
+def pSt (Θ : FullParams) {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n))
+    (τ0 : Fin (7 + abC X) → ℕ) : Fin (7 + abC X) → ℕ :=
+  preSt X w hw τ0 (tyCode (Θ.nodeType d v)) (tyCode (Θ.nodeType d (v.expose u S))) (encE (v.expose u S).E)
+    (encA (v.expose u S).A) (ncV n d (v.expose u S) (tyCode (Θ.nodeType d (v.expose u S))))
+
+/-- **The bias program's run**: from a state with the scratch clear, `A⁺, A⁻` receive the positive and negative
+parts of the HL program's result `128`; everything else is unchanged. -/
+theorem coinL_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial ℕ)
+    (hcls : ClsSpec w Θ cls Sp Bp) {n d : ℕ} (h2 : 2 * d ≤ n - 1) (v : RegNode n) (u : Fin n) (S : Finset (Fin n))
+    (τ0 : Fin (7 + abC X) → ℕ) {W : ℕ} (hm0 : msz τ0 ≤ W) (hBW : Bp.eval n ≤ W)
+    (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W) (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W)
+    (hVW : tyCode (Θ.nodeType d (v.expose u S)) < 2 → Nat.size (VB n (setM (encE (v.expose u S).E) n)) ≤ W)
+    (vsc : ∀ x : Fin X, 2 ≤ x.val → x.val < 310 + w → τ0 (scC X x) = 0)
+    (vp : ∀ i : Fin 64, τ0 (pRC X i) = Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i)
+    (Kx : RM.LE (7 + abC X)) (P : HL.HS 160 24) {O L κ : ℕ}
+    (hK : Kx.eval (Function.update (pSt X w hw Θ d v u S τ0) (rTH X w hw) 1) = κ) (hO : O = 2 ^ κ)
+    {Pre Post : HL.St 160 24 → Prop} {SP : ℕ} (hP : HL.HT O L Pre P Post SP)
+    (hg : HL.Good O L (HL.initSt (b := 24) (inpH X w hw) (pSt X w hw Θ d v u S τ0)))
+    (hpre : Pre (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))) :
+    LS.Run (coinL X w hw cls Kx P) τ0
+      (Function.update (Function.update τ0 (vA (abC X) 4)
+        ((P.exec (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))).s 128).toNat) (vA (abC X) 5)
+        (-(P.exec (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))).s 128).toNat)
+      (((18 + Sp.eval n + 3 + (3 * (14 + (w + 1)) + 1)) + ((chS n + Sp.eval n + 9) +
+        ((4 + 4 + (SPre n (setM (encE (v.expose u S).E) n) + 3 + (3 * 67 + 1))) + (3 * (14 + (w + 1)) + 1)))) +
+        ((Kx.steps + 12 * κ + SP + 9 * (160 + 24 + 5) + 40) + (3 * 5 + 1)))
+      (max W (Nat.size (HL.VB O L))) ∧ Post (P.exec (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S τ0))) := by
+  have hO1 : 1 ≤ O := by rw [hO]; exact Nat.one_le_two_pow
+  have hd : d ≤ n := by omega
+  have nnW : n * n + 3 ≤ W := le_trans (by nlinarith) hW1
+  have hcv8 : tyCode (Θ.nodeType d v) < 2 ^ 3 := by cases Θ.nodeType d v <;> simp [tyCode]
+  have hcc8 : tyCode (Θ.nodeType d (v.expose u S)) < 2 ^ 3 := by
+    cases Θ.nodeType d (v.expose u S) <;> simp [tyCode]
+  have r1 := coinPre_run X w hw Θ cls Sp Bp hcls h2 v u S τ0 hm0 hBW hW1 hW2 hVW vsc vp
+  set c := v.expose u S with hc
+  set τ5 := pSt X w hw Θ d v u S τ0 with hτ5
+  have hNs : Nat.size (ncV n d c (tyCode (Θ.nodeType d c))) ≤ W := by
+    unfold ncV; split_ifs with ht
+    · refine (Nat.size_le_size (show lkV n d (encE c.E) (encA c.A) ≤ VB n (setM (encE c.E) n) from ?_)).trans
+        (hVW ht)
+      unfold lkV; exact (Nat.mod_lt _ (by positivity)).le.trans (dpb_VB (setM_le _ n)).BTV
+    · simp
+  have hm5 : msz τ5 ≤ W := msz_preSt X w hw τ0 hm0 ((Nat.size_le.2 hcv8).trans (by omega))
+    ((Nat.size_le.2 hcc8).trans (by omega)) ((size_le_nn' (size_encE_le _)).trans nnW)
+    ((size_le_nn' (size_encA_le _)).trans nnW) hNs
+  have hv4 : (vA (abC X) 4).val = 4 := by simp [vA]
+  have hv5 : (vA (abC X) 5).val = 5 := by simp [vA]
+  have hTv := rTH_val X w hw
+  -- the HL wrapper
+  have hz : ∀ i, τ5 (emH X w hw i) = 0 := fun i => by
+    rw [hτ5, pSt, preSt_of_val X w hw _ _ _ _ _ _ (Or.inr (by rw [emH_val]; omega))]
+    exact vsc _ (by show 2 ≤ 120 + w + i.val; omega) (by show 120 + w + i.val < 310 + w; have := i.isLt; omega)
+  have hτT : τ5 (rTH X w hw) = 0 := by
+    rw [hτ5, pSt, preSt_of_val X w hw _ _ _ _ _ _ (Or.inr (by omega))]
+    exact vsc _ (by show 2 ≤ 309 + w; omega) (by show 309 + w < 310 + w; omega)
+  have neV : ∀ r s : Fin (7 + abC X), r.val ≠ s.val → r ≠ s := fun r s h e => h (congrArg Fin.val e)
+  have hT : ∀ i, emH X w hw i ≠ rTH X w hw := fun i => neV _ _ (by rw [emH_val]; have := i.isLt; omega)
+  have hop : ∀ i, emH X w hw i ≠ vA (abC X) 4 := fun i => neV _ _ (by rw [emH_val]; omega)
+  have hon : ∀ i, emH X w hw i ≠ vA (abC X) 5 := fun i => neV _ _ (by rw [emH_val]; omega)
+  have hinp : ∀ x r, inpH X w hw x = some r → (∀ i, emH X w hw i ≠ r) ∧ r ≠ rTH X w hw := fun x r h => by
+    have := inpH_src X w hw x r h
+    exact ⟨fun i => neV _ _ (by rw [emH_val]; omega), neV _ _ (by omega)⟩
+  obtain ⟨r2, hpost⟩ := HL.hlWrap_run (emH X w hw) (emH_inj X w hw) (inpH X w hw) (rTH X w hw) Kx P 128
+    (vA (abC X) 4) (vA (abC X) 5) hT hop hon (neV _ _ (by omega)) (neV _ _ (by omega)) (neV _ _ (by omega))
+    hinp τ5 hz hτT hK hO hP hg hpre
+  refine ⟨?_, hpost⟩
+  obtain ⟨-, hg1, -⟩ := hP.run hO1 hg hpre
+  set z := (P.exec (HL.initSt (inpH X w hw) τ5)).s 128 with hzdef
+  have hzO := abs_lt.1 (hg1.1 128)
+  have hOV : O ≤ HL.VB O L := HL.le_VB_of_lt4 hO1 (by omega)
+  have hzp : Nat.size z.toNat ≤ Nat.size (HL.VB O L) :=
+    Nat.size_le_size ((Int.toNat_le.2 (by linarith [hzO.2])).trans hOV)
+  have hzm : Nat.size (-z).toNat ≤ Nat.size (HL.VB O L) :=
+    Nat.size_le_size ((Int.toNat_le.2 (by linarith [hzO.1])).trans hOV)
+  have hm6 : msz (Function.update (Function.update τ5 (vA (abC X) 4) z.toNat) (vA (abC X) 5) (-z).toNat) ≤
+      max W (Nat.size (HL.VB O L)) :=
+    (RM.msz_update_le _ _ _).trans (max_le ((RM.msz_update_le _ _ _).trans
+      (max_le (hm5.trans (le_max_left _ _)) (hzp.trans (le_max_right _ _)))) (hzm.trans (le_max_right _ _)))
+  have r3 := zeroL_run (outR X w hw) _ hm6
+  have hl : (outR X w hw).length = 5 := rfl
+  rw [hl] at r3
+  refine ((r1.mono le_rfl (le_max_left _ _)).seq ((r2.mono le_rfl (max_le_max hm5 le_rfl)).seq r3)).congr_out ?_
+  funext r
+  show (if r ∈ outR X w hw then 0 else _) = _
+  have t1 := tvR_val X w hw; have t2 := EcR_val X w hw; have t3 := AcR_val X w hw; have t4 := tcR_val X w hw
+  have t5 := NcR_val X w hw
+  by_cases hr : r ∈ outR X w hw
+  · rw [if_pos hr]
+    have hrv : 121 + w ≤ r.val ∧ r.val ≤ 125 + w := by
+      simp only [outR, List.mem_cons, List.not_mem_nil, or_false] at hr
+      rcases hr with rfl | rfl | rfl | rfl | rfl <;> omega
+    rw [Function.update_of_ne (neV _ _ (by omega)), Function.update_of_ne (neV _ _ (by omega))]
+    have e : r = scC X ⟨r.val - 73, by omega⟩ := Fin.ext (by rw [scC_val]; simp; omega)
+    rw [e]; exact (vsc _ (by simp; omega) (by simp; omega)).symm
+  · rw [if_neg hr]
+    simp only [outR, List.mem_cons, List.not_mem_nil, or_false, not_or] at hr
+    obtain ⟨a1, a2, a3, a4, a5⟩ := hr
+    by_cases h5 : r = vA (abC X) 5
+    · subst h5; rw [Function.update_self, Function.update_self]
+    rw [Function.update_of_ne h5, Function.update_of_ne h5]
+    by_cases h4 : r = vA (abC X) 4
+    · subst h4; rw [Function.update_self, Function.update_self]
+    rw [Function.update_of_ne h4, Function.update_of_ne h4, hτ5, pSt, preSt_of X w hw _ _ _ _ _ _ a1 a2 a3 a4 a5]
+
+end Whole
+
 end
 
 end FullParams
