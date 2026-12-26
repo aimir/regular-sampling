@@ -288,12 +288,53 @@ theorem stF_le (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2
     stF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j (Lst n) ≤
       Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j := sorry
 
+/-- At a BASE-type child the declared size is `8^m (m + 1)^4`. -/
+theorem coinSize_base {n : ℕ} (d : ℕ) (c : RegNode n) (h : tyCode (Θ.nodeType d c) < 2) :
+    Θ.coinSize d c = 8 ^ c.m * (c.m + 1) ^ 4 := by
+  unfold coinSize
+  cases ht : Θ.nodeType d c <;> simp_all [tyCode, baseWork]
+
 theorem preSteps_le (w : ℕ) (Sp : Polynomial ℕ) {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) :
     preSteps w Θ Sp d v u S ≤
-      2 * Sp.eval n + chS n + 6 * w + 300 + 100000 * ((n + 1) * Θ.coinSize d (v.expose u S)) ^ 6 := sorry
+      2 * Sp.eval n + chS n + 6 * w + 400 + 100000 * ((n + 1) * Θ.coinSize d (v.expose u S)) ^ 6 := by
+  have hcnt : cntS n (encE (v.expose u S).E) (tyCode (Θ.nodeType d (v.expose u S))) ≤
+      100000 * ((n + 1) * Θ.coinSize d (v.expose u S)) ^ 6 + 205 := by
+    unfold cntS
+    split_ifs with h
+    · rw [show setM (encE (v.expose u S).E) n = (v.expose u S).m from mOf_enc _, Θ.coinSize_base d _ h]
+      set m := (v.expose u S).m
+      have h8 : 1 ≤ 8 ^ m := Nat.one_le_pow _ _ (by norm_num)
+      have h4 : 1 ≤ (m + 1) ^ 4 := Nat.one_le_pow _ _ (by omega)
+      set c := 8 ^ m * (m + 1) ^ 4 with hc
+      have hc8 : 8 ^ m ≤ c := Nat.le_mul_of_pos_right _ (by omega)
+      have hm2 : m < 2 ^ m := Nat.lt_two_pow_self
+      have h28 : 2 ^ m ≤ 8 ^ m := Nat.pow_le_pow_left (by norm_num) m
+      have h48 : 4 ^ m ≤ 8 ^ m := Nat.pow_le_pow_left (by norm_num) m
+      have hc1 : 1 ≤ c := by omega
+      have hu : c ≤ (n + 1) * c := Nat.le_mul_of_pos_left _ (by omega)
+      have hnu : n ≤ (n + 1) * c := le_trans (by omega) (Nat.le_mul_of_pos_right _ hc1)
+      have huu : (n + 1) * c ≤ (n + 1) * c * ((n + 1) * c) := Nat.le_mul_of_pos_right _ (by omega)
+      have := SPre_le (n := n) (m := m) (u := (n + 1) * c) (by omega) (by omega) hnu (by omega) (by omega)
+      omega
+    · omega
+  unfold preSteps
+  omega
 
 theorem VB_le {n : ℕ} (d : ℕ) (c : RegNode n) (h : tyCode (Θ.nodeType d c) < 2) :
-    Nat.size (VB n (setM (encE c.E) n)) ≤ (n + 9) ^ 4 * Θ.coinSize d c := sorry
+    Nat.size (VB n (setM (encE c.E) n)) ≤ (n + 9) ^ 4 * Θ.coinSize d c := by
+  rw [Θ.coinSize_base d c h]
+  have hm : setM (encE c.E) n = c.m := mOf_enc c
+  unfold VB
+  rw [Nat.size_pow, hm]
+  have h1 : (n + 8) ^ 4 + 1 ≤ (n + 9) ^ 4 := by
+    have : (n + 8) ^ 4 < (n + 9) ^ 4 := Nat.pow_lt_pow_left (by omega) (by norm_num)
+    omega
+  have h2 : 1 ≤ 4 ^ c.m := Nat.one_le_pow _ _ (by norm_num)
+  have h3 : 4 ^ c.m ≤ 8 ^ c.m * (c.m + 1) ^ 4 :=
+    (Nat.pow_le_pow_left (by norm_num) _).trans (Nat.le_mul_of_pos_right _ (by positivity))
+  calc (n + 8) ^ 4 * 4 ^ c.m + 1 ≤ ((n + 8) ^ 4 + 1) * 4 ^ c.m := by nlinarith
+    _ ≤ (n + 9) ^ 4 * 4 ^ c.m := Nat.mul_le_mul_right _ h1
+    _ ≤ _ := Nat.mul_le_mul_left _ h3
 
 end Node
 

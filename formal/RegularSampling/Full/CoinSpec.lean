@@ -47,7 +47,7 @@ theorem κLE_eval (X K E D : ℕ) (τ : Fin (7 + abC X) → ℕ) :
 
 /-- The steps' bound. -/
 def stB (Θ : FullParams) (Sp : Polynomial ℕ) (w Kxs Kκ Eκ Dκ K₀ E₀ D₀ n j c : ℕ) : ℕ :=
-  (2 * Sp.eval n + chS n + 6 * w + 300 + 100000 * ((n + 1) * c) ^ 6) +
+  (2 * Sp.eval n + chS n + 6 * w + 400 + 100000 * ((n + 1) * c) ^ 6) +
     ((Kxs + 12 * (Kκ * (n + 2) ^ Eκ * (j + 1) ^ Dκ) + (Θ.SGn n + 2 * Mb K₀ E₀ D₀ n j + Θ.SGj n j) +
       9 * (160 + 24 + 5) + 40) + (3 * 5 + 1))
 
@@ -56,10 +56,46 @@ def wdB (Bp : Polynomial ℕ) (Kκ Eκ Dκ n j c : ℕ) : ℕ :=
   ((j + 1) + (n * n + 3) + Bp.eval n + ((n * n + 1 + 2) * (n + 1) + 1) + ((n + 2 + 2) * (1 + 1) + 1) +
     (n + 9) ^ 4 * c) + ((Kκ * (n + 2) ^ Eκ * (j + 1) ^ Dκ + 2) * (Lst n + 1) + 1)
 
-theorem RB_stB (Θ : FullParams) (Sp : Polynomial ℕ) (w Kxs Kκ Eκ Dκ K₀ E₀ D₀ : ℕ) :
-    RB (6 + Dκ + D₀ + dK) (fun n j c => stB Θ Sp w Kxs Kκ Eκ Dκ K₀ E₀ D₀ n j c) := sorry
+theorem RB_κ (Kκ Eκ Dκ : ℕ) : RB Dκ (fun n j _ => Kκ * (n + 2) ^ Eκ * (j + 1) ^ Dκ) := by
+  have h : PolyBdN (fun n => (n + 2) ^ Eκ) := by polybd
+  exact ((((RB.const Kκ).mul (RB.ofN h)).mul (RB.j1.pow Dκ)).mono (by omega)).le fun _ _ _ _ => le_rfl
 
-theorem RB_wdB (Bp : Polynomial ℕ) (Kκ Eκ Dκ : ℕ) : RB (Dκ + 1) (fun n j c => wdB Bp Kκ Eκ Dκ n j c) := sorry
+theorem RB_stB (Θ : FullParams) (Sp : Polynomial ℕ) (w Kxs Kκ Eκ Dκ K₀ E₀ D₀ : ℕ) :
+    RB (6 + Dκ + D₀ + dK) (fun n j c => stB Θ Sp w Kxs Kκ Eκ Dκ K₀ E₀ D₀ n j c) := by
+  have hSp : PolyBdN (fun n => Sp.eval n) := PolyBdN.poly Sp PolyBdN.id
+  have hch : PolyBdN chS := by
+    show PolyBdN (fun n => chS n)
+    unfold chS HL.xS HL.xPreS; polybd
+  have ha : PolyBdN (fun n => 2 * Sp.eval n + chS n + 6 * w + 400) := by polybd
+  have hn1 : PolyBdN (fun n => n + 1) := by polybd
+  have t1 : RB (6 + Dκ + D₀ + dK) (fun n j c => 2 * Sp.eval n + chS n + 6 * w + 400) := (RB.ofN ha).mono (by omega)
+  have t2 : RB (6 + Dκ + D₀ + dK) (fun n j c => 100000 * ((n + 1) * c) ^ 6) :=
+    ((RB.const 100000).mul (((RB.ofN hn1).mul RB.c1).pow 6)).mono (by omega)
+  have t3 : RB (6 + Dκ + D₀ + dK) (fun n j c => Kxs) := (RB.const Kxs).mono (by omega)
+  have t4 : RB (6 + Dκ + D₀ + dK) (fun n j c => 12 * (Kκ * (n + 2) ^ Eκ * (j + 1) ^ Dκ)) :=
+    ((RB.const 12).mul (RB_κ Kκ Eκ Dκ)).mono (by omega)
+  have t5 : RB (6 + Dκ + D₀ + dK) (fun n j c => Θ.SGn n) := (RB.ofN Θ.pbn_SGn).mono (by omega)
+  have t6 : RB (6 + Dκ + D₀ + dK) (fun n j c => 2 * Mb K₀ E₀ D₀ n j) := ((RB.const 2).mul (RB_Mb K₀ E₀ D₀)).mono (by omega)
+  have t7 : RB (6 + Dκ + D₀ + dK) (fun n j c => Θ.SGj n j) := Θ.RB_SGj.mono (by omega)
+  have t8 : RB (6 + Dκ + D₀ + dK) (fun n j c => 9 * (160 + 24 + 5) + 40 + (3 * 5 + 1)) := (RB.const _).mono (by omega)
+  refine (((((((t1.add t2).add t3).add t4).add t5).add t6).add t7).add t8).le fun n j c _ => ?_
+  unfold stB; omega
+
+theorem RB_wdB (Bp : Polynomial ℕ) (Kκ Eκ Dκ : ℕ) : RB (Dκ + 1) (fun n j c => wdB Bp Kκ Eκ Dκ n j c) := by
+  have hBp : PolyBdN (fun n => Bp.eval n) := PolyBdN.poly Bp PolyBdN.id
+  have hn : PolyBdN (fun n => (n * n + 3) + Bp.eval n + ((n * n + 1 + 2) * (n + 1) + 1) +
+      ((n + 2 + 2) * (1 + 1) + 1)) := by polybd
+  have hn9 : PolyBdN (fun n => (n + 9) ^ 4) := by polybd
+  have hL : PolyBdN (fun n => Lst n + 1) := pbn_Lst.add (PolyBdN.const 1)
+  have t1 : RB (Dκ + 1) (fun n j c => j + 1) := RB.j1.mono (by omega)
+  have t2 : RB (Dκ + 1) (fun n j c => (n * n + 3) + Bp.eval n + ((n * n + 1 + 2) * (n + 1) + 1) +
+      ((n + 2 + 2) * (1 + 1) + 1)) := (RB.ofN hn).mono (by omega)
+  have t3 : RB (Dκ + 1) (fun n j c => (n + 9) ^ 4 * c) := ((RB.ofN hn9).mul RB.c1).mono (by omega)
+  have t4 : RB (Dκ + 1) (fun n j c => (Kκ * (n + 2) ^ Eκ * (j + 1) ^ Dκ + 2) * (Lst n + 1)) :=
+    (((RB_κ Kκ Eκ Dκ).add ((RB.const 2).mono (by omega))).mul (RB.ofN hL)).mono (by omega)
+  have t5 : RB (Dκ + 1) (fun n j c => 1) := (RB.const 1).mono (by omega)
+  refine ((((t1.add t2).add t3).add t4).add t5).le fun n j c _ => ?_
+  unfold wdB; omega
 
 /-! ### The bias programs -/
 
@@ -150,8 +186,8 @@ theorem coin_bias_proof : ∃ cE : ℕ, coinE ≤ cE ∧ ∀ Θ : FullParams, Θ
       have h2 := Θ.stG_le hΘ hex hc₀ hK hM hc j
       refine le_trans ?_ ((hPS n j _ hcs).trans_eq (by rw [hP]))
       unfold stB
-      show _ ≤ (2 * Sp.eval n + chS n + 6 * w + 300 + 100000 * ((n + 1) * Θ.coinSize d (cChild Θ d v h S)) ^ 6) + _
-      have : preSteps w Θ Sp d v (RegNode.exposed (Θ.rule d) v h) S ≤ 2 * Sp.eval n + chS n + 6 * w + 300 +
+      show _ ≤ (2 * Sp.eval n + chS n + 6 * w + 400 + 100000 * ((n + 1) * Θ.coinSize d (cChild Θ d v h S)) ^ 6) + _
+      have : preSteps w Θ Sp d v (RegNode.exposed (Θ.rule d) v h) S ≤ 2 * Sp.eval n + chS n + 6 * w + 400 +
           100000 * ((n + 1) * Θ.coinSize d (cChild Θ d v h S)) ^ 6 := h1
       omega
     · refine le_trans ?_ ((hPW n j _ hcs).trans_eq (by rw [hP]))
@@ -176,7 +212,7 @@ theorem coin_bias_proof : ∃ cE : ℕ, coinE ≤ cE ∧ ∀ Θ : FullParams, Θ
     · have h1 := Θ.preSteps_le w Sp d v (RegNode.exposed (Θ.rule d) v h) S
       have h2 := Θ.stF_le hΘ hc₀ hK hM hc j
       have hcnt : preSteps w Θ Sp d v (RegNode.exposed (Θ.rule d) v h) S ≤
-          2 * Sp.eval n + chS n + 6 * w + 300 + 100000 * ((n + 1) * formulaWork v) ^ 6 := by
+          2 * Sp.eval n + chS n + 6 * w + 400 + 100000 * ((n + 1) * formulaWork v) ^ 6 := by
         refine le_trans ?_ (Nat.le_add_right _ _)
         unfold preSteps cntS
         rw [if_neg (show ¬ tyCode (Θ.nodeType d (v.expose (RegNode.exposed (Θ.rule d) v h) S)) < 2 from hnb)]
