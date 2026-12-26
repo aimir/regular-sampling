@@ -29,6 +29,7 @@ the switching lemmas; the proof is constructive, and the constants are not worke
 - **Numerics in a remark.** Every quantity used is computable to any required precision in polynomial time, and a
   coin with a computable bias can be flipped exactly by lazy comparison with a uniform random real. One remark, no
   appendix.
+- **Cite, don't reprove.** Whatever others did before us is cited (see writing_plan.md §5 for the candidates).
 - **Reusable parts are stated in reusable form.** The framework of Section 3 (sequential acceptance–rejection with
   computable upper bounds, Bernoulli factories, switching samplers with computable per-graph probability) is stated
   for general exposure trees, not only for SAR-FULL.
@@ -43,6 +44,8 @@ the switching lemmas; the proof is constructive, and the constants are not worke
   [arXiv:1807.00964](https://arxiv.org/abs/1807.00964) (d-factors; states that d ≳ √n is open). Why switching methods
   stop near √n: the configuration model is simple with probability e^{−Θ(d²)}. *To be checked against the sources,
   and the review extended to 2025–26.*
+- Small degrees d ≤ n^{1/4} are covered by McKay–Wormald 1990; the new range is n^{1/4} < d ≤ n/2 (and its
+  complement).
 - **Theorem 1.1.** For all n and 1 ≤ d ≤ n − 1 with nd even, an algorithm using fair coins outputs an exactly uniform
   d-regular graph on [n] in expected time poly(n).
 - What is new: building an exact sampler from *asymptotic* enumeration (Isaev–McKay
@@ -117,15 +120,13 @@ the switching lemmas; the proof is constructive, and the constants are not worke
   negative dependency).
 - **Lemma 5.3 (success probabilities, FB-SUCC)**: e^{−C·D} for FB, ≥ ½ − o(1) for FB′ at low density (the O(·) form,
   P-III.3; the explicit FB-SUCC′ is not needed).
-- **Corollary 5.4**: for d ≤ n^{1/4}, FB′ alone is an exact sampler (a McKay–Wormald-type sampler). A first
-  application of CPROB, and the base of the main theorem's reduction.
 - The forward/backward counting bounds (FB-F, FB-B, FB-L): stated with O(·) error terms; counting sketched in a few
   lines, as in Gao–Wormald.
 
 ## 6. The algorithm SAR-FULL (3 pp; P-V.1–V.2)
 
 *Takeaway:* the complete algorithm, in one place.
-- Reductions: complementation (d ≤ (n − 1)/2) and Corollary 5.4 (d ≤ n^{1/4}).
+- Reductions: complementation (d ≤ (n − 1)/2) and McKay–Wormald 1990 (d ≤ n^{1/4}).
 - Degree ratios, the inner, formula and severe bands. *Figure 4: the bands on the ratio axis.*
 - Constants, in the order they are chosen (V.1), presented as a short list with their roles.
 - Node classification and the step at each type (V.2). *Algorithm box.*

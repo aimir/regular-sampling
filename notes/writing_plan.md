@@ -99,9 +99,22 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
 | Tikhomirov–Youssef, switch chain on regular bipartite graphs, [arXiv:2007.02729](https://arxiv.org/abs/2007.02729) | 68 | 44k |
 | Isaev–McKay, graph factors by cumulant expansion, [arXiv:2508.18731](https://arxiv.org/abs/2508.18731) | 56 | 21k |
 
-*Open.*
-- The small-degree range (item 3 below): no answer yet; the outline assumes the recommendation (cite
-  McKay–Wormald).
+- Small degrees: cite McKay–Wormald 1990 for d ≤ n^{1/4}.
+- **General rule: what others did before us is cited, not reproved.**
+
+*Cite-instead-of-reprove candidates* (to check against the sources before drafting the technical sections):
+
+| our component | possible prior source | status |
+|---|---|---|
+| exact sampler for d ≤ n^{1/4} | McKay–Wormald 1990 | decided: cite |
+| FB′ at hand-off nodes (non-regular, D ≈ m^{1/8}) and its success probability | McKay–Wormald 1990 (degree sequences with small maximum degree) | check the range and whether the per-graph probability is explicit there |
+| d- and l-switching counting bounds | McKay–Wormald 1990; Gao–Wormald | check |
+| switching identity (SWAP (i)) | McKay's switching method | check for a citable form |
+| tameness, existence of β*, stability of β* (TAME-λ, MV, QINV) | Barvinok–Hartigan; Chatterjee–Diaconis–Sly; Isaev–McKay | check |
+| exact counting in 8^m·poly(m) (BASE) | exponential-time counting of graphs with given degrees | check |
+| flipping a coin of computable bias by lazy comparison | folklore (exact sampling with computable probabilities) | find a citation |
+| Bernoulli factory, Lovász local lemma for matchings, hypergeometric tails, Poisson-binomial mode | Huber; Lu–Székely; Hoeffding/Chvátal; Darroch | already cited |
+
 
 1. **Venue and format.**
    - (a) A journal directly, with the full paper (about 55–60 pages).
@@ -123,18 +136,11 @@ Length estimate: 50–80 pages if Parts I–V are kept at full_proof's level of 
    - (c) Full error analysis (about 10 pages).
    - Recommendation: (b). Readers accept standard numerics from a sketch. The one point that is not routine is
      computing β* to guaranteed precision, which uses the QINV/MV bounds and deserves a paragraph.
-3. **The small-degree range d ≤ n^{1/4}.**
-   - The reduction needs an exact sampler there. (a) Cite McKay–Wormald 1990 (exact for d = O(n^{1/3}), per the
-     source table in exact_sampling.md; to be re-checked), which takes one line. (b) Use FB′ (Corollary 5.4), which is
-     self-contained; FB′ is needed anyway at hand-off nodes.
-   - Either way it is not a new result and should not be presented as one.
-   - Recommendation: (a) in the reduction, with a remark that FB′ also covers the range. Present FB′ as a
-     McKay–Wormald-type sampler; what the paper needs from it is that its per-graph output probability is computable.
-4. **Disclosure of AI assistance.** Wording and placement (an acknowledgement sentence, or a short paragraph
+3. **Disclosure of AI assistance.** *(Decided: one line at the end.)* Wording and placement (an acknowledgement sentence, or a short paragraph
    describing who did what) depend on the venue's policy and on your preference.
-5. **Repository.** (a) Make this repository public. (b) A separate, clean repository with only the Lean project
+4. **Repository.** *(Decided: clean public repository.)* (a) Make this repository public. (b) A separate, clean repository with only the Lean project
    (pinned toolchain, build instructions, the `#print axioms` check), tagged at arXiv posting; the notes stay
    private. Recommendation: (b), at arXiv posting.
-6. **Note to Isaev and McKay.** Nothing found contradicts their theorems as stated: Correction 1 concerned only our
+5. **Note to Isaev and McKay.** Nothing found contradicts their theorems as stated: Correction 1 concerned only our
    explicit constant, and Corrections 8 and 10 are gaps in proofs, closed by small margins. A note is a courtesy,
    independent of the paper.
