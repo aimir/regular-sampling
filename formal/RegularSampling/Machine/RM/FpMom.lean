@@ -423,6 +423,100 @@ theorem ev_termE (hm : σ.s 0 = m) (hm0 : 0 < m) (hτ : σ.s 57 = τ) (hs : σ.s
       by_contra hc; exact hv fun i hi => by_contra fun h => hc ⟨i, hi, h⟩
     rw [prod_eq_zero (mem_range.2 hi) (if_neg hni), zero_mul, if_neg (by simp), if_neg hv]; rfl
 
+theorem ev_powEnt (i : ℕ) : powEnt.ev [(i : ℤ)] σ = 2 ^ i := by
+  simp [powEnt, prod_const, card_range]
+
+theorem ev_tpEnt (hm : σ.s 0 = m) (i : ℕ) : (tpEnt ℓ₀).ev [(i : ℤ)] σ = ((tT m ℓ₀ ^ i : ℕ) : ℤ) := by
+  simp only [tpEnt, ev_qP, ev_qL, List.getD_cons_zero, Int.toNat_natCast, ev_Tx hm, prod_const, card_range]
+  push_cast; rfl
+
+/-- **An entry of the `bpc` table** from the earlier entries. -/
+theorem ev_bpcEnt (idx : ℕ) (hprev : ∀ i < idx, σ.A 18 i = bpc (i / (ℓ₀ + 3)) (i % (ℓ₀ + 3))) :
+    (bpcEnt ℓ₀).ev [(idx : ℤ)] σ = bpc (idx / (ℓ₀ + 3)) (idx % (ℓ₀ + 3)) := by
+  have hW0 : 0 < ℓ₀ + 3 := by omega
+  have hdm : ∀ n t, t < ℓ₀ + 3 → (n * (ℓ₀ + 3) + t) / (ℓ₀ + 3) = n ∧ (n * (ℓ₀ + 3) + t) % (ℓ₀ + 3) = t :=
+    fun n t ht => ⟨by rw [Nat.add_comm, Nat.add_mul_div_right _ _ hW0, Nat.div_eq_of_lt ht, zero_add],
+      by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt ht]⟩
+  obtain ⟨n, t, ht, rfl⟩ : ∃ n t, t < ℓ₀ + 3 ∧ idx = n * (ℓ₀ + 3) + t :=
+    ⟨idx / (ℓ₀ + 3), idx % (ℓ₀ + 3), Nat.mod_lt _ hW0, by rw [Nat.div_add_mod']⟩
+  rw [(hdm n t ht).1, (hdm n t ht).2]
+  have hdz : ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) / ((ℓ₀ + 3 : ℕ) : ℤ) = n := by rw [← Int.natCast_div, (hdm n t ht).1]
+  have hmz : ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) % ((ℓ₀ + 3 : ℕ) : ℤ) = t := by rw [← Int.natCast_mod, (hdm n t ht).2]
+  simp only [bpcEnt, ev_qI, ev_qdv, ev_qo, ev_qL, ev_qc, ev_qs, ev_qm, ev_qg, ev_qe, List.getD_cons_zero, hdz, hmz]
+  rcases n with _ | n
+  · simp only [Nat.cast_zero, ne_eq, not_true_eq_false, if_false, bpc, Nat.cast_eq_one]
+  · rcases t with _ | t
+    · simp [bpc]
+    · have i1 : (((n + 1) * (ℓ₀ + 3) + (t + 1) : ℕ) : ℤ) - ((ℓ₀ + 3 : ℕ) : ℤ) = ((n * (ℓ₀ + 3) + (t + 1) : ℕ) : ℤ) := by
+        push_cast; ring
+      have i2 : ((n * (ℓ₀ + 3) + (t + 1) : ℕ) : ℤ) - 1 = ((n * (ℓ₀ + 3) + t : ℕ) : ℤ) := by
+        push_cast; ring
+      rw [if_pos (by positivity), if_pos (by positivity), i1, i2, Int.toNat_natCast, Int.toNat_natCast,
+        hprev _ (by nlinarith), hprev _ (by nlinarith), (hdm n (t + 1) ht).1, (hdm n (t + 1) ht).2,
+        (hdm n t (by omega)).1, (hdm n t (by omega)).2, bpc]
+      push_cast; ring
+
+/-- The state at round `(s, τ)` of the moments. -/
+structure MomSt (ℓ₀ r₀ m Q : ℕ) (D : ℤ) (a : ℕ → ℕ → ℕ) (Ad : ℕ → ℕ → ℤ) (s τ : ℕ) (σ : St 96 24) : Prop where
+  hm : σ.s 0 = m
+  hQ : σ.s 40 = Q
+  hD : σ.s 43 = D
+  hs : σ.s 56 = s
+  hτ : σ.s 57 = τ
+  ha : ∀ j < m, ∀ k < m, σ.A 7 (j * m + k) = a j k
+  hA : ∀ j < m, ∀ k < m, σ.A 9 (j * m + k) = Ad j k
+  hTP : ∀ k ≤ r₀, σ.A 17 k = ((tT m ℓ₀ ^ k : ℕ) : ℤ)
+  hPOW : ∀ i ≤ r₀ * ℓ₀ + 1, σ.A 16 i = 2 ^ i
+  hB : ∀ n < ℓ₀, ∀ t < ℓ₀ + 3, σ.A 18 (n * (ℓ₀ + 3) + t) = bpc n t
+  hsr : s ≤ r₀
+  hτT : τ < tT m ℓ₀ ^ s
+
+/-- The sizes of the moments' computation. -/
+structure MomB (ℓ₀ r₀ m Q : ℕ) (D : ℤ) (a : ℕ → ℕ → ℕ) (Ad : ℕ → ℕ → ℤ) (Bd L K μ : ℕ) : Prop where
+  hm0 : 0 < m
+  hℓ : 3 ≤ ℓ₀
+  hr : 1 ≤ r₀
+  ha : ∀ j < m, ∀ k < m, a j k ≤ 2 ^ Q
+  hAd : ∀ j < m, ∀ k < m, |Ad j k| ≤ Bd
+  hD : |D| ≤ Bd
+  hBd1 : 1 ≤ Bd
+  hK : r₀ * ℓ₀ + ℓ₀ + 3 + Q * (ℓ₀ + 2) ≤ K
+  hKμ : K ≤ 2 ^ μ
+  hTμ : tT m ℓ₀ ^ (r₀ + 1) ≤ 2 ^ μ
+  hQμ : Q ≤ μ
+  hBμ : 4 * Bd ≤ 2 ^ μ
+  hHμ : (r₀ * ℓ₀ * (4 * Bd)) ^ (r₀ * ℓ₀) ≤ 2 ^ μ
+  hbμ : (4 * ℓ₀ + 6) ^ ℓ₀ ≤ 2 ^ μ
+  hPμ : r₀ * ℓ₀ + 2 ≤ μ
+  hcμ : (r₀ * ℓ₀ + ℓ₀ + 3) ^ 2 ≤ 2 ^ μ
+  hL : m * m + 2 ^ (r₀ * ℓ₀) + (r₀ * ℓ₀) ^ 2 + ℓ₀ * (ℓ₀ + 3) + r₀ * ℓ₀ + r₀ + 3 ≤ L
+
+section Leaves
+
+variable {Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {Bd L K μ : ℕ}
+
+theorem MomB.T_pos (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : 0 < tT m ℓ₀ := by
+  have := B.hm0; have := B.hℓ; unfold tT; have : 0 < ℓ₀ - 2 := by omega
+  positivity
+
+theorem MomB.T_pow_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {k : ℕ} (hk : k ≤ r₀ + 1) :
+    tT m ℓ₀ ^ k ≤ 2 ^ μ :=
+  le_trans (Nat.pow_le_pow_right B.T_pos hk) B.hTμ
+
+theorem MomB.m_le_T (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : m ≤ tT m ℓ₀ := by
+  have h0 := B.hm0; have h1 := B.hℓ; unfold tT
+  calc m ≤ m * m := Nat.le_mul_of_pos_left m h0
+    _ ≤ (ℓ₀ - 2) * (m * m) := Nat.le_mul_of_pos_left _ (by omega)
+
+theorem MomB.c_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : r₀ * ℓ₀ + ℓ₀ + 3 ≤ 2 ^ μ :=
+  le_trans (Nat.le_self_pow (by norm_num) _) B.hcμ
+
+/-- A natural at most `2^μ` as a leaf. -/
+theorem leaf_nat {v μ : ℕ} (h : v ≤ 2 ^ μ) : |(v : ℤ)| ≤ 2 ^ μ := by
+  rw [abs_of_nonneg (by positivity)]; exact_mod_cast h
+
+end Leaves
+
 end Values
 
 end HL
