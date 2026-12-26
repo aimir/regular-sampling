@@ -2,7 +2,9 @@
   The coin biases' HL programs at a node: the blocks' triples at a common offset.
 
   For an offset `κ` (`O = 2^κ`) and an array bound `L` above explicit requirements, every block of the coin programs
-  has its triple at `(O, L)`: the setup (`coin_setT`), …
+  has its triple at `(O, L)`: the setup (`coin_setT`), the parent's block (`coin_parV`), the child's blocks
+  (`coin_chH`, `coin_chB`, the formula child inside `coinG_node`); so do the two coin programs (`coinG_node`,
+  `coinF_node`).
 -/
 import RegularSampling.Full.CoinOK
 import RegularSampling.Machine.RM.FpFBBound
@@ -275,6 +277,56 @@ theorem coinG_node (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : �
       (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) V + 9) (2 ^ κ) :=
     ⟨lt_of_mul_le_sum (by omega) hκc, lt_of_mul_le_sum (by omega) hκc, lt_of_mul_le_sum (by omega) hκc⟩
   exact Θ.coinPG_HT c₀ c₁ p₀ d v u S j hO1 hκj hV0 hT0 hC hH hB BC OC
+
+
+/-! ### The FB-fallback coin at a node -/
+
+/-- The FB coin's combination requirement. -/
+def cReqF (Θ : FullParams) (V : HL.CVals) : ℕ :=
+  (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) V + 9) * ((HL.xFNE (qd Θ.Γ)).WA (V.j + 1) +
+    (HL.xFDE (qn Θ.Γ)).WA (V.j + 1) + HL.rndE.WA (V.j + 1))
+
+/-- The FB coin's operation count. -/
+def stF (Θ : FullParams) (c₀ c₁ p₀ : ℕ) {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (j L : ℕ) : ℕ :=
+  ((HL.pE.cb 0 L + 80) + (HL.cpsS HL.loadV + (HL.vS (pI c₀ c₁ p₀ d v u j) (pI c₀ c₁ p₀ d v u j).Kf L
+    (qK (pI c₀ c₁ p₀ d v u j)) (n + 1) (qn Θ.cp) (qd Θ.cp) Θ.m₁ + HL.cpsS HL.saveV))) +
+  ((HL.cpsS HL.loadT + (((.c 0 : HL.EC).cb 0 L + 80) + (HL.setSB L n (HL.kK Θ.setK n d (HL.mS n (encE v.E)))
+      Θ.setK.bd + (HL.cpsS HL.saveT + ((HL.isFE.cb 0 L + 80) + (HL.isHE.cb 0 L + 80)))))) +
+    ((HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 L + 80) + ((HL.parseS L n + HL.fbCS (HL.fbBnd n) L) +
+        HL.cpsS [(120, 49), (121, 50)]))) +
+    (HL.cpsS HL.loadB + ((((HL.xFNE (qd Θ.Γ)).cb (j + 1) L + 80) +
+      (((HL.xFDE (qn Θ.Γ)).cb (j + 1) L + 80) + (HL.rndE.cb (j + 1) L + 80))) + HL.cpsS [(128, 20)]))))
+
+/-- **The FB-fallback coin's triple at a node.** -/
+theorem coinF_node (hΘ : Θ.Supported) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {n d : ℕ} {v : RegNode n}
+    {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) {κ L : ℕ}
+    (hκF : (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).κ ≤ κ)
+    (hLF : (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).La ≤ L)
+    (hnL : n < L) (hκn : n * n + 3 ≤ κ) (hκq : qReq (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j) < κ)
+    (hκk : kReq (qn Θ.cp) (qd Θ.cp) Θ.m₁ n < κ) (hκs : kap (Θ.setK.S + 4) n ≤ κ) (hκf : fbReq n < κ)
+    (hκc : cReqF Θ (cvF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) < κ) (hκj : j + 6 < 2 ^ κ) :
+    HL.HT (2 ^ κ) L (fun τ => (cvF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).F HL.rIn τ ∧
+        HL.CVals.Z HL.rZ τ) (coinPF Θ c₀ c₁ p₀)
+      (fun τ => τ.s 128 = (cvF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).res)
+      (stF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j L) := by
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  set V := cvF Θ c₀ c₁ p₀ d v u S j with hV
+  have hO1 : 1 ≤ 2 ^ κ := Nat.one_le_two_pow
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hn : 1 ≤ n := by have := u.2; omega
+  have hV0 := Θ.coin_parV hΘ hc₀ hK hc.h2 hc.hne hc.hvis hc.hform u S j hκF hLF hnL hκn hκq hκk
+  have hT0 : HL.HT (2 ^ κ) L (HL.SIn n d (encE v.E) (encA v.A) (tvC Θ d v)) (HL.setP Θ.setK)
+      (fun σ => σ.s 12 = V.b 0 ∧ σ.s 13 = V.b 1) _ :=
+    (Θ.coin_setT hΘ hc.h2 hc.hne hc.hvis hc.hform h hκs hnL).post fun τ h => ⟨h.2.1, h.2.2.1⟩
+  have hH : HL.HT (2 ^ κ) L (fun σ => HL.PIn n d (encE (v.expose u S).E) (encA (v.expose u S).A) 0
+      (HL.pull HL.fL HL.gL σ)) HL.hBlk (fun σ => σ.s 49 = V.c 0 ∧ σ.s 50 = V.c 1)
+      (HL.parseS L n + HL.fbCS (HL.fbBnd n) L) :=
+    (coin_chH hdn (v.expose u S) hκn hnL hκf hn).post fun τ h => ⟨h.1, h.2.1⟩
+  have BC := HL.cbF_sizes (qn Θ.Γ) (qd Θ.Γ) V
+  have OC : HL.CO (HL.xFNE (qd Θ.Γ)) (HL.xFDE (qn Θ.Γ)) (V.j + 1) (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) V + 9) (2 ^ κ) :=
+    ⟨lt_of_mul_le_sum (by omega) hκc, lt_of_mul_le_sum (by omega) hκc, lt_of_mul_le_sum (by omega) hκc⟩
+  exact Θ.coinPF_HT c₀ c₁ p₀ d v u S j hO1 hκj hV0 hT0 hH BC OC
 
 end
 
