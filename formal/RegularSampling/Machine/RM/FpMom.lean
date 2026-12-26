@@ -290,6 +290,22 @@ theorem two_pow_add_le {Z i y : ℕ} (hi : Z.testBit i = true) (hy : Z.testBit y
   have h3 := Nat.ge_two_pow_of_testBit h2
   omega
 
+/-- The lowest set bit of a mask. -/
+theorem ev_lowE {Kp Z : ℕ} (hZ0 : Z ≠ 0) (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i = 2 ^ i) :
+    (lowE Kp).ev [(Z : ℤ)] σ = (lowB Z : ℤ) := by
+  simp only [lowE, ev_qS, ev_qc, Int.toNat_natCast, ev_qe, ev_qo, ev_qL, powE, ev_qg, ev_qa,
+    List.getD_cons_zero, List.getD_cons_succ]
+  rw [← lowB_count hZ0 hZ]
+  push_cast
+  refine sum_congr rfl fun y hy => ?_
+  rw [show ((y : ℤ) + 1).toNat = y + 1 by omega, hPOW _ (mem_range.1 hy)]
+  have hiff : ((Z : ℤ) % 2 ^ (y + 1) = 0) ↔ Z % 2 ^ (y + 1) = 0 := by
+    rw [show (2 : ℤ) ^ (y + 1) = ((2 ^ (y + 1) : ℕ) : ℤ) by push_cast; rfl, ← Int.natCast_mod]
+    exact_mod_cast Iff.rfl
+  by_cases h : Z % 2 ^ (y + 1) = 0
+  · rw [if_pos (hiff.2 h), if_pos h]
+  · rw [if_neg (fun h' => h (hiff.1 h')), if_neg h]
+
 /-- **An entry of `H`** is the Wick sum `wickC` on the mask. -/
 theorem ev_hEnt {Kp Z : ℕ} (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i = 2 ^ i) (cv : ℕ → ℕ → ℤ)
     (hCV : ∀ z < Kp, ∀ y < Kp, σ.A 14 (z * Kp + y) = cv z y)
@@ -300,19 +316,7 @@ theorem ev_hEnt {Kp Z : ℕ} (hZ : Z < 2 ^ Kp) (hPOW : ∀ i ≤ Kp, σ.A 16 i =
     have : bset Kp 0 = ∅ := by ext j; simp [mem_bset]
     simp [hEnt, this, wickC_empty]
   rw [wickC_bits cv hZ0 hZ]
-  have hlow : (lowE Kp).ev [(Z : ℤ)] σ = (lowB Z : ℤ) := by
-    simp only [lowE, ev_qS, ev_qc, Int.toNat_natCast, ev_qe, ev_qo, ev_qL, powE, ev_qg, ev_qa,
-      List.getD_cons_zero, List.getD_cons_succ]
-    rw [← lowB_count hZ0 hZ]
-    push_cast
-    refine sum_congr rfl fun y hy => ?_
-    rw [show ((y : ℤ) + 1).toNat = y + 1 by omega, hPOW _ (mem_range.1 hy)]
-    have hiff : ((Z : ℤ) % 2 ^ (y + 1) = 0) ↔ Z % 2 ^ (y + 1) = 0 := by
-      rw [show (2 : ℤ) ^ (y + 1) = ((2 ^ (y + 1) : ℕ) : ℤ) by push_cast; rfl, ← Int.natCast_mod]
-      exact_mod_cast Iff.rfl
-    by_cases h : Z % 2 ^ (y + 1) = 0
-    · rw [if_pos (hiff.2 h), if_pos h]
-    · rw [if_neg (fun h' => h (hiff.1 h')), if_neg h]
+  have hlow := ev_lowE hZ0 hZ hPOW
   have hlt := lowB_lt hZ0 hZ
   have hlb := (lowB_spec hZ0).1
   simp only [hEnt, ev_qI, ev_qL, List.getD_cons_zero, ev_qT, hlow]
@@ -645,6 +649,60 @@ theorem Sd_ownE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀
   rw [show ((j : ℤ) + 1).toNat = j + 1 by omega]
   exact ⟨B.lit (by norm_num) (by norm_num), B.lit (by norm_num) (by norm_num), B.sK (by omega),
     fun i hi => Sd_LfE S B (k := i) (by simp) (by simp) (by omega)⟩
+
+theorem MomSt.lm' (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : |(m : ℤ)| ≤ 2 ^ μ := by
+  rw [← S.hm]; exact S.lm B
+
+theorem MomB.Bd_le (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) : (Bd : ℤ) ≤ 2 ^ μ := by
+  have := B.hBμ; exact_mod_cast (show Bd ≤ 2 ^ μ by omega)
+
+theorem Sd_aE (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {j k : E} {J Kk : ℕ}
+    (hSj : j.Sd L K μ ρ σ) (hj : j.ev ρ σ = J) (hJ : J < m) (hSk : k.Sd L K μ ρ σ) (hk : k.ev ρ σ = Kk)
+    (hKk : Kk < m) : (aE j k).Sd L K μ ρ σ := by
+  have hlt : J * m + Kk < m * m := by nlinarith
+  simp only [aE, Sd_qg, Sd_qa, Sd_qm, Sd_qv, ev_qa, ev_qm, ev_qv, hj, hk, S.hm]
+  rw [show ((J : ℤ) * m + Kk) = ((J * m + Kk : ℕ) : ℤ) by push_cast; ring, Int.toNat_natCast, S.hA J hJ Kk hKk]
+  exact ⟨⟨⟨hSj, S.lm' B⟩, hSk⟩, by positivity, by exact_mod_cast lt_of_lt_of_le hlt B.hLm,
+    (B.hAd J hJ Kk hKk).trans B.Bd_le⟩
+
+theorem Sd_cvSum (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) {ox oy : ℕ}
+    (h1 : ρ.getD 1 0 = ox) (h0 : ρ.getD 0 0 = oy) (hox : ox ≤ s) (hoy : oy ≤ s) : (cvSum ℓ₀).Sd L K μ ρ σ := by
+  have e1 : (qL 1).ev ρ σ = ox := h1
+  have e0 : (qL 0).ev ρ σ = oy := h0
+  have hsr := S.hsr
+  have tx := S.hTP ox (by omega)
+  have ty := S.hTP oy (by omega)
+  have hJ : ∀ o, tJf m ℓ₀ τ o < m := fun o => Nat.mod_lt _ B.hm0
+  have hK : ∀ o, tKf m ℓ₀ τ o < m := fun o => Nat.mod_lt _ B.hm0
+  have sJx := Sd_JfE S B (ρ := ρ) (i := qL 1) trivial e1 (by omega)
+  have sJy := Sd_JfE S B (ρ := ρ) (i := qL 0) trivial e0 (by omega)
+  have sKx := Sd_KfE S B (ρ := ρ) (i := qL 1) trivial e1 (by omega)
+  have sKy := Sd_KfE S B (ρ := ρ) (i := qL 0) trivial e0 (by omega)
+  have vJx := ev_JfE S.hm S.hτ e1 tx
+  have vJy := ev_JfE S.hm S.hτ e0 ty
+  have vKx := ev_KfE S.hm S.hτ e1 tx
+  have vKy := ev_KfE S.hm S.hτ e0 ty
+  simp only [cvSum, Sd_qa]
+  exact ⟨⟨⟨Sd_aE S B sJx vJx (hJ _) sJy vJy (hJ _), Sd_aE S B sJx vJx (hJ _) sKy vKy (hK _)⟩,
+    Sd_aE S B sKx vKx (hK _) sJy vJy (hJ _)⟩, Sd_aE S B sKx vKx (hK _) sKy vKy (hK _)⟩
+
+theorem Sd_cvEnt (S : MomSt ℓ₀ r₀ m Q D a Ad s τ σ) (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (idx : ℕ) :
+    (cvEnt ℓ₀ r₀).Sd L K μ [(idx : ℤ)] σ := by
+  have hKp : 0 < r₀ * ℓ₀ := by have := B.hr; have := B.hℓ; positivity
+  have hTP' : ∀ k < s, σ.A 17 k = ((tT m ℓ₀ ^ k : ℕ) : ℤ) := fun k hk => S.hTP k (by have := S.hsr; omega)
+  have hx : ((idx : ℤ) / ((r₀ * ℓ₀ : ℕ) : ℤ)) = ((idx / (r₀ * ℓ₀) : ℕ) : ℤ) := (Int.natCast_div _ _).symm
+  have hy : ((idx : ℤ) % ((r₀ * ℓ₀ : ℕ) : ℤ)) = ((idx % (r₀ * ℓ₀) : ℕ) : ℤ) := (Int.natCast_mod _ _).symm
+  simp only [cvEnt, Sd_qT, Sd_qdv, Sd_qo, Sd_qL, Sd_qc, ev_qc, ev_qdv, ev_qo, ev_qL, List.getD_cons_zero,
+    List.getD_cons_succ, hx, hy, true_and]
+  have o1 := ev_ownE S.hm S.hτ S.hs hTP' (ρ := [((idx % (r₀ * ℓ₀) : ℕ) : ℤ), ((idx / (r₀ * ℓ₀) : ℕ) : ℤ), (idx : ℤ)])
+    (k := 1) (x := idx / (r₀ * ℓ₀)) rfl
+  rw [o1]
+  have o2 := ev_ownE S.hm S.hτ S.hs hTP' (ρ := [(((owL (tLf m ℓ₀ τ) s).getD (idx / (r₀ * ℓ₀)) 0 : ℕ) : ℤ),
+    ((idx % (r₀ * ℓ₀) : ℕ) : ℤ), ((idx / (r₀ * ℓ₀) : ℕ) : ℤ), (idx : ℤ)]) (k := 1) (x := idx % (r₀ * ℓ₀)) rfl
+  rw [o2]
+  have hc : |((r₀ * ℓ₀ : ℕ) : ℤ)| ≤ 2 ^ μ := B.lc (by omega)
+  exact ⟨⟨hc, by exact_mod_cast hKp⟩, ⟨hc, by exact_mod_cast hKp⟩, Sd_ownE S B 1, Sd_ownE S B 1,
+    Sd_cvSum S B rfl rfl (owL_getD_le _ _ _) (owL_getD_le _ _ _)⟩
 
 end Side
 
