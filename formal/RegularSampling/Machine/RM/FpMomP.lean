@@ -385,6 +385,133 @@ theorem momLoop_HT {O : ℕ} (hO1 : 1 ≤ O) {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {
     rintro σ ⟨⟨⟨h, h56⟩, h59⟩, h46⟩
     exact ⟨⟨h, h46⟩, h59, h56⟩
 
+/-! ### The tables -/
+
+/-- The state of the preamble after `k` tables. -/
+structure PreS (ℓ₀ r₀ m Q : ℕ) (D : ℤ) (a : ℕ → ℕ → ℕ) (Ad : ℕ → ℕ → ℤ) (k : ℕ) (σ : St 96 24) : Prop where
+  ctx : MomCtx m Q D a Ad σ
+  h44 : σ.s 44 = ((r₀ * ℓ₀ * (r₀ * ℓ₀) : ℕ) : ℤ)
+  h45 : σ.s 45 = ((2 ^ (r₀ * ℓ₀) : ℕ) : ℤ)
+  pw : 1 ≤ k → ∀ i < r₀ * ℓ₀ + 2, σ.A 16 i = 2 ^ i
+  tp : 2 ≤ k → ∀ j < r₀ + 1, σ.A 17 j = ((tT m ℓ₀ ^ j : ℕ) : ℤ)
+  bp : 3 ≤ k → ∀ idx < ℓ₀ * (ℓ₀ + 3), σ.A 18 idx = bpc (idx / (ℓ₀ + 3)) (idx % (ℓ₀ + 3))
+
+theorem PreS.frame {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {k : ℕ} {σ τ : St 96 24}
+    (h : PreS ℓ₀ r₀ m Q D a Ad k σ) {x : Fin 96} {Aw : Fin 24}
+    (hx : x ≠ 0 ∧ x ≠ 40 ∧ x ≠ 43 ∧ x ≠ 44 ∧ x ≠ 45)
+    (hAw : Aw ≠ 7 ∧ Aw ≠ 9 ∧ (1 ≤ k → Aw ≠ 16) ∧ (2 ≤ k → Aw ≠ 17) ∧ (3 ≤ k → Aw ≠ 18))
+    (hs : ∀ y : Fin 96, y.val < 76 → y ≠ x → τ.s y = σ.s y) (hA : ∀ B, B ≠ Aw → τ.A B = σ.A B) :
+    PreS ℓ₀ r₀ m Q D a Ad k τ where
+  ctx := h.ctx.frame ⟨hx.1, hx.2.1, hx.2.2.1⟩ hs (hA 7 (Ne.symm hAw.1)) (hA 9 (Ne.symm hAw.2.1))
+  h44 := (hs 44 (by decide) (Ne.symm hx.2.2.2.1)).trans h.h44
+  h45 := (hs 45 (by decide) (Ne.symm hx.2.2.2.2)).trans h.h45
+  pw hk i hi := by rw [hA 16 (Ne.symm (hAw.2.2.1 hk))]; exact h.pw hk i hi
+  tp hk j hj := by rw [hA 17 (Ne.symm (hAw.2.2.2.1 hk))]; exact h.tp hk j hj
+  bp hk i hi := by rw [hA 18 (Ne.symm (hAw.2.2.2.2 hk))]; exact h.bp hk i hi
+
+theorem PreS.tab {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ} {σ : St 96 24}
+    (h : PreS ℓ₀ r₀ m Q D a Ad 3 σ) (hℓ : 3 ≤ ℓ₀) : MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ := by
+  have hW0 : 0 < ℓ₀ + 3 := by omega
+  refine ⟨h.ctx, fun k hk => h.tp (by omega) k (by omega), fun i hi => h.pw (by omega) i (by omega),
+    fun n hn t ht => ?_, h.h44, h.h45⟩
+  rw [h.bp le_rfl _ (by nlinarith), Nat.add_comm, Nat.add_mul_div_right _ _ hW0, Nat.div_eq_of_lt ht, zero_add,
+    Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt ht]
+
+/-- A constant into a variable. -/
+theorem asgC_HT {O : ℕ} (hO1 : 1 ≤ O) {L K μ : ℕ} (hμ1 : 1 ≤ μ) (hKμ : K ≤ 2 ^ μ) (hc : (2 : ℤ) ^ (μ * 2) < O)
+    (x : Fin 96) (z : ℕ) (hz : z ≤ 2 ^ μ) (P R : St 96 24 → Prop) (hPR : ∀ σ, P σ → R σ)
+    (hR : ∀ σ τ, R σ → (∀ y : Fin 96, y.val < 76 → y ≠ x → τ.s y = σ.s y) → τ.A = σ.A → R τ) :
+    HT O L P (asgP x 76 (qc (z : ℤ))) (fun τ => R τ ∧ τ.s x = z) ((qc (z : ℤ)).cb K L + 80) :=
+  asg_HT hO1 76 K 76 x (qc (z : ℤ)) P R z rfl rfl le_rfl (by simp [qc, Ex.dep])
+    (fun σ h => ⟨Ex.ok_of_sdW rfl hμ1 (Ex.envB0 μ) hKμ (leaf_nat hz) (Ex.envZ0 μ)
+      (lt_of_le_of_lt (two_pow_mono (by simp [qc, Ex.WA]; omega)) hc), rfl, hPR σ h⟩) hR
+
+/-- The operation count of the preamble. -/
+def momPreS (ℓ₀ r₀ K L : ℕ) : ℕ :=
+  6 * (80 + 80) + (20 + (r₀ * ℓ₀ + 2) * (powEnt.cb K L + 160 + 12 * L + 12)) +
+    (20 + (r₀ + 1) * ((tpEnt ℓ₀).cb K L + 160 + 12 * L + 12)) +
+    (20 + ℓ₀ * (ℓ₀ + 3) * ((bpcEnt ℓ₀).cb K L + 160 + 12 * L + 12))
+
+/-- **The tables of the moments.** -/
+theorem momPre_HT {O : ℕ} (hO1 : 1 ≤ O) {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ}
+    {Bd L K μ : ℕ} (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (HO : MomO ℓ₀ r₀ K μ O) :
+    HT O L (MomCtx m Q D a Ad) (momPre ℓ₀ r₀) (fun σ => MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) (momPreS ℓ₀ r₀ K L) := by
+  have hμ1 : 1 ≤ μ := by have := B.hPμ; omega
+  have hμO := HO.hμ
+  have hKp1 : 1 ≤ r₀ * ℓ₀ := by have := B.hr; have := B.hℓ; nlinarith
+  have hKK : r₀ * ℓ₀ * (r₀ * ℓ₀) ≤ 2 ^ μ :=
+    le_trans (Nat.mul_le_mul (by omega) (by omega)) (le_trans (le_of_eq (sq _).symm) B.hcμ)
+  have h2K : 2 ^ (r₀ * ℓ₀) ≤ 2 ^ μ := Nat.pow_le_pow_right (by norm_num) (by have := B.hPμ; omega)
+  have hcK : r₀ * ℓ₀ + ℓ₀ + 3 ≤ 2 ^ μ := B.c_le
+  have hBB : ℓ₀ * (ℓ₀ + 3) ≤ 2 ^ μ :=
+    le_trans (Nat.mul_le_mul (by have := B.l_le; omega) (by omega)) (le_trans (le_of_eq (sq _).symm) B.hcμ)
+  have hr1 : r₀ + 1 ≤ 2 ^ μ := le_trans (by have := B.r_le; omega) hcK
+  have ac := fun x z hz P R hPR hR => asgC_HT (L := L) hO1 hμ1 B.hKμ HO.hc x z hz P R hPR hR
+  -- the counts
+  have a1 := ac 44 _ hKK (MomCtx m Q D a Ad) (MomCtx m Q D a Ad) (fun _ h => h)
+    (fun σ τ h hs hA => h.frame (by decide) hs (by rw [hA]) (by rw [hA]))
+  have a2 := ac 45 _ h2K (fun σ => MomCtx m Q D a Ad σ ∧ σ.s 44 = ((r₀ * ℓ₀ * (r₀ * ℓ₀) : ℕ) : ℤ))
+    (fun σ => MomCtx m Q D a Ad σ ∧ σ.s 44 = ((r₀ * ℓ₀ * (r₀ * ℓ₀) : ℕ) : ℤ)) (fun _ h => h)
+    (fun σ τ h hs hA => ⟨h.1.frame (by decide) hs (by rw [hA]) (by rw [hA]), (hs 44 (by decide) (by decide)).trans h.2⟩)
+  have toPre : ∀ σ, (MomCtx m Q D a Ad σ ∧ σ.s 44 = ((r₀ * ℓ₀ * (r₀ * ℓ₀) : ℕ) : ℤ)) ∧
+      σ.s 45 = ((2 ^ (r₀ * ℓ₀) : ℕ) : ℤ) → PreS ℓ₀ r₀ m Q D a Ad 0 σ := fun σ h =>
+    ⟨h.1.1, h.1.2, h.2, fun h => absurd h (by omega), fun h => absurd h (by omega), fun h => absurd h (by omega)⟩
+  -- three tables, each after setting its count
+  have a3 := ac 46 (r₀ * ℓ₀ + 2) (by omega) (PreS ℓ₀ r₀ m Q D a Ad 0) (PreS ℓ₀ r₀ m Q D a Ad 0) (fun _ h => h)
+    (fun σ τ h hs hA => h.frame (Aw := 13) (by decide) (by decide) hs (fun B _ => congrFun hA B))
+  have t1 : HT O L (fun σ => PreS ℓ₀ r₀ m Q D a Ad 0 σ ∧ σ.s 46 = ((r₀ * ℓ₀ + 2 : ℕ) : ℤ)) (tabP 47 46 16 76 powEnt)
+      (fun σ => (PreS ℓ₀ r₀ m Q D a Ad 0 σ ∧ σ.s 46 = ((r₀ * ℓ₀ + 2 : ℕ) : ℤ)) ∧ ∀ j < r₀ * ℓ₀ + 2, σ.A 16 j = 2 ^ j)
+      (20 + (r₀ * ℓ₀ + 2) * (powEnt.cb K L + 160 + 12 * L + 12)) := by
+    obtain ⟨cg, cl, cd, cn, -⟩ := tabs_chk ℓ₀
+    refine tab_HT hO1 76 K 76 47 46 16 powEnt _ (fun j => 2 ^ j) _ cg cl le_rfl (by decide) (by decide) cd
+      (fun τ h => h.2) (by omega) (by have := B.hLr; omega)
+      (fun σ τ h hs hA => ⟨h.1.frame (by decide) (by decide) hs hA, (hs 46 (by decide) (by decide)).trans h.2⟩)
+      fun j hj σ h hx _ => ⟨Ex.ok_of_sdW cn hμ1 (Ex.envB1 μ) B.hKμ (Sd_powEnt B (by omega)) (Ex.env1 (by omega))
+        HO.hpw, ev_powEnt j⟩
+  have a4 := ac 46 (r₀ + 1) hr1 (fun σ => (PreS ℓ₀ r₀ m Q D a Ad 0 σ ∧ σ.s 46 = ((r₀ * ℓ₀ + 2 : ℕ) : ℤ)) ∧
+      ∀ j < r₀ * ℓ₀ + 2, σ.A 16 j = 2 ^ j) (PreS ℓ₀ r₀ m Q D a Ad 1)
+    (fun σ ⟨⟨h, _⟩, hp⟩ => ⟨h.ctx, h.h44, h.h45, fun _ => hp, fun h => absurd h (by omega),
+      fun h => absurd h (by omega)⟩)
+    (fun σ τ h hs hA => h.frame (Aw := 13) (by decide) (by decide) hs (fun B _ => congrFun hA B))
+  have t2 : HT O L (fun σ => PreS ℓ₀ r₀ m Q D a Ad 1 σ ∧ σ.s 46 = ((r₀ + 1 : ℕ) : ℤ)) (tabP 47 46 17 76 (tpEnt ℓ₀))
+      (fun σ => (PreS ℓ₀ r₀ m Q D a Ad 1 σ ∧ σ.s 46 = ((r₀ + 1 : ℕ) : ℤ)) ∧
+        ∀ j < r₀ + 1, σ.A 17 j = ((tT m ℓ₀ ^ j : ℕ) : ℤ))
+      (20 + (r₀ + 1) * ((tpEnt ℓ₀).cb K L + 160 + 12 * L + 12)) := by
+    obtain ⟨-, -, -, -, cg, cl, cd, cn, -⟩ := tabs_chk ℓ₀
+    refine tab_HT hO1 76 K 76 47 46 17 (tpEnt ℓ₀) _ (fun j => ((tT m ℓ₀ ^ j : ℕ) : ℤ)) _ cg cl le_rfl (by decide)
+      (by decide) cd (fun τ h => h.2) (by omega) (by have := B.r_le; have := B.hLr; omega)
+      (fun σ τ h hs hA => ⟨h.1.frame (by decide) (by decide) hs hA, (hs 46 (by decide) (by decide)).trans h.2⟩)
+      fun j hj σ h hx _ => ⟨Ex.ok_of_sdW cn hμ1 (Ex.envB1 μ) B.hKμ (Sd_tpEnt h.1.ctx.hm B (by omega))
+        (Ex.env1 (by omega)) HO.htp, ev_tpEnt h.1.ctx.hm j⟩
+  have a5 := ac 46 (ℓ₀ * (ℓ₀ + 3)) hBB (fun σ => (PreS ℓ₀ r₀ m Q D a Ad 1 σ ∧ σ.s 46 = ((r₀ + 1 : ℕ) : ℤ)) ∧
+      ∀ j < r₀ + 1, σ.A 17 j = ((tT m ℓ₀ ^ j : ℕ) : ℤ)) (PreS ℓ₀ r₀ m Q D a Ad 2)
+    (fun σ ⟨⟨h, _⟩, hp⟩ => ⟨h.ctx, h.h44, h.h45, fun _ => h.pw le_rfl, fun _ => hp, fun h => absurd h (by omega)⟩)
+    (fun σ τ h hs hA => h.frame (Aw := 13) (by decide) (by decide) hs (fun B _ => congrFun hA B))
+  have t3 : HT O L (fun σ => PreS ℓ₀ r₀ m Q D a Ad 2 σ ∧ σ.s 46 = ((ℓ₀ * (ℓ₀ + 3) : ℕ) : ℤ))
+      (tabP 47 46 18 76 (bpcEnt ℓ₀))
+      (fun σ => (PreS ℓ₀ r₀ m Q D a Ad 2 σ ∧ σ.s 46 = ((ℓ₀ * (ℓ₀ + 3) : ℕ) : ℤ)) ∧
+        ∀ j < ℓ₀ * (ℓ₀ + 3), σ.A 18 j = bpc (j / (ℓ₀ + 3)) (j % (ℓ₀ + 3)))
+      (20 + ℓ₀ * (ℓ₀ + 3) * ((bpcEnt ℓ₀).cb K L + 160 + 12 * L + 12)) := by
+    obtain ⟨-, -, -, -, -, -, -, -, cg, cl, cd, cn⟩ := tabs_chk ℓ₀
+    refine tab_HT hO1 76 K 76 47 46 18 (bpcEnt ℓ₀) _ (fun j => bpc (j / (ℓ₀ + 3)) (j % (ℓ₀ + 3))) _ cg cl le_rfl
+      (by decide) (by decide) cd (fun τ h => h.2) (by omega) B.hLB
+      (fun σ τ h hs hA => ⟨h.1.frame (by decide) (by decide) hs hA, (hs 46 (by decide) (by decide)).trans h.2⟩)
+      fun j hj σ h hx hprev => ⟨Ex.ok_of_sdW cn hμ1 (Ex.envB1 μ) B.hKμ (Sd_bpcEnt B hj hprev)
+        (Ex.env1 (by omega)) HO.hbp, ev_bpcEnt j hprev⟩
+  have hfin := HT.seq hO1 a1 (HT.seq hO1 a2 (HT.seq hO1 (a3.pre fun σ h => toPre σ h) (HT.seq hO1 t1
+    (HT.seq hO1 a4 (HT.seq hO1 t2 (HT.seq hO1 a5 t3))))))
+  refine (hfin.post fun σ ⟨⟨h, _⟩, hb⟩ => (PreS.tab ⟨h.ctx, h.h44, h.h45, fun _ => h.pw (by omega),
+    fun _ => h.tp le_rfl, fun _ => hb⟩ B.hℓ)).weaken ?_
+  simp only [momPreS, qc, Ex.cb]; omega
+
+/-- **The moments program**: from the inputs, the moments `numMuM s` for `s ≤ r₀` into array `13`. -/
+theorem momP_HT {O : ℕ} (hO1 : 1 ≤ O) {ℓ₀ r₀ m Q : ℕ} {D : ℤ} {a : ℕ → ℕ → ℕ} {Ad : ℕ → ℕ → ℤ}
+    {Bd L K μ : ℕ} (B : MomB ℓ₀ r₀ m Q D a Ad Bd L K μ) (HO : MomO ℓ₀ r₀ K μ O) :
+    HT O L (MomCtx m Q D a Ad) (momP ℓ₀ r₀)
+      (fun σ => (MomCtx m Q D a Ad σ ∧ MomTab ℓ₀ r₀ m σ) ∧ ∀ s < r₀ + 1, σ.A 13 s = numMuM m ℓ₀ s Ad D Q a)
+      (momPreS ℓ₀ r₀ K L + momLS ℓ₀ r₀ m K L) :=
+  HT.seq hO1 (momPre_HT hO1 B HO) (momLoop_HT hO1 B HO)
+
 end HL
 
 end RM
