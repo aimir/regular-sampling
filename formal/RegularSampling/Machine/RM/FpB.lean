@@ -269,10 +269,10 @@ theorem uT_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
   all_goals rw [abs_of_nonneg (by positivity)]; linarith
 
 /-- The operation count of `u`. -/
-def uS (k L : ℕ) : ℕ := 20 + k * (100 + k * (600 + 24 * L + 92) + 160 + 12 * L + 12)
+def bdUS (k L : ℕ) : ℕ := 20 + k * (100 + k * (600 + 24 * L + 92) + 160 + 12 * L + 12)
 
 theorem uP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
-    HT O L (StepIn m k N D Ad) uP (fun τ => StepIn m k N D Ad τ ∧ ∀ i < k, τ.A 10 i = uV N Ad k i) (uS k L) := by
+    HT O L (StepIn m k N D Ad) uP (fun τ => StepIn m k N D Ad τ ∧ ∀ i < k, τ.A 10 i = uV N Ad k i) (bdUS k L) := by
   have hk := C.hk
   have hm := C.mBBd_lt
   have hidx := C.idx_lt (i := 0) (j := k) (by omega) hk
@@ -322,14 +322,14 @@ theorem wT_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
   all_goals rw [abs_of_nonneg (by positivity)]; linarith
 
 /-- The `u` values in array `10`. -/
-def UIn (k : ℕ) (N Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop := ∀ i < k, τ.A 10 i = uV N Ad k i
+def bdUIn (k : ℕ) (N Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop := ∀ i < k, τ.A 10 i = uV N Ad k i
 
 theorem wP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
-    HT O L (fun τ => StepIn m k N D Ad τ ∧ UIn k N Ad τ) wP
-      (fun τ => (StepIn m k N D Ad τ ∧ UIn k N Ad τ) ∧ ∀ j < k, τ.A 11 j = wV N Ad k j) (uS k L) := by
+    HT O L (fun τ => StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) wP
+      (fun τ => (StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) ∧ ∀ j < k, τ.A 11 j = wV N Ad k j) (bdUS k L) := by
   obtain ⟨hkO, hkL⟩ := C.kO
   refine tabI_HT hO1 54 53 69 54 11 (foldL .add 0 69 55 53 70 wT) k _ (fun j => wV N Ad k j) id
-    (fun τ => StepIn m k N D Ad τ ∧ UIn k N Ad τ) (by decide) (fun τ h => h.1.2.1) hkO
+    (fun τ => StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) (by decide) (fun τ h => h.1.2.1) hkO
     (fun i hi => ⟨by simp; omega, by simp; omega⟩)
     (fun i _ j _ h => h) (fun j hj => C.part_le hj (fun i hi => (C.prod_le hi hj).2) le_rfl) (by decide) (by decide)
     (fun τ v h => ⟨h.1.setS 54 v (by decide), h.2⟩)
@@ -337,13 +337,13 @@ theorem wP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
       rw [setA_A, if_neg (fun e => absurd e.1 (by decide))]; exact h.2 i' hi'⟩)
     (fun j hj => ?_)
   have hf := foldL_HT hO1 .add (by decide) 0 69 55 53 70 wT k (600 + 24 * L) (fun i => N k i * Ad i j)
-    (fun i => ∑ i' ∈ range i, N k i' * Ad i' j) (fun τ => (StepIn m k N D Ad τ ∧ UIn k N Ad τ) ∧ τ.s 54 = j)
+    (fun i => ∑ i' ∈ range i, N k i' * Ad i' j) (fun τ => (StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) ∧ τ.s 54 = j)
     (by decide) (by decide) (by decide) (by decide) (fun τ h => h.1.1.2.1) hkO (by simp; omega) (by simp)
     (fun i _ => by simp [Op.f, Finset.sum_range_succ])
     (fun i hi => C.part_le hj (fun i' hi' => (C.prod_le hi' hj).2) hi) (by decide) (by decide)
     (fun τ v h => ⟨⟨h.1.1.setS 55 v (by decide), h.1.2⟩, by rw [setS_s_apply, if_neg (by decide)]; exact h.2⟩)
     (fun τ v h => ⟨⟨h.1.1.setS 69 v (by decide), h.1.2⟩, by rw [setS_s_apply, if_neg (by decide)]; exact h.2⟩)
-    (fun i hi => ((wT_HT hO1 C hj hi).frame (R := fun τ => (StepIn m k N D Ad τ ∧ UIn k N Ad τ) ∧ τ.s 54 = j)
+    (fun i hi => ((wT_HT hO1 C hj hi).frame (R := fun τ => (StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) ∧ τ.s 54 = j)
       (fun σ hσ => ⟨⟨hσ.1.1.frame wT (by decide) (by decide) (by decide) (by decide) (by decide), fun i' hi' => by
         rw [exec_A_frame 10 wT σ (by decide)]; exact hσ.1.2 i' hi'⟩,
         (exec_s_frame 54 wT σ (by decide)).trans hσ.2⟩)).conseq (fun τ h => ⟨⟨h.1.1.1, h.1.2, h.2⟩, h.1⟩)
@@ -353,7 +353,7 @@ theorem wP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
 /-- `70 := N_{k i} u_i`. -/
 theorem sT_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd)
     {i : ℕ} (hi : i < k) (hu : |uV N Ad k i| ≤ m * (B * Bd)) (hB2 : (m : ℤ) * B * (m * (B * Bd)) < O) :
-    HT O L (fun τ => (StepIn m k N D Ad τ ∧ UIn k N Ad τ) ∧ τ.s 55 = i) sT
+    HT O L (fun τ => (StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) ∧ τ.s 55 = i) sT
       (fun τ => τ.s 70 = N k i * uV N Ad k i) (540 + 24 * L) := by
   refine HT.of_wp hO1 fun σ hg ⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, h55⟩ => ⟨?_, by simp [sT]; omega⟩
   unfold sT
@@ -443,7 +443,7 @@ end BdOK
 
 /-- The step state with `u`, `w`. -/
 def StepUW (m k : ℕ) (N : ℕ → ℕ → ℤ) (D : ℤ) (Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop :=
-  (StepIn m k N D Ad τ ∧ UIn k N Ad τ) ∧ WIn k N Ad τ
+  (StepIn m k N D Ad τ ∧ bdUIn k N Ad τ) ∧ WIn k N Ad τ
 
 theorem sP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
     HT O L (StepUW m k N D Ad) sP (fun τ => StepUW m k N D Ad τ ∧ τ.s 68 = sV N Ad k) (100 + k * (540 + 24 * L + 92)) := by
@@ -472,7 +472,7 @@ theorem dP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd :
     HT O L (fun τ => StepUW m k N D Ad τ ∧ τ.s 68 = sV N Ad k) dP
       (fun τ => StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) (420 + 12 * L) := by
   refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h68⟩ => ⟨?_, by simp [dP]; omega⟩
-  unfold dP StepUW StepIn UIn WIn
+  unfold dP StepUW StepIn bdUIn WIn
   hl_wp
   rw [h0, h53, h43, h68]
   have hk := C.hk
@@ -540,7 +540,7 @@ theorem a2T_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd 
       (fun τ => (StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) ∧ τ.s 54 = i ∧ τ.s 72 = a2V N Ad k D i j ∧
         τ.s 71 = i * m + j) (1180 + 36 * L) := by
   refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, h54, h55⟩ => ⟨?_, by simp [a2T]; omega⟩
-  unfold a2T StepUW StepIn UIn WIn
+  unfold a2T StepUW StepIn bdUIn WIn
   hl_wp
   rw [h54, h55, h0, h67, h43]
   have hk := C.hk
@@ -636,7 +636,7 @@ theorem colP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd
       rw [setA_A, if_neg (fun e => by have := (idx_inj (by omega) hk e.2).2; omega)]; exact h.2 i' hi' j' hj'⟩)
     (fun i hi => ?_)).post fun τ h => h
   refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, h54⟩ => ⟨?_, by simp [colT]; omega⟩
-  unfold colT Step5 StepUW StepIn UIn WIn A2In
+  unfold colT Step5 StepUW StepIn bdUIn WIn A2In
   hl_wp
   rw [h54, h0, h53]
   simp only [Int.toNat_natCast, hU i hi]
@@ -673,7 +673,7 @@ theorem rowP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd
     (fun j hj => ?_)).post fun τ h => ⟨h.1, h.2⟩
   refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, hC⟩, h54⟩ =>
     ⟨?_, by simp [rowT]; omega⟩
-  unfold rowT Step5 StepUW StepIn UIn WIn A2In ColIn
+  unfold rowT Step5 StepUW StepIn bdUIn WIn A2In ColIn
   hl_wp
   rw [h54, h0, h53]
   simp only [Int.toNat_natCast, hW j hj]
@@ -808,7 +808,7 @@ theorem cpP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd 
 
 /-- The operation count of a bordering step. -/
 def bstepS (m k L : ℕ) : ℕ :=
-  uS k L + (uS k L + (100 + k * (540 + 24 * L + 92) + (420 + 12 * L +
+  bdUS k L + (bdUS k L + (100 + k * (540 + 24 * L + 92) + (420 + 12 * L +
     (20 + k * (20 + k * (1180 + 36 * L + 160 + 12 * L + 12) + 12) +
     (20 + k * (420 + 12 * L + 160 + 12 * L + 12) + (20 + k * (420 + 12 * L + 160 + 12 * L + 12) +
     (480 + 12 * L + (20 + (k + 1) * (20 + (k + 1) * (360 + 12 * L + 160 + 12 * L + 12) + 12)))))))))
@@ -832,7 +832,7 @@ theorem bstepP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B 
     (HT.seq hO1 h7 (HT.seq hO1 h8 h9)))))))
 
 theorem bstepS_mono (m L : ℕ) {k k' : ℕ} (h : k ≤ k') : bstepS m k L ≤ bstepS m k' L := by
-  unfold bstepS uS; gcongr
+  unfold bstepS bdUS; gcongr
 
 /-- The bounds of the bordering. -/
 structure BordOK (m O L : ℕ) (N : ℕ → ℕ → ℤ) (B : ℤ) : Prop where
