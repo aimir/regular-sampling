@@ -402,6 +402,95 @@ theorem countC_run {n d E A : ℕ} (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hd :
 
 end CountC
 
+
+/-! ### The child's classification -/
+
+section ChB
+
+variable (X w : ℕ) (hw : 310 + w ≤ X)
+
+theorem tcR_val : (tcR X w hw).val = 122 + w := by simp [tcR, scC_val]; omega
+theorem EcR_val : (EcR X w hw).val = 123 + w := by simp [EcR, scC_val]; omega
+theorem AcR_val : (AcR X w hw).val = 124 + w := by simp [AcR, scC_val]; omega
+
+/-- **The child's state and type code**: `chL`, `cls`, then `t_c`, `E'`, `A'` saved. -/
+def chB (cls : LS (14 + (w + 1))) : LS (7 + abC X) :=
+  .seq (chL X w (hw48 hw)) (.seq (cls.rename (blkC X w (hw48 hw)))
+    (.seq (.assign (tcR X w hw) (.var (blkC X w (hw48 hw) (tyR w))))
+    (.seq (.assign (EcR X w hw) (.var (bk X w (hw48 hw) 2))) (.assign (AcR X w hw) (.var (bk X w (hw48 hw) 3))))))
+
+/-- The classified state of a node in the block. -/
+def clsB (n d : ℕ) (c : RegNode n) (t : ℕ) : Fin (14 + (w + 1)) → ℕ :=
+  Fin.append (topR n d (encE c.E) (encA c.A) 0 1 1 0 0 0 0 0 0 0) (Function.update 0 0 t)
+
+theorem chB_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial ℕ)
+    (hcls : ClsSpec w Θ cls Sp Bp) {n d : ℕ} (h2 : 2 * d ≤ n - 1) (v : RegNode n) (u : Fin n) (S : Finset (Fin n))
+    (τ1 : Fin (7 + abC X) → ℕ) {W : ℕ} (hm0 : msz τ1 ≤ W) (hBW : Bp.eval n ≤ W)
+    (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W) (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W)
+    (vsc : ∀ x : Fin X, 2 ≤ x.val → x.val < 48 + w → τ1 (scC X x) = 0)
+    (vp : ∀ i : Fin 64, τ1 (pRC X i) = Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i) :
+    LS.Run (chB X w hw cls) τ1
+      (merge (blkC X w (hw48 hw)) (Function.update (Function.update (Function.update τ1 (tcR X w hw)
+        (tyCode (Θ.nodeType d (v.expose u S)))) (EcR X w hw) (encE (v.expose u S).E)) (AcR X w hw)
+        (encA (v.expose u S).A)) (clsB w n d (v.expose u S) (tyCode (Θ.nodeType d (v.expose u S)))))
+      (chS n + Sp.eval n + 9) W := by
+  have hw' := hw48 hw
+  have hinj := blkC_inj X w hw'
+  have hd : d ≤ n := by omega
+  have nnW : n * n + 3 ≤ W := le_trans (by nlinarith) hW1
+  set c := v.expose u S with hc
+  have r1 := chL_run_gen X w hw' d v u S hd τ1 hm0 vsc vp hW1 hW2
+  rw [← hc] at r1
+  -- the classification
+  obtain ⟨hex, hst, hmb⟩ := hcls n d h2 0 (by omega) c
+  have sE : Nat.size (encE c.E) ≤ n * n + 3 := size_le_nn' (size_encE_le _)
+  have sA : Nat.size (encA c.A) ≤ n * n + 3 := size_le_nn' (size_encA_le _)
+  have sn : Nat.size n ≤ n * n + 3 := size_le_nn le_rfl
+  have sd : Nat.size d ≤ n * n + 3 := size_le_nn hd
+  have s1 : Nat.size 1 ≤ n * n + 3 := by rw [Nat.size_one]; omega
+  have hcode : Nat.size (tyCode (Θ.nodeType d c)) ≤ n * n + 3 :=
+    (Nat.size_le.2 (show tyCode (Θ.nodeType d c) < 2 ^ 3 by cases Θ.nodeType d c <;> simp [tyCode])).trans
+      (by omega)
+  have hns : msz (nodeSt (w + 1) n d 0 c) ≤ W := by
+    refine (msz_append_le _ _).trans (max_le ((RM.msz_le_of _ _ fun i => ?_).trans nnW) (by rw [msz_zero_fn]; omega))
+    fin_cases i <;> simp <;> first | assumption | omega
+  have rc : LS.Run cls (nodeSt (w + 1) n d 0 c) (clsSt w Θ n d 0 c) (Sp.eval n) W :=
+    LS.Run.of_mb hex hst (hmb.trans hBW) hns
+  have r2 := LS.Run.rename hinj (τ := merge (blkC X w hw') τ1 (nodeSt (w + 1) n d 0 c))
+    (by rw [merge_comp hinj]; exact rc) (by rw [mszOut_merge]; exact (mszOut_le_msz _).trans hm0)
+  rw [merge_merge] at r2
+  have hcs : clsSt w Θ n d 0 c = clsB w n d c (tyCode (Θ.nodeType d c)) := by
+    unfold clsSt nodeSt topSt tyR clsB; rw [update_append_natAdd]
+  rw [hcs] at r2
+  -- saving
+  have mB : ∀ T : Fin (7 + abC X) → ℕ, msz T ≤ W →
+      msz (merge (blkC X w hw') T (clsB w n d c (tyCode (Θ.nodeType d c)))) ≤ W := fun T hT =>
+    (msz_merge_le hinj _ _).trans (max_le ((msz_append_le _ _).trans (max_le
+      ((RM.msz_le_of _ _ fun i => by fin_cases i <;> simp <;> first | assumption | omega).trans nnW)
+      ((RM.msz_le_of _ _ fun i => by rw [Function.update_apply]; split_ifs <;> first | assumption | simp).trans
+        nnW))) hT)
+  have nb : ∀ (r : Fin (7 + abC X)), 120 + w ≤ r.val → ∀ i, blkC X w hw' i ≠ r := fun r hr i hi => by
+    have := congrArg Fin.val hi; rw [blkC_val] at this; have := i.isLt; omega
+  have r3 := LS.Run.assign (tcR X w hw) (.var (blkC X w hw' (tyR w))) (mB τ1 hm0)
+  rw [RM.LE.eval, merge_apply hinj, update_merge_out _ _ (nb _ (by rw [tcR_val]; omega))] at r3
+  have e3 : clsB w n d c (tyCode (Θ.nodeType d c)) (tyR w) = tyCode (Θ.nodeType d c) := by simp [clsB, tyR]
+  rw [e3] at r3
+  have hT1 : msz (Function.update τ1 (tcR X w hw) (tyCode (Θ.nodeType d c))) ≤ W :=
+    (RM.msz_update_le _ _ _).trans (max_le hm0 (hcode.trans nnW))
+  have r4 := LS.Run.assign (EcR X w hw) (.var (bk X w hw' 2)) (mB _ hT1)
+  rw [RM.LE.eval, merge_apply hinj, update_merge_out _ _ (nb _ (by rw [EcR_val]; omega))] at r4
+  have e4 : clsB w n d c (tyCode (Θ.nodeType d c)) (Fin.castAdd (w + 1) 2) = encE c.E := by simp [clsB]
+  rw [e4] at r4
+  have hT2 : msz (Function.update (Function.update τ1 (tcR X w hw) (tyCode (Θ.nodeType d c))) (EcR X w hw)
+      (encE c.E)) ≤ W := (RM.msz_update_le _ _ _).trans (max_le hT1 (sE.trans nnW))
+  have r5 := LS.Run.assign (AcR X w hw) (.var (bk X w hw' 3)) (mB _ hT2)
+  rw [RM.LE.eval, merge_apply hinj, update_merge_out _ _ (nb _ (by rw [AcR_val]; omega))] at r5
+  have e5 : clsB w n d c (tyCode (Θ.nodeType d c)) (Fin.castAdd (w + 1) 3) = encA c.A := by simp [clsB]
+  rw [e5] at r5
+  exact (r1.seq (r2.seq (r3.seq (r4.seq r5)))).mono (by simp only [RM.LE.steps]; omega) le_rfl
+
+end ChB
+
 end
 
 end FullParams
