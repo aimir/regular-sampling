@@ -438,6 +438,83 @@ theorem coin_resG (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ
       (HL.xGD (qn Θ.Γ) (qd Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v u S j)) : ℝ) - _| ≤ 1
   exact Θ.round_G hΘ ha hb hq hFp hK4 hB hKv hBt hx1' j _ _ hLf hFerr hqerr hest
 
+/-! ### The FB-fallback coin's result -/
+
+/-- **The FB-fallback coin's result** approximates `2^j x_F` within `1`. -/
+theorem coin_resF (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {n d : ℕ} {v : RegNode n}
+    {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (hfb : Θ.nodeType d (cChild Θ d v h S) = .fbFallback) (hgr : (resDS d (cChild Θ d v h S)).graphs.Nonempty)
+    (j : ℕ) :
+    |((cvF Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).res : ℝ) - 2 ^ j * xF Θ d v h S| ≤ 1 := by
+  obtain ⟨ha, hb, hK4, hB, hUeq, hFp, hq, hUv, hB2, hFerr, hqerr, hLf⟩ :=
+    Θ.coin_parent hΘ hex hc₀ hK hc j (cvCF d v (RegNode.exposed (Θ.rule d) v h) S) 0
+  obtain ⟨-, hcond⟩ := Θ.formula_conds d v hc.hform (hex n d hc.h2 hc.hne v hc.hvis)
+  obtain ⟨-, -, -, hfbc⟩ := hcond hUv h
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hS : S ∈ v.nbhds d u := hc.mem_nbhds Θ hex
+  have hcv : Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) (v.expose u S) := hc.child_vis Θ hex
+  have hcons : (v.expose u S).Consistent d := Θ.visitable_consistent d hcv
+  have hgr' : (resDS d (v.expose u S)).graphs.Nonempty := hgr
+  have hcard : 0 < ((v.expose u S).completions d).card := by
+    rw [ExactDesign.card_completions_graphs hcons]; exact Finset.card_pos.2 hgr'
+  obtain ⟨hcFB, hx1⟩ := hfbc S hS hfb hcard
+  have hcf := cFB_mach (v.expose u S) d
+  set a := HL.fbN (mN (v.expose u S)) (ysN (v.expose u S) d) with ha_def
+  set b := HL.fbD (mN (v.expose u S)) (ysN (v.expose u S) d) with hb_def
+  have hab : 0 < a ∧ 0 < b := by
+    rw [hcf] at hcFB
+    rcases div_pos_iff.1 hcFB with ⟨h1, h2⟩ | ⟨h1, -⟩
+    · exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
+    · exact absurd h1 (not_lt.2 (Nat.cast_nonneg _))
+  set V := cv0 Θ c₀ c₁ p₀ d v u S j (cvCF d v u S) 0 with hV
+  have hc0 : V.c 0 = a := rfl
+  have hc1 : V.c 1 = b := rfl
+  have hc0p : 0 < V.c 0 := by rw [hc0]; exact_mod_cast hab.1
+  have hc1p : 0 < V.c 1 := by rw [hc1]; exact_mod_cast hab.2
+  have hΓn := Θ.Γn_pos hΘ
+  have hΓd : 0 < qd Θ.Γ := qd_pos _
+  have hΓ : (0 : ℝ) < Θ.Γ := by exact_mod_cast Θ.Γ_pos hΘ
+  have hKv : (0 : ℝ) < Θ.Kfac v.m := by
+    have := hUv; rw [hUeq] at this
+    by_contra hneg; push_neg at hneg
+    have : (Θ.Γ : ℝ) * Fp d v * Θ.Kfac v.m ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (by positivity) hneg
+    linarith
+  have hBt : (0 : ℝ) < (Θ.Btilde d v u : ℝ) := by
+    have : (2 : ℝ) ≤ (Θ.Btilde d v u : ℝ) := by exact_mod_cast hB2
+    linarith
+  have hcFBr : (0 : ℝ) < ((resDS d (v.expose u S)).cFB : ℝ) := by exact_mod_cast hcFB
+  have hden : (0 : ℝ) < ((resDS d (v.expose u S)).cFB : ℝ) * qp d v u S * Θ.Ureal d v * (Θ.Btilde d v u : ℝ) := by
+    positivity
+  have hxe : xF Θ d v h S = (1 / ((resDS d (v.expose u S)).cFB : ℝ)) /
+      (qp d v u S * (((qn Θ.Γ : ℝ) / qd Θ.Γ) * Fp d v * Θ.Kfac v.m) * (Θ.Btilde d v u : ℝ)) := by
+    unfold xF
+    rw [Θ.Γ_eq hΘ, ← hUeq]
+    show 1 / (((resDS d (v.expose u S)).cFB : ℝ) * qp d v u S * Θ.Ureal d v * (Θ.Btilde d v u : ℝ)) = _
+    field_simp
+  have hx0 : 0 < xF Θ d v h S := by unfold xF; exact div_pos one_pos hden
+  have hx1' : xF Θ d v h S ≤ 1 := by unfold xF; exact (div_le_one hden).2 hx1
+  show |(HL.aJ j (HL.xFN (qd Θ.Γ) V) (HL.xFD (qn Θ.Γ) V) : ℝ) - 2 ^ j * xF Θ d v h S| ≤ 1
+  refine HL.aJ_approx hx0 hx1' (xFN_pos hΓd ha hb hc1p) (xFD_pos hΓn ha hb hc0p) j ?_
+  rw [xF_ratio hΓn hΓd ha hb hc0p, hxe]
+  have hUt : (0 : ℝ) < (V.c 1 : ℝ) / V.c 0 := by
+    have : (0 : ℝ) < V.c 1 := by exact_mod_cast hc1p
+    have : (0 : ℝ) < V.c 0 := by exact_mod_cast hc0p
+    positivity
+  have h := coin_lerr hΓn hΓd ha hb hUt (one_div_pos.2 hcFBr) hq hFp hK4 hB
+  have hex0 : lerr ((V.c 1 : ℝ) / V.c 0) (1 / ((resDS d (v.expose u S)).cFB : ℝ)) = 0 := by
+    have : ((V.c 1 : ℝ) / V.c 0) = 1 / ((resDS d (v.expose u S)).cFB : ℝ) := by
+      rw [hc0, hc1, hcf]
+      have : (0 : ℝ) < a := by exact_mod_cast hab.1
+      have : (0 : ℝ) < b := by exact_mod_cast hab.2
+      push_cast; field_simp
+    rw [this, lerr_self]
+  have hb' := lerr_budget j _ _ hLf
+  rw [hex0] at h
+  refine h.trans ((add_le_add (add_le_add le_rfl hqerr) hFerr).trans (le_trans ?_ hb'))
+  have : (0 : ℝ) ≤ (1 / 2) ^ (j + 5) := by positivity
+  linarith
+
 end
 
 end FullParams
