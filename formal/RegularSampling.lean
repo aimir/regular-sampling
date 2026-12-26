@@ -212,6 +212,7 @@ import RegularSampling.Full.KGlue
 import RegularSampling.Machine.RM.FpPar
 import RegularSampling.Machine.RM.FpVld
 import RegularSampling.Machine.RM.HLExDeg
+import RegularSampling.Machine.RM.FpPoly
 import RegularSampling.Machine.RM.FpCoin
 import RegularSampling.Machine.RM.FpComb
 import RegularSampling.Full.CoinRound
