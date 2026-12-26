@@ -109,7 +109,22 @@ theorem setS_s_apply (σ : St a b) (x y : Fin a) (v : ℤ) : (setS σ x v).s y =
 macro "hl_wp" : tactic =>
   `(tactic| simp only [wp, Arg.eval_v, Arg.eval_c, Arg.ok_v, Arg.ok_c_iff, Op.f, setS_s_apply, setS_A, setA_s,
     setA_A, true_and, and_true, Fin.isValue, reduceIte, ite_true, ite_false, Fin.reduceEq, reduceCtorEq, or_self,
-    false_or, or_false, true_or, or_true, false_implies, true_implies, abs_one, abs_zero, ne_eq, not_false_eq_true])
+    false_or, or_false, true_or, or_true, false_implies, true_implies, abs_one, abs_zero, ne_eq, not_false_eq_true,
+    add_zero, zero_add, mul_one, one_mul, pow_zero, eq_self_iff_true])
+
+/-- Close `|e| < O` for a natural-valued expression `e` (casts of naturals) by `omega`. -/
+macro "hl_abs" : tactic =>
+  `(tactic| first
+    | (norm_cast; done)
+    | (norm_cast; omega)
+    | (norm_cast; simp only [Nat.abs_cast, Nat.cast_lt]; omega)
+    | (rw [abs_lt]; constructor <;> push_cast <;> omega)
+    | (norm_num; omega)
+    | omega)
+
+/-- Close the side conditions left by `hl_wp`. -/
+macro "hl_close" : tactic =>
+  `(tactic| (and_intros <;> first | assumption | rfl | hl_abs | (push_cast; ring) | simp))
 
 end HL
 
