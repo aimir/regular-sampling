@@ -30,6 +30,9 @@ does not explain it. Consequences:
 
 ## 3. Proposed outline (with sources)
 
+The detailed section-by-section outline is in [`paper_outline.md`](paper_outline.md); the list below is the summary.
+
+
 1. **Introduction.** The problem; prior exact samplers and their ranges (McKay–Wormald 1990; Gao–Wormald
    [arXiv:1511.01175](https://arxiv.org/abs/1511.01175); Arman–Gao–Wormald
    [arXiv:1905.03446](https://arxiv.org/abs/1905.03446); Gao–Greenhill
