@@ -231,3 +231,24 @@ Remaining:
 3. Math: `|A j − 2^j x| ≤ 1` (`aJ_approx`; formula child via `fp_node`/`q_node`/`coin_lerr`/`lerr_budget`,
    hand-off and BASE exact; `x = 0` cases give `A j = 0`).
 4. `BiasSpec` and `coin_bias` (uniform `cE` from the uniform degrees).
+
+### Progress on `coin_bias` (4): proved, no `sorry` left
+
+`coin_bias` is proved (`Full/CoinSpec.coin_bias_proof`); the project builds without `sorry` and
+`#print axioms exists_exact_poly_time_regular_sampler` gives only `propext, Classical.choice, Quot.sound`.
+
+- `Full/CoinMath`: `coin_parent` (the parent's values: `K_m`, `B̃` exact, `F_p`, `q(S)` within their errors),
+  `child_est` (per child type: formula child via `fp_node`; hand-off child exact via `cFBp_mach`; BASE child exact
+  via `vld_count`; zero cases give a nonpositive numerator), `round_G`, `coin_resG`, `coin_resF`
+  (`|aJ − 2^j x| ≤ 1` via `coin_lerr`, `lerr_budget`, `aJ_approx` / `aJ_zero`).
+- `Full/CoinRun`: `runG` / `runF` (LOOP prefix + HL coin program + cleanup) from the requirement bundles
+  `ReqG` / `ReqF` at offset `κ` and array bound `Lst n = La[m := n]`.
+- `Full/CoinNodeHT`: the generic coin's step count includes the formula child's `F_p` cost only when the child is
+  a formula node (so no `F_p` bound is needed at non-formula children).
+- `Full/CoinBound`: `RB D f` (`f n j c ≤ K (n+2)^E (c (j+1))^D`, closed under `+ * ^`); `mstF` (κ, the
+  fraction's sizes, `qμ`, `fpS` at `LfI`), `poly_mstF` with a uniform precision degree `D₀`; the explicit bounds
+  `Gκ` (offset), `SGn`/`SGj` (operation counts), node lemmas `reqG_of`, `reqF_of`, `stG_le`, `stF_le`,
+  `preSteps_le` (BASE child count via `SPre_le` against `coinSize = 8^m (m+1)^4`), `VB_le`.
+- `Full/CoinSpec`: `κ(n, j) = K (n+2)^E (j+1)^{Dκ}` computed by `κLE` from the registers of `n` and `j`;
+  `Dκ = D₀ + 1 + dW`, `DS = 6 + Dκ + D₀ + dK`, `DW = Dκ + 1`, `cE = max coinE (2 (DS + 53 DW))` — all independent
+  of `Θ` (`dW`, `dK` are the combination expressions' degrees, independent of their constants by `rfl`).
