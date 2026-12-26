@@ -8,6 +8,7 @@
   (`liftHT`), and every copy into the work region (`cpHT`).
 -/
 import RegularSampling.Machine.RM.FpPar
+import RegularSampling.Machine.RM.HLSetSafe
 
 namespace RegularSampling
 
@@ -309,6 +310,89 @@ theorem coin_stageV {O L SV : ℕ} (hO1 : 1 ≤ O) (V : CVals) (hO : V.j + 6 < O
     simp only [CVals.F, rV, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
     exact ⟨h.2 (112, 69) (by lst), h.2 (113, 66) (by lst), h.2 (114, 53) (by lst), h.2 (115, 54) (by lst),
       h.2 (116, 55) (by lst), h.2 (117, 56) (by lst)⟩⟩
+
+/-- **The setup stage**: the setup program, its results saved, the flags. -/
+theorem coin_stageT {O L ST : ℕ} (hO1 : 1 ≤ O) (V : CVals) (hO : 4 < O) {bT : HS 40 6}
+    (hT : HT O L (SIn V.n V.d V.E V.A V.tv) bT (fun σ => σ.s 12 = V.b 0 ∧ σ.s 13 = V.b 1) ST) :
+    HT O L (fun τ => (V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) ∧ V.F rV τ) (stT bT)
+      (fun τ => ((V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) ∧ V.F rV τ) ∧ V.F rT τ ∧ V.F rFl τ)
+      (cpsS loadT + (((.c 0 : EC).cb 0 L + 80) + (ST + (cpsS saveT + ((isFE.cb 0 L + 80) +
+        (isHE.cb 0 L + 80)))))) := by
+  set R0 : St 160 24 → Prop := fun τ => (V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) ∧ V.F rV τ with hR0
+  have hiR : HiDep R0 := ((V.F_hi (by lst)).and (Z_hi (by lst))).and (V.F_hi (by lst))
+  have kR : ∀ (W : List (Fin 160)), (∀ r ∈ rIn ++ [108], r.val < 140 ∧ r ∉ W) → (∀ r ∈ rZ, r.val < 140 ∧ r ∉ W) →
+      (∀ r ∈ rV, r.val < 140 ∧ r ∉ W) →
+      ∀ σ τ : St 160 24, R0 σ → (∀ y : Fin 160, y.val < 140 → y ∉ W → τ.s y = σ.s y) → τ.A = σ.A → R0 τ :=
+    fun W h1 h2 h3 σ τ h hs hA => ⟨⟨V.F_keep h1 σ τ h.1.1 hs hA, Z_keep h2 σ τ h.1.2 hs hA⟩,
+      V.F_keep h3 σ τ h.2 hs hA⟩
+  have kR1 : ∀ (x : Fin 160), (∀ r ∈ rIn ++ [108], r.val < 140 ∧ r ≠ x) → (∀ r ∈ rZ, r.val < 140 ∧ r ≠ x) →
+      (∀ r ∈ rV, r.val < 140 ∧ r ≠ x) →
+      ∀ σ τ : St 160 24, R0 σ → (∀ y : Fin 160, y.val < 140 → y ≠ x → τ.s y = σ.s y) → τ.A = σ.A → R0 τ :=
+    fun x h1 h2 h3 σ τ h hs hA => ⟨⟨V.F_keep1 h1 σ τ h.1.1 hs hA, Z_keep1 h2 σ τ h.1.2 hs hA⟩,
+      V.F_keep1 h3 σ τ h.2 hs hA⟩
+  -- the loads
+  have t1 := cpsHT (L := L) hO1 V.val loadT (R := R0) (by lst) (by lst) (by lst) (kR _ (by lst) (by lst) (by lst))
+  have t2 := cpHT (K := 0) (L := L) hO1 36 (.c 0) rfl rfl (by simp [Ex.dep])
+    (P := fun τ => R0 τ ∧ ∀ p ∈ loadT, τ.s p.1 = V.val p.2)
+    (R := fun τ => R0 τ ∧ ∀ p ∈ loadT, τ.s p.1 = V.val p.2) (v := 0)
+    (fun σ h => ⟨by simp [Ex.Ok]; omega, rfl, h⟩)
+    (fun σ τ h hs hA => ⟨kR1 36 (by lst) (by lst) (by lst) σ τ h.1 hs hA, fun p hp => by
+      have hL : ∀ p ∈ loadT, p.1.val < 140 ∧ p.1 ≠ 36 := by lst
+      rw [hs p.1 (hL p hp).1 (hL p hp).2]; exact h.2 p hp⟩)
+  -- the setup
+  have t3 := liftHT4 hT hiR
+  -- the saves
+  have t4 := cpsHT (L := L) hO1 V.rT saveT (R := R0) (by lst) (by lst) (by lst) (kR _ (by lst) (by lst) (by lst))
+  -- the flags
+  have t5 := cpHT (K := 0) (L := L) hO1 124 isFE rfl rfl (by simp [isFE, Ex.dep])
+    (P := fun τ => R0 τ ∧ V.F rT τ) (R := fun τ => R0 τ ∧ V.F rT τ)
+    (v := if 3 < V.tc then 1 else 0)
+    (fun σ h => by
+      have h106 : σ.s 106 = V.tc := h.1.1.1 106 (by lst)
+      refine ⟨?_, ?_, h⟩
+      · simp only [isFE, Ex.Ok, Ex.ev, Op.f, h106]
+        refine ⟨by rw [abs_of_nonneg (by norm_num)]; exact_mod_cast (show 3 < O by omega), trivial, ?_, by simp⟩
+        split_ifs <;> simp <;> omega
+      · simp only [isFE, Ex.ev, Op.f, h106]
+        by_cases h3 : 3 < V.tc
+        · rw [if_pos h3, if_pos (by exact_mod_cast h3)]
+        · rw [if_neg h3, if_neg (by exact_mod_cast h3)])
+    (fun σ τ h hs hA => ⟨kR1 124 (by lst) (by lst) (by lst) σ τ h.1 hs hA, V.F_keep1 (by lst) σ τ h.2 hs hA⟩)
+  have t6 := cpHT (K := 0) (L := L) hO1 125 isHE rfl rfl (by simp [isHE, Ex.dep])
+    (P := fun τ => (R0 τ ∧ V.F rT τ) ∧ τ.s 124 = (if 3 < V.tc then 1 else 0))
+    (R := fun τ => (R0 τ ∧ V.F rT τ) ∧ τ.s 124 = (if 3 < V.tc then 1 else 0))
+    (v := if V.tc = 3 then 1 else 0)
+    (fun σ h => by
+      have h106 : σ.s 106 = V.tc := h.1.1.1.1 106 (by lst)
+      refine ⟨?_, ?_, h⟩
+      · simp only [isHE, Ex.Ok, Ex.ev, Op.f, h106]
+        refine ⟨trivial, by rw [abs_of_nonneg (by norm_num)]; exact_mod_cast (show 3 < O by omega), ?_, by simp⟩
+        split_ifs <;> simp <;> omega
+      · simp only [isHE, Ex.ev, Op.f, h106]
+        by_cases h3 : V.tc = 3
+        · simp [h3]
+        · rw [if_neg h3, if_neg (by exact_mod_cast h3)])
+    (fun σ τ h hs hA => ⟨⟨kR1 125 (by lst) (by lst) (by lst) σ τ h.1.1 hs hA, V.F_keep1 (by lst) σ τ h.1.2 hs hA⟩,
+      (hs 124 (by decide) (by decide)).trans h.2⟩)
+  -- the chain
+  have c56 := HT.seq hO1 t5 t6
+  have c456 := HT.seq hO1 t4 (c56.pre fun τ h => ⟨h.1, by
+    simp only [CVals.F, rT, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+    exact ⟨h.2 (118, 12) (by lst), h.2 (119, 13) (by lst)⟩⟩)
+  have c3456 := HT.seq hO1 t3 (c456.pre fun τ h => ⟨h.2, by
+    simp only [saveT, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+    exact ⟨h.1.1, h.1.2⟩⟩)
+  have c23456 := HT.seq hO1 t2 (c3456.pre fun τ h => ⟨⟨⟨h.1.2 (32, 96) (by lst), h.1.2 (33, 97) (by lst),
+    h.1.2 (34, 98) (by lst), h.1.2 (35, 99) (by lst), h.2⟩, h.1.2 (37, 103) (by lst)⟩, h.1.1⟩)
+  have c := HT.seq hO1 t1 (c23456.pre fun τ h => h)
+  refine (c.pre fun τ h => ⟨h, by
+    simp only [loadT, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+    have hF := h.1.1
+    exact ⟨hF 96 (by lst), hF 97 (by lst), hF 98 (by lst), hF 99 (by lst), hF 103 (by lst)⟩⟩).post ?_
+  intro τ h
+  refine ⟨h.1.1.1, h.1.1.2, ?_⟩
+  simp only [CVals.F, rFl, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+  exact ⟨h.1.2, h.2⟩
 
 end HL
 
