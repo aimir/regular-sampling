@@ -281,6 +281,7 @@ import RegularSampling.Full.BaseSub
 import RegularSampling.Full.BaseDP
 import RegularSampling.Graph.BaseUnrank
 import RegularSampling.Graph.SigmaExact
+import RegularSampling.Graph.SigmaClosed
 import RegularSampling.Full.BaseUnrankM
 import RegularSampling.Full.BaseIO
 import RegularSampling.Full.BaseGlue
