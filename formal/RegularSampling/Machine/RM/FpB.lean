@@ -596,6 +596,96 @@ theorem a2P_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd 
     (fun τ t v _ h => ⟨h.1.setA 12 t v (by decide), h.2⟩)
     (fun i hi j hj => (a2T_HT hO1 C hDp hi hj).conseq (fun τ h => h) (fun τ h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩) le_rfl)
 
+theorem BdOK.u_lt {m k O L : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) {i : ℕ}
+    (hi : i < k) : |uV N Ad k i| < O ∧ |wV N Ad k i| < O := by
+  have e : (m : ℤ) * (B * Bd) = m * B * Bd := by ring
+  have h1 := C.mB
+  have h2 := C.big_lt
+  exact ⟨lt_of_le_of_lt (le_trans (C.u_le i hi) (by rw [e]; exact h1)) h2,
+    lt_of_le_of_lt (le_trans (C.w_le i hi) (by rw [e]; exact h1)) h2⟩
+
+theorem idx_inj {m i i' j j' : ℕ} (hj : j < m) (hj' : j' < m) (h : i * m + j = i' * m + j') : i = i' ∧ j = j' := by
+  have hm : 0 < m := by omega
+  have h1 : (i * m + j) % m = j := by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj]
+  have h2 : (i' * m + j') % m = j' := by rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj']
+  have h3 : (i * m + j) / m = i := by rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm, Nat.div_eq_of_lt hj, zero_add]
+  have h4 : (i' * m + j') / m = i' := by
+    rw [Nat.add_comm, Nat.add_mul_div_right _ _ hm, Nat.div_eq_of_lt hj', zero_add]
+  exact ⟨by rw [← h3, ← h4, h], by rw [← h1, ← h2, h]⟩
+
+/-- The step state before the borders. -/
+def Step5 (m k : ℕ) (N Ad : ℕ → ℕ → ℤ) (D : ℤ) (τ : St 96 24) : Prop :=
+  (StepUW m k N D Ad τ ∧ τ.s 67 = dV N Ad k D) ∧ A2In m k N Ad D τ
+
+/-- The new column in array `12`. -/
+def ColIn (m k : ℕ) (N Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop := ∀ i < k, τ.A 12 (i * m + k) = -uV N Ad k i
+
+theorem colP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
+    HT O L (Step5 m k N Ad D) colP (fun τ => Step5 m k N Ad D τ ∧ ColIn m k N Ad τ)
+      (20 + k * (420 + 12 * L + 160 + 12 * L + 12)) := by
+  obtain ⟨hkO, hkL⟩ := C.kO
+  have hk := C.hk
+  refine (tabI_HT hO1 54 53 72 71 12 colT k (420 + 12 * L) (fun i => -uV N Ad k i) (fun i => i * m + k)
+    (Step5 m k N Ad D) (by decide) (fun τ h => h.1.1.1.1.2.1) hkO
+    (fun i hi => ⟨(C.idx_lt (i := i) (j := k) (by omega) hk).2.2, by exact_mod_cast (C.idx_lt (i := i) (j := k)
+      (by omega) hk).2.1⟩)
+    (fun i _ j _ h => (idx_inj hk hk h).1)
+    (fun i hi => by rw [abs_neg]; exact (C.u_lt hi).1) (by decide) (by decide)
+    (fun τ v h => ⟨⟨h.1.1.setS 54 v (by decide), by rw [setS_s_apply, if_neg (by decide)]; exact h.1.2⟩, h.2⟩)
+    (fun τ i v hi h => ⟨⟨h.1.1.setA 12 _ v (by decide), h.1.2⟩, fun i' hi' j' hj' => by
+      rw [setA_A, if_neg (fun e => by have := (idx_inj (by omega) hk e.2).2; omega)]; exact h.2 i' hi' j' hj'⟩)
+    (fun i hi => ?_)).post fun τ h => h
+  refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, h54⟩ => ⟨?_, by simp [colT]; omega⟩
+  unfold colT Step5 StepUW StepIn UIn WIn A2In
+  hl_wp
+  rw [h54, h0, h53]
+  simp only [Int.toNat_natCast, hU i hi]
+  have hb := (C.u_lt hi).1
+  have hiL : (i : ℤ) < L := by exact_mod_cast (show i < L by omega)
+  obtain ⟨-, i1, -⟩ := C.idx_lt (i := i) (j := k) (by omega) hk
+  have ij : (i : ℤ) * m ≤ i * m + k := by linarith [(Nat.cast_nonneg k : (0 : ℤ) ≤ k)]
+  refine ⟨by positivity, hiL, by omega, by rw [zero_sub, abs_neg]; exact hb, ?_, ?_, ?_⟩
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · exact ⟨⟨⟨⟨⟨⟨trivial, trivial, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, by ring, by push_cast; ring⟩
+
+/-- The new row in array `12`. -/
+def RowIn (m k : ℕ) (N Ad : ℕ → ℕ → ℤ) (τ : St 96 24) : Prop := ∀ j < k, τ.A 12 (k * m + j) = -wV N Ad k j
+
+theorem rowP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd) :
+    HT O L (fun τ => Step5 m k N Ad D τ ∧ ColIn m k N Ad τ) rowP
+      (fun τ => (Step5 m k N Ad D τ ∧ ColIn m k N Ad τ) ∧ RowIn m k N Ad τ)
+      (20 + k * (420 + 12 * L + 160 + 12 * L + 12)) := by
+  obtain ⟨hkO, hkL⟩ := C.kO
+  have hk := C.hk
+  refine (tabI_HT hO1 54 53 72 71 12 rowT k (420 + 12 * L) (fun j => -wV N Ad k j) (fun j => k * m + j)
+    (fun τ => Step5 m k N Ad D τ ∧ ColIn m k N Ad τ) (by decide) (fun τ h => h.1.1.1.1.1.2.1) hkO
+    (fun j hj => ⟨(C.idx_lt (i := k) (j := j) hk (by omega)).2.2, by exact_mod_cast (C.idx_lt (i := k) (j := j)
+      hk (by omega)).2.1⟩)
+    (fun i _ j _ h => by omega)
+    (fun j hj => by rw [abs_neg]; exact (C.u_lt hj).2) (by decide) (by decide)
+    (fun τ v h => ⟨⟨⟨h.1.1.1.setS 54 v (by decide), by rw [setS_s_apply, if_neg (by decide)]; exact h.1.1.2⟩, h.1.2⟩,
+      h.2⟩)
+    (fun τ j v hj h => ⟨⟨⟨h.1.1.1.setA 12 _ v (by decide), h.1.1.2⟩, fun i' hi' j' hj' => by
+      rw [setA_A, if_neg (fun e => by have := (idx_inj (by omega) (by omega) e.2).1; omega)]; exact h.1.2 i' hi' j' hj'⟩,
+      fun i' hi' => by
+      rw [setA_A, if_neg (fun e => by have := (idx_inj hk (by omega) e.2).1; omega)]; exact h.2 i' hi'⟩)
+    (fun j hj => ?_)).post fun τ h => ⟨h.1, h.2⟩
+  refine HT.of_wp hO1 fun σ hg ⟨⟨⟨⟨⟨⟨⟨h0, h53, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, hC⟩, h54⟩ =>
+    ⟨?_, by simp [rowT]; omega⟩
+  unfold rowT Step5 StepUW StepIn UIn WIn A2In ColIn
+  hl_wp
+  rw [h54, h0, h53]
+  simp only [Int.toNat_natCast, hW j hj]
+  have hb := (C.u_lt hj).2
+  have hjL : (j : ℤ) < L := by exact_mod_cast (show j < L by omega)
+  obtain ⟨-, i1, -⟩ := C.idx_lt (i := k) (j := j) hk (by omega)
+  have ij : (k : ℤ) * m ≤ k * m + j := by linarith [(Nat.cast_nonneg j : (0 : ℤ) ≤ j)]
+  refine ⟨by positivity, hjL, by omega, by rw [zero_sub, abs_neg]; exact hb, ?_, ?_, ?_⟩
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · rw [abs_of_nonneg (by positivity)]; linarith
+  · exact ⟨⟨⟨⟨⟨⟨⟨trivial, trivial, h43, h8, h9⟩, hU⟩, hW⟩, h67⟩, hA2⟩, hC⟩, by ring, by push_cast; ring⟩
+
 end HL
 
 end RM
