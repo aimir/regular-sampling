@@ -179,6 +179,103 @@ theorem coin_chB {n d : ℕ} (hdn : d ≤ n) (c : RegNode n) {κ L : ℕ} (hκn 
       ((rdY_le _ _ _ _ _).trans hdn).trans (by have := Nat.lt_two_pow_self (n := n + 1); omega)⟩
   exact HL.vlB_HT Nat.one_le_two_pow BP B (lt_of_mul_le_sum (by omega) hκv) (lt_of_mul_le_sum (by omega) hκv)
 
+
+/-! ### The generic coin at a node -/
+
+theorem isFormula_of_tyCode {t : NodeType} (h : 3 < tyCode t) : t.isFormula = true := by
+  cases t <;> simp_all [tyCode, NodeType.isFormula]
+
+/-- The combination block's offset requirement. -/
+def cReqG (Θ : FullParams) (V : HL.CVals) : ℕ :=
+  (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) V + 9) * ((HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).WA (V.j + 1) +
+    (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).WA (V.j + 1) + HL.rndE.WA (V.j + 1))
+
+/-- The generic coin's operation count. -/
+def stG (Θ : FullParams) (c₀ c₁ p₀ : ℕ) {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n))
+    (j L : ℕ) : ℕ :=
+  ((HL.pE.cb 0 L + 80) + (HL.cpsS HL.loadV + (HL.vS (pI c₀ c₁ p₀ d v u j) (pI c₀ c₁ p₀ d v u j).Kf L
+    (qK (pI c₀ c₁ p₀ d v u j)) (n + 1) (qn Θ.cp) (qd Θ.cp) Θ.m₁ + HL.cpsS HL.saveV))) +
+  ((HL.cpsS HL.loadT + (((.c 0 : HL.EC).cb 0 L + 80) + (HL.setSB L n (HL.kK Θ.setK n d (HL.mS n (encE v.E)))
+      Θ.setK.bd + (HL.cpsS HL.saveT + ((HL.isFE.cb 0 L + 80) + (HL.isHE.cb 0 L + 80)))))) +
+    ((30 + max (HL.cpsS HL.loadC + (((.c 0 : HL.EC).cb 0 L + 80) +
+        ((HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf L + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) L) +
+          HL.cpsS HL.saveC)))
+      (30 + max (HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 L + 80) + ((HL.parseS L n + HL.fbCS (HL.fbBnd n) L) +
+          HL.cpsS [(120, 51), (121, 52)])))
+        (HL.cpsS HL.loadH + (((.c 0 : HL.EC).cb 0 L + 80) + (HL.vlS (n + 1) L n + HL.cpsS [(120, 57), (121, 58)]))))) +
+    (HL.cpsS HL.loadB + ((((HL.xGNE (qn Θ.Γ) (qd Θ.Γ)).cb (j + 1) L + 80) +
+      (((HL.xGDE (qn Θ.Γ) (qd Θ.Γ)).cb (j + 1) L + 80) + (HL.rndE.cb (j + 1) L + 80))) + HL.cpsS [(128, 20)]))))
+
+/-- **The generic coin's triple at a node**, for an offset and an array bound above the blocks' requirements. -/
+theorem coinG_node (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {n d : ℕ} {v : RegNode n}
+    {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) {κ L : ℕ}
+    (hκF : (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).κ ≤ κ)
+    (hLF : (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).La ≤ L)
+    (hκF' : 3 < tcC Θ d v (RegNode.exposed (Θ.rule d) v h) S →
+      (cI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).κ ≤ κ)
+    (hLF' : 3 < tcC Θ d v (RegNode.exposed (Θ.rule d) v h) S →
+      (cI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).La ≤ L)
+    (hnL : n < L) (hκn : n * n + 3 ≤ κ) (hκq : qReq (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j) < κ)
+    (hκk : kReq (qn Θ.cp) (qd Θ.cp) Θ.m₁ n < κ) (hκs : kap (Θ.setK.S + 4) n ≤ κ) (hκf : fbReq n < κ)
+    (hκv : vReq n < κ) (hκc : cReqG Θ (cvG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) < κ)
+    (hκj : j + 6 < 2 ^ κ) :
+    HL.HT (2 ^ κ) L (fun τ => (cvG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).F HL.rIn τ ∧
+        HL.CVals.Z HL.rZ τ) (coinPG Θ c₀ c₁ p₀)
+      (fun τ => τ.s 128 = (cvG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).res)
+      (stG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j L) := by
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  set V := cvG Θ c₀ c₁ p₀ d v u S j with hV
+  have hO1 : 1 ≤ 2 ^ κ := Nat.one_le_two_pow
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hn : 1 ≤ n := by have := u.2; omega
+  have hV0 := Θ.coin_parV hΘ hc₀ hK hc.h2 hc.hne hc.hvis hc.hform u S j hκF hLF hnL hκn hκq hκk
+  have hT0 : HL.HT (2 ^ κ) L (HL.SIn n d (encE v.E) (encA v.A) (tvC Θ d v)) (HL.setP Θ.setK)
+      (fun σ => σ.s 12 = V.b 0 ∧ σ.s 13 = V.b 1) _ :=
+    (Θ.coin_setT hΘ hc.h2 hc.hne hc.hvis hc.hform h hκs hnL).post fun τ h => ⟨h.2.1, h.2.2.1⟩
+  -- the child's parts
+  have hC : 3 < tcC Θ d v u S → HL.HT (2 ^ κ) L (fun σ => HL.PIn n d (encE (v.expose u S).E)
+      (encA (v.expose u S).A) 0 (HL.pull HL.fL HL.gL σ) ∧ σ.s 37 = ((j + 5 : ℕ) : ℤ))
+      (HL.cBlk c₀ c₁ p₀ 64 62 (qn Θ.cp) (qd Θ.cp) Θ.m₁)
+      (fun σ => σ.s 69 = V.c 0 ∧ σ.s 66 = V.c 1 ∧ σ.s 55 = V.c 2 ∧ σ.s 56 = V.c 3)
+      (HL.fpS (cI c₀ c₁ p₀ d v u S j) (cI c₀ c₁ p₀ d v u S j).Kf L + HL.kS (qn Θ.cp) (qd Θ.cp) Θ.m₁ (n + 1) L) := by
+    intro h3
+    set I' := cI c₀ c₁ p₀ d v u S j with hI'
+    have HI' : I'.Inp Θ.formC := Θ.nodeI_inp hΘ hc.h2 hc.hne (hc.child_vis Θ hex) (isFormula_of_tyCode h3) hc₀ hK
+      (show 0 < n by omega) (j + 5)
+    have H' := I'.fpOK_ge HI' (hκF' h3) (hLF' h3)
+    have BK : HL.KB (qn Θ.cp) (qd Θ.cp) Θ.m₁ I'.m (n + 1) (n + 1 + qn Θ.cp + qd Θ.cp + Θ.m₁) := HL.kB_node HI'.hmn
+    have hc4 : V.c = ![(I'.Fn : ℤ), (I'.Fd : ℤ), HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ I'.m,
+        HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ I'.m] := by
+      simp only [hV, cvG, cv0, cvC, if_pos h3]; rfl
+    rw [hc4]
+    exact HL.cBlk_HT hO1 H' BK (lt_of_mul_le_sum (by omega) hκk) (lt_of_mul_le_sum (by omega) hκk)
+  have hH : tcC Θ d v u S = 3 → HL.HT (2 ^ κ) L (fun σ => HL.PIn n d (encE (v.expose u S).E)
+      (encA (v.expose u S).A) 0 (HL.pull HL.fL HL.gL σ)) HL.hBlk (fun σ => σ.s 51 = V.c 0 ∧ σ.s 52 = V.c 1)
+      (HL.parseS L n + HL.fbCS (HL.fbBnd n) L) := by
+    intro h3
+    have h3' : ¬ 3 < tcC Θ d v u S := by omega
+    have hc4 : V.c 0 = (HL.fbNp (cm v u S) (cys d v u S) : ℤ) ∧ V.c 1 = (HL.fbDp (cm v u S) (cys d v u S) : ℤ) := by
+      simp only [hV, cvG, cv0, cvC, if_neg h3', if_pos h3]; exact ⟨rfl, rfl⟩
+    rw [hc4.1, hc4.2]
+    exact (coin_chH hdn (v.expose u S) hκn hnL hκf hn).post fun τ h => ⟨h.2.2.1, h.2.2.2⟩
+  have hB : tcC Θ d v u S < 3 → HL.HT (2 ^ κ) L (fun σ => HL.PIn n d (encE (v.expose u S).E)
+      (encA (v.expose u S).A) 0 (HL.pull HL.fL HL.gL σ)) HL.vlB (fun σ => σ.s 57 = V.c 0 ∧ σ.s 58 = V.c 1)
+      (HL.vlS (n + 1) L n) := by
+    intro h3
+    have h3' : ¬ 3 < tcC Θ d v u S := by omega
+    have h3'' : tcC Θ d v u S ≠ 3 := by omega
+    have hc4 : V.c 0 = HL.vldV n d (encE (v.expose u S).E) (encA (v.expose u S).A) ∧ V.c 1 = 0 := by
+      simp only [hV, cvG, cv0, cvC, if_neg h3', if_neg h3'']; exact ⟨rfl, rfl⟩
+    rw [hc4.1, hc4.2]
+    exact coin_chB hdn (v.expose u S) hκn hnL hκv hn
+  -- the combination
+  have BC := HL.cbG_sizes (qn Θ.Γ) (qd Θ.Γ) V
+  have OC : HL.CO (HL.xGNE (qn Θ.Γ) (qd Θ.Γ)) (HL.xGDE (qn Θ.Γ) (qd Θ.Γ)) (V.j + 1)
+      (9 * HL.cvSz (qn Θ.Γ) (qd Θ.Γ) V + 9) (2 ^ κ) :=
+    ⟨lt_of_mul_le_sum (by omega) hκc, lt_of_mul_le_sum (by omega) hκc, lt_of_mul_le_sum (by omega) hκc⟩
+  exact Θ.coinPG_HT c₀ c₁ p₀ d v u S j hO1 hκj hV0 hT0 hC hH hB BC OC
+
 end
 
 end FullParams
