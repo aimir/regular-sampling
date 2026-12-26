@@ -230,6 +230,214 @@ theorem coin_parent (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : �
     rw [pow_add] at h2
     omega
 
+/-! ### The generic coin's result -/
+
+/-- The generic coin's values with the result register cleared. -/
+abbrev cvG0 (c₀ c₁ p₀ : ℕ) {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) (j : ℕ) : HL.CVals :=
+  cv0 Θ c₀ c₁ p₀ d v u S j (cvC Θ c₀ c₁ p₀ d v u S j) 0
+
+/-- **Rounding the generic coin's fraction**: from the child's estimate to `|aJ − 2^j x| ≤ 1`. -/
+theorem round_G (hΘ : Θ.Supported) {V : HL.CVals} (ha : ∀ i, 0 < V.a i) (hb : ∀ i, 0 < V.b i)
+    {U q Fv Kv Bt : ℝ} (hq : 0 < q) (hFv : 0 < Fv) (hK : (V.a 4 : ℝ) / V.a 5 = Kv)
+    (hB : (V.b 0 : ℝ) / V.b 1 = Bt) (hKv : 0 < Kv) (hBt : 0 < Bt) (hx1 : U ≤ q * ((Θ.Γ : ℝ) * Fv * Kv) * Bt)
+    (j k L : ℕ) (hk : 4 * k ≤ 2 ^ L)
+    (hF : lerr ((V.a 0 : ℝ) / V.a 1) Fv ≤ (1 / 2) ^ (j + 5))
+    (hQ : lerr ((V.a 2 : ℝ) / V.a 3) q ≤ 2 * k * (2 * (1 / 2) ^ (j + 5 + L)))
+    (hU : (U = 0 ∧ HL.ucN (qn Θ.Γ) V ≤ 0) ∨
+      (0 < U ∧ 0 < HL.ucN (qn Θ.Γ) V ∧ 0 < HL.ucD (qd Θ.Γ) V ∧
+        lerr ((HL.ucN (qn Θ.Γ) V : ℝ) / HL.ucD (qd Θ.Γ) V) U ≤ (1 / 2) ^ (j + 5))) :
+    |(HL.aJ j (HL.xGN (qn Θ.Γ) (qd Θ.Γ) V) (HL.xGD (qn Θ.Γ) (qd Θ.Γ) V) : ℝ) -
+      2 ^ j * (U / (q * ((Θ.Γ : ℝ) * Fv * Kv) * Bt))| ≤ 1 := by
+  have hΓn := Θ.Γn_pos hΘ
+  have hΓd : 0 < qd Θ.Γ := qd_pos _
+  have hΓ : (0 : ℝ) < Θ.Γ := by exact_mod_cast Θ.Γ_pos hΘ
+  have hden : 0 < q * ((Θ.Γ : ℝ) * Fv * Kv) * Bt := by positivity
+  rcases hU with ⟨hU0, hN⟩ | ⟨hU0, hN, hD, hl⟩
+  · rw [hU0, zero_div]
+    exact HL.aJ_zero j _ (xGN_nonpos hΓd ha hb hN)
+  · have hx0 : 0 < U / (q * ((Θ.Γ : ℝ) * Fv * Kv) * Bt) := div_pos hU0 hden
+    have hx1' : U / (q * ((Θ.Γ : ℝ) * Fv * Kv) * Bt) ≤ 1 := (div_le_one hden).2 hx1
+    refine HL.aJ_approx hx0 hx1' (xGN_pos hΓd ha hb hN) (xGD_pos hΓn ha hb hD) j ?_
+    rw [xG_ratio hΓn hΓd ha hb hD]
+    have hUt : (0 : ℝ) < (HL.ucN (qn Θ.Γ) V : ℝ) / HL.ucD (qd Θ.Γ) V := by
+      have : (0 : ℝ) < HL.ucN (qn Θ.Γ) V := by exact_mod_cast hN
+      have : (0 : ℝ) < HL.ucD (qd Θ.Γ) V := by exact_mod_cast hD
+      positivity
+    have h := coin_lerr hΓn hΓd ha hb hUt hU0 hq hFv hK hB
+    rw [Θ.Γ_eq hΘ] at h
+    have hb' := lerr_budget j k L hk
+    linarith
+
+omit Θ in
+/-- At a BASE-type child the estimate is exact: `N_c · flag` completions. -/
+theorem base_est {n d : ℕ} {c : RegNode n} (hcons : c.Consistent d) (hdn : d ≤ n) {t : ℕ} (ht : t < 2)
+    (V : HL.CVals) (hV : V.tc = t) (hNc : V.Nc = ncV n d c t) (hcc : V.c 0 = HL.vldV n d (encE c.E) (encA c.A))
+    {U : ℝ} (hU : U = (c.completions d).card) (j Γn Γd : ℕ) :
+    (U = 0 ∧ HL.ucN Γn V ≤ 0) ∨ (0 < U ∧ 0 < HL.ucN Γn V ∧ 0 < HL.ucD Γd V ∧
+      lerr ((HL.ucN Γn V : ℝ) / HL.ucD Γd V) U ≤ (1 / 2) ^ (j + 5)) := by
+  have hN : HL.ucN Γn V = (c.completions d).card := by
+    unfold HL.ucN
+    rw [if_neg (by omega), if_neg (by omega), hNc, ncV, if_pos ht, hcc]
+    exact vld_count hcons hdn
+  have hD : HL.ucD Γd V = 1 := by unfold HL.ucD; rw [if_neg (by omega), if_neg (by omega)]
+  rcases Nat.eq_zero_or_pos (c.completions d).card with h0 | h0
+  · left; rw [hU, hN, h0]; simp
+  · right
+    refine ⟨by rw [hU]; exact_mod_cast h0, by rw [hN]; exact_mod_cast h0, by rw [hD]; norm_num, ?_⟩
+    rw [hN, hD, hU]; push_cast; rw [div_one, lerr_self]; positivity
+
+omit Θ in
+/-- At a hand-off child the estimate is exact: `1 / c_FB′`, or `0`. -/
+theorem handoff_est {n d : ℕ} {c : RegNode n} (V : HL.CVals) (hV : V.tc = 3)
+    (hcc : V.c = ![(HL.fbNp (mN c) (ysN c d) : ℤ), (HL.fbDp (mN c) (ysN c d) : ℤ), 0, 0]) {U : ℝ}
+    (hU : U = if (resDS d c).cFBp = 0 then 0 else 1 / ((resDS d c).cFBp : ℝ)) (j Γn Γd : ℕ) :
+    (U = 0 ∧ HL.ucN Γn V ≤ 0) ∨ (0 < U ∧ 0 < HL.ucN Γn V ∧ 0 < HL.ucD Γd V ∧
+      lerr ((HL.ucN Γn V : ℝ) / HL.ucD Γd V) U ≤ (1 / 2) ^ (j + 5)) := by
+  have hcf := cFBp_mach c d
+  set a := HL.fbNp (mN c) (ysN c d) with ha
+  set b := HL.fbDp (mN c) (ysN c d) with hb
+  unfold HL.ucN HL.ucD
+  rw [hV, hcc]
+  simp only [show ¬ (3 < 3) from by omega, if_true, if_false, Matrix.cons_val_zero, Matrix.cons_val_one]
+  by_cases h0 : (a : ℤ) * b = 0
+  · left
+    simp only [h0, ↓reduceIte]; refine ⟨?_, le_rfl⟩
+    rw [hU, if_pos]; rw [hcf]
+    rcases mul_eq_zero.1 h0 with h | h
+    · have : (a : ℚ) = 0 := by exact_mod_cast h
+      rw [this, zero_div]
+    · have : (b : ℚ) = 0 := by exact_mod_cast h
+      rw [this, div_zero]
+  · right
+    simp only [h0, ↓reduceIte]
+    have ha0 : 0 < a := by
+      rcases Nat.eq_zero_or_pos a with h | h
+      · exact absurd (by rw [h]; simp) h0
+      · exact h
+    have hb0 : 0 < b := by
+      rcases Nat.eq_zero_or_pos b with h | h
+      · exact absurd (by rw [h]; simp) h0
+      · exact h
+    have hne : (resDS d c).cFBp ≠ 0 := by rw [hcf]; positivity
+    rw [hU, if_neg hne, hcf]
+    refine ⟨by positivity, by exact_mod_cast hb0, by exact_mod_cast ha0, ?_⟩
+    have : ((b : ℤ) : ℝ) / ((a : ℤ) : ℝ) = 1 / (((a : ℚ) / b : ℚ) : ℝ) := by
+      have : (0 : ℝ) < a := by exact_mod_cast ha0
+      have : (0 : ℝ) < b := by exact_mod_cast hb0
+      push_cast; field_simp
+    rw [this, lerr_self]; positivity
+
+/-- **The child's estimate** at a coin whose child is not FB-fallback: exact `0`, or positive within `2^{−(j+5)}`. -/
+theorem child_est (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {n d : ℕ} {v : RegNode n}
+    {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (hnf : Θ.nodeType d (cChild Θ d v h S) ≠ .fbFallback) (j : ℕ) :
+    (Θ.Ureal d (cChild Θ d v h S) = 0 ∧
+        HL.ucN (qn Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) ≤ 0) ∨
+      (0 < Θ.Ureal d (cChild Θ d v h S) ∧
+        0 < HL.ucN (qn Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) ∧
+        0 < HL.ucD (qd Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) ∧
+        lerr ((HL.ucN (qn Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j) : ℝ) /
+          HL.ucD (qd Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j))
+          (Θ.Ureal d (cChild Θ d v h S)) ≤ (1 / 2) ^ (j + 5)) := by
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  have hcv : Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) (v.expose u S) := hc.child_vis Θ hex
+  have hcons : (v.expose u S).Consistent d := Θ.visitable_consistent d hcv
+  have hdn : d ≤ n := by have := hc.h2; omega
+  have hnf' : Θ.nodeType d (v.expose u S) ≠ .fbFallback := hnf
+  rw [show cChild Θ d v h S = v.expose u S from rfl]
+  have htc : (cvG0 Θ c₀ c₁ p₀ d v u S j).tc = tyCode (Θ.nodeType d (v.expose u S)) := rfl
+  have hNc : (cvG0 Θ c₀ c₁ p₀ d v u S j).Nc = ncV n d (v.expose u S) (tyCode (Θ.nodeType d (v.expose u S))) := rfl
+  have hcc : (cvG0 Θ c₀ c₁ p₀ d v u S j).c = cvC Θ c₀ c₁ p₀ d v u S j := rfl
+  cases ht : Θ.nodeType d (v.expose u S) with
+  | base =>
+    rw [ht] at htc hNc
+    refine base_est hcons hdn (t := 0) (by norm_num) _ htc hNc ?_ (by simp only [Ureal, ht]) j _ _
+    rw [hcc]; unfold cvC tcC; rw [ht]; rfl
+  | baseFallback =>
+    rw [ht] at htc hNc
+    refine base_est hcons hdn (t := 1) (by norm_num) _ htc hNc ?_ (by simp only [Ureal, ht]) j _ _
+    rw [hcc]; unfold cvC tcC; rw [ht]; rfl
+  | fbFallback => exact absurd ht hnf'
+  | handoff =>
+    rw [ht] at htc
+    refine handoff_est (d := d) (c := v.expose u S) _ htc ?_ (by simp only [Ureal, ht]) j _ _
+    rw [hcc]; unfold cvC tcC; rw [ht]; rfl
+  | outOfBand | tame =>
+    rw [ht] at htc
+    have hform' : (Θ.nodeType d (v.expose u S)).isFormula = true := by rw [ht]; rfl
+    obtain ⟨hFn, hFd, hFerr⟩ := Θ.fp_node hΘ hc.h2 hc.hne hcv hform' hc₀ hK 0 (j + 5)
+    have hFpc := Θ.Fp_node_pos hΘ hc.h2 hc.hne hcv hform'
+    have hk := Θ.kNkD_pos hΘ (cI c₀ c₁ p₀ d v u S j).m
+    have hIm : (cI c₀ c₁ p₀ d v u S j).m = (v.expose u S).m := mOf_enc (v.expose u S)
+    have hKc : (Θ.Kfac (v.expose u S).m : ℝ) = (HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m : ℝ) /
+        HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m := by
+      rw [hIm]; exact Θ.Kfac_eq hΘ _
+    have hΓ : (0 : ℝ) < Θ.Γ := by exact_mod_cast Θ.Γ_pos hΘ
+    have hΓn := Θ.Γn_pos hΘ
+    have hΓd : 0 < qd Θ.Γ := qd_pos _
+    have hk1 : (0 : ℝ) < HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m := by exact_mod_cast hk.1
+    have hk2 : (0 : ℝ) < HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m := by exact_mod_cast hk.2
+    have hKv : (0 : ℝ) < Θ.Kfac (v.expose u S).m := by rw [hKc]; positivity
+    have hUc : Θ.Ureal d (v.expose u S) = (Θ.Γ : ℝ) * Fp d (v.expose u S) * Θ.Kfac (v.expose u S).m := by
+      rw [ExactDesign.Ureal_formula Θ hform']; exact max_eq_right (by positivity)
+    have hc3 : 3 < (cvG0 Θ c₀ c₁ p₀ d v u S j).tc := by rw [htc]; decide
+    have hcv' : cvC Θ c₀ c₁ p₀ d v u S j = ![((cI c₀ c₁ p₀ d v u S j).Fn : ℤ), ((cI c₀ c₁ p₀ d v u S j).Fd : ℤ),
+        HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m,
+        HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m] := by
+      unfold cvC tcC; rw [ht]; rfl
+    have hN : HL.ucN (qn Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v u S j) = (qn Θ.Γ : ℤ) * (cI c₀ c₁ p₀ d v u S j).Fn *
+        HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m := by
+      unfold HL.ucN; rw [if_pos hc3, hcc, hcv']; rfl
+    have hD : HL.ucD (qd Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v u S j) = (qd Θ.Γ : ℤ) * (cI c₀ c₁ p₀ d v u S j).Fd *
+        HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m := by
+      unfold HL.ucD; rw [if_pos hc3, hcc, hcv']; rfl
+    right
+    refine ⟨by rw [hUc]; positivity, by rw [hN]; have := hk.1; positivity, by rw [hD]; have := hk.2; positivity, ?_⟩
+    rw [hN, hD, hUc, hKc]
+    have hFn' : (0 : ℝ) < (cI c₀ c₁ p₀ d v u S j).Fn := by exact_mod_cast hFn
+    have hFd' : (0 : ℝ) < (cI c₀ c₁ p₀ d v u S j).Fd := by exact_mod_cast hFd
+    have e : (((qn Θ.Γ : ℤ) * (cI c₀ c₁ p₀ d v u S j).Fn * HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m :
+        ℤ) : ℝ) / (((qd Θ.Γ : ℤ) * (cI c₀ c₁ p₀ d v u S j).Fd *
+          HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m : ℤ) : ℝ) =
+        ((qn Θ.Γ : ℝ) / qd Θ.Γ) * (((cI c₀ c₁ p₀ d v u S j).Fn : ℝ) / (cI c₀ c₁ p₀ d v u S j).Fd) *
+          ((HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m : ℝ) /
+            HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ (cI c₀ c₁ p₀ d v u S j).m) := by
+      have : (0 : ℝ) < qd Θ.Γ := by exact_mod_cast hΓd
+      push_cast; field_simp
+    rw [e, Θ.Γ_eq hΘ, lerr_scale (by positivity) hFpc hΓ (by positivity)]
+    exact hFerr
+
+/-- **The generic coin's result** approximates `2^j x_G` within `1`. -/
+theorem coin_resG (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {n d : ℕ} {v : RegNode n}
+    {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S)
+    (hnf : Θ.nodeType d (cChild Θ d v h S) ≠ .fbFallback) (j : ℕ) :
+    |((cvG Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j).res : ℝ) - 2 ^ j * xG Θ d v h S| ≤ 1 := by
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  obtain ⟨ha, hb, hK4, hB, hUeq, hFp, hq, hUv, hB2, hFerr, hqerr, hLf⟩ :=
+    Θ.coin_parent hΘ hex hc₀ hK hc j (cvC Θ c₀ c₁ p₀ d v u S j) 0
+  have hS : S ∈ v.nbhds d u := hc.mem_nbhds Θ hex
+  obtain ⟨-, hcond⟩ := Θ.formula_conds d v hc.hform (hex n d hc.h2 hc.hne v hc.hvis)
+  obtain ⟨-, -, hx1, -⟩ := hcond hUv h
+  have hx1' := hx1 S hS hnf
+  have hKv : (0 : ℝ) < Θ.Kfac v.m := by
+    have := hUv; rw [hUeq] at this
+    have hΓ : (0 : ℝ) < Θ.Γ := by exact_mod_cast Θ.Γ_pos hΘ
+    by_contra hneg; push_neg at hneg
+    have : (Θ.Γ : ℝ) * Fp d v * Θ.Kfac v.m ≤ 0 :=
+      mul_nonpos_of_nonneg_of_nonpos (by positivity) hneg
+    linarith
+  have hBt : (0 : ℝ) < (Θ.Btilde d v u : ℝ) := by
+    have : (2 : ℝ) ≤ (Θ.Btilde d v u : ℝ) := by exact_mod_cast hB2
+    linarith
+  have hest := Θ.child_est hΘ hex hc₀ hK hc hnf j
+  unfold xG
+  rw [hUeq] at hx1' ⊢
+  show |(HL.aJ j (HL.xGN (qn Θ.Γ) (qd Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v u S j))
+      (HL.xGD (qn Θ.Γ) (qd Θ.Γ) (cvG0 Θ c₀ c₁ p₀ d v u S j)) : ℝ) - _| ≤ 1
+  exact Θ.round_G hΘ ha hb hq hFp hK4 hB hKv hBt hx1' j _ _ hLf hFerr hqerr hest
+
 end
 
 end FullParams
