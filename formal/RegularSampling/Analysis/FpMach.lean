@@ -369,4 +369,227 @@ theorem sum_piFinset_dec {s T : ℕ} (S : Finset α) (dec : ℕ → α) (valid :
 
 end Tuples
 
+/-! ### The moments by mixed-radix indices -/
+
+section Moments
+
+/-- Decoding a term index `d < (ℓ₀ − 2) m²` into `(ℓ, (j, k))`, `ℓ = d / m² + 3`, `j = d / m mod m`, `k = d mod m`. -/
+def tdec (hm : 0 < m) (d : ℕ) : ℕ × (Fin m × Fin m) :=
+  (d / (m * m) + 3, (⟨d / m % m, Nat.mod_lt _ hm⟩, ⟨d % m, Nat.mod_lt _ hm⟩))
+
+theorem tdec_enc (hm : 0 < m) {ℓ₀ : ℕ} {x : ℕ × (Fin m × Fin m)} (hx : x ∈ termIdx m ℓ₀) :
+    ((x.1 - 3) * (m * m) + x.2.1 * m + x.2.2 < (ℓ₀ - 2) * (m * m)) ∧
+      ((x.1 - 3) * (m * m) + x.2.1 * m + x.2.2) / m % m < ((x.1 - 3) * (m * m) + x.2.1 * m + x.2.2) % m ∧
+      tdec hm ((x.1 - 3) * (m * m) + x.2.1 * m + x.2.2) = x := by
+  unfold termIdx at hx
+  rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_filter] at hx
+  obtain ⟨⟨h3, hℓ⟩, -, hjk⟩ := hx
+  obtain ⟨ℓ, j, k⟩ := x
+  simp only at h3 hℓ hjk ⊢
+  have hj := j.2
+  have hk := k.2
+  have e1 : ((ℓ - 3) * (m * m) + j * m + k) % m = k := by
+    rw [show (ℓ - 3) * (m * m) + j * m + k = k + m * ((ℓ - 3) * m + j) by ring, Nat.add_mul_mod_self_left,
+      Nat.mod_eq_of_lt hk]
+  have e2 : ((ℓ - 3) * (m * m) + j * m + k) / m = (ℓ - 3) * m + j := by
+    rw [show (ℓ - 3) * (m * m) + j * m + k = k + m * ((ℓ - 3) * m + j) by ring, Nat.add_mul_div_left _ _ hm,
+      Nat.div_eq_of_lt hk, zero_add]
+  have e3 : ((ℓ - 3) * m + j) % m = j := by
+    rw [Nat.add_comm, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hj]
+  have e4 : ((ℓ - 3) * (m * m) + j * m + k) / (m * m) = ℓ - 3 := by
+    rw [← Nat.div_div_eq_div_mul, e2, Nat.add_comm, Nat.add_mul_div_right _ _ hm, Nat.div_eq_of_lt hj, zero_add]
+  have hjk' : (j : ℕ) < k := hjk
+  refine ⟨?_, ?_, ?_⟩
+  · have h1 : (ℓ - 3) * (m * m) + j * m + k < (ℓ - 3) * (m * m) + m * m := by nlinarith
+    have h2 : (ℓ - 3) * (m * m) + m * m = (ℓ - 2) * (m * m) := by
+      rw [show ℓ - 2 = (ℓ - 3) + 1 by omega]; ring
+    have h3' : (ℓ - 2) * (m * m) ≤ (ℓ₀ - 2) * (m * m) := Nat.mul_le_mul_right _ (by omega)
+    omega
+  · rw [e1, e2, e3]; exact hjk'
+  · unfold tdec
+    refine Prod.ext ?_ (Prod.ext (Fin.ext ?_) (Fin.ext ?_))
+    · simp only; rw [e4]; omega
+    · simp only; rw [e2, e3]
+    · simp only; rw [e1]
+
+theorem tdec_mem (hm : 0 < m) {ℓ₀ d : ℕ} (hℓ₀ : 3 ≤ ℓ₀) (hd : d < (ℓ₀ - 2) * (m * m)) (hv : d / m % m < d % m) :
+    tdec hm d ∈ termIdx m ℓ₀ := by
+  have h1 : d / (m * m) < ℓ₀ - 2 := Nat.div_lt_of_lt_mul (by rw [Nat.mul_comm]; exact hd)
+  unfold termIdx
+  rw [Finset.mem_product, Finset.mem_Icc, Finset.mem_filter]
+  exact ⟨⟨by simp [tdec], by simp only [tdec]; omega⟩, Finset.mem_univ _, hv⟩
+
+theorem tdec_inj (hm : 0 < m) {d e : ℕ} (h : tdec hm d = tdec hm e) : d = e := by
+  unfold tdec at h
+  simp only [Prod.mk.injEq, Fin.mk.injEq] at h
+  obtain ⟨h1, h2, h3⟩ := h
+  have h1' : d / (m * m) = e / (m * m) := by omega
+  have hd : d = d % m + m * (d / m % m + m * (d / (m * m))) := by
+    rw [← Nat.div_div_eq_div_mul, Nat.mod_add_div (d / m) m, Nat.mod_add_div d m]
+  have he : e = e % m + m * (e / m % m + m * (e / (m * m))) := by
+    rw [← Nat.div_div_eq_div_mul, Nat.mod_add_div (e / m) m, Nat.mod_add_div e m]
+  rw [hd, he, h1', h2, h3]
+
+/-- **Sums over term tuples by mixed-radix indices** (`m ≥ 1`, `ℓ₀ ≥ 3`, `T = (ℓ₀ − 2) m²`). -/
+theorem sum_termTuples {M : Type*} [AddCommMonoid M] (hm : 0 < m) {ℓ₀ : ℕ} (hℓ₀ : 3 ≤ ℓ₀) (s : ℕ)
+    (G : (Fin s → ℕ × (Fin m × Fin m)) → M) :
+    ∑ f ∈ Fintype.piFinset (fun _ : Fin s => termIdx m ℓ₀), G f =
+      ∑ τ ∈ range (((ℓ₀ - 2) * (m * m)) ^ s),
+        if ∀ i : Fin s, τ / ((ℓ₀ - 2) * (m * m)) ^ (i : ℕ) % ((ℓ₀ - 2) * (m * m)) / m % m <
+            τ / ((ℓ₀ - 2) * (m * m)) ^ (i : ℕ) % ((ℓ₀ - 2) * (m * m)) % m
+        then G (fun i => tdec hm (τ / ((ℓ₀ - 2) * (m * m)) ^ (i : ℕ) % ((ℓ₀ - 2) * (m * m)))) else 0 :=
+  sum_piFinset_dec (termIdx m ℓ₀) (tdec hm) (fun d => d / m % m < d % m)
+    (fun d hd hv => tdec_mem hm hℓ₀ hd hv)
+    (fun x hx => ⟨_, (tdec_enc hm hx).1, (tdec_enc hm hx).2.1, (tdec_enc hm hx).2.2⟩)
+    (fun _ _ _ _ _ _ h => tdec_inj hm h) G
+
+end Moments
+
+/-! ### The moments in machine form -/
+
+section MomMach
+
+variable {R : Type*} [CommRing R]
+
+theorem wprod_congr {cv cv' : ℕ → ℕ → R} :
+    ∀ (l : List ℕ) (t : ℕ), (∀ a ∈ l, ∀ b ∈ l, cv a b = cv' a b) → wprod cv l t = wprod cv' l t := by
+  intro l
+  induction h : l.length using Nat.strong_induction_on generalizing l with
+  | _ k ih =>
+    intro t hc
+    rcases l with _ | ⟨z, _ | ⟨y, l⟩⟩
+    · simp [wprod]
+    · simp [wprod]
+    · rw [wprod, wprod]
+      have hi : t % (l.length + 1) < (y :: l).length := by
+        rw [List.length_cons]; exact Nat.mod_lt _ (Nat.succ_pos _)
+      congr 1
+      · rw [List.getD_eq_getElem _ _ hi]
+        exact hc z (by simp) _ (List.mem_cons_of_mem _ (List.getElem_mem hi))
+      · refine ih _ ?_ _ rfl _ fun a ha b hb => hc a ?_ b ?_
+        · rw [← h, List.length_eraseIdx_of_lt hi]; simp
+        · exact List.mem_cons_of_mem _ ((List.eraseIdx_sublist _ _).subset ha)
+        · exact List.mem_cons_of_mem _ ((List.eraseIdx_sublist _ _).subset hb)
+
+theorem owL_congr {ℓ ℓ' : ℕ → ℕ} (s : ℕ) (h : ∀ i < s, ℓ i = ℓ' i) : owL ℓ s = owL ℓ' s := by
+  unfold owL
+  exact List.flatMap_congr fun i hi => by rw [h i (List.mem_range.1 hi)]
+
+theorem mem_owL {ℓ : ℕ → ℕ} {s a : ℕ} (h : a ∈ owL ℓ s) : a < s := by
+  unfold owL at h
+  rw [List.mem_flatMap] at h
+  obtain ⟨i, hi, ha⟩ := h
+  rw [List.eq_of_mem_replicate ha]; exact List.mem_range.1 hi
+
+end MomMach
+
+section MomDefs
+
+variable (m ℓ₀ s : ℕ)
+
+/-- The number of term indices. -/
+def tT : ℕ := (ℓ₀ - 2) * (m * m)
+
+/-- Digit `i` of the tuple index `τ`. -/
+def dgt (τ i : ℕ) : ℕ := τ / tT m ℓ₀ ^ i % tT m ℓ₀
+
+/-- The decoded term index: `ℓ`, `j`, `k`. -/
+def tLf (τ i : ℕ) : ℕ := dgt m ℓ₀ τ i / (m * m) + 3
+def tJf (τ i : ℕ) : ℕ := dgt m ℓ₀ τ i / m % m
+def tKf (τ i : ℕ) : ℕ := dgt m ℓ₀ τ i % m
+
+/-- The total order of a tuple. -/
+def tLs (τ : ℕ) : ℕ := ∑ i ∈ range s, tLf m ℓ₀ τ i
+
+variable (A : ℕ → ℕ → ℤ) (D : ℤ) (Q : ℕ) (a : ℕ → ℕ → ℕ)
+
+/-- The pair weights on positions. -/
+def cvM (τ x y : ℕ) : ℤ :=
+  let o := owL (tLf m ℓ₀ τ) s
+  A (tJf m ℓ₀ τ (o.getD x 0)) (tJf m ℓ₀ τ (o.getD y 0)) + A (tJf m ℓ₀ τ (o.getD x 0)) (tKf m ℓ₀ τ (o.getD y 0)) +
+    A (tKf m ℓ₀ τ (o.getD x 0)) (tJf m ℓ₀ τ (o.getD y 0)) + A (tKf m ℓ₀ τ (o.getD x 0)) (tKf m ℓ₀ τ (o.getD y 0))
+
+/-- The Wick sum of a tuple. -/
+def wkM (τ : ℕ) : ℤ := ∑ t ∈ range (wcnt (tLs m ℓ₀ s τ)), wprod (cvM m ℓ₀ s A τ) (List.range (tLs m ℓ₀ s τ)) t
+
+/-- A tuple's term. -/
+def termM (τ : ℕ) : ℤ :=
+  if ∀ i < s, tJf m ℓ₀ τ i < tKf m ℓ₀ τ i then
+    if Even (tLs m ℓ₀ s τ) then
+      (-1) ^ (tLs m ℓ₀ s τ / 2) * (∏ i ∈ range s, cint Q (a (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i)) (tLf m ℓ₀ τ i - 1)) *
+        D ^ ((s * ℓ₀ - tLs m ℓ₀ s τ) / 2) * (∏ i ∈ range s, (ℓ₀.descFactorial (ℓ₀ - tLf m ℓ₀ τ i) : ℤ)) *
+        wkM m ℓ₀ s A τ
+    else 0
+  else 0
+
+/-- **The moments in machine form.** -/
+def numMuM : ℤ := ∑ τ ∈ range (tT m ℓ₀ ^ s), termM m ℓ₀ s A D Q a τ
+
+end MomDefs
+
+/-- **The moments equal their machine form.** -/
+theorem numMu_eq_M {m : ℕ} (hm : 0 < m) {ℓ₀ : ℕ} (hℓ₀ : 3 ≤ ℓ₀) (s : ℕ) (A : Fin m → Fin m → ℤ) (A' : ℕ → ℕ → ℤ)
+    (hA : ∀ j k (hj : j < m) (hk : k < m), A' j k = A ⟨j, hj⟩ ⟨k, hk⟩) (D : ℤ) (Q : ℕ) (a : Fin m → Fin m → ℕ)
+    (a' : ℕ → ℕ → ℕ) (ha : ∀ j k (hj : j < m) (hk : k < m), a' j k = a ⟨j, hj⟩ ⟨k, hk⟩) :
+    numMu A D Q a ℓ₀ s = numMuM m ℓ₀ s A' D Q a' := by
+  unfold numMu numMuM
+  rw [sum_termTuples hm hℓ₀ s]
+  refine Finset.sum_congr rfl fun τ hτ => ?_
+  unfold termM
+  have hv : (∀ i : Fin s, τ / tT m ℓ₀ ^ (i : ℕ) % tT m ℓ₀ / m % m < τ / tT m ℓ₀ ^ (i : ℕ) % tT m ℓ₀ % m) ↔
+      ∀ i < s, tJf m ℓ₀ τ i < tKf m ℓ₀ τ i :=
+    ⟨fun h i hi => h ⟨i, hi⟩, fun h i => h i i.2⟩
+  unfold tT at hv
+  by_cases h1 : ∀ i < s, tJf m ℓ₀ τ i < tKf m ℓ₀ τ i
+  swap
+  · rw [if_neg (fun h => h1 (hv.1 h)), if_neg h1]
+  rw [if_pos (hv.2 h1), if_pos h1]
+  beta_reduce
+  set f : Fin s → ℕ × (Fin m × Fin m) := fun i => tdec hm (τ / ((ℓ₀ - 2) * (m * m)) ^ (i : ℕ) %
+    ((ℓ₀ - 2) * (m * m))) with hf
+  have hL : ∑ i, (f i).1 = tLs m ℓ₀ s τ := by
+    rw [tLs, ← Fin.sum_univ_eq_sum_range]; rfl
+  rw [hL]
+  by_cases h2 : Even (tLs m ℓ₀ s τ)
+  swap
+  · rw [if_neg h2, if_neg h2]
+  rw [if_pos h2, if_pos h2]
+  have hR : ∏ i, ρc Q a (f i) = ∏ i ∈ range s, cint Q (a' (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i)) (tLf m ℓ₀ τ i - 1) := by
+    rw [← Fin.prod_univ_eq_prod_range (fun i => cint Q (a' (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i)) (tLf m ℓ₀ τ i - 1))]
+    refine Finset.prod_congr rfl fun i _ => ?_
+    unfold ρc
+    rw [ha (tJf m ℓ₀ τ i) (tKf m ℓ₀ τ i) (Nat.mod_lt _ hm) (Nat.mod_lt _ hm)]
+    rfl
+  have hF : ∏ i, (ℓ₀.descFactorial (ℓ₀ - (f i).1) : ℤ) = ∏ i ∈ range s, (ℓ₀.descFactorial (ℓ₀ - tLf m ℓ₀ τ i) : ℤ) := by
+    rw [← Fin.prod_univ_eq_prod_range (fun i => (ℓ₀.descFactorial (ℓ₀ - tLf m ℓ₀ τ i) : ℤ))]
+    rfl
+  have hle : ∀ i, (f i).1 ≤ ℓ₀ := fun i => by
+    have hd : τ / ((ℓ₀ - 2) * (m * m)) ^ (i : ℕ) % ((ℓ₀ - 2) * (m * m)) < (ℓ₀ - 2) * (m * m) :=
+      Nat.mod_lt _ (Nat.mul_pos (by omega) (Nat.mul_pos hm hm))
+    have : τ / ((ℓ₀ - 2) * (m * m)) ^ (i : ℕ) % ((ℓ₀ - 2) * (m * m)) / (m * m) < ℓ₀ - 2 :=
+      Nat.div_lt_of_lt_mul (lt_of_lt_of_eq hd (Nat.mul_comm _ _))
+    simp only [hf, tdec]; omega
+  have hW : wickC (cvI A ℓ₀ s f) (slotsOf ℓ₀ s f) = wkM m ℓ₀ s A' τ := by
+    rw [wickC_slots A ℓ₀ s f hle, hL, wkM]
+    have how : owL (fun i => if h : i < s then (f ⟨i, h⟩).1 else 0) s = owL (tLf m ℓ₀ τ) s :=
+      owL_congr s fun i hi => by rw [dif_pos hi]; rfl
+    rw [how]
+    refine Finset.sum_congr rfl fun t _ => wprod_congr _ _ fun x hx y hy => ?_
+    have hx' : x < (owL (tLf m ℓ₀ τ) s).length := by
+      rw [length_owL]; exact List.mem_range.1 hx |>.trans_le (by rw [tLs])
+    have hy' : y < (owL (tLf m ℓ₀ τ) s).length := by
+      rw [length_owL]; exact List.mem_range.1 hy |>.trans_le (by rw [tLs])
+    have ox := mem_owL (List.getElem_mem hx')
+    have oy := mem_owL (List.getElem_mem hy')
+    unfold cvO cvM
+    simp only [List.getD_eq_getElem _ _ hx', List.getD_eq_getElem _ _ hy', dif_pos ox, dif_pos oy]
+    set x' := (owL (tLf m ℓ₀ τ) s)[x]
+    set y' := (owL (tLf m ℓ₀ τ) s)[y]
+    rw [hA (tJf m ℓ₀ τ x') (tJf m ℓ₀ τ y') (Nat.mod_lt _ hm) (Nat.mod_lt _ hm),
+      hA (tJf m ℓ₀ τ x') (tKf m ℓ₀ τ y') (Nat.mod_lt _ hm) (Nat.mod_lt _ hm),
+      hA (tKf m ℓ₀ τ x') (tJf m ℓ₀ τ y') (Nat.mod_lt _ hm) (Nat.mod_lt _ hm),
+      hA (tKf m ℓ₀ τ x') (tKf m ℓ₀ τ y') (Nat.mod_lt _ hm) (Nat.mod_lt _ hm)]
+    rfl
+  rw [hR, hF, hW]
+
 end RegularSampling.Num
