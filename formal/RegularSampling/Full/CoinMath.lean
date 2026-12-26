@@ -120,6 +120,116 @@ theorem vld_count (hv : c.Consistent d) (hdn : d ≤ n) :
 
 end Base
 
+
+/-! ### The parent's values -/
+
+theorem Fp_node_pos (hΘ : Θ.Supported) {n d : ℕ} (h2 : 2 * d ≤ n - 1) (hne : (regAdj n d).Nonempty) {w : RegNode n}
+    (hvis : Visitable (Θ.tree n d) (Θ.programs n d) (RegNode.root n) w) (hform : (Θ.nodeType d w).isFormula = true) :
+    0 < Fp d w := by
+  obtain ⟨-, -, ht⟩ := formula_node_facts Θ hΘ h2 hne hvis hform
+  have hm7 := Θ.formula_m7 hΘ hform
+  set I := nodeI 0 0 0 d w 0 0 with hI
+  have hIm : I.m = w.m := mOf_enc w
+  have ht' : IM.Tame Θ.formC I.yF := tame_cast (mOf_enc w) (fun q => yOf_enc w d q) ht
+  have e : Fp d w = (IM.formulaF (IM.completeHost I.m) I.yF (IM.betaStar I.yF) I.ℓ₀ I.r₀).re := by
+    unfold Fp
+    rw [ell0_eq]
+    exact (formulaF_cast (mOf_enc w) (fun q => yOf_enc w d q) 64 62).symm
+  rw [e]; exact Num.Fp_pos (hIm ▸ hm7) ht' _ _
+
+theorem Kfac_eq (hΘ : Θ.Supported) (m : ℕ) :
+    (Θ.Kfac m : ℝ) = (HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ m : ℝ) / HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ m := by
+  obtain ⟨-, -, -, -, -, hcp, hcube, -, -⟩ := hΘ
+  have hm1 : 1 ≤ Θ.m₁ := by
+    by_contra h0
+    have : Θ.m₁ = 0 := by omega
+    rw [this] at hcube; norm_num at hcube; linarith
+  have h := Θ.Kfac_mach hcp hm1 hcube m
+  have : ((Θ.Kfac m : ℚ) : ℝ) = (((HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ m : ℚ) / HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ m : ℚ) : ℝ) := by
+    rw [h]
+  rw [this]; push_cast; rfl
+
+/-- **The parent's values at a coin**: positive, `K_m` and `B̃` exact, `F_p` and `q(S)` within their errors. -/
+theorem coin_parent (hΘ : Θ.Supported) (hex : Θ.ExactAll) {c₀ c₁ p₀ : ℕ} (hc₀ : Θ.formC + 2 ≤ c₀)
+    (hK : ∀ m, 7 ≤ m → 2 * Kall Θ.formC m 64 62 ≤ 2 ^ (c₁ + p₀ * Nat.size m)) {n d : ℕ} {v : RegNode n}
+    {h : v.residual.Nonempty} {S : Finset (Fin n)} (hc : CoinAt Θ n d v h S) (j : ℕ) (cc : Fin 4 → ℤ) (res : ℤ) :
+    (∀ i, 0 < (cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a i) ∧
+    (∀ i, 0 < (cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).b i) ∧
+    ((cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a 4 : ℝ) /
+      (cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a 5 = Θ.Kfac v.m ∧
+    ((cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).b 0 : ℝ) /
+      (cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).b 1 =
+        Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h) ∧
+    Θ.Ureal d v = (Θ.Γ : ℝ) * Fp d v * Θ.Kfac v.m ∧ 0 < Fp d v ∧ 0 < qp d v (RegNode.exposed (Θ.rule d) v h) S ∧
+    0 < Θ.Ureal d v ∧ (2 : ℚ) ≤ Θ.Btilde d v (RegNode.exposed (Θ.rule d) v h) ∧
+    lerr (((cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a 0 : ℝ) /
+      (cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a 1) (Fp d v) ≤ (1 / 2) ^ (j + 5) ∧
+    lerr (((cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a 2 : ℝ) /
+      (cv0 Θ c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) S j cc res).a 3) (qp d v (RegNode.exposed (Θ.rule d) v h) S) ≤
+      2 * (v.resDeg d (RegNode.exposed (Θ.rule d) v h)) *
+        (2 * (1 / 2) ^ (j + 5 + (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).Lf)) ∧
+    4 * v.resDeg d (RegNode.exposed (Θ.rule d) v h) ≤ 2 ^ (pI c₀ c₁ p₀ d v (RegNode.exposed (Θ.rule d) v h) j).Lf := by
+  set u := RegNode.exposed (Θ.rule d) v h with hu
+  set I := pI c₀ c₁ p₀ d v u j with hI
+  have hS : S ∈ v.nbhds d u := hc.mem_nbhds Θ hex
+  obtain ⟨hFn, hFd, hFerr⟩ := Θ.fp_node hΘ hc.h2 hc.hne hc.hvis hc.hform hc₀ hK u (j + 5)
+  obtain ⟨hq0, hqerr⟩ := Θ.q_node hΘ hc.h2 hc.hne hc.hvis hc.hform (c₁ := c₁) (p₀ := p₀) hc₀ hS (j + 5)
+  have hqN : 0 < HL.qNv (HL.clL n d (encE v.E) (encA v.A) u) (HL.resR (encE v.E) n) I.w (encE S) ∧
+      0 < HL.qDv (HL.clL n d (encE v.E) (encA v.A) u) (HL.resR (encE v.E) n) I.w (encE S) := by
+    rcases div_pos_iff.1 hq0 with ⟨h1, h2⟩ | ⟨h1, -⟩
+    · exact ⟨by exact_mod_cast h1, by exact_mod_cast h2⟩
+    · exact absurd h1 (not_lt.2 (Nat.cast_nonneg _))
+  have hk := Θ.kNkD_pos hΘ I.m
+  have hIm : I.m = v.m := mOf_enc v
+  obtain ⟨-, hcond⟩ := Θ.formula_conds d v hc.hform (hex n d hc.h2 hc.hne v hc.hvis)
+  have hUv : 0 < Θ.Ureal d v := by
+    have := hc.hU; unfold FullParams.U at this; exact ENNReal.ofReal_pos.1 this
+  obtain ⟨hB2, -⟩ := hcond hUv h
+  obtain ⟨hbN, hbD⟩ := Θ.btilde_num_den v hΘ hc.h2 hc.hform h (tyCode (Θ.nodeType d v)) u (Θ.uS_eq v hΘ hc.h2 hc.hform h)
+  have hBpos : (0 : ℚ) < Θ.Btilde d v u := by linarith
+  have hnum : 0 < (Θ.Btilde d v u).num := Rat.num_pos.2 hBpos
+  have hFp := Θ.Fp_node_pos hΘ hc.h2 hc.hne hc.hvis hc.hform
+  have hKv : (0 : ℝ) < Θ.Kfac v.m := by
+    rw [Θ.Kfac_eq hΘ, ← hIm]
+    have := hk.1; have := hk.2
+    have h1 : (0 : ℝ) < HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ I.m := by exact_mod_cast hk.1
+    have h2 : (0 : ℝ) < HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ I.m := by exact_mod_cast hk.2
+    positivity
+  have hΓ : (0 : ℝ) < Θ.Γ := by exact_mod_cast Θ.Γ_pos hΘ
+  have hUeq : Θ.Ureal d v = (Θ.Γ : ℝ) * Fp d v * Θ.Kfac v.m := by
+    rw [ExactDesign.Ureal_formula Θ hc.hform]; exact max_eq_right (by positivity)
+  have hres : v.resDeg d u ≤ v.m := resDeg_le_m hS
+  refine ⟨fun i => ?_, fun i => ?_, ?_, ?_, hUeq, hFp, qp_pos' hS, hUv, hB2, hFerr, hqerr, ?_⟩
+  · fin_cases i
+    · show (0 : ℤ) < (I.Fn : ℤ); exact_mod_cast hFn
+    · show (0 : ℤ) < (I.Fd : ℤ); exact_mod_cast hFd
+    · show (0 : ℤ) < (HL.qNv (HL.clL n d (encE v.E) (encA v.A) u) (HL.resR (encE v.E) n) I.w (encE S) : ℤ)
+      exact_mod_cast hqN.1
+    · show (0 : ℤ) < (HL.qDv (HL.clL n d (encE v.E) (encA v.A) u) (HL.resR (encE v.E) n) I.w (encE S) : ℤ)
+      exact_mod_cast hqN.2
+    · exact hk.1
+    · exact hk.2
+  · fin_cases i
+    · show (0 : ℤ) < ((Θ.setK.bn * HL.tS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) /
+        HL.gS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) : ℕ) : ℤ)
+      rw [← hbN]; exact_mod_cast (show 0 < (Θ.Btilde d v u).num.toNat by omega)
+    · show (0 : ℤ) < ((Θ.setK.bd / HL.gS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) : ℕ) : ℤ)
+      rw [← hbD]; exact_mod_cast (Θ.Btilde d v u).den_pos
+  · show ((HL.kN (qn Θ.cp) (qd Θ.cp) Θ.m₁ I.m : ℤ) : ℝ) / (HL.kD (qn Θ.cp) (qd Θ.cp) Θ.m₁ I.m : ℤ) = Θ.Kfac v.m
+    rw [Θ.Kfac_eq hΘ, hIm]
+  · show (((Θ.setK.bn * HL.tS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) /
+        HL.gS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) : ℕ) : ℤ) : ℝ) /
+        (((Θ.setK.bd / HL.gS Θ.setK n d (encE v.E) (encA v.A) (tvC Θ d v) : ℕ) : ℤ) : ℝ) = (Θ.Btilde d v u : ℝ)
+    rw [← hbN, ← hbD, Rat.cast_def]
+    have : (((Θ.Btilde d v u).num.toNat : ℤ) : ℝ) = ((Θ.Btilde d v u).num : ℝ) := by
+      rw [Int.toNat_of_nonneg hnum.le]
+    push_cast at this ⊢
+    rw [this]
+  · have h1 : I.m < 2 ^ I.m := Nat.lt_two_pow_self
+    have h2 : 2 ^ (I.m + 2) ≤ 2 ^ I.Lf := Nat.pow_le_pow_right (by norm_num) (by show I.m + 2 ≤ I.p₀ * I.m + I.c₁ + I.m + 6; omega)
+    rw [pow_add] at h2
+    omega
+
 end
 
 end FullParams
