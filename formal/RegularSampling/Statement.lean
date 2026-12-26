@@ -2,8 +2,9 @@
   Main statement to be formalised: an exactly uniform sampler for labelled d-regular graphs on n vertices,
   whenever such graphs exist, in expected polynomial time in n, using fair coins.
 
-  Typechecks against CSLib (commit b4c4db6e, pinned in lakefile.toml) and Mathlib v4.38.0-rc2; the only `sorry` is
-  the proof (in Main.lean). Sanity checks of the definitions are in RegularSampling/Sanity.lean.
+  Typechecks against CSLib (commit b4c4db6e, pinned in lakefile.toml) and Mathlib v4.38.0-rc2. The statement is
+  proved in Main.lean (`exists_exact_poly_time_regular_sampler`), with no `sorry`; it depends only on the axioms
+  `propext`, `Classical.choice` and `Quot.sound`. Sanity checks of the definitions are in RegularSampling/Sanity.lean.
 
   Model of computation (see formal/STATEMENT.md for the rationale):
   * A randomized algorithm is a `CoinMachine`: a deterministic transition map on bit strings. Each transition is fed
