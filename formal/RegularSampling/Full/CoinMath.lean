@@ -14,7 +14,7 @@ namespace RegularSampling
 namespace FullParams
 
 open scoped ENNReal
-open RM RM.Comp Num Finset
+open RM RM.Comp Num Finset BaseNode BaseCount
 
 noncomputable section
 
@@ -76,6 +76,49 @@ theorem kNkD_pos (hΘ : Θ.Supported) (m : ℕ) :
       have : (0 : ℤ) < b * ((k : ℤ) - 1) * ((k : ℤ) - 1) * ((k : ℤ) - 1) - a := by linarith
       positivity
   exact ⟨Finset.prod_pos fun i _ => (hfac i).1, Finset.prod_pos fun i _ => (hfac i).2⟩
+
+
+/-! ### The BASE child's flag and count -/
+
+section Base
+
+variable {n d : ℕ} {c : RegNode n}
+
+/-- The table's entry is the count whenever every degree is below `m`. -/
+theorem count_enc' (hv : c.Consistent d) (hz : ∀ a, ypos c d a < c.m) (hdn : d ≤ n) :
+    lkV n d (encE c.E) (encA c.A) = (c.completions d).card := by
+  unfold lkV
+  rw [setM_enc, setY_enc, code_enc hdn, tab_tval rfl _ (code_lt_four _ hz) (by rw [dlen_code _ hz]),
+    tval_code _ hz le_rfl, card_completions hv]
+
+/-- **The BASE child's count times its flag is the number of completions.** -/
+theorem vld_count (hv : c.Consistent d) (hdn : d ≤ n) :
+    (lkV n d (encE c.E) (encA c.A) : ℤ) * HL.vldV n d (encE c.E) (encA c.A) = (c.completions d).card := by
+  have hm : (resL (encE c.E) n).length = c.m := mOf_enc c
+  have hy : ∀ q (hq : q < c.m), rdY n d (encE c.E) (encA c.A) (HL.resR (encE c.E) n q) = ypos c d ⟨q, hq⟩ :=
+    fun q hq => yS_enc c ⟨q, hq⟩
+  by_cases hz : ∀ a, ypos c d a < c.m
+  · have h1 : HL.vldV n d (encE c.E) (encA c.A) = 1 := by
+      unfold HL.vldV
+      refine Finset.prod_eq_one fun q hq => ?_
+      rw [hm] at hq ⊢
+      have hq' := mem_range.1 hq
+      rw [hy q hq', if_pos (by exact_mod_cast hz ⟨q, hq'⟩)]
+    rw [h1, mul_one, count_enc' hv hz hdn]
+  · push_neg at hz
+    obtain ⟨a, ha⟩ := hz
+    have h0 : HL.vldV n d (encE c.E) (encA c.A) = 0 := by
+      unfold HL.vldV
+      refine Finset.prod_eq_zero (i := a.val) (by rw [hm]; exact mem_range.2 a.2) ?_
+      rw [hy a.val a.2, hm, if_neg (by push_cast; exact_mod_cast not_lt.2 ha)]
+    have hc : (c.completions d).card = 0 := by
+      rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
+      intro G hG
+      have := ypos_lt hv ⟨G, hG⟩ a
+      omega
+    rw [h0, hc]; simp
+
+end Base
 
 end
 
