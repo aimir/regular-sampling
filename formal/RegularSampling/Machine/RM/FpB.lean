@@ -805,6 +805,100 @@ theorem cpP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd 
   · rw [abs_of_nonneg (by positivity)]; linarith
   · refine ⟨⟨?_, ?_, ?_, h8, ?_, h12⟩, ?_, ?_, ?_⟩ <;> first | trivial | rfl | simp_all | (push_cast; ring)
 
+/-- The operation count of a bordering step. -/
+def bstepS (m k L : ℕ) : ℕ :=
+  uS k L + (uS k L + (100 + k * (540 + 24 * L + 92) + (420 + 12 * L +
+    (20 + k * (20 + k * (1180 + 36 * L + 160 + 12 * L + 12) + 12) +
+    (20 + k * (420 + 12 * L + 160 + 12 * L + 12) + (20 + k * (420 + 12 * L + 160 + 12 * L + 12) +
+    (480 + 12 * L + (20 + (k + 1) * (20 + (k + 1) * (360 + 12 * L + 160 + 12 * L + 12) + 12)))))))))
+
+/-- **A bordering step as a triple.** -/
+theorem bstepP_HT (hO1 : 1 ≤ O) {m k : ℕ} {N Ad : ℕ → ℕ → ℤ} {D B Bd : ℤ} (C : BdOK m k O L N D Ad B Bd)
+    (hDp : 0 < D) :
+    HT O L (StepIn m k N D Ad) bstepP
+      (fun τ => NewIn m k N D Ad τ ∧ ∀ i < k + 1, ∀ j < k + 1, τ.A 9 (i * m + j) = (Border.bstep N k D Ad).2 i j)
+      (bstepS m k L) := by
+  have h1 := uP_HT hO1 C
+  have h2 := wP_HT hO1 C
+  have h3 := sP_HT hO1 C
+  have h4 := dP_HT hO1 C
+  have h5 := a2P_HT hO1 C hDp
+  have h6 := colP_HT hO1 C
+  have h7 := rowP_HT hO1 C
+  have h8 := cornP_HT hO1 C
+  have h9 := cpP_HT hO1 C
+  exact HT.seq hO1 h1 (HT.seq hO1 h2 (HT.seq hO1 h3 (HT.seq hO1 h4 (HT.seq hO1 h5 (HT.seq hO1 h6
+    (HT.seq hO1 h7 (HT.seq hO1 h8 h9)))))))
+
+theorem bstepS_mono (m L : ℕ) {k k' : ℕ} (h : k ≤ k') : bstepS m k L ≤ bstepS m k' L := by
+  unfold bstepS uS; gcongr
+
+/-- The bounds of the bordering. -/
+structure BordOK (m O L : ℕ) (N : ℕ → ℕ → ℤ) (B : ℤ) : Prop where
+  hm : 1 ≤ m
+  hB : 1 ≤ B
+  hN : ∀ j l, |N j l| ≤ B
+  hpos : ∀ k ≤ m, 0 < (Border.lead N k).det
+  hV : 4 * (m : ℤ) ^ 2 * B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2 + 4 < O
+  hL : m * m ≤ L
+
+theorem BordOK.step {m O L : ℕ} {N : ℕ → ℕ → ℤ} {B : ℤ} (C : BordOK m O L N B) {k : ℕ} (hk : k < m) :
+    BdOK m k O L N (Border.bord N k).1 (Border.bord N k).2 B ((m.factorial : ℤ) * B ^ m) ∧
+      0 < (Border.bord N k).1 := by
+  have hne : ∀ k' ≤ k, (Border.lead N k').det ≠ 0 := fun k' hk' => (C.hpos k' (by omega)).ne'
+  obtain ⟨hD, hAd⟩ := bord_bound N C.hB C.hN hne
+  have hBd1 : (1 : ℤ) ≤ (m.factorial : ℤ) * B ^ m :=
+    one_le_mul_of_one_le_of_one_le (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero m))
+      (one_le_pow₀ C.hB)
+  have hmono : (k.factorial : ℤ) * B ^ k ≤ (m.factorial : ℤ) * B ^ m :=
+    mul_le_mul (by exact_mod_cast Nat.factorial_le hk.le) (pow_le_pow_right₀ C.hB hk.le)
+      (by have := C.hB; positivity) (by positivity)
+  refine ⟨⟨hk, C.hB, hBd1, C.hN, hD.trans hmono, fun i hi j hj => (hAd i j hi hj).trans hmono, C.hV, C.hL⟩, ?_⟩
+  rw [(Border.bord_spec N k hne).1]
+  exact C.hpos k (by omega)
+
+/-- **The bordering as a triple**: determinant into `43`, adjugate into array `9`. -/
+theorem bordP_HT (hO1 : 1 ≤ O) {m : ℕ} {N : ℕ → ℕ → ℤ} {B : ℤ} (C : BordOK m O L N B) :
+    HT O L (fun τ => τ.s 0 = m ∧ ∀ j < m, ∀ l < m, τ.A 8 (j * m + l) = N j l) bordP
+      (StepIn m m N (Border.bord N m).1 (Border.bord N m).2) (80 + (20 + m * (bstepS m m L + 12))) := by
+  have hmO : m < O := by
+    have hV := C.hV
+    have h0 : (0 : ℤ) ≤ 4 * (m : ℤ) ^ 2 * B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2 := by have := C.hB; positivity
+    have h1 : (m : ℤ) ≤ 4 * (m : ℤ) ^ 2 * B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2 := by
+      have hm : (1 : ℤ) ≤ m := by exact_mod_cast C.hm
+      have hBB : (1 : ℤ) ≤ B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2 := one_le_mul_of_one_le_of_one_le
+        (one_le_pow₀ C.hB) (one_le_pow₀ (one_le_mul_of_one_le_of_one_le
+          (by exact_mod_cast Nat.one_le_iff_ne_zero.2 (Nat.factorial_ne_zero m)) (one_le_pow₀ C.hB)))
+      calc (m : ℤ) = (m : ℤ) * 1 * 1 := by ring
+        _ ≤ (m : ℤ) * m * (B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2) :=
+          mul_le_mul (mul_le_mul_of_nonneg_left hm (by positivity)) hBB (by norm_num) (by positivity)
+        _ ≤ 4 * (m : ℤ) ^ 2 * B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2 := by
+          have : (0 : ℤ) ≤ (m : ℤ) * m * (B ^ 2 * ((m.factorial : ℤ) * B ^ m) ^ 2) := by positivity
+          nlinarith
+    have : (m : ℤ) < O := by linarith
+    exact_mod_cast this
+  have hm1 := C.hm
+  have hi : HT O L (fun τ => τ.s 0 = m ∧ ∀ j < m, ∀ l < m, τ.A 8 (j * m + l) = N j l)
+      (.op 43 .add (.c 1) (.c 0) : HS 96 24)
+      (fun τ => τ.s 0 = m ∧ τ.s 43 = (Border.bord N 0).1 ∧ ∀ j < m, ∀ l < m, τ.A 8 (j * m + l) = N j l) 80 :=
+    HT.op 43 .add (Arg.ok_c (by simp; omega)) (Arg.ok_c (by simp; omega)) fun σ _ ⟨h0, h8⟩ => by
+      simp only [Arg.eval_c, Op.f, add_zero]
+      exact ⟨by simp; omega, by decide, by rw [setS_s_apply, if_neg (by decide)]; exact h0, by simp [Border.bord], h8⟩
+  refine HT.seq hO1 hi (HT.loop hO1 53 (.v 0) bstepP m _ (fun k τ => StepIn m k N (Border.bord N k).1
+    (Border.bord N k).2 τ) (fun σ _ ⟨h0, h43, h8⟩ => ?_) (fun k hk => ?_) (fun τ h => h))
+  · simp only [Arg.eval_v, setS_s_apply, show (0 : Fin 96) ≠ 53 by decide, if_false, h0]
+    refine ⟨abs_nat_lt' hmO, by simp, ⟨?_, by simp, ?_, h8, fun i hi => absurd hi (by omega)⟩⟩
+    · rw [setS_s_apply, if_neg (by decide)]; exact h0
+    · rw [setS_s_apply, if_neg (by decide)]; exact h43
+  · obtain ⟨Ck, hDp⟩ := C.step hk
+    refine ((bstepP_HT hO1 Ck hDp).post fun τ ⟨⟨h0, h53, h43, h8, h75, h12⟩, h9⟩ => ⟨?_, ?_, ?_, ?_, h8, ?_⟩).weaken
+      (bstepS_mono m L hk.le)
+    · rw [h53, show ((k : ℤ) + 1) = ((k + 1 : ℕ) : ℤ) by push_cast; rfl]; exact abs_nat_lt' (by omega)
+    · rw [setS_s_apply, if_neg (by decide)]; exact h0
+    · rw [setS_s_apply, if_pos rfl, h53]; push_cast; ring
+    · rw [setS_s_apply, if_neg (by decide), h43]; rfl
+    · intro i hi j hj; rw [setS_A, h9 i hi j hj]; rfl
+
 end HL
 
 end RM
