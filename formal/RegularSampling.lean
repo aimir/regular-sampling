@@ -184,6 +184,7 @@ import RegularSampling.Machine.RM.FpPre
 import RegularSampling.Machine.RM.FpW
 import RegularSampling.Machine.RM.FpL
 import RegularSampling.Machine.RM.FpN
+import RegularSampling.Machine.RM.FpB
 import RegularSampling.Machine.RM.HLWrap
 import RegularSampling.Machine.RM.HLBetaSafe
 import RegularSampling.Machine.RM.HLCBSafe

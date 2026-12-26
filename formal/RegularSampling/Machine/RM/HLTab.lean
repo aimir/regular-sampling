@@ -89,6 +89,44 @@ theorem tab2_HT (hO1 : 1 ≤ O) (x₁ x₂ xn₁ xn₂ r xi : Fin a) (A : Fin b)
           · exact hA j' h k hk
           · exact hrowj k hk⟩).weaken (by omega)
 
+/-- **Tabulating over a rectangle with stride `M ≥ N₂`**: `A[j M + k] = F j k`. -/
+theorem tab2s_HT (hO1 : 1 ≤ O) (x₁ x₂ xn₁ xn₂ r xi : Fin a) (A : Fin b) (body : HS a b) (N₁ N₂ M S : ℕ) (hNM : N₂ ≤ M)
+    (F : ℕ → ℕ → ℤ) (Inv : St a b → Prop) (hxn₁ : xn₁ ≠ x₁) (hxn₂ : xn₂ ≠ x₂) (h12 : x₁ ≠ x₂)
+    (hN₁ : ∀ τ, Inv τ → τ.s xn₁ = N₁) (hN₂ : ∀ τ, Inv τ → τ.s xn₂ = N₂) (hNO : N₁ < O) (hNO₂ : N₂ < O)
+    (hNL : N₁ * M ≤ L) (hNO' : N₁ * M < O) (hF : ∀ j < N₁, ∀ k < N₂, |F j k| < O)
+    (hwx₁ : body.wS x₁ = false) (hwx₂ : body.wS x₂ = false) (hwA : body.wA A = false)
+    (hIx₁ : ∀ τ v, Inv τ → Inv (setS τ x₁ v)) (hIx₂ : ∀ τ v, Inv τ → Inv (setS τ x₂ v))
+    (hIA : ∀ τ i v, i < N₁ * M → Inv τ → Inv (setA τ A i v))
+    (hb : ∀ j < N₁, ∀ k < N₂, HT O L (fun τ => Inv τ ∧ τ.s x₁ = j ∧ τ.s x₂ = k) body
+      (fun τ => Inv τ ∧ τ.s x₁ = j ∧ τ.s r = F j k ∧ τ.s xi = j * M + k) S) :
+    HT O L Inv (.loop x₁ (.v xn₁) (.loop x₂ (.v xn₂) (.seq body (.put A (.v xi) (.v r)))))
+      (fun τ => Inv τ ∧ ∀ j < N₁, ∀ k < N₂, τ.A A (j * M + k) = F j k)
+      (20 + N₁ * (20 + N₂ * (S + 160 + 12 * L + 12) + 12)) := by
+  have hrow : ∀ j < N₁, ∀ k < N₂, j * M + k < N₁ * M := fun j hj k hk => by nlinarith
+  refine HT.loop hO1 x₁ (.v xn₁) _ N₁ _
+    (fun j τ => Inv τ ∧ τ.s x₁ = j ∧ ∀ j' < j, ∀ k < N₂, τ.A A (j' * M + k) = F j' k)
+    (fun σ _ hI => ?_) (fun j hj => ?_) (fun τ h => ⟨h.1, h.2.2⟩)
+  · simp only [Arg.eval_v, setS_s_apply, if_neg hxn₁, hN₁ σ hI]
+    exact ⟨abs_nat_lt' hNO, by simp, hIx₁ σ 0 hI, by simp, fun i hi => absurd hi (by omega)⟩
+  · -- the inner loop
+    have hin := tabI_HT hO1 x₂ xn₂ r xi A body N₂ S (F j) (fun k => j * M + k)
+      (fun τ => Inv τ ∧ τ.s x₁ = j ∧ ∀ j' < j, ∀ k < N₂, τ.A A (j' * M + k) = F j' k) hxn₂
+      (fun τ h => hN₂ τ h.1) hNO₂ (fun k hk => ⟨(hrow j hj k hk).trans_le hNL, (hrow j hj k hk).trans hNO'⟩)
+      (fun i _ k _ h => by omega) (fun k hk => hF j hj k hk) hwx₂ hwA
+      (fun τ v ⟨hI, hx, hA⟩ => ⟨hIx₂ τ v hI, by rw [setS_s_apply, if_neg h12]; exact hx, fun j' hj' k hk => hA j' hj' k hk⟩)
+      (fun τ k v hk ⟨hI, hx, hA⟩ => ⟨hIA τ _ v (hrow j hj k hk) hI, hx, fun j' hj' k' hk' => by
+        rw [setA_A, if_neg (fun h => by have := h.2; nlinarith)]; exact hA j' hj' k' hk'⟩)
+      (fun k hk => (((hb j hj k hk).frame (R := fun τ => ∀ j' < j, ∀ k < N₂, τ.A A (j' * M + k) = F j' k)
+        (fun σ hσ j' hj' k' hk' => by rw [exec_A_frame A body σ hwA]; exact hσ j' hj' k' hk')).pre
+          fun τ h => ⟨⟨h.1.1, h.1.2.1, h.2⟩, h.1.2.2⟩).post fun τ h => ⟨⟨h.1.1, h.1.2.1, h.2⟩, h.1.2.2⟩)
+    · exact (hin.post fun τ ⟨⟨hI, hx, hA⟩, hrowj⟩ => ⟨by
+        rw [hx, show ((j : ℤ) + 1) = ((j + 1 : ℕ) : ℤ) by push_cast; rfl]; exact abs_nat_lt' (by omega),
+        hIx₁ _ _ hI, by simp [hx], fun j' hj' k hk => by
+          simp only [setS_A]
+          rcases Nat.lt_succ_iff_lt_or_eq.1 hj' with h | rfl
+          · exact hA j' h k hk
+          · exact hrowj k hk⟩).weaken (by omega)
+
 /-- A fold: `acc := c₀; for x < N: body; acc := acc ∘ r`. -/
 def foldL (o : Op) (c₀ : ℤ) (acc x xn r : Fin a) (body : HS a b) : HS a b :=
   .seq (.op acc .add (.c c₀) (.c 0)) (.loop x (.v xn) (.seq body (.op acc o (.v acc) (.v r))))
