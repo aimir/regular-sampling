@@ -4,7 +4,7 @@
   From the saved values (`BIn`): `x̃ = XN/XD` with
   * the generic coin: `XN = U_N q_D F_d k_D B_D Γ_d`, `XD = U_D q_N Γ_n F_n k_N B_N`, where `U_N/U_D` is the child's
     `U`: `Γ F_p K_m` at formula children (`t_c > 3`), `1/c_FB′` at hand-off children (`t_c = 3`, `0` if `c_FB′ = 0`),
-    the BASE count otherwise;
+    the BASE count times the validity flag otherwise;
   * the FB coin: `XN = c_D q_D F_d k_D B_D Γ_d`, `XD = c_N q_N Γ_n F_n k_N B_N` (`x_F = 1/(c_FB q U B̃)`);
   then `A = min(2^j, ⌊(2^{j+1} XN + XD)/(2 XD)⌋)` if `XN, XD > 0`, else `0` (`aJ`).
 -/
@@ -30,7 +30,7 @@ variable (Γn Γd : ℕ) (V : CVals)
 
 /-- The child's `U` as a fraction. -/
 def ucN : ℤ := if 3 < V.tc then Γn * V.c 0 * V.c 2 else if V.tc = 3 then (if V.c 0 * V.c 1 = 0 then 0 else V.c 1)
-  else V.Nc
+  else V.Nc * V.c 0
 def ucD : ℤ := if 3 < V.tc then Γd * V.c 1 * V.c 3 else if V.tc = 3 then (if V.c 0 * V.c 1 = 0 then 1 else V.c 0)
   else 1
 
@@ -51,7 +51,7 @@ section Ex
 variable (Γn Γd : ℕ)
 
 def ucNE : E := qI (ql (qc 3) (qv 12)) (qm (qm (qc Γn) (qv 8)) (qv 10))
-  (qI (qe (qv 12) (qc 3)) (qI (qe (qm (qv 8) (qv 9)) (qc 0)) (qc 0) (qv 9)) (qv 13))
+  (qI (qe (qv 12) (qc 3)) (qI (qe (qm (qv 8) (qv 9)) (qc 0)) (qc 0) (qv 9)) (qm (qv 13) (qv 8)))
 def ucDE : E := qI (ql (qc 3) (qv 12)) (qm (qm (qc Γd) (qv 9)) (qv 11))
   (qI (qe (qv 12) (qc 3)) (qI (qe (qm (qv 8) (qv 9)) (qc 0)) (qc 1) (qv 8)) (qc 1))
 def xGNE : E := qm (qm (qm (qm (qm (ucNE Γn) (qv 3)) (qv 1)) (qv 5)) (qv 7)) (qc Γd)
@@ -172,7 +172,7 @@ theorem ucNE_sd : (ucNE Γn).Sd L K μ [] σ := by
   obtain ⟨-, -, -, -, -, -, -, -, h8, h9, h10, -, h12, h13, -⟩ := h
   simp only [ucNE, Sd_qI, Sd_ql, Sd_qe, Sd_qm, Sd_qc, Sd_qv, h8, h9, h10, h12, h13]
   exact ⟨⟨l3, leaf_nat B.htc⟩, fun _ => ⟨⟨leaf_nat B.hΓ.1, B.hcc 0⟩, B.hcc 2⟩, fun _ => ⟨⟨leaf_nat B.htc, l3⟩,
-    fun _ => ⟨⟨⟨B.hcc 0, B.hcc 1⟩, l0⟩, fun _ => l0, fun _ => B.hcc 1⟩, fun _ => leaf_nat B.hNc⟩⟩
+    fun _ => ⟨⟨⟨B.hcc 0, B.hcc 1⟩, l0⟩, fun _ => l0, fun _ => B.hcc 1⟩, fun _ => ⟨leaf_nat B.hNc, B.hcc 0⟩⟩⟩
 
 theorem ucDE_sd : (ucDE Γd).Sd L K μ [] σ := by
   obtain ⟨l0, l1, -, l3⟩ := cb_lits h B

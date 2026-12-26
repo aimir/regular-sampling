@@ -457,8 +457,8 @@ def chS (bH : HS 96 24) (r₁ r₂ : Fin 160) : HS 160 24 :=
 def chC (bC : HS 96 24) : HS 160 24 :=
   .seq (cps loadC) (.seq (asgP 36 140 (.c 0)) (.seq (bC.rename lR lA) (cps saveC)))
 
-/-- **The generic coin's child part**: the formula child, the hand-off child, or nothing. -/
-def chG (bC bH : HS 96 24) : HS 160 24 := .ite (.v 124) (chC bC) (.ite (.v 125) (chS bH 51 52) .skip)
+/-- **The generic coin's child part**: the formula child, the hand-off child, or the BASE child's validity flag. -/
+def chG (bC bH bB : HS 96 24) : HS 160 24 := .ite (.v 124) (chC bC) (.ite (.v 125) (chS bH 51 52) (chS bB 57 58))
 
 /-- The facts before the child's part. -/
 def ChPre (V : CVals) (τ : St 160 24) : Prop :=
@@ -572,15 +572,19 @@ theorem chC_HT {O L SC : ℕ} (hO1 : 1 ≤ O) (V : CVals) {bC : HS 96 24}
     exact ⟨h1, h2, h3, h4⟩
 
 /-- **The generic coin's child part**, by the child's type. -/
-theorem chG_HT {O L SC SH : ℕ} (hO1 : 1 ≤ O) (V : CVals) {bC bH : HS 96 24}
+theorem chG_HT {O L SC SH SB : ℕ} (hO1 : 1 ≤ O) (V : CVals) {bC bH bB : HS 96 24}
     (hC : 3 < V.tc → HT O L (fun σ => PIn V.n V.d V.E' V.A' 0 (pull fL gL σ) ∧ σ.s 37 = ((V.j + 5 : ℕ) : ℤ)) bC
       (fun σ => σ.s 69 = V.c 0 ∧ σ.s 66 = V.c 1 ∧ σ.s 55 = V.c 2 ∧ σ.s 56 = V.c 3) SC)
     (hH : V.tc = 3 → HT O L (fun σ => PIn V.n V.d V.E' V.A' 0 (pull fL gL σ)) bH
       (fun σ => σ.s 51 = V.c 0 ∧ σ.s 52 = V.c 1) SH)
-    (hH0 : V.tc = 3 → V.c 2 = 0 ∧ V.c 3 = 0) (hZ : V.tc < 3 → ∀ i, V.c i = 0) :
-    HT O L (ChPre V) (chG bC bH) (ChPost V)
+    (hH0 : V.tc = 3 → V.c 2 = 0 ∧ V.c 3 = 0)
+    (hB : V.tc < 3 → HT O L (fun σ => PIn V.n V.d V.E' V.A' 0 (pull fL gL σ)) bB
+      (fun σ => σ.s 57 = V.c 0 ∧ σ.s 58 = V.c 1) SB)
+    (hB0 : V.tc < 3 → V.c 2 = 0 ∧ V.c 3 = 0) :
+    HT O L (ChPre V) (chG bC bH bB) (ChPost V)
       (30 + max (cpsS loadC + (((.c 0 : EC).cb 0 L + 80) + (SC + cpsS saveC)))
-        (30 + max (cpsS loadH + (((.c 0 : EC).cb 0 L + 80) + (SH + cpsS [(120, 51), (121, 52)]))) 1)) := by
+        (30 + max (cpsS loadH + (((.c 0 : EC).cb 0 L + 80) + (SH + cpsS [(120, 51), (121, 52)])))
+          (cpsS loadH + (((.c 0 : EC).cb 0 L + 80) + (SB + cpsS [(120, 57), (121, 58)]))))) := by
   refine HT.ite (by simp) (fun σ hg ⟨h, hc⟩ => ?_) (HT.ite (by simp) (fun σ hg ⟨⟨h, h0⟩, hc⟩ => ?_)
     (fun σ hg ⟨⟨h, h0⟩, hc⟩ => ?_))
   · have h124 : σ.s 124 = if 3 < V.tc then 1 else 0 := h.2.2 124 (by lst)
@@ -597,13 +601,7 @@ theorem chG_HT {O L SC SH : ℕ} (hO1 : 1 ≤ O) (V : CVals) {bC bH : HS 96 24}
     have htc : V.tc < 3 := by
       rw [Arg.eval_v, h124] at h0; rw [Arg.eval_v, h125] at hc
       split_ifs at h0 hc with e1 e2 <;> first | omega | simp at h0 hc
-    refine ⟨trivial, ⟨⟨⟨h.1.1.1, h.1.2⟩, h.2.1⟩, ?_⟩, ?_⟩
-    · show V.F rZ σ
-      simp only [CVals.F, rZ, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
-      have hz := h.1.1.2
-      exact ⟨by rw [hz 120 (by simp [rZ])]; exact (hZ htc 0).symm, by rw [hz 121 (by simp [rZ])]; exact (hZ htc 1).symm,
-        by rw [hz 122 (by simp [rZ])]; exact (hZ htc 2).symm, by rw [hz 123 (by simp [rZ])]; exact (hZ htc 3).symm⟩
-    · simp [HS.steps]
+    exact chS_HT hO1 V (by decide) (by decide) (hB htc) (hB0 htc) σ hg h
 
 end HL
 

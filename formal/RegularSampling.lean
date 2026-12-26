@@ -210,6 +210,7 @@ import RegularSampling.Full.FBGlue
 import RegularSampling.Machine.RM.FpK
 import RegularSampling.Full.KGlue
 import RegularSampling.Machine.RM.FpPar
+import RegularSampling.Machine.RM.FpVld
 import RegularSampling.Machine.RM.FpCoin
 import RegularSampling.Machine.RM.FpComb
 import RegularSampling.Full.CoinRound
