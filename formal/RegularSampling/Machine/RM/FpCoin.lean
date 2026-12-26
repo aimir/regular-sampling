@@ -1,0 +1,317 @@
+/-
+  Certified numerics on the machine: the coin programs' layout (`HS 160 24`).
+
+  One work region (registers `0–95`, all arrays) runs the blocks in turn — each lifted by `castLE` — and their results
+  are saved above it. Registers: inputs `96–108` (`n, d, E, A, u, S, j`, the parent's type code, the child's `E, A`,
+  the child's type code, the BASE count, `p`), saved results `112–123`, flags `124, 125`, results `126–128`,
+  expression scratch `140–159`. A predicate on the registers from `96` on (`HiDep`) survives every lifted block
+  (`liftHT`), and every copy into the work region (`cpHT`).
+-/
+import RegularSampling.Machine.RM.FpPar
+
+namespace RegularSampling
+
+namespace RM
+
+namespace HL
+
+open Num Finset
+
+/-! ### The layout -/
+
+/-- The coin programs' expressions. -/
+abbrev EC := Ex 160 24
+
+/-- The work region's embeddings. -/
+def lR : Fin 96 → Fin 160 := fun x => Fin.castLE (by norm_num) x
+def lA : Fin 24 → Fin 24 := fun B => B
+def lR4 : Fin 40 → Fin 160 := fun x => Fin.castLE (by norm_num) x
+def lA6 : Fin 6 → Fin 24 := fun B => Fin.castLE (by norm_num) B
+
+theorem lR_inj : Function.Injective lR := fun x y h => Fin.castLE_injective _ h
+theorem lA_inj : Function.Injective lA := fun x y h => h
+theorem lR4_inj : Function.Injective lR4 := fun x y h => Fin.castLE_injective _ h
+theorem lA6_inj : Function.Injective lA6 := fun x y h => Fin.castLE_injective _ h
+
+/-- Predicates on the registers from `96` on. -/
+def HiDep (R : St 160 24 → Prop) : Prop :=
+  ∀ τ τ' : St 160 24, (∀ x : Fin 160, 96 ≤ x.val → τ'.s x = τ.s x) → R τ → R τ'
+
+theorem HiDep.and {R R' : St 160 24 → Prop} (h : HiDep R) (h' : HiDep R') : HiDep fun τ => R τ ∧ R' τ :=
+  fun τ τ' he hR => ⟨h τ τ' he hR.1, h' τ τ' he hR.2⟩
+
+theorem hiDep_reg (x : Fin 160) (hx : 96 ≤ x.val) (v : ℤ) : HiDep fun τ => τ.s x = v :=
+  fun τ τ' he h => (he x hx).trans h
+
+/-- **A lifted block** keeps the registers from `96` on. -/
+theorem liftHT {O L S : ℕ} {P Q : St 96 24 → Prop} {s : HS 96 24} (h : HT O L P s Q S) {R : St 160 24 → Prop}
+    (hR : HiDep R) :
+    HT O L (fun τ => P (pull lR lA τ) ∧ R τ) (s.rename lR lA) (fun τ => Q (pull lR lA τ) ∧ R τ) S :=
+  h.rename lR_inj lA_inj fun τ σ hτ => hR τ _ (fun x hx => push_s_out τ σ fun y hy => by
+    have := congrArg Fin.val hy; simp [lR] at this; omega) hτ
+
+theorem liftHT4 {O L S : ℕ} {P Q : St 40 6 → Prop} {s : HS 40 6} (h : HT O L P s Q S) {R : St 160 24 → Prop}
+    (hR : HiDep R) :
+    HT O L (fun τ => P (pull lR4 lA6 τ) ∧ R τ) (s.rename lR4 lA6) (fun τ => Q (pull lR4 lA6 τ) ∧ R τ) S :=
+  h.rename lR4_inj lA6_inj fun τ σ hτ => hR τ _ (fun x hx => push_s_out τ σ fun y hy => by
+    have := congrArg Fin.val hy; simp [lR4] at this; omega) hτ
+
+/-! ### Copies -/
+
+/-- **A copy** `x := e` (an expression of the inputs, on scratch from `140`), keeping a predicate `R` that does not
+see `x`, the scratch or the arrays. -/
+theorem cpHT {O L K : ℕ} (hO1 : 1 ≤ O) (x : Fin 160) (e : EC) (hg : e.gv 140 = true) (hl : e.lc 0 = true)
+    (hd : 140 + e.dep ≤ 160) {P R : St 160 24 → Prop} {v : ℤ}
+    (hP : ∀ σ, P σ → e.Ok O L K [] σ ∧ e.ev [] σ = v ∧ R σ)
+    (hR : ∀ σ τ, R σ → (∀ y : Fin 160, y.val < 140 → y ≠ x → τ.s y = σ.s y) → τ.A = σ.A → R τ) :
+    HT O L P (asgP x 140 e) (fun τ => R τ ∧ τ.s x = v) (e.cb K L + 80) :=
+  asg_HT hO1 140 K 140 x e P R v hg hl le_rfl hd hP hR
+
+/-- **Copies** `x := y` for the listed pairs. -/
+def cps : List (Fin 160 × Fin 160) → HS 160 24
+  | [] => .skip
+  | p :: l => .seq (asgP p.1 140 (.v p.2)) (cps l)
+
+/-- The operation count of the copies. -/
+def cpsS : List (Fin 160 × Fin 160) → ℕ
+  | [] => 1
+  | _ :: l => 160 + cpsS l
+
+theorem cpsHT {O L : ℕ} (hO1 : 1 ≤ O) (val : Fin 160 → ℤ) :
+    ∀ (l : List (Fin 160 × Fin 160)) {R : St 160 24 → Prop}, (l.map Prod.fst).Nodup →
+      (∀ p ∈ l, ∀ q ∈ l, p.1 ≠ q.2) → (∀ p ∈ l, p.1.val < 140 ∧ p.2.val < 140) →
+      (∀ σ τ, R σ → (∀ y : Fin 160, y.val < 140 → y ∉ l.map Prod.fst → τ.s y = σ.s y) → τ.A = σ.A → R τ) →
+      HT O L (fun τ => R τ ∧ ∀ p ∈ l, τ.s p.2 = val p.2) (cps l) (fun τ => R τ ∧ ∀ p ∈ l, τ.s p.1 = val p.2)
+        (cpsS l)
+  | [], R, _, _, _, _ => by
+    intro σ hg h
+    exact ⟨trivial, ⟨h.1, by simp⟩, by simp [cps, cpsS]⟩
+  | p :: l, R, hnd, hds, hlt, hR => by
+    simp only [List.map_cons, List.nodup_cons] at hnd
+    have hp := hlt p (by simp)
+    -- the first copy
+    have a1 : HT O L (fun τ => R τ ∧ ∀ q ∈ p :: l, τ.s q.2 = val q.2) (asgP p.1 140 (.v p.2))
+        (fun τ => (R τ ∧ ∀ q ∈ l, τ.s q.2 = val q.2) ∧ τ.s p.1 = val p.2) ((.v p.2 : EC).cb 0 L + 80) :=
+      cpHT (K := 0) hO1 p.1 (.v p.2) (by simp [Ex.gv]; omega) rfl (by simp [Ex.dep])
+        (fun σ h => ⟨trivial, h.2 p (by simp), h.1, fun q hq => h.2 q (by simp [hq])⟩)
+        (fun σ τ h hs hA => ⟨hR σ τ h.1 (fun y hy hy' => hs y hy fun e => hy' (by simp [e])) hA,
+          fun q hq => by rw [hs q.2 (hlt q (by simp [hq])).2 (hds p (by simp) q (by simp [hq])).symm]; exact h.2 q hq⟩)
+    -- the rest
+    have a2 := cpsHT (L := L) hO1 val l (R := fun τ => R τ ∧ τ.s p.1 = val p.2) hnd.2
+      (fun a ha b hb => hds a (by simp [ha]) b (by simp [hb])) (fun q hq => hlt q (by simp [hq]))
+      (fun σ τ h hs hA => ⟨hR σ τ h.1 (fun y hy hy' => hs y hy fun e => hy' (by simp [e])) hA,
+        by rw [hs p.1 hp.1 hnd.1]; exact h.2⟩)
+    have c := HT.seq hO1 a1 (a2.pre fun τ h => ⟨⟨h.1.1, h.2⟩, h.1.2⟩)
+    refine (c.post ?_).weaken ?_
+    · intro τ h
+      refine ⟨h.1.1, fun q hq => ?_⟩
+      simp only [List.mem_cons] at hq
+      rcases hq with rfl | hq
+      · exact h.1.2
+      · exact h.2 q hq
+    · show (Ex.v p.2 : EC).cb 0 L + 80 + cpsS l ≤ 160 + cpsS l
+      simp only [Ex.cb]; omega
+
+/-! ### Facts about registers -/
+
+/-- Register values. -/
+def Facts (l : List (Fin 160 × ℤ)) (τ : St 160 24) : Prop := ∀ p ∈ l, τ.s p.1 = p.2
+
+theorem Facts.append {l l' : List (Fin 160 × ℤ)} {τ : St 160 24} :
+    Facts (l ++ l') τ ↔ Facts l τ ∧ Facts l' τ := by
+  simp only [Facts, List.mem_append]
+  exact ⟨fun h => ⟨fun p hp => h p (Or.inl hp), fun p hp => h p (Or.inr hp)⟩,
+    fun h p hp => hp.elim (h.1 p) (h.2 p)⟩
+
+/-- Facts on registers from `96` on survive the lifted blocks. -/
+theorem Facts.hi {l : List (Fin 160 × ℤ)} (h : ∀ p ∈ l, 96 ≤ p.1.val) : HiDep (Facts l) :=
+  fun τ τ' he hF p hp => (he p.1 (h p hp)).trans (hF p hp)
+
+/-- Facts on registers below `140` and outside `W` survive writes to `W` and the scratch. -/
+theorem Facts.keep {l : List (Fin 160 × ℤ)} {W : List (Fin 160)} (h : ∀ p ∈ l, p.1.val < 140 ∧ p.1 ∉ W) :
+    ∀ σ τ : St 160 24, Facts l σ → (∀ y : Fin 160, y.val < 140 → y ∉ W → τ.s y = σ.s y) → τ.A = σ.A →
+      Facts l τ :=
+  fun σ τ hF hs _ p hp => (hs p.1 (h p hp).1 (h p hp).2).trans (hF p hp)
+
+theorem Facts.keep1 {l : List (Fin 160 × ℤ)} {x : Fin 160} (h : ∀ p ∈ l, p.1.val < 140 ∧ p.1 ≠ x) :
+    ∀ σ τ : St 160 24, Facts l σ → (∀ y : Fin 160, y.val < 140 → y ≠ x → τ.s y = σ.s y) → τ.A = σ.A →
+      Facts l τ :=
+  fun σ τ hF hs _ p hp => (hs p.1 (h p hp).1 (h p hp).2).trans (hF p hp)
+
+/-! ### The coin program -/
+
+/-- The values of a coin program's run. -/
+structure CVals where
+  n : ℕ
+  d : ℕ
+  E : ℕ
+  A : ℕ
+  u : ℕ
+  S : ℕ
+  j : ℕ
+  tv : ℕ
+  E' : ℕ
+  A' : ℕ
+  tc : ℕ
+  Nc : ℕ
+  a : Fin 6 → ℤ
+  b : Fin 2 → ℤ
+  c : Fin 4 → ℤ
+  res : ℤ
+
+namespace CVals
+
+variable (V : CVals)
+
+/-- The intended register values. -/
+def val (y : Fin 160) : ℤ :=
+  match y.val with
+  | 96 => V.n | 97 => V.d | 98 => V.E | 99 => V.A | 100 => V.u | 101 => V.S | 102 => V.j | 103 => V.tv
+  | 104 => V.E' | 105 => V.A' | 106 => V.tc | 107 => V.Nc | 108 => (V.j + 5 : ℕ)
+  | 112 => V.a 0 | 113 => V.a 1 | 114 => V.a 2 | 115 => V.a 3 | 116 => V.a 4 | 117 => V.a 5
+  | 118 => V.b 0 | 119 => V.b 1 | 120 => V.c 0 | 121 => V.c 1 | 122 => V.c 2 | 123 => V.c 3
+  | 124 => if 3 < V.tc then 1 else 0 | 125 => if V.tc = 3 then 1 else 0 | 128 => V.res
+  | _ => 0
+
+/-- The region's values after the parent's block, the setup and the child's block. -/
+def rV (y : Fin 160) : ℤ :=
+  match y.val with
+  | 69 => V.a 0 | 66 => V.a 1 | 53 => V.a 2 | 54 => V.a 3 | 55 => V.a 4 | 56 => V.a 5 | _ => 0
+def rT (y : Fin 160) : ℤ := match y.val with | 12 => V.b 0 | 13 => V.b 1 | _ => 0
+
+/-- The values the facts are about, by register. -/
+def F (rs : List (Fin 160)) (τ : St 160 24) : Prop := ∀ r ∈ rs, τ.s r = V.val r
+
+end CVals
+
+/-- The registers of the inputs. -/
+def rIn : List (Fin 160) := [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107]
+def rZ : List (Fin 160) := [120, 121, 122, 123]
+def rV : List (Fin 160) := [112, 113, 114, 115, 116, 117]
+def rT : List (Fin 160) := [118, 119]
+def rFl : List (Fin 160) := [124, 125]
+
+def loadV : List (Fin 160 × Fin 160) := [(32, 96), (33, 97), (34, 98), (35, 99), (36, 100), (37, 108), (26, 101)]
+def saveV : List (Fin 160 × Fin 160) := [(112, 69), (113, 66), (114, 53), (115, 54), (116, 55), (117, 56)]
+def loadT : List (Fin 160 × Fin 160) := [(32, 96), (33, 97), (34, 98), (35, 99), (37, 103)]
+def saveT : List (Fin 160 × Fin 160) := [(118, 12), (119, 13)]
+def loadB : List (Fin 160 × Fin 160) := [(0, 112), (1, 113), (2, 114), (3, 115), (4, 116), (5, 117), (6, 118),
+  (7, 119), (8, 120), (9, 121), (10, 122), (11, 123), (12, 106), (13, 107), (14, 102)]
+
+/-- `p = j + 5`, the flags `[t_c ≥ 4]` and `[t_c = 3]`. -/
+def pE : EC := .op .add (.v 102) (.c 5)
+def isFE : EC := .op .lt (.c 3) (.v 106)
+def isHE : EC := .op .eq (.v 106) (.c 3)
+
+/-- The coin program's stages: the parent's block, the setup (with the flags), the combination. -/
+def stV (bV : HS 96 24) : HS 160 24 :=
+  .seq (asgP 108 140 pE) (.seq (cps loadV) (.seq (bV.rename lR lA) (cps saveV)))
+def stT (bT : HS 40 6) : HS 160 24 :=
+  .seq (cps loadT) (.seq (asgP 36 140 (.c 0)) (.seq (bT.rename lR4 lA6) (.seq (cps saveT)
+    (.seq (asgP 124 140 isFE) (asgP 125 140 isHE)))))
+def stB (bB : HS 96 24) : HS 160 24 := .seq (cps loadB) (.seq (bB.rename lR lA) (cps [(128, 20)]))
+
+/-- **The coin program**: the parent's block, the setup, the child's part, the combination. -/
+def coinPr (bV : HS 96 24) (bT : HS 40 6) (chP : HS 160 24) (bB : HS 96 24) : HS 160 24 :=
+  .seq (stV bV) (.seq (stT bT) (.seq chP (stB bB)))
+
+/-! ### The coin program's triple -/
+
+/-- Checks on the register lists. -/
+macro "lst" : tactic => `(tactic| simp [rIn, rZ, rV, rT, rFl, loadV, saveV, loadT, saveT, loadB])
+
+namespace CVals
+
+variable (V : CVals)
+
+theorem F_append {l l' : List (Fin 160)} {τ : St 160 24} : V.F (l ++ l') τ ↔ V.F l τ ∧ V.F l' τ := by
+  simp only [F, List.mem_append]
+  exact ⟨fun h => ⟨fun r hr => h r (Or.inl hr), fun r hr => h r (Or.inr hr)⟩,
+    fun h r hr => hr.elim (h.1 r) (h.2 r)⟩
+
+theorem F_hi {l : List (Fin 160)} (h : ∀ r ∈ l, 96 ≤ r.val) : HiDep (V.F l) :=
+  fun τ τ' he hF r hr => (he r (h r hr)).trans (hF r hr)
+
+theorem F_keep {l W : List (Fin 160)} (h : ∀ r ∈ l, r.val < 140 ∧ r ∉ W) :
+    ∀ σ τ : St 160 24, V.F l σ → (∀ y : Fin 160, y.val < 140 → y ∉ W → τ.s y = σ.s y) → τ.A = σ.A → V.F l τ :=
+  fun σ τ hF hs _ r hr => (hs r (h r hr).1 (h r hr).2).trans (hF r hr)
+
+theorem F_keep1 {l : List (Fin 160)} {x : Fin 160} (h : ∀ r ∈ l, r.val < 140 ∧ r ≠ x) :
+    ∀ σ τ : St 160 24, V.F l σ → (∀ y : Fin 160, y.val < 140 → y ≠ x → τ.s y = σ.s y) → τ.A = σ.A → V.F l τ :=
+  fun σ τ hF hs _ r hr => (hs r (h r hr).1 (h r hr).2).trans (hF r hr)
+
+/-- Zeros. -/
+def Z (l : List (Fin 160)) (τ : St 160 24) : Prop := ∀ r ∈ l, τ.s r = 0
+
+end CVals
+
+theorem Z_keep {l W : List (Fin 160)} (h : ∀ r ∈ l, r.val < 140 ∧ r ∉ W) :
+    ∀ σ τ : St 160 24, CVals.Z l σ → (∀ y : Fin 160, y.val < 140 → y ∉ W → τ.s y = σ.s y) → τ.A = σ.A →
+      CVals.Z l τ :=
+  fun σ τ hF hs _ r hr => (hs r (h r hr).1 (h r hr).2).trans (hF r hr)
+
+theorem Z_keep1 {l : List (Fin 160)} {x : Fin 160} (h : ∀ r ∈ l, r.val < 140 ∧ r ≠ x) :
+    ∀ σ τ : St 160 24, CVals.Z l σ → (∀ y : Fin 160, y.val < 140 → y ≠ x → τ.s y = σ.s y) → τ.A = σ.A →
+      CVals.Z l τ :=
+  fun σ τ hF hs _ r hr => (hs r (h r hr).1 (h r hr).2).trans (hF r hr)
+
+theorem Z_hi {l : List (Fin 160)} (h : ∀ r ∈ l, 96 ≤ r.val) : HiDep (CVals.Z l) :=
+  fun τ τ' he hF r hr => (he r (h r hr)).trans (hF r hr)
+
+/-- **The parent's stage**: `p`, the parent's block, its results saved. -/
+theorem coin_stageV {O L SV : ℕ} (hO1 : 1 ≤ O) (V : CVals) (hO : V.j + 6 < O) {bV : HS 96 24}
+    (hV : HT O L (fun σ => (PIn V.n V.d V.E V.A V.u (pull fL gL σ) ∧ σ.s 37 = ((V.j + 5 : ℕ) : ℤ)) ∧
+      σ.s 26 = V.S) bV
+      (fun σ => σ.s 69 = V.a 0 ∧ σ.s 66 = V.a 1 ∧ σ.s 53 = V.a 2 ∧ σ.s 54 = V.a 3 ∧ σ.s 55 = V.a 4 ∧
+        σ.s 56 = V.a 5) SV) :
+    HT O L (fun τ => V.F rIn τ ∧ CVals.Z rZ τ) (stV bV)
+      (fun τ => (V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) ∧ V.F rV τ)
+      ((pE.cb 0 L + 80) + (cpsS loadV + (SV + cpsS saveV))) := by
+  have hiR : HiDep fun τ => V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ :=
+    (V.F_hi (by lst)).and (Z_hi (by lst))
+  -- `p := j + 5`
+  have s1 := cpHT (K := 0) (L := L) hO1 108 pE rfl rfl (by simp [pE, Ex.dep]) (P := fun τ => V.F rIn τ ∧ CVals.Z rZ τ)
+    (R := fun τ => V.F rIn τ ∧ CVals.Z rZ τ) (v := ((V.j + 5 : ℕ) : ℤ))
+    (fun σ h => by
+      have h102 : σ.s 102 = V.j := h.1 102 (by lst)
+      refine ⟨?_, ?_, h⟩
+      · simp only [pE, Ex.Ok, Ex.ev, Op.f, h102]
+        refine ⟨trivial, ?_, ?_, by simp⟩
+        · rw [abs_of_nonneg (by norm_num)]; exact_mod_cast (show 5 < O by omega)
+        · rw [abs_lt]; constructor <;> push_cast <;> omega
+      · simp only [pE, Ex.ev, Op.f, h102]; push_cast; ring)
+    (fun σ τ h hs hA => ⟨V.F_keep1 (by lst) σ τ h.1 hs hA, Z_keep1 (by lst) σ τ h.2 hs hA⟩)
+  -- the loads
+  have s2 := cpsHT (L := L) hO1 V.val loadV (R := fun τ => V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) (by lst)
+    (by lst) (by lst)
+    (fun σ τ h hs hA => ⟨V.F_keep (by lst) σ τ h.1 hs hA, Z_keep (by lst) σ τ h.2 hs hA⟩)
+  -- the parent's block
+  have s3 := liftHT hV hiR
+  -- the saves
+  have s4 := cpsHT (L := L) hO1 V.rV saveV (R := fun τ => V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) (by lst)
+    (by lst) (by lst)
+    (fun σ τ h hs hA => ⟨V.F_keep (by lst) σ τ h.1 hs hA, Z_keep (by lst) σ τ h.2 hs hA⟩)
+  have c34 := HT.seq hO1 s3 (s4.pre fun τ h => ⟨h.2, by
+    obtain ⟨h69, h66, h53, h54, h55, h56⟩ := h.1
+    simp only [saveV, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+    exact ⟨h69, h66, h53, h54, h55, h56⟩⟩)
+  have c234 := HT.seq hO1 s2 (c34.pre fun τ h => ⟨⟨⟨⟨
+      h.2 (32, 96) (by lst), h.2 (33, 97) (by lst), h.2 (34, 98) (by lst), h.2 (35, 99) (by lst),
+      h.2 (36, 100) (by lst)⟩, h.2 (37, 108) (by lst)⟩, h.2 (26, 101) (by lst)⟩, h.1⟩)
+  have c1234 := HT.seq hO1 s1 (c234.pre fun τ h => ⟨⟨by
+      rw [V.F_append]; exact ⟨h.1.1, by simp only [CVals.F, List.forall_mem_cons, List.not_mem_nil,
+        IsEmpty.forall_iff, implies_true, and_true]; exact h.2⟩, h.1.2⟩, by
+      simp only [loadV, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+      have hF := h.1.1
+      exact ⟨hF 96 (by lst), hF 97 (by lst), hF 98 (by lst), hF 99 (by lst), hF 100 (by lst),
+        h.2, hF 101 (by lst)⟩⟩)
+  exact c1234.post fun τ h => ⟨h.1, by
+    simp only [CVals.F, rV, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+    exact ⟨h.2 (112, 69) (by lst), h.2 (113, 66) (by lst), h.2 (114, 53) (by lst), h.2 (115, 54) (by lst),
+      h.2 (116, 55) (by lst), h.2 (117, 56) (by lst)⟩⟩
+
+end HL
+
+end RM
+
+end RegularSampling
