@@ -828,6 +828,46 @@ theorem coinL_run (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomia
     · subst h4; rw [Function.update_self, Function.update_self]
     rw [Function.update_of_ne h4, Function.update_of_ne h4, hτ5, pSt, preSt_of X w hw _ _ _ _ _ _ a1 a2 a3 a4 a5]
 
+
+/-- **The bias program on the coin's state**: from `apE σ (j, u)` (coin data `σ = cdat …`) to `apA σ A j u`, when the
+HL program's result is `A j`. -/
+theorem coinL_apx (Θ : FullParams) (cls : LS (14 + (w + 1))) (Sp Bp : Polynomial ℕ)
+    (hcls : ClsSpec w Θ cls Sp Bp) {n d : ℕ} (h2 : 2 * d ≤ n - 1) (v : RegNode n) (u : Fin n) (S : Finset (Fin n))
+    (z : Fin (2 + X) → ℕ) (hz : ∀ x : Fin X, 2 ≤ x.val → z (zS X x) = 0) (j u' : ℕ) (hu' : u' < 2 ^ j) {W : ℕ}
+    (hm0 : max (j + 1) (msz (cdat X n d (encE v.E) (encA v.A) u (encE S) z)) ≤ W) (hBW : Bp.eval n ≤ W)
+    (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W) (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W)
+    (hVW : tyCode (Θ.nodeType d (v.expose u S)) < 2 → Nat.size (VB n (setM (encE (v.expose u S).E) n)) ≤ W)
+    (Kx : RM.LE (7 + abC X)) (P : HL.HS 160 24) {O L κ : ℕ}
+    (hK : Kx.eval (Function.update (pSt X w hw Θ d v u S
+      (apE (cdat X n d (encE v.E) (encA v.A) u (encE S) z) (j, u'))) (rTH X w hw) 1) = κ) (hO : O = 2 ^ κ)
+    {Pre Post : HL.St 160 24 → Prop} {SP : ℕ} (hP : HL.HT O L Pre P Post SP)
+    (hg : HL.Good O L (HL.initSt (b := 24) (inpH X w hw) (pSt X w hw Θ d v u S
+      (apE (cdat X n d (encE v.E) (encA v.A) u (encE S) z) (j, u')))))
+    (hpre : Pre (HL.initSt (inpH X w hw) (pSt X w hw Θ d v u S
+      (apE (cdat X n d (encE v.E) (encA v.A) u (encE S) z) (j, u')))))
+    (A : ℕ → ℤ) (hpost : ∀ τ', Post τ' → τ'.s 128 = A j) :
+    LS.Run (coinL X w hw cls Kx P) (apE (cdat X n d (encE v.E) (encA v.A) u (encE S) z) (j, u'))
+      (apA (cdat X n d (encE v.E) (encA v.A) u (encE S) z) A j u')
+      (((18 + Sp.eval n + 3 + (3 * (14 + (w + 1)) + 1)) + ((chS n + Sp.eval n + 9) +
+        ((4 + 4 + (SPre n (setM (encE (v.expose u S).E) n) + 3 + (3 * 67 + 1))) + (3 * (14 + (w + 1)) + 1)))) +
+        ((Kx.steps + 12 * κ + SP + 9 * (160 + 24 + 5) + 40) + (3 * 5 + 1)))
+      (max W (Nat.size (HL.VB O L))) := by
+  set σ := cdat X n d (encE v.E) (encA v.A) u (encE S) z with hσ
+  have hm := (HL.msz_apE σ hu').trans hm0
+  have vsc : ∀ x : Fin X, 2 ≤ x.val → x.val < 310 + w → apE σ (j, u') (scC X x) = 0 := fun x h1 _ => by
+    show Fin.append _ σ (Fin.natAdd 7 (Fin.natAdd 64 (Fin.natAdd 2 x))) = 0
+    rw [Fin.append_right, hσ, cdat, Fin.append_right]; exact hz x h1
+  have vp : ∀ i : Fin 64, apE σ (j, u') (pRC X i) =
+      Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i := fun i => by
+    show Fin.append _ σ (Fin.natAdd 7 (Fin.castAdd (2 + X) i)) = _
+    rw [Fin.append_right, hσ, cdat, Fin.append_left]
+  obtain ⟨r, hpo⟩ := coinL_run X w hw Θ cls Sp Bp hcls h2 v u S _ hm hBW hW1 hW2 hVW vsc vp Kx P hK hO hP hg hpre
+  have hs := hpost _ hpo
+  refine r.congr_out ?_
+  rw [hs, apE, apA, HL.append_update_vA, HL.append_update_vA]
+  congr 1
+  funext i; fin_cases i <;> rfl
+
 end Whole
 
 end
