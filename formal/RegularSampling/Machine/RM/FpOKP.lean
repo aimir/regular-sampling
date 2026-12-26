@@ -96,6 +96,69 @@ theorem bord_bounds (hm : 7 ≤ I.m) {C : ℝ} (ht : Tame C I.yF) (hC : C + 2 �
     rw [hB]; exact_mod_cast factorial_mul_pow_le I.m I.Pp
   exact ⟨hD.trans hfin, fun i j hi hj => (hAd i j hi hj).trans hfin⟩
 
+/-- **The square root's argument is below `4^{Bc}`.** -/
+theorem S_lt (hm : 7 ≤ I.m) {C : ℝ} (ht : Tame C I.yF) (hC : C + 2 ≤ I.c₀) {ℓ₀ r₀ : ℕ}
+    (hL : 2 * Kall C I.m ℓ₀ r₀ ≤ 2 ^ I.Lf) (hVn : 0 ≤ I.D * (2 * pnZ I.Pp) ^ I.m) :
+    I.Vn * I.Vd * 4 ^ I.P0 < 4 ^ I.Bc := by
+  obtain ⟨hD, -⟩ := I.bord_bounds hm ht hC hL
+  set m := I.m
+  set P := I.Pp
+  have hP6 : 6 ≤ P := by show 6 ≤ I.j' + I.m + 6; omega
+  -- `Vn`
+  have hPn : |2 * pnZ P| ≤ ((4 ^ (P * P + 12 * P + 4) : ℕ) : ℤ) := by
+    rw [abs_mul, abs_two]
+    have := pnZ_abs_le P
+    have e : ((4 ^ (P * P + 12 * P + 4) : ℕ) : ℤ) = 4 * ((4 ^ (P * P + 12 * P + 3) : ℕ) : ℤ) := by
+      push_cast; ring
+    rw [e]; linarith
+  have hVn' : (I.Vn : ℤ) ≤ ((4 ^ (m * m + m * P) * (4 ^ (P * P + 12 * P + 4)) ^ m : ℕ) : ℤ) := by
+    have e : (I.Vn : ℤ) = I.D * (2 * pnZ P) ^ m := Int.toNat_of_nonneg hVn
+    rw [e, ← abs_of_nonneg hVn, abs_mul, abs_pow]
+    push_cast
+    exact mul_le_mul (by exact_mod_cast hD) (pow_le_pow_left₀ (abs_nonneg _) (by exact_mod_cast hPn) _)
+      (by positivity) (by positivity)
+  have hVn'' : I.Vn ≤ 4 ^ (m * m + m * P + m * (P * P + 12 * P + 4)) := by
+    have : I.Vn ≤ 4 ^ (m * m + m * P) * (4 ^ (P * P + 12 * P + 4)) ^ m := by exact_mod_cast hVn'
+    refine this.trans (le_of_eq ?_)
+    rw [← pow_mul, ← pow_add, mul_comm (P * P + 12 * P + 4) m]
+  -- `Vd`
+  have hVd : I.Vd ≤ 4 ^ (m * (P * P + 12 * P)) := by
+    unfold FpIn.Vd
+    calc (4 ^ P * pdN P) ^ m ≤ (4 ^ P * 4 ^ (P * P + 11 * P)) ^ m := by gcongr; exact pdN_le P
+      _ = 4 ^ (m * (P * P + 12 * P)) := by rw [← pow_add, ← pow_mul]; ring_nf
+  have hB : m * m + m * P + m * (P * P + 12 * P + 4) + m * (P * P + 12 * P) + I.P0 < I.Bc := by
+    show _ < m * (2 * P * P + 30 * P + m + 2) + (I.P0 + 1)
+    have h1 : m * (25 * P + 4) ≤ m * (30 * P + 2) := Nat.mul_le_mul_left _ (by omega)
+    have e1 : m * m + m * P + m * (P * P + 12 * P + 4) + m * (P * P + 12 * P) + I.P0 =
+        m * m + 2 * (m * (P * P)) + m * (25 * P + 4) + I.P0 := by ring
+    have e2 : m * (2 * P * P + 30 * P + m + 2) + (I.P0 + 1) =
+        m * m + 2 * (m * (P * P)) + m * (30 * P + 2) + I.P0 + 1 := by ring
+    rw [e1, e2]
+    generalize m * m = A at *
+    generalize m * (P * P) = B at *
+    generalize m * (25 * P + 4) = X at *
+    generalize m * (30 * P + 2) = Y at *
+    omega
+  calc I.Vn * I.Vd * 4 ^ I.P0 ≤ 4 ^ (m * m + m * P + m * (P * P + 12 * P + 4)) * 4 ^ (m * (P * P + 12 * P)) *
+        4 ^ I.P0 := by gcongr
+    _ = 4 ^ (m * m + m * P + m * (P * P + 12 * P + 4) + m * (P * P + 12 * P) + I.P0) := by
+        rw [← pow_add, ← pow_add]
+    _ < 4 ^ I.Bc := Nat.pow_lt_pow_right (by norm_num) hB
+
+/-- The numerator of `det · (2π)^m` is positive. -/
+theorem Vnum_pos (hm : 7 ≤ I.m) {C : ℝ} (ht : Tame C I.yF) (hC : C + 2 ≤ I.c₀) {ℓ₀ r₀ : ℕ}
+    (hL : 2 * Kall C I.m ℓ₀ r₀ ≤ 2 ^ I.Lf) : 0 < I.D * (2 * pnZ I.Pp) ^ I.m := by
+  obtain ⟨hε, hL1⟩ := Kall_eps hm hL I.p
+  obtain ⟨hV0, -⟩ := fpV_pos hm ht hC I.Lf I.p hε hL1
+  have hd : (0 : ℚ) < ((4 ^ I.Pp * pdN I.Pp) ^ I.m : ℕ) := by
+    have := pdN_pos I.Pp; positivity
+  have hVeq := fpV_eq (m := I.m) I.c₀ I.Lf I.yF I.p hL1
+  rw [I.fpD_eq, I.pL] at hVeq
+  have h1 : (0 : ℚ) < ((I.D * (2 * pnZ I.Pp) ^ I.m : ℤ) : ℚ) := by
+    have := mul_pos hV0 hd
+    rwa [hVeq, div_mul_cancel₀ _ hd.ne'] at this
+  exact_mod_cast h1
+
 end FpIn
 
 end HL
