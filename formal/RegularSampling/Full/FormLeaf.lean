@@ -448,8 +448,8 @@ def coinE : ℕ := 400
 /-- The coin machine's bound on the bit-bound exponent. -/
 def coinC : ℕ := 200
 
-/-- The formula leaf's size-exponent threshold. -/
-def formE : ℕ := max coinE 224 + max 53 coinC
+/-- The formula leaf's size-exponent threshold, for a coin machine's threshold `cE`. -/
+def formE (cE : ℕ) : ℕ := max cE 224 + max 53 coinC
 
 theorem PS_le (P Q : Polynomial ℕ) (n : ℕ) : P.eval n ≤ (P + Q + Polynomial.X ^ 2 + 3).eval n := by
   simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_ofNat]; omega
@@ -463,7 +463,7 @@ theorem PS_ge (P Q : Polynomial ℕ) (n : ℕ) : n * n + 3 ≤ (P + Q + Polynomi
 /-- **The formula leaf from its specified parts.** -/
 theorem formula_leaf_of_specs (hΘ : Θ.Supported) (hex : Θ.ExactAll) {X : ℕ} {fSet fOut : LS (NF X)}
     {cRS : RS (ABr X)} {P₁ P₂ : Polynomial ℕ} (hs : SetupSpec Θ X fSet P₁) (ho : OutSpec Θ X fOut P₂)
-    (hc : CoinSpec Θ X cRS coinE coinC) (e : ℕ) (he : formE ≤ e) :
+    {cE : ℕ} (hc : CoinSpec Θ X cRS cE coinC) (e : ℕ) (he : formE cE ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
       PartSpec w Θ e R (fun t => t = .outOfBand ∨ t = .tame) k K :=
   Θ.formula_leaf_of_parts hΘ hex fSet fOut cRS (P₁ + P₂ + Polynomial.X ^ 2 + 3) (PS_ge P₁ P₂)
@@ -471,7 +471,7 @@ theorem formula_leaf_of_specs (hΘ : Θ.Supported) (hex : Θ.ExactAll) {X : ℕ}
     (fun n d h2 hne c hc' v hv hf hU h => (hs n d h2 hne c hc' v hv hf hU h).mono (PS_le _ _ n) (PS_le _ _ n))
     (fun n d h2 hne c hc' v hv hf hU h o =>
       (ho n d h2 hne c hc' v hv hf hU h o).mono (PS_le' _ _ n) (PS_le' _ _ n))
-    coinE coinC hc e he
+    cE coinC hc e he
 
 end
 

@@ -10,8 +10,9 @@
     (`Full/FormLeaf`) from three parts: the setup (`setup_part`), the output (`out_part`) and the coin machine
     (`coin_part`).
   Each holds for every scratch width from some point on (parts built on fewer registers are widened by renaming), and
-  for every size exponent `e ≥ 60` (`e ≥ formE` for formula nodes). `node_leaf` (`Full/MachineTop`) assembles them,
-  at `e = formE`, into the node body's specification.
+  for every size exponent `e ≥ 60` (`e ≥ formE cE` for formula nodes, `cE` the coin numerics' uniform exponent bound,
+  `coin_bias`). `node_leaf` (`Full/MachineTop`) assembles them,
+  at `e = formE cE`, into the node body's specification.
 -/
 import RegularSampling.Full.RSNode
 import RegularSampling.Full.ClsCost
@@ -74,26 +75,35 @@ theorem coin_fb (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
   Θ.coin_fb_proof hex
 
 /-- **The coin biases' programs**: deterministic LOOP programs approximating the two coin biases in polynomial
-resources (the numerics: `F_p`, `q(S)`, exact counts, `c_FB`, `c_FB′`, `B̃`). -/
-theorem coin_bias (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
-    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧ 2 * (DS + DW * 53) ≤ coinE ∧
+resources (the numerics: `F_p`, `q(S)`, exact counts, `c_FB`, `c_FB′`, `B̃`). The exponents' bound `cE` is uniform
+in the parameters (the sampler's size exponent is fixed before them, `exists_machine`): the degree of the numerics in
+the precision does not depend on the parameters. -/
+theorem coin_bias : ∃ cE : ℕ, coinE ≤ cE ∧ ∀ Θ : FullParams, Θ.Supported → Θ.ExactAll →
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧ 2 * (DS + DW * 53) ≤ cE ∧
       BiasSpec Θ X hX sG sF DS DW := by
   sorry
 
-/-- **The coin machine's approximation programs** (the numerics of the two coin biases). -/
-theorem coin_apx (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
-    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ apxG apxF : RS (7 + abC X), ApxSpec Θ X hX apxG apxF coinE coinC := by
-  obtain ⟨X₀, h₀⟩ := Θ.coin_bias hΘ hex
+/-- **The coin machine's approximation programs** (the numerics of the two coin biases), for a bound `cE` on the
+bias programs' exponents. -/
+theorem coin_apx {cE : ℕ} (hB : ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧
+      2 * (DS + DW * 53) ≤ cE ∧ BiasSpec Θ X hX sG sF DS DW) :
+    ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ apxG apxF : RS (7 + abC X), ApxSpec Θ X hX apxG apxF cE coinC := by
+  obtain ⟨X₀, h₀⟩ := hB
   refine ⟨X₀, fun X hX hX2 => ?_⟩
   obtain ⟨sG, sF, DS, DW, hDW, hD, hB⟩ := h₀ X hX hX2
   exact ⟨.det sG, .det sF, apxSpec_of_bias Θ hX2 sG sF DS DW hB hDW hD⟩
 
+theorem FbSpec.mono' {X : ℕ} {hX : 2 ≤ X} {fbRS : RS (7 + abC X)} {Ec Ec' Cc : ℕ} (h : FbSpec Θ X hX fbRS Ec Cc)
+    (hE : Ec ≤ Ec') : FbSpec Θ X hX fbRS Ec' Cc := fun k e' he => h k e' (hE.trans he)
+
 /-- **The base coins of SAR-BF on the machine**, from its three parts (`coin_part_of_specs`). -/
-theorem coin_part (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
-    ∃ X₀, ∀ X ≥ X₀, ∃ cRS : RS (ABr X), CoinSpec Θ X cRS coinE coinC := by
+theorem coin_part (hΘ : Θ.Supported) (hex : Θ.ExactAll) {cE : ℕ} (hcE : coinE ≤ cE)
+    (hB : ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧
+      2 * (DS + DW * 53) ≤ cE ∧ BiasSpec Θ X hX sG sF DS DW) :
+    ∃ X₀, ∀ X ≥ X₀, ∃ cRS : RS (ABr X), CoinSpec Θ X cRS cE coinC := by
   obtain ⟨X₁, h₁⟩ := Θ.coin_ty hΘ
   obtain ⟨X₂, h₂⟩ := Θ.coin_fb hΘ hex
-  obtain ⟨X₃, h₃⟩ := Θ.coin_apx hΘ hex
+  obtain ⟨X₃, h₃⟩ := Θ.coin_apx hB
   refine ⟨max 2 (max X₁ (max X₂ X₃)), fun X hX => ?_⟩
   have h2 : 2 ≤ X := le_trans (le_max_left _ _) hX
   have hX' : max X₁ (max X₂ X₃) ≤ X := le_trans (le_max_right _ _) hX
@@ -101,15 +111,18 @@ theorem coin_part (hΘ : Θ.Supported) (hex : Θ.ExactAll) :
   obtain ⟨fbRS, hfb⟩ := h₂ X (le_trans (le_max_of_le_right (le_max_left _ _)) hX') h2
   obtain ⟨apxG, apxF, hapx⟩ := h₃ X (le_trans (le_max_of_le_right (le_max_right _ _)) hX') h2
   refine ⟨cRS X h2 tyL fbRS apxG apxF, ?_⟩
-  have h := coin_part_of_specs Θ h2 tyL P hty fbRS coinE coinC hfb apxG apxF hapx
-  rwa [show max coinE 53 = coinE by decide, show max coinC 53 = coinC by decide] at h
+  have h := coin_part_of_specs Θ h2 tyL P hty fbRS cE coinC (FbSpec.mono' Θ hfb hcE) apxG apxF hapx
+  have h53 : 53 ≤ coinE := by decide
+  rwa [show max cE 53 = cE from max_eq_left (by omega), show max coinC 53 = coinC by decide] at h
 
-theorem formula_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) (e : ℕ) (he : formE ≤ e) :
+theorem formula_leaf (hΘ : Θ.Supported) (hex : Θ.ExactAll) {cE : ℕ} (hcE : coinE ≤ cE)
+    (hB : ∃ X₀, ∀ X ≥ X₀, ∀ hX : 2 ≤ X, ∃ (sG sF : LS (7 + abC X)) (DS DW : ℕ), 1 ≤ DW ∧
+      2 * (DS + DW * 53) ≤ cE ∧ BiasSpec Θ X hX sG sF DS DW) (e : ℕ) (he : formE cE ≤ e) :
     ∃ w₀, ∀ w ≥ w₀, ∃ R : RS (14 + (w + 1)), ∀ k, ∃ K : Polynomial ℕ,
       PartSpec w Θ e R (fun t => t = .outOfBand ∨ t = .tame) k K := by
   obtain ⟨X₁, h₁⟩ := Θ.setup_part hΘ
   obtain ⟨X₂, h₂⟩ := Θ.out_part hΘ
-  obtain ⟨X₃, h₃⟩ := Θ.coin_part hΘ hex
+  obtain ⟨X₃, h₃⟩ := Θ.coin_part hΘ hex hcE hB
   obtain ⟨fSet, P₁, hs⟩ := h₁ (max X₁ (max X₂ X₃)) (le_max_left _ _)
   obtain ⟨fOut, P₂, ho⟩ := h₂ (max X₁ (max X₂ X₃)) (le_max_of_le_right (le_max_left _ _))
   obtain ⟨cRS, hc⟩ := h₃ (max X₁ (max X₂ X₃)) (le_max_of_le_right (le_max_right _ _))

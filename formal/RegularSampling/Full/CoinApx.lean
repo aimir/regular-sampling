@@ -127,8 +127,8 @@ theorem apxFor_of_run {X : ℕ} (s : LS (7 + abC X)) (σ : Fin (abC X) → ℕ) 
 
 /-- **The approximation programs from the bias programs.** -/
 theorem apxSpec_of_bias (Θ : FullParams) {X : ℕ} (hX : 2 ≤ X) (sG sF : LS (7 + abC X)) (DS DW : ℕ)
-    (hB : BiasSpec Θ X hX sG sF DS DW) (hDW : 1 ≤ DW) (hD : 2 * (DS + DW * 53) ≤ coinE) :
-    ApxSpec Θ X hX (.det sG) (.det sF) coinE coinC := by
+    (hB : BiasSpec Θ X hX sG sF DS DW) (hDW : 1 ≤ DW) {cE : ℕ} (hD : 2 * (DS + DW * 53) ≤ cE) :
+    ApxSpec Θ X hX (.det sG) (.det sF) cE coinC := by
   obtain ⟨P, hP⟩ := hB
   intro k e' he'
   refine ⟨biasK k (sG.mc + sF.mc) (sG.nnm + sF.nnm) P, 53, by decide, ?_⟩
