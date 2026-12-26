@@ -164,3 +164,24 @@ registers, `DS + 53·DW ≤ coinE` (`coinE` may be raised if needed).
    (`blo`, `fbar` as in the FB/FB′ steps), `K_m`, `Γ`, `B̃` (`setP`).
 4. HL programs for 1–3 with safety and step bounds; the classification and BASE count run as LOOP before the HL wrapper.
 5. `sG`, `sF` and `BiasSpec`.
+
+### Progress on `coin_bias` (machine numerics)
+
+Done (each block on `HS 96 24` with a triple, plus its node glue):
+* `F_p`: `fpProg_HT` (FpProg), error `fpProg_lerr` (FpProgM), size hypotheses `fpOK` at `O = 2^κ` (FpOKB).
+* `q(S)`: `qProg_HT` (FpQ: `k`, `∏_S w`, `e_k` as a base-`B` digit of `∏(B + w)` by Vieta, binomial),
+  glue `qN_div_qD`, error `q_lerr` (Full/QGlue).
+* `c_FB`, `c_FB′`: closed path sums (Graph/SigmaClosed), block `fbProg_HT` (FpFB), glue `cFB_mach`, `cFBp_mach`
+  (Full/FBGlue).
+* `K_m`: block `kProg_HT` (FpK), glue `Kfac_mach` (Full/KGlue).
+* `B̃`: the setup program `setP` (HLSetSafe), with the parent's type code as input.
+
+Remaining:
+1. The composite HL program per coin (`sG`, `sF`) on a large layout: the blocks renamed into regions, then the
+   combination `x̃ = U(c)/(q U(v) B̃)` resp. `1/(c_FB q U(v) B̃)` and the clamped rounding
+   `A j = min(2^j, (2^{j+1} N + D)/(2D))` (`round_approx`), precision `p = j + 5`.
+2. LOOP prefix: parent type code (classification), child state (`chL`), child type code, BASE count at BASE-type
+   children; `hlWrap`; cleanup.
+3. Polynomial bounds on `κ` and the step counts; `coinE` will be raised to `2(DS + 53 DW)` (it is only used
+   monotonically).
+4. `BiasSpec` and `coin_bias`.
