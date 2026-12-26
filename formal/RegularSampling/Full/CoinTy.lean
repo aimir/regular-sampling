@@ -251,36 +251,28 @@ def chS (n : ℕ) : ℕ :=
 
 theorem topR_zero : topR 0 0 0 0 0 0 0 0 0 0 0 0 0 0 = 0 := by funext j; fin_cases j <;> rfl
 
-theorem chL_run {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) (hd : d ≤ n)
-    (z : Fin (2 + X) → ℕ) (hz1 : ∀ i, z i ≤ 1)
-    (hz2 : ∀ x : Fin X, 2 ≤ x.val → z (zS X x) = 0) {W : ℕ} (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W)
-    (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W) :
-    LS.Run (chL X w hw) (cst X n d (encE v.E) (encA v.A) u (encE S) z)
-      (merge (blkC X w hw) (cst X n d (encE v.E) (encA v.A) u (encE S) z) (nodeSt (w + 1) n d 0 (v.expose u S)))
-      (chS n) W := by
+/-- **The child's node state**, from any state with the node's data in the proposal's block and the block's
+registers zero. -/
+theorem chL_run_gen {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) (hd : d ≤ n)
+    (τ0 : Fin (7 + abC X) → ℕ) {W : ℕ} (hm0 : msz τ0 ≤ W)
+    (vsc : ∀ x : Fin X, 2 ≤ x.val → x.val < 48 + w → τ0 (scC X x) = 0)
+    (vp : ∀ i : Fin 64, τ0 (pRC X i) = Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i)
+    (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W) (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W) :
+    LS.Run (chL X w hw) τ0 (merge (blkC X w hw) τ0 (nodeSt (w + 1) n d 0 (v.expose u S))) (chS n) W := by
   have hn : 0 < n := u.pos
   have hinj := blkC_inj X w hw
   have hE := encE_lt v.E
   have hA := encA_lt v.A
   have hS := encE_lt S
-  have hm0 : msz (cst X n d (encE v.E) (encA v.A) u (encE S) z) ≤ n * n + 3 := by
-    rw [cst_eq]
-    exact msz_cdat_le d v u S hd _ z (fun i => by fin_cases i <;> simp [cr]) hz1
-  have vsc : ∀ x : Fin X, 2 ≤ x.val → cst X n d (encE v.E) (encA v.A) u (encE S) z (scC X x) = 0 := fun x hx => by
-    simp only [cst, scC, zR, Fin.append_right]; exact hz2 x hx
-  have vp : ∀ i : Fin 64, cst X n d (encE v.E) (encA v.A) u (encE S) z (pRC X i) =
-      Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i := fun i => by
-    simp only [cst, pRC, Fin.append_right, Fin.append_left]
   have nnW : n * n + 3 ≤ W := le_trans (by nlinarith) hW1
-  generalize cst X n d (encE v.E) (encA v.A) u (encE S) z = τ0 at hm0 vsc vp ⊢
   have e0 : merge (blkC X w hw) τ0 (Fin.append (topR 0 0 0 0 0 0 0 0 0 0 0 0 0 0) 0) = τ0 := by
-    have hb : τ0 ∘ blkC X w hw = 0 := funext fun i => vsc ⟨2 + i.val, by omega⟩ (Nat.le_add_right _ _)
+    have hb : τ0 ∘ blkC X w hw = 0 := funext fun i => vsc ⟨2 + i.val, by omega⟩ (Nat.le_add_right _ _) (by show 2 + i.val < 48 + w; have := i.isLt; omega)
     have := merge_self hinj τ0
     rwa [hb, ← append_zero', ← topR_zero] at this
   have mH : ∀ h : Fin 14 → ℕ, (∀ i, Nat.size (h i) ≤ n * n + 3) →
       msz (merge (blkC X w hw) τ0 (Fin.append h 0)) ≤ W := fun h hh =>
     (msz_merge_le hinj _ _).trans (max_le ((msz_append_le _ _).trans
-      (max_le ((RM.msz_le_of _ _ hh).trans nnW) (by rw [msz_zero_fn]; omega))) (hm0.trans nnW))
+      (max_le ((RM.msz_le_of _ _ hh).trans nnW) (by rw [msz_zero_fn]; omega))) hm0)
   have sn : Nat.size n ≤ n * n + 3 := size_le_nn le_rfl
   have sd : Nat.size d ≤ n * n + 3 := size_le_nn hd
   have sE : Nat.size (encE v.E) ≤ n * n + 3 := size_le_nn' (size_encE_le _)
@@ -330,11 +322,11 @@ theorem chL_run {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin
   have nb : ∀ k l : Fin 14, k ≠ l → bk X w hw k ≠ bk X w hw l := fun k l hkl h =>
     hkl (Fin.castAdd_injective _ _ (blkC_inj X w hw h))
   have hzA : ∀ (σ : Fin (14 + (w + 1)) → ℕ) i, merge (blkC X w hw) τ0 σ (embAC X w hw i) = 0 := fun σ i =>
-    (merge_out X w hw _ _ _ (Or.inr (by rw [embAC_val]; omega))).trans (vsc ⟨17 + w + i.val, by omega⟩ (by show 2 ≤ 17 + w + i.val; omega))
+    (merge_out X w hw _ _ _ (Or.inr (by rw [embAC_val]; omega))).trans (vsc ⟨17 + w + i.val, by omega⟩ (by show 2 ≤ 17 + w + i.val; omega) (by show 17 + w + i.val < 48 + w; omega))
   have hzE : ∀ (σ : Fin (14 + (w + 1)) → ℕ) i, merge (blkC X w hw) τ0 σ (embEC X w hw i) = 0 := fun σ i =>
-    (merge_out X w hw _ _ _ (Or.inr (by rw [embEC_val]; omega))).trans (vsc ⟨17 + w + i.val, by omega⟩ (by show 2 ≤ 17 + w + i.val; omega))
+    (merge_out X w hw _ _ _ (Or.inr (by rw [embEC_val]; omega))).trans (vsc ⟨17 + w + i.val, by omega⟩ (by show 2 ≤ 17 + w + i.val; omega) (by show 17 + w + i.val < 48 + w; omega))
   have hzT : ∀ (σ : Fin (14 + (w + 1)) → ℕ), merge (blkC X w hw) τ0 σ (rTC X w hw) = 0 := fun σ =>
-    (merge_out X w hw _ _ _ (Or.inr (by rw [rTC_val]; omega))).trans (vsc ⟨47 + w, by omega⟩ (by show 2 ≤ 47 + w; omega))
+    (merge_out X w hw _ _ _ (Or.inr (by rw [rTC_val]; omega))).trans (vsc ⟨47 + w, by omega⟩ (by show 2 ≤ 47 + w; omega) (by show 47 + w < 48 + w; omega))
   have hu4 : ∀ (σ : Fin (14 + (w + 1)) → ℕ), merge (blkC X w hw) τ0 σ (pRC X 4) = u := fun σ =>
     (merge_out X w hw _ _ _ (Or.inl (po 4))).trans (by rw [vp]; rfl)
   have hS7 : ∀ (σ : Fin (14 + (w + 1)) → ℕ), merge (blkC X w hw) τ0 σ (pRC X 7) = encE S := fun σ =>
@@ -374,6 +366,30 @@ theorem chL_run {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin
     have : (u : ℕ) * 92 ≤ n * 92 := Nat.mul_le_mul_right _ u.2.le
     omega
   · rw [HL.xA_eq, HL.xE_eq]; rfl
+
+
+theorem chL_run {n : ℕ} (d : ℕ) (v : RegNode n) (u : Fin n) (S : Finset (Fin n)) (hd : d ≤ n)
+    (z : Fin (2 + X) → ℕ) (hz1 : ∀ i, z i ≤ 1)
+    (hz2 : ∀ x : Fin X, 2 ≤ x.val → z (zS X x) = 0) {W : ℕ} (hW1 : (n * n + 1 + 2) * (n + 1) + 1 ≤ W)
+    (hW2 : (n + 2 + 2) * (1 + 1) + 1 ≤ W) :
+    LS.Run (chL X w hw) (cst X n d (encE v.E) (encA v.A) u (encE S) z)
+      (merge (blkC X w hw) (cst X n d (encE v.E) (encA v.A) u (encE S) z) (nodeSt (w + 1) n d 0 (v.expose u S)))
+      (chS n) W := by
+  have hn : 0 < n := u.pos
+  have hinj := blkC_inj X w hw
+  have hE := encE_lt v.E
+  have hA := encA_lt v.A
+  have hS := encE_lt S
+  have hm0 : msz (cst X n d (encE v.E) (encA v.A) u (encE S) z) ≤ n * n + 3 := by
+    rw [cst_eq]
+    exact msz_cdat_le d v u S hd _ z (fun i => by fin_cases i <;> simp [cr]) hz1
+  have vsc : ∀ x : Fin X, 2 ≤ x.val → cst X n d (encE v.E) (encA v.A) u (encE S) z (scC X x) = 0 := fun x hx => by
+    simp only [cst, scC, zR, Fin.append_right]; exact hz2 x hx
+  have vp : ∀ i : Fin 64, cst X n d (encE v.E) (encA v.A) u (encE S) z (pRC X i) =
+      Function.update (propB n d (encE v.E) (encA v.A) u 0) 7 (encE S) i := fun i => by
+    simp only [cst, pRC, Fin.append_right, Fin.append_left]
+  have nnW : n * n + 3 ≤ W := le_trans (by nlinarith) hW1
+  exact chL_run_gen X w hw d v u S hd _ (hm0.trans nnW) (fun x hx _ => vsc x hx) vp hW1 hW2
 
 end ChRun
 
