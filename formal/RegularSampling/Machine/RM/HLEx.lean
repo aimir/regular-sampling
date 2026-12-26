@@ -729,6 +729,68 @@ theorem tab_HT (hO : 1 ≤ O) (g K f : ℕ) (x n : Fin a) (A : Fin b) (e : Ex a 
     · show (comp e f [x.val]).steps L σ + (160 + 12 * L) ≤ _
       omega
 
+omit [NeZero a] in
+/-- **Sums with bounded terms**: `acc := Σ_{j < N} F j`, where the body computes `r = F j` and bounds it by `M`. -/
+theorem sumL_HT (hO1 : 1 ≤ O) (acc x xn r : Fin a) (body : HS a b) (N S : ℕ) (F : ℕ → ℤ) (M : ℤ)
+    (Inv : St a b → Prop) (hxn : xn ≠ x) (hax : acc ≠ x) (hxna : xn ≠ acc) (hra : r ≠ acc)
+    (hN : ∀ τ, Inv τ → τ.s xn = N) (hNO : N < O) (hM : 0 ≤ M) (hNM : (N : ℤ) * M < O)
+    (hwx : body.wS x = false) (hwa : body.wS acc = false)
+    (hIx : ∀ τ v, Inv τ → Inv (setS τ x v)) (hIa : ∀ τ v, Inv τ → Inv (setS τ acc v))
+    (hb : ∀ j < N, HT O L (fun τ => Inv τ ∧ τ.s x = j) body (fun τ => Inv τ ∧ τ.s r = F j ∧ |F j| ≤ M) S) :
+    HT O L Inv (foldL .add 0 acc x xn r body) (fun τ => Inv τ ∧ τ.s acc = ∑ j ∈ range N, F j)
+      (100 + N * (S + 92)) := by
+  have h0 : HT O L Inv (.op acc .add (.c 0) (.c 0) : HS a b)
+      (fun τ => Inv τ ∧ τ.s acc = ∑ j ∈ range 0, F j ∧ |∑ j ∈ range 0, F j| ≤ (0 : ℕ) * M) 80 :=
+    HT.op acc .add (Arg.ok_c (by simp; omega)) (Arg.ok_c (by simp; omega)) fun σ _ hI => by
+      simp only [Arg.eval_c, Op.f, add_zero]
+      exact ⟨by simp; omega, by decide, hIa σ _ hI, by simp, by simp⟩
+  have hl : HT O L (fun τ => Inv τ ∧ τ.s acc = ∑ j ∈ range 0, F j ∧ |∑ j ∈ range 0, F j| ≤ (0 : ℕ) * M)
+      (.loop x (.v xn) (.seq body (.op acc .add (.v acc) (.v r))))
+      (fun τ => Inv τ ∧ τ.s acc = ∑ j ∈ range N, F j) (20 + N * (S + 80 + 12)) := by
+    refine HT.loop hO1 x (.v xn) _ N _ (fun j τ => Inv τ ∧ τ.s x = j ∧ τ.s acc = ∑ i ∈ range j, F i ∧
+      |∑ i ∈ range j, F i| ≤ (j : ℕ) * M)
+      (fun σ _ ⟨hI, ha, hb0⟩ => ?_) (fun j hj => ?_) (fun τ h => ⟨h.1, h.2.2.1⟩)
+    · simp only [Arg.eval_v, setS_s_apply, if_neg hxn, hN σ hI]
+      exact ⟨abs_nat_lt' hNO, by simp, hIx σ 0 hI, by simp, by simp only [setS_s_apply, if_neg hax]; exact ha,
+        hb0⟩
+    · have h1 := (hb j hj).frame (R := fun τ => τ.s x = j ∧ τ.s acc = ∑ i ∈ range j, F i ∧
+          |∑ i ∈ range j, F i| ≤ (j : ℕ) * M)
+        (fun σ hσ => ⟨(exec_s_frame x body σ hwx).trans hσ.1, (exec_s_frame acc body σ hwa).trans hσ.2.1, hσ.2.2⟩)
+      have hstep : |∑ i ∈ range (j + 1), F i| ≤ ((j + 1 : ℕ) : ℤ) * M → |∑ i ∈ range (j + 1), F i| < O :=
+        fun h => lt_of_le_of_lt h (lt_of_le_of_lt (mul_le_mul_of_nonneg_right (by exact_mod_cast hj) hM) hNM)
+      have h2 : HT O L (fun τ => (Inv τ ∧ τ.s r = F j ∧ |F j| ≤ M) ∧ τ.s x = j ∧ τ.s acc = ∑ i ∈ range j, F i ∧
+          |∑ i ∈ range j, F i| ≤ (j : ℕ) * M) (.op acc .add (.v acc) (.v r))
+          (fun τ => |τ.s x + 1| < O ∧ (Inv (setS τ x (τ.s x + 1)) ∧ (setS τ x (τ.s x + 1)).s x = j + 1 ∧
+            (setS τ x (τ.s x + 1)).s acc = ∑ i ∈ range (j + 1), F i ∧
+            |∑ i ∈ range (j + 1), F i| ≤ ((j + 1 : ℕ) : ℤ) * M)) 80 :=
+        HT.op acc .add trivial trivial fun σ _ ⟨⟨hI, hr, hFM⟩, hx, ha, hab⟩ => by
+          simp only [Arg.eval_v, ha, hr, Op.f]
+          have hb1 : |∑ i ∈ range (j + 1), F i| ≤ ((j + 1 : ℕ) : ℤ) * M := by
+            rw [sum_range_succ]; push_cast
+            exact (abs_add_le _ _).trans (by linarith)
+          refine ⟨by rw [← sum_range_succ]; exact hstep hb1, fun h => absurd h (by decide), ?_, ?_⟩
+          · rw [setS_s_apply, if_neg (Ne.symm hax), hx, show ((j : ℤ) + 1) = ((j + 1 : ℕ) : ℤ) by push_cast; rfl]
+            exact abs_nat_lt' (by omega)
+          · refine ⟨hIx _ _ (hIa σ _ hI), ?_, ?_, hb1⟩
+            · simp only [setS_s_apply, if_pos rfl, if_neg (Ne.symm hax), hx]; push_cast; ring
+            · rw [setS_s_apply, if_neg hax, setS_s_apply, if_pos rfl, sum_range_succ]
+      exact (HT.seq hO1 (h1.pre fun τ h => ⟨⟨h.1, h.2.1⟩, h.2.1, h.2.2⟩) h2).weaken (by omega)
+  exact (HT.seq hO1 h0 hl).weaken (by nlinarith)
+
+theorem asgP_wS {x y : Fin a} {f : ℕ} {e : Ex a b} (hd : f + e.dep ≤ a) (hy : y.val < f) (hxy : x ≠ y) :
+    (asgP x f e).wS y = false := by
+  simp only [asgP, HS.wS, comp_wS e f [] hd y hy, Bool.false_or, decide_eq_false_iff_not]; exact hxy
+
+theorem asgP_wA (x : Fin a) (f : ℕ) (e : Ex a b) (B : Fin b) : (asgP x f e).wA B = false := by
+  simp only [asgP, HS.wA, comp_wA, Bool.or_false]
+
+theorem tabP_wS {x n y : Fin a} {A : Fin b} {f : ℕ} {e : Ex a b} (hd : f + e.dep ≤ a) (hy : y.val < f)
+    (hxy : x ≠ y) : (tabP x n A f e).wS y = false := by
+  simp only [tabP, HS.wS, comp_wS e f _ hd y hy, Bool.or_false, decide_eq_false_iff_not]; exact hxy
+
+theorem tabP_wA {x n : Fin a} {A B : Fin b} {f : ℕ} {e : Ex a b} (hAB : A ≠ B) : (tabP x n A f e).wA B = false := by
+  simp only [tabP, HS.wA, comp_wA, Bool.false_or, decide_eq_false_iff_not]; exact hAB
+
 end Comp
 
 end HL

@@ -417,6 +417,32 @@ theorem lgA_le_WA {K μ : ℕ} : ∀ (e : Ex a b), e.ni = true → ∀ (B : List
     have e1 : β * (e₁.WA K + e₁.W K * e₂.WA K) = β * e₁.WA K + β * e₁.W K * e₂.WA K := by ring
     rw [e1]; omega
 
+/-- `Ok` from the side conditions and the syntactic factor. -/
+theorem ok_of_sdW {K μ : ℕ} {e : Ex a b} (hni : e.ni = true) {ρ : List ℤ} {σ : St a b} {Bs : List ℕ}
+    (hμ1 : 1 ≤ μ) (hB : ∀ k, Bs.getD k μ ≤ μ) (hK : K ≤ 2 ^ μ) (hsd : e.Sd L K μ ρ σ)
+    (hρ : ∀ k, |ρ.getD k 0| ≤ 2 ^ Bs.getD k μ) (hO : (2 : ℤ) ^ (μ * e.WA K) < O) : e.Ok O L K ρ σ :=
+  ok_of_sd hK e ρ Bs hsd hρ (lt_of_le_of_lt (two_pow_mono (lgA_le_WA e hni Bs μ hμ1 le_rfl hB)) hO)
+
+/-- The value bound from the side conditions and the syntactic factor. -/
+theorem ev_le_W {K μ : ℕ} {e : Ex a b} (hni : e.ni = true) {ρ : List ℤ} {σ : St a b} {Bs : List ℕ}
+    (hμ1 : 1 ≤ μ) (hB : ∀ k, Bs.getD k μ ≤ μ) (hK : K ≤ 2 ^ μ) (hsd : e.Sd L K μ ρ σ)
+    (hρ : ∀ k, |ρ.getD k 0| ≤ 2 ^ Bs.getD k μ) : |e.ev ρ σ| ≤ 2 ^ (μ * e.W K) :=
+  (ev_le hK e ρ Bs hsd hρ).trans (two_pow_mono (lg_le_W e hni Bs μ hμ1 le_rfl hB))
+
+theorem env0 (μ : ℕ) : ∀ k, (([] : List ℤ).getD k 0) = 0 ∧ ([] : List ℕ).getD k μ = μ := fun _ => ⟨rfl, rfl⟩
+
+/-- Locals of a table entry: the index `j ≤ 2^μ`. -/
+theorem env1 {μ j : ℕ} (hj : j ≤ 2 ^ μ) : ∀ k, |([(j : ℤ)] : List ℤ).getD k 0| ≤ 2 ^ ([μ] : List ℕ).getD k μ := by
+  intro k; rcases k with _ | k
+  · simp only [List.getD_cons_zero]; rw [abs_of_nonneg (by positivity)]; exact_mod_cast hj
+  · simp
+
+theorem envB1 (μ : ℕ) : ∀ k, ([μ] : List ℕ).getD k μ ≤ μ := by intro k; rcases k with _ | k <;> simp
+
+theorem envB0 (μ : ℕ) : ∀ k, ([] : List ℕ).getD k μ ≤ μ := by intro k; simp
+
+theorem envZ0 (μ : ℕ) : ∀ k, |([] : List ℤ).getD k 0| ≤ 2 ^ ([] : List ℕ).getD k μ := by intro k; simp
+
 end Ex
 
 end HL
