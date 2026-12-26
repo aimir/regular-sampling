@@ -185,3 +185,23 @@ Remaining:
 3. Polynomial bounds on `κ` and the step counts; `coinE` will be raised to `2(DS + 53 DW)` (it is only used
    monotonically).
 4. `BiasSpec` and `coin_bias`.
+
+### Progress on `coin_bias` (continued)
+
+Done since:
+* `aJ` (clamped rounding) correctness: `aJ_approx`, `aJ_range`, `aJ_size` (Full/CoinRound).
+* BASE child validity flag `vlB` (FpVld) as `chG`'s third branch; `ucN` at BASE children is `N_c · flag` (the
+  counting table is the completion count only when every residual degree is below `m`).
+* Bias math: `Fp_pos`, `lerr_coin`, `lerr_budget` (CoinBias); `fp_node`, `q_node`, `xG_ratio`, `xF_ratio`,
+  `coin_lerr` (CoinNode).
+* Polynomial bounds: `W_le`, `WA_le`, `cb_le` (HLExDeg); `PolyI` framework, `poly_κ`, `poly_Kf`, `poly_La`,
+  `poly_fpS` (FpPoly); `fpOK_ge` (FpOK at any larger offset/array bound).
+* `chL_run_gen` (CoinTy).
+
+Plan for the LOOP side (`coinL cls Kx P` on the coin's scratch registers, `X ≥ 310 + w`):
+1. parent's node state into the block, `cls`, save `t_v` (48+w), clear the block;
+2. `chL`, `cls`, save `t_c` (49+w), `E'` (50+w), `A'` (51+w);
+3. if `t_c < 2`: `bPre` renamed (top registers = the block's, the rest at 53+w…119+w), save the lookup to `N_c`
+   (52+w), clear;
+4. clear the block; `hlWrap` (HL registers at 120+w…308+w, `rT` at 309+w) with inputs `96–107`;
+5. clear `t_v, t_c, E', A', N_c`.
