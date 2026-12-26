@@ -253,6 +253,155 @@ theorem bPre_run_gen {n d E A : ℕ} (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hd
 
 end Count
 
+
+theorem msz_bFin {n d E A : ℕ} (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hd : d ≤ n) :
+    msz (bFin n d E A) ≤ Nat.size (VB n (setM E n)) := by
+  unfold bFin
+  set m := setM E n with hm
+  have hmn : m ≤ n := setM_le E n
+  have hb := dpb_VB (n := n) hmn
+  have hP8 := @poly_le n
+  have hV1 : 1 ≤ VB n m := one_le_VB
+  have hnV : n ≤ VB n m := le_VB (Nat.lt_two_pow_self) (by nlinarith)
+  have hBV : n + 1 ≤ VB n m := hb.hBV
+  have hmV : m ≤ VB n m := hmn.trans hnV
+  have hdV : d ≤ VB n m := hd.trans hnV
+  have hEV : E ≤ VB n m := le_VB hE (by nlinarith)
+  have hAV : A ≤ VB n m := le_VB hA (by nlinarith)
+  have hPV : setP (n + 1) E n ≤ VB n m := (setP_lt (by omega) (by omega)).le.trans (hb.powB (by omega))
+  have hYV : setY (n + 1) n d E A n ≤ VB n m := (setY_lt (by omega)).le.trans (hb.powB (by omega))
+  have hTV : arr (2 ^ (m * m + 1)) (tabF m (m + 1) 0) (4 ^ m) ≤ VB n m :=
+    (tab_lt rfl (Or.inr rfl) le_rfl).le.trans (hb.powT (by omega))
+  have hBT := hb.BTV
+  have hq4 := hb.q4V
+  have hlk : lkV n d E A ≤ VB n m := by
+    unfold lkV
+    exact (Nat.mod_lt _ (by positivity)).le.trans hBT
+  have sz : ∀ x, x ≤ VB n m → Nat.size x ≤ Nat.size (VB n m) := fun x hx => Nat.size_le_size hx
+  refine msz_bstate_le _ _ _ _ ?_ ?_ ?_ ?_ <;> refine RM.msz_le_of _ _ fun i => sz _ ?_
+  · fin_cases i <;> simp <;> first | assumption | omega
+  · fin_cases i <;> (first
+      | exact Nat.zero_le _ | exact hTV | exact hPV | exact hYV | exact hBT | exact hq4
+      | exact hmV | exact hBV | exact hlk | exact hnV | exact hdV | exact hEV | exact hAV | exact hV1
+      | (simp; first | assumption | omega))
+  · fin_cases i <;> (first
+      | exact Nat.zero_le _ | exact hTV | exact hPV | exact hYV | exact hBT | exact hq4
+      | exact hmV | exact hBV | exact hlk | exact hnV | exact hdV | exact hEV | exact hAV | exact hV1
+      | (simp; first | assumption | omega))
+  · fin_cases i <;> (first
+      | exact Nat.zero_le _ | exact hTV | exact hPV | exact hYV | exact hBT | exact hq4
+      | exact hmV | exact hBV | exact hlk | exact hnV | exact hdV | exact hEV | exact hAV | exact hV1
+      | (simp; first | assumption | omega))
+
+/-! ### The count on the coin's registers -/
+
+section CountC
+
+variable (X w : ℕ) (hw : 310 + w ≤ X)
+
+/-- `bPre`'s registers: the block's top registers, then `53 + w …`. -/
+def fBc (i : Fin NBB) : Fin (7 + abC X) :=
+  if h : i.val < 14 then bk X w (hw48 hw) ⟨i.val, h⟩ else scC X ⟨39 + w + i.val, by
+    have hi : i.val < 81 := i.isLt; omega⟩
+
+theorem fBc_val (i : Fin NBB) : (fBc X w hw i).val = if i.val < 14 then 75 + i.val else 112 + w + i.val := by
+  unfold fBc; split_ifs with h
+  · rw [bk_val]
+  · rw [scC_val]; simp only; omega
+
+theorem fBc_inj : Function.Injective (fBc X w hw) := fun i j h => by
+  have := congrArg Fin.val h
+  rw [fBc_val, fBc_val] at this
+  have hi : i.val < 81 := i.isLt; have hj : j.val < 81 := j.isLt
+  apply Fin.ext; split_ifs at this <;> omega
+
+/-- `bPre`'s other registers. -/
+def bpL : List (Fin (7 + abC X)) := List.ofFn (fun i : Fin 67 => scC X ⟨53 + w + i.val, by omega⟩)
+
+theorem mem_bpL (r : Fin (7 + abC X)) : r ∈ bpL X w hw ↔ 126 + w ≤ r.val ∧ r.val < 193 + w := by
+  simp only [bpL, List.mem_ofFn]
+  constructor
+  · rintro ⟨i, rfl⟩; rw [scC_val]; simp only; have := i.isLt; omega
+  · intro ⟨h1, h2⟩
+    refine ⟨⟨r.val - 126 - w, by omega⟩, Fin.ext ?_⟩
+    rw [scC_val]; simp; omega
+
+theorem NcR_val : (NcR X w hw).val = 125 + w := by simp [NcR, scC_val]; omega
+
+/-- **The count** into `N_c`: `bPre` on the block's top registers and `53 + w …`, the count saved, those
+registers cleared. -/
+def countC : LS (7 + abC X) :=
+  .seq (bPre.rename (fBc X w hw)) (.seq (.assign (NcR X w hw) (.var (fBc X w hw (AX 1)))) (zeroL (bpL X w hw)))
+
+theorem bst_zero (t : Fin 14 → ℕ) :
+    bstate t (gS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) (aX 0 0 0 0 0 0 0 0 0 0 0 0)
+      (kS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0) = Fin.append t 0 := by
+  have e1 : gS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 = 0 := by funext i; fin_cases i <;> rfl
+  have e2 : aX 0 0 0 0 0 0 0 0 0 0 0 0 = 0 := by funext i; fin_cases i <;> rfl
+  have e3 : kS 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 = 0 := by funext i; fin_cases i <;> rfl
+  rw [bstate, e1, e2, e3, append_zero', append_zero']
+
+theorem countC_run {n d E A : ℕ} (hE : E < 2 ^ n) (hA : A < 2 ^ (n * n)) (hd : d ≤ n) (τ : Fin (7 + abC X) → ℕ)
+    {W : ℕ} (hm : msz τ ≤ W) (hVW : Nat.size (VB n (setM E n)) ≤ W)
+    (hτ : ∀ i : Fin 14, τ (bk X w (hw48 hw) i) = topR n d E A 0 1 1 0 0 0 0 0 0 0 i)
+    (h0 : ∀ r ∈ bpL X w hw, τ r = 0) :
+    LS.Run (countC X w hw) τ (Function.update τ (NcR X w hw) (lkV n d E A)) (SPre n (setM E n) + 3 + (3 * 67 + 1))
+      W := by
+  have hinj := fBc_inj X w hw
+  have hτB : τ ∘ fBc X w hw = Fin.append (topR n d E A 0 1 1 0 0 0 0 0 0 0) 0 := by
+    funext i
+    simp only [Function.comp_apply]
+    by_cases hi : i.val < 14
+    · have e : fBc X w hw i = bk X w (hw48 hw) ⟨i.val, hi⟩ := by unfold fBc; rw [dif_pos hi]
+      rw [e, hτ]
+      have e2 : i = Fin.castAdd _ (⟨i.val, hi⟩ : Fin 14) := Fin.ext rfl
+      conv_rhs => rw [e2]
+      rw [Fin.append_left]
+    · have hr : fBc X w hw i ∈ bpL X w hw := by
+        rw [mem_bpL, fBc_val, if_neg hi]; have hi' : i.val < 81 := i.isLt; omega
+      rw [h0 _ hr]
+      have e2 : i = Fin.natAdd 14 (⟨i.val - 14, by have hi' : i.val < 81 := i.isLt; omega⟩ : Fin 67) :=
+        Fin.ext (by simp; omega)
+      rw [e2, Fin.append_right]; rfl
+  have r1 := bPre_run_gen hE hA hd
+  rw [bst_zero, ← hτB] at r1
+  have r1' := LS.Run.rename hinj (τ := τ) (r1.mono le_rfl hVW) ((mszOut_le_msz _).trans hm)
+  -- saving the count
+  have hNc : ∀ i, fBc X w hw i ≠ NcR X w hw := fun i h => by
+    have := congrArg Fin.val h; rw [fBc_val, NcR_val] at this; have hi : i.val < 81 := i.isLt
+    split_ifs at this <;> omega
+  have hlk : bFin n d E A (AX 1) = lkV n d E A := by simp [bFin]
+  have hmB := (msz_bFin hE hA hd).trans hVW
+  have hW2 : msz (merge (fBc X w hw) τ (bFin n d E A)) ≤ W :=
+    (msz_merge_le hinj _ _).trans (max_le hmB hm)
+  have r2 := LS.Run.assign (NcR X w hw) (.var (fBc X w hw (AX 1))) hW2
+  rw [RM.LE.eval, merge_apply hinj, hlk, update_merge_out _ _ hNc] at r2
+  have hW3 : msz (merge (fBc X w hw) (Function.update τ (NcR X w hw) (lkV n d E A)) (bFin n d E A)) ≤ W := by
+    refine (msz_merge_le hinj _ _).trans (max_le hmB ((RM.msz_update_le _ _ _).trans (max_le hm ?_)))
+    exact (Nat.size_le_size (show lkV n d E A ≤ VB n (setM E n) from by
+      unfold lkV; exact (Nat.mod_lt _ (by positivity)).le.trans (dpb_VB (setM_le E n)).BTV)).trans hVW
+  have r3 := zeroL_run (bpL X w hw) _ hW3
+  refine ((r1'.seq (r2.seq r3)).mono (by simp only [RM.LE.steps, bpL, List.length_ofFn]; omega) le_rfl).congr_out ?_
+  funext r
+  by_cases hr : r ∈ bpL X w hw
+  · rw [if_pos hr]
+    have hNr : r ≠ NcR X w hw := fun e => by
+      rw [mem_bpL, e, NcR_val] at hr; omega
+    rw [Function.update_of_ne hNr, h0 r hr]
+  · rw [if_neg hr]
+    by_cases hb : ∃ i, fBc X w hw i = r
+    · obtain ⟨i, rfl⟩ := hb
+      rw [merge_apply hinj]
+      have hi : i.val < 14 := by
+        by_contra hi
+        apply hr; rw [mem_bpL, fBc_val, if_neg hi]; have : i.val < 81 := i.isLt; omega
+      rw [Function.update_of_ne (hNc i), ← Function.comp_apply (f := τ), hτB]
+      obtain ⟨k, rfl⟩ : ∃ k : Fin 14, Fin.castAdd _ k = i := ⟨⟨i.val, hi⟩, Fin.ext rfl⟩
+      simp [bFin, bstate]
+    · rw [merge_apply_of _ _ (fun i hi => hb ⟨i, hi⟩)]
+
+end CountC
+
 end
 
 end FullParams
