@@ -394,6 +394,55 @@ theorem coin_stageT {O L ST : ℕ} (hO1 : 1 ≤ O) (V : CVals) (hO : 4 < O) {bT 
   simp only [CVals.F, rFl, List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
   exact ⟨h.1.2, h.2⟩
 
+/-- The combination block's input: the saved values, `t_c`, the BASE count and `j` in `0–14`. -/
+def BIn (V : CVals) (σ : St 96 24) : Prop :=
+  σ.s 0 = V.a 0 ∧ σ.s 1 = V.a 1 ∧ σ.s 2 = V.a 2 ∧ σ.s 3 = V.a 3 ∧ σ.s 4 = V.a 4 ∧ σ.s 5 = V.a 5 ∧
+    σ.s 6 = V.b 0 ∧ σ.s 7 = V.b 1 ∧ σ.s 8 = V.c 0 ∧ σ.s 9 = V.c 1 ∧ σ.s 10 = V.c 2 ∧ σ.s 11 = V.c 3 ∧
+    σ.s 12 = V.tc ∧ σ.s 13 = V.Nc ∧ σ.s 14 = V.j
+
+/-- **The combination stage.** -/
+theorem coin_stageB {O L SB : ℕ} (hO1 : 1 ≤ O) (V : CVals) {bB : HS 96 24}
+    (hB : HT O L (BIn V) bB (fun σ => σ.s 20 = V.res) SB) :
+    HT O L (fun τ => ((V.F (rIn ++ [108]) τ ∧ V.F rV τ) ∧ V.F rT τ) ∧ V.F rZ τ) (stB bB)
+      (fun τ => τ.s 128 = V.res) (cpsS loadB + (SB + cpsS [(128, 20)])) := by
+  have b1 := cpsHT (L := L) hO1 V.val loadB (R := fun _ => True) (by lst) (by lst) (by lst)
+    (fun _ _ _ _ _ => trivial)
+  have b2 := liftHT hB (R := fun _ => True) (fun _ _ _ _ => trivial)
+  have b3 := cpsHT (L := L) hO1 (fun _ => V.res) [(128, 20)] (R := fun _ => True) (by lst) (by lst) (by lst)
+    (fun _ _ _ _ _ => trivial)
+  have c23 := HT.seq hO1 b2 (b3.pre fun τ h => ⟨trivial, fun p hp => by
+    simp only [List.mem_singleton] at hp; subst hp; exact h.1⟩)
+  have c := HT.seq hO1 b1 (c23.pre fun τ h => ⟨⟨h.2 (0, 112) (by lst), h.2 (1, 113) (by lst), h.2 (2, 114) (by lst),
+    h.2 (3, 115) (by lst), h.2 (4, 116) (by lst), h.2 (5, 117) (by lst), h.2 (6, 118) (by lst),
+    h.2 (7, 119) (by lst), h.2 (8, 120) (by lst), h.2 (9, 121) (by lst), h.2 (10, 122) (by lst),
+    h.2 (11, 123) (by lst), h.2 (12, 106) (by lst), h.2 (13, 107) (by lst), h.2 (14, 102) (by lst)⟩, trivial⟩)
+  refine (c.pre fun τ h => ⟨trivial, ?_⟩).post fun τ h => by simpa using h.2
+  intro p hp
+  have hsrc : ∀ p ∈ loadB, p.2 ∈ rIn ++ [108] ∨ p.2 ∈ rV ∨ p.2 ∈ rT ∨ p.2 ∈ rZ := by lst
+  rcases hsrc p hp with h1 | h1 | h1 | h1
+  · exact h.1.1.1 _ h1
+  · exact h.1.1.2 _ h1
+  · exact h.1.2 _ h1
+  · exact h.2 _ h1
+
+/-- **The coin program's triple**, from the blocks' triples and the child's part. -/
+theorem coinPr_HT {O L SV ST SC SB : ℕ} (hO1 : 1 ≤ O) (V : CVals) (hO : V.j + 6 < O) {bV : HS 96 24}
+    {bT : HS 40 6} {chP : HS 160 24} {bB : HS 96 24}
+    (hV : HT O L (fun σ => (PIn V.n V.d V.E V.A V.u (pull fL gL σ) ∧ σ.s 37 = ((V.j + 5 : ℕ) : ℤ)) ∧
+      σ.s 26 = V.S) bV
+      (fun σ => σ.s 69 = V.a 0 ∧ σ.s 66 = V.a 1 ∧ σ.s 53 = V.a 2 ∧ σ.s 54 = V.a 3 ∧ σ.s 55 = V.a 4 ∧
+        σ.s 56 = V.a 5) SV)
+    (hT : HT O L (SIn V.n V.d V.E V.A V.tv) bT (fun σ => σ.s 12 = V.b 0 ∧ σ.s 13 = V.b 1) ST)
+    (hCh : HT O L (fun τ => ((V.F (rIn ++ [108]) τ ∧ CVals.Z rZ τ) ∧ V.F rV τ) ∧ V.F rT τ ∧ V.F rFl τ) chP
+      (fun τ => ((V.F (rIn ++ [108]) τ ∧ V.F rV τ) ∧ V.F rT τ) ∧ V.F rZ τ) SC)
+    (hB : HT O L (BIn V) bB (fun σ => σ.s 20 = V.res) SB) :
+    HT O L (fun τ => V.F rIn τ ∧ CVals.Z rZ τ) (coinPr bV bT chP bB) (fun τ => τ.s 128 = V.res)
+      (((pE.cb 0 L + 80) + (cpsS loadV + (SV + cpsS saveV))) +
+        ((cpsS loadT + (((.c 0 : EC).cb 0 L + 80) + (ST + (cpsS saveT + ((isFE.cb 0 L + 80) +
+          (isHE.cb 0 L + 80)))))) + (SC + (cpsS loadB + (SB + cpsS [(128, 20)]))))) :=
+  HT.seq hO1 (coin_stageV hO1 V hO hV) (HT.seq hO1 (coin_stageT hO1 V (by omega) hT)
+    (HT.seq hO1 hCh (coin_stageB hO1 V hB)))
+
 end HL
 
 end RM
